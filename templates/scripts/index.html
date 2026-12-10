@@ -1,0 +1,816 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Scripts") }}{% endblock %}
+{% block page_title %}{{ _("Scripts") }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/codemirror.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/theme/dracula.min.css') }}">
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/mode/shell/shell.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/mode/python/python.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/mode/perl/perl.min.js') }}"></script>
+<style>
+  .CodeMirror { border: 1px solid var(--border); border-radius: 6px; font-size: 13px; height: auto; min-height: 300px; max-height: 520px; }
+  .CodeMirror-scroll { min-height: 300px; max-height: 520px; }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-secondary" onclick="openImport()">
+  <i class="fa fa-file-import"></i> {{ _("Import") }} </button>
+<button class="btn btn-sm btn-primary" onclick="newScript()">
+  <i class="fa fa-plus"></i> {{ _("New Script") }} </button>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-scripts">{{ _("Scripts") }}</button>
+    <button class="tab" data-tab="tab-jobs">{{ _("Scheduled Jobs") }}</button>
+    <button class="tab" data-tab="tab-logs">{{ _("Run History") }}</button>
+    <button class="tab" data-tab="tab-history">{{ _("Command History") }}</button>
+    <button class="tab" data-tab="tab-anacron" onclick="loadAnacron()">{{ _("Anacron") }}</button>
+  </div>
+
+  <!-- Scripts -->
+  <div class="tab-panel active" id="tab-scripts">
+    <div class="card mb-4">
+      <div class="card-header">
+        <span class="card-title">{{ _("Run a command") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="document.querySelector('.tab[data-tab=tab-history]').click()">
+          <i class="fa fa-clock-rotate-left"></i> {{ _("History") }} </button>
+      </div>
+      <div class="card-body">
+        <p class="text-muted">{{ _("Runs once as root with bash and shows the output as it comes. It is kept in Command History. It keeps running if you close the window; Recent tasks in the top bar opens it again.") }}</p>
+        <textarea id="one-off-cmd" class="form-control font-mono" rows="3" spellcheck="false"
+                  placeholder="{{ _('systemctl status libvirtd --no-pager') }}"
+                  onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) runCommand()"></textarea>
+        <div class="mt-3">
+          <button class="btn btn-sm btn-success" onclick="runCommand()" title="{{ _('Ctrl+Enter') }}">
+            <i class="fa fa-play"></i> {{ _("Run") }} </button>
+          <button class="btn btn-sm btn-secondary"
+                  onclick="const t = document.getElementById('one-off-cmd'); t.value = ''; t.focus()">
+            <i class="fa fa-eraser"></i> {{ _("Clear") }} </button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Scripts") }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Type") }}</th><th>{{ _("Description") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody>
+            {% for s in scripts %}
+            <tr>
+              <td><strong translate="no">{{ s.name }}</strong></td>
+              <td><span class="badge badge-muted" translate="no">.{{ s.extension }}</span></td>
+              <td class="text-muted" translate="no">{{ s.description or '—' }}</td>
+              <td>
+                <button class="btn btn-sm btn-success" onclick="runScript({{ s.id }}, '{{ s.name }}')" title="{{ _('Run') }}">
+                  <i class="fa fa-play"></i>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="editScript({{ s.id }})" title="{{ _('Edit') }}">
+                  <i class="fa fa-code"></i>
+                </button>
+                {% if config_history %}
+                <a class="btn btn-sm btn-secondary" title="{{ _('Changes to this script') }}"
+                   href="{{ url_for('confighistory.index', path=scripts_dir ~ '/' ~ s.name ~ '.' ~ s.extension) }}">
+                  <i class="fa fa-clock-rotate-left"></i>
+                </a>
+                {% endif %}
+                <button class="btn btn-sm btn-danger" onclick="deleteScript({{ s.id }})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No scripts") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jobs -->
+  <div class="tab-panel" id="tab-jobs">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Scheduled Jobs") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openJob(null)">
+          <i class="fa fa-plus"></i> {{ _("Add Job") }} </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Runs") }}</th><th>{{ _("As") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Status") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody>
+            {% for j in jobs %}
+            <tr>
+              <td><strong translate="no">{{ j.name }}</strong></td>
+              {% if j.command %}
+              <td class="font-mono text-sm" style="max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ j.command }}">{{ j.command }}</td>
+              {% else %}
+              <td>{% if j.script_name %}<span translate="no">{{ j.script_name }}</span>{% else %}{{ _("(script deleted)") }}{% endif %}{% if j.args %} <span class="font-mono text-sm text-muted" translate="no">{{ j.args }}</span>{% endif %}</td>
+              {% endif %}
+              <td translate="no">{{ j.run_as or 'root' }}</td>
+              <td class="font-mono text-sm">{{ j.cron or '—' }}</td>
+              <td>
+                {% if j.enabled %}
+                  <span class="badge badge-success badge-dot">{{ _("Enabled") }}</span>
+                {% else %}
+                  <span class="badge badge-muted badge-dot">{{ _("Disabled") }}</span>
+                {% endif %}
+              </td>
+              <td>
+                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }})" title="{{ _('Run now') }}">
+                  <i class="fa fa-play"></i>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="openJob({{ j.id }})" title="{{ _('Edit') }}">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No jobs") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Anacron -->
+  <div class="tab-panel" id="tab-anacron">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Anacron tasks") }}</span>
+        <button class="btn btn-sm btn-primary" id="ana-add" onclick="editAnacron(null)"><i class="fa fa-plus"></i> {{ _("Add task") }}</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Every") }}</th><th>{{ _("Delay") }}</th><th>{{ _("Command") }}</th><th></th></tr></thead>
+        <tbody id="ana-rows"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+    </div>
+    <p class="text-muted text-sm mt-3">{{ _("Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root.") }}</p>
+  </div>
+
+  <!-- Logs -->
+  <div class="tab-panel" id="tab-logs">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Recent Run History") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadLogs()">
+          <i class="fa fa-refresh"></i>
+        </button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Job") }}</th><th>{{ _("Started") }}</th><th>{{ _("Duration") }}</th><th>{{ _("Exit Code") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="logs-tbody">
+            {% for l in recent_logs %}
+            <tr>
+              <td translate="no">{{ l.job_name }}</td>
+              <td class="text-sm">{{ l.started_at }}</td>
+              <td class="text-sm text-muted">
+                {% if l.finished_at %}{{ l.finished_at }}{% else %}—{% endif %}
+              </td>
+              <td>
+                {% if l.stopped %}
+                  <span class="badge badge-warning" title="Exit code {{ l.exit_code }}">{{ _("Stopped") }}</span>
+                {% elif l.exit_code == 0 %}
+                  <span class="badge badge-success">0</span>
+                {% elif l.exit_code is not none %}
+                  <span class="badge badge-danger">{{ l.exit_code }}</span>
+                {% else %}
+                  <span class="badge badge-muted">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="viewLog({{ l.id }})">
+                  <i class="fa fa-eye"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteLog({{ l.id }})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No logs") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Command history -->
+  <div class="tab-panel" id="tab-history">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Command History") }}</span>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-sm btn-secondary" onclick="loadHistory()" title="{{ _('Refresh') }}">
+            <i class="fa fa-refresh"></i>
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="clearHistory()">
+            <i class="fa fa-trash"></i> {{ _("Clear") }} </button>
+        </div>
+      </div>
+      <p class="text-muted text-sm" style="padding:8px 18px;margin:0">{% trans history_keep=history_keep %}Commands from the Run a command box and scripts run with ▶: who ran them, when, and what they printed. The last {{ history_keep }} are kept.{% endtrans %}</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Started") }}</th><th>{{ _("By") }}</th><th>{{ _("Ran") }}</th><th>{{ _("Result") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="history-tbody">
+            <tr><td colspan="5" class="text-muted" style="text-align:center;padding:24px">{{ _("Loading...") }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Script Editor Modal -->
+<div class="modal-backdrop" id="script-modal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <span class="modal-title" id="script-modal-title">{{ _("New Script") }}</span>
+      <button class="modal-close" onclick="closeModal('script-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="script-id">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="script-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Type") }}</label>
+          <select class="form-control" id="script-ext" onchange="updateShebang()">
+            <option value="sh">{{ _("Bash (.sh)") }}</option>
+            <option value="py">{{ _("Python (.py)") }}</option>
+            <option value="pl">{{ _("Perl (.pl)") }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Description") }}</label>
+        <input class="form-control" id="script-desc">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Script Body") }}</label>
+        <textarea id="cm-editor-host" style="display:none"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('script-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveScript()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Import scripts") }}</span>
+      <button class="modal-close" onclick="closeModal('import-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted" style="margin-top:0"> {{ _("Bring in scripts you already have. Each one becomes a script named after its file. <code>.sh</code>, <code>.py</code> and <code>.pl</code> files are recognized, and so are files without one of those endings that start with a <code>#!</code> line for bash, sh, Python or Perl.") }} </p>
+      <div class="form-group">
+        <label class="form-label">{{ _("From this computer") }}</label>
+        <input type="file" class="form-control" id="import-files" multiple>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Or from the NAS: a script, or a folder of them") }}</label>
+        <div style="display:flex;gap:8px">
+          <input class="form-control" id="import-path" placeholder="{{ _('/usr/local/bin') }}">
+          <button class="btn btn-secondary" onclick="pickImport('file')" title="{{ _('Choose a file') }}"><i class="fa fa-file"></i></button>
+          <button class="btn btn-secondary" onclick="pickImport('dir')" title="{{ _('Choose a folder') }}"><i class="fa fa-folder-open"></i></button>
+        </div>
+        <div class="text-muted text-sm" style="margin-top:4px">{{ _("A folder brings in the scripts directly in it, not those in its subfolders.") }}</div>
+      </div>
+      <div id="import-results"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('import-modal')">{{ _("Close") }}</button>
+      <button class="btn btn-primary" id="import-go" onclick="importScripts()">{{ _("Import") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Job Modal -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="job-title">{{ _("Add Scheduled Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Job Name *") }}</label>
+        <input class="form-control" id="job-name">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Runs") }}</label>
+        <select class="form-control" id="job-kind" onchange="jobKind()">
+          <option value="script">{{ _("A saved script") }}</option>
+          <option value="command">{{ _("A command") }}</option>
+        </select>
+      </div>
+      <div id="job-script-fields">
+        <div class="form-group">
+          <label class="form-label">{{ _("Script *") }}</label>
+          <select class="form-control" id="job-script">
+            {% for s in scripts %}<option value="{{ s.id }}" translate="no">{{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Arguments") }}</label>
+          <input class="form-control font-mono" id="job-args" placeholder="{{ _('arg1 arg2') }}">
+        </div>
+      </div>
+      <div class="form-group" id="job-command-field">
+        <label class="form-label">{{ _("Command *") }}</label>
+        <input class="form-control font-mono" id="job-command" placeholder="{{ _('find /srv/data/tmp -mtime +30 -delete') }}">
+        <div class="text-muted text-sm mt-1">{{ _("Run by bash, so pipes, &amp;&amp; and redirects work.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Run as") }}</label>
+        <input class="form-control" id="job-runas" placeholder="{{ _('root') }}" data-account="user">
+        <div class="text-muted text-sm mt-1">{{ _("The user account the job runs as. Leave empty for root.") }}</div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Cron Schedule") }}</label>
+          <input class="form-control font-mono" id="job-cron" placeholder="0 4 * * *">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Log retention (days)") }}</label>
+          <input class="form-control" type="number" id="job-logdays" value="30" min="1">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Notify") }}</label>
+        <select class="form-control" id="job-email">
+          <option value="">{{ _("Never") }}</option><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <label class="flex items-center gap-2" style="cursor:pointer;margin-right:auto"><input type="checkbox" id="job-enabled"> {{ _("Enabled") }}</label>
+      <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Output Modal -->
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:450px"></div>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="ana-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="ana-title">{{ _("Anacron task") }}</span>
+      <button class="modal-close" onclick="closeModal('ana-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="ana-name"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Every") }}</label>
+          <select class="form-control" id="ana-period-kind" onchange="document.getElementById('ana-days-wrap').classList.toggle('hidden', this.value !== 'days')">
+            <option value="days">{{ _("N days") }}</option><option value="@monthly">{{ _("Month") }}</option><option value="@yearly">{{ _("Year") }}</option></select></div>
+        <div class="form-group" id="ana-days-wrap"><label class="form-label">{{ _("Days") }}</label><input class="form-control" id="ana-days" type="number" min="1" value="1"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Delay after anacron starts (minutes)") }}</label>
+        <input class="form-control" id="ana-delay" type="number" min="0" max="1440" value="5"></div>
+      <div class="form-group"><label class="form-label">{{ _("Command") }}</label><input class="form-control font-mono" id="ana-command"></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="ana-comment"></div>
+      <div class="flex gap-4 mb-3">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="ana-email"> {{ _("Send the output as a notification") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="ana-enabled"> {{ _("Enabled") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('ana-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveAnacron()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SHEBANGS = {
+  sh: '#!/bin/bash\nset -e\n\n',
+  py: '#!/usr/bin/env python3\n\n',
+  pl: '#!/usr/bin/perl\nuse strict;\nuse warnings;\n\n',
+};
+
+const CM_MODES = { sh: 'shell', py: 'python', pl: 'perl' };
+
+let scriptEditor = null;
+
+function isDark() {
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+
+function initEditor(content, ext) {
+  const host = document.getElementById('cm-editor-host');
+  if (scriptEditor) { scriptEditor.toTextArea(); scriptEditor = null; }
+  host.value = content;
+  scriptEditor = CodeMirror.fromTextArea(host, {
+    mode: CM_MODES[ext] || 'shell',
+    theme: isDark() ? 'dracula' : 'default',
+    lineNumbers: true,
+    indentUnit: 2,
+    tabSize: 2,
+    indentWithTabs: false,
+    lineWrapping: true,
+    autofocus: true,
+  });
+}
+
+function openScriptModal(title, id, name, ext, desc, body) {
+  document.getElementById('script-modal-title').textContent = title;
+  document.getElementById('script-id').value = id;
+  document.getElementById('script-name').value = name;
+  document.getElementById('script-ext').value = ext;
+  document.getElementById('script-desc').value = desc;
+  openModal('script-modal');
+  setTimeout(() => initEditor(body, ext), 50);
+}
+
+function newScript() {
+  openScriptModal(_('New Script'), '', '', 'sh', '', SHEBANGS.sh);
+}
+
+function updateShebang() {
+  const ext = document.getElementById('script-ext').value;
+  const current = scriptEditor ? scriptEditor.getValue() : '';
+  const isBlank = !current.trim() || Object.values(SHEBANGS).some(s => current === s);
+  const body = isBlank ? (SHEBANGS[ext] || '') : current;
+  if (scriptEditor) {
+    scriptEditor.setValue(body);
+    scriptEditor.setOption('mode', CM_MODES[ext] || 'shell');
+  }
+}
+
+async function editScript(id) {
+  const scripts = await get('/scripts/api/scripts');
+  const s = scripts.find(x => x.id === id);
+  if (!s) return;
+  openScriptModal(_('Edit Script'), s.id, s.name, s.extension || 'sh', s.description || '', s.body || '');
+}
+
+async function saveScript() {
+  const id = document.getElementById('script-id').value;
+  const data = {
+    name: document.getElementById('script-name').value,
+    extension: document.getElementById('script-ext').value,
+    description: document.getElementById('script-desc').value,
+    body: scriptEditor ? scriptEditor.getValue() : '',
+  };
+  try {
+    if (id) await put(`/scripts/api/scripts/${id}`, data);
+    else await post('/scripts/api/scripts', data);
+    showToast(_('Script saved'), 'success');
+    closeModal('script-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+let importedAny = false;
+
+function openImport() {
+  document.getElementById('import-files').value = '';
+  document.getElementById('import-path').value = '';
+  document.getElementById('import-results').innerHTML = '';
+  importedAny = false;
+  openModal('import-modal');
+}
+
+async function pickImport(type) {
+  const input = document.getElementById('import-path');
+  const p = await pickPath({ type, value: input.value,
+    title: type === 'file' ? _('Script to import') : _('Folder of scripts to import') });
+  if (p) input.value = p;
+}
+
+async function importScripts() {
+  const files = [...document.getElementById('import-files').files];
+  const path = document.getElementById('import-path').value.trim();
+  if (!files.length && !path) { showToast(_('Choose files, or a file or folder on the NAS'), 'error'); return; }
+  const btn = document.getElementById('import-go');
+  btn.disabled = true;
+  try {
+    const out = { results: [], imported: 0 };
+    const add = r => { out.results.push(...r.results); out.imported += r.imported; };
+    if (files.length) {
+      const big = files.filter(f => f.size > 1024 * 1024);
+      const send = await Promise.all(files.filter(f => !big.includes(f))
+        .map(async f => ({ name: f.name, body: await f.text() })));
+      out.results.push(...big.map(f => ({ file: f.name, skipped: _('it is larger than 1 MB') })));
+      if (send.length) add(await post('/scripts/api/scripts/import', { files: send }));
+    }
+    if (path) add(await post('/scripts/api/scripts/import', { path }));
+    if (out.imported) importedAny = true;
+    const rows = out.results.map(r => r.name
+      ? `<li><i class="fa fa-check" style="color:var(--success)"></i> <span translate="no">${esc(r.file)}</span> → <strong translate="no">${esc(r.name)}</strong></li>`
+      : `<li><i class="fa fa-xmark" style="color:var(--danger)"></i> <span translate="no">${esc(r.file)}</span>: ${esc(r.skipped)}</li>`).join('');
+    document.getElementById('import-results').innerHTML = out.results.length
+      ? `<p><strong>${esc(_n('{n} of {total} imported', '{n} of {total} imported', out.imported, { total: out.results.length }))}</strong></p><ul style="padding-left:18px;margin:0">${rows}</ul>`
+      : `<p class="text-muted">${esc(_('No scripts were found there.'))}</p>`;
+    document.getElementById('import-files').value = '';
+    document.getElementById('import-path').value = '';
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// The list on the page is drawn by the server, so show what was imported
+document.getElementById('import-modal').addEventListener('click', e => {
+  if (importedAny && (e.target.id === 'import-modal' || e.target.closest('.modal-close, .modal-footer .btn-secondary'))) {
+    location.reload();
+  }
+});
+
+async function deleteScript(id) {
+  if (!confirmAction(_('Delete this script?'))) return;
+  await del(`/scripts/api/scripts/${id}`);
+  showToast(_('Deleted'), 'success');
+  location.reload();
+}
+
+function runScript(id, name, args = '') {
+  runTask(`/scripts/api/scripts/${id}/run`, {args}, _('Running: {name}', { name }), () => loadHistory());
+}
+
+function runCommand() {
+  const command = document.getElementById('one-off-cmd').value.trim();
+  if (command) runTask('/scripts/api/command', {command}, _('Running command'), () => loadHistory());
+}
+
+// ---- Command history ----
+let historyRows = {};
+
+// The database keeps UTC; show it in the browser's time
+function localTime(ts) {
+  const d = ts ? new Date(ts.replace(' ', 'T') + 'Z') : null;
+  return d && !isNaN(d) ? d.toLocaleString(TN_I18N.lang || undefined) : (ts || '—');
+}
+
+async function loadHistory() {
+  const tbody = document.getElementById('history-tbody');
+  let rows;
+  try { rows = await get('/scripts/api/history'); }
+  catch (e) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(e.message)}</td></tr>`;
+    return;
+  }
+  historyRows = Object.fromEntries(rows.map(r => [r.id, r]));
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">${esc(_('No commands run yet'))}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => `<tr>
+    <td class="text-sm" style="white-space:nowrap">${esc(localTime(r.started_at))}</td>
+    <td translate="no">${esc(r.username || '—')}</td>
+    <td class="text-sm" style="max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+        title="${esc(r.command)}">${r.script
+          ? `<span class="badge badge-muted">${esc(_('script'))}</span> <strong translate="no">${esc(r.script)}</strong> <span class="font-mono text-muted" translate="no">${esc(r.args || '')}</span>`
+          : `<span class="font-mono" translate="no">${esc(r.command)}</span>`}</td>
+    <td>${r.running ? `<span class="badge badge-info badge-dot">${esc(_('Running'))}</span>`
+      : r.lost ? `<span class="badge badge-muted" title="${esc(_('ThothNAS restarted while it ran'))}">${esc(_('Unknown'))}</span>`
+      : r.stopped ? `<span class="badge badge-warning" title="${esc(_('Exit code {rc}', { rc: r.exit_code }))}">${esc(_('Stopped'))}</span>`
+      : r.exit_code === 0 ? '<span class="badge badge-success">0</span>'
+      : `<span class="badge badge-danger">${esc(String(r.exit_code))}</span>`}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-sm btn-secondary" onclick="viewHistory(${r.id})" title="${esc(_('Output'))}"><i class="fa fa-eye"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="reuseHistory(${r.id})"
+              title="${esc(r.script ? _('Run the script again') : _('Put it back in the Run a command box'))}"><i class="fa fa-rotate-left"></i></button>
+      <button class="btn btn-sm btn-danger" onclick="deleteHistory(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+async function viewHistory(id) {
+  const row = historyRows[id];
+  // Still running: follow it live, Stop included
+  if (row && row.running) return followTask(row.task_id, row.script ? _('Running: {name}', { name: row.script }) : _('Running command'), () => loadHistory());
+  try {
+    const h = await get(`/scripts/api/history/${id}`);
+    document.getElementById('output-title').textContent = h.script
+      ? _('{name} run {when}', { name: h.script, when: localTime(h.started_at) })
+      : _('Command run {when}', { when: localTime(h.started_at) });
+    setCode('output-box', h.output || (h.finished_at ? _('(no output)') : _('(not finished: ThothNAS restarted while it ran)')), 'log');
+    openModal('output-modal');
+    if (h.exit_code != null) setOutputStatus(h.exit_code === 0 ? 'ok' : 'error', h.stopped ? _('Stopped') : _('Exit {rc}', { rc: h.exit_code }));
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function reuseHistory(id) {
+  const row = historyRows[id];
+  // The script as it is now, with the same arguments; a deleted one answers Not found
+  if (row.script) {
+    if (confirmAction(_('Run {name} again?', { name: row.script }))) runScript(row.script_id, row.script, row.args || '');
+    return;
+  }
+  const box = document.getElementById('one-off-cmd');
+  box.value = row.command;
+  document.querySelector('.tab[data-tab=tab-scripts]').click();
+  box.focus();
+}
+
+async function deleteHistory(id) {
+  try { await del(`/scripts/api/history/${id}`); } catch (e) { return showToast(e.message, 'error'); }
+  loadHistory();
+}
+
+async function clearHistory() {
+  if (!confirmAction(_('Delete the whole command history?'))) return;
+  try { await del('/scripts/api/history'); } catch (e) { return showToast(e.message, 'error'); }
+  showToast(_('Command history cleared'), 'success');
+  loadHistory();
+}
+
+document.getElementById('tab-history').addEventListener('tabshow', loadHistory);
+
+// Jobs by id, so names never have to be put inside onclick attributes
+const JOBS = Object.fromEntries({{ jobs|tojson }}.map(j => [j.id, j]));
+let editingJob = null;
+
+function openJob(id) {
+  editingJob = id ? JOBS[id] : null;
+  const j = editingJob || { name: '', script_id: '', args: '', command: '', run_as: '', cron: '', log_days: 30, email: '', enabled: 1 };
+  document.getElementById('job-title').textContent = editingJob ? _('Edit {name}', { name: j.name }) : _('Add Scheduled Job');
+  document.getElementById('job-name').value = j.name;
+  const script = document.getElementById('job-script');
+  if (j.script_id) script.value = j.script_id;
+  document.getElementById('job-args').value = j.args || '';
+  document.getElementById('job-command').value = j.command || '';
+  document.getElementById('job-runas').value = j.run_as || '';
+  // A new job runs a command when there are no scripts to choose from
+  document.getElementById('job-kind').value = j.command || (!editingJob && !script.options.length) ? 'command' : 'script';
+  jobKind();
+  document.getElementById('job-cron').value = j.cron || '';
+  document.getElementById('job-logdays').value = j.log_days || 30;
+  // Older jobs kept an email address, which meant every run
+  const notify = j.email || '';
+  document.getElementById('job-email').value = ['', 'onerror', 'always'].includes(notify) ? notify : (notify.includes('@') ? 'always' : '');
+  document.getElementById('job-enabled').checked = !!j.enabled;
+  openModal('job-modal');
+}
+
+function jobKind() {
+  const cmd = document.getElementById('job-kind').value === 'command';
+  document.getElementById('job-script-fields').style.display = cmd ? 'none' : '';
+  document.getElementById('job-command-field').style.display = cmd ? '' : 'none';
+}
+
+function runJob(id) {
+  const name = JOBS[id] ? JOBS[id].name : _('job {id}', { id });
+  // Run History gets the run when it finishes
+  runTask(`/scripts/api/jobs/${id}/run`, {}, _('Running: {name}', { name }), () => loadLogs());
+}
+
+async function saveJob() {
+  const data = {
+    name: document.getElementById('job-name').value,
+    script_id: document.getElementById('job-script').value,
+    args: document.getElementById('job-args').value,
+    command: document.getElementById('job-kind').value === 'command' ? document.getElementById('job-command').value : '',
+    run_as: document.getElementById('job-runas').value,
+    cron: document.getElementById('job-cron').value,
+    log_days: +document.getElementById('job-logdays').value,
+    email: document.getElementById('job-email').value,
+    enabled: document.getElementById('job-enabled').checked,
+  };
+  try {
+    if (editingJob) await put(`/scripts/api/jobs/${editingJob.id}`, data);
+    else await post('/scripts/api/jobs', data);
+    showToast(_('Job saved'), 'success');
+    closeModal('job-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteJob(id) {
+  if (!confirmAction(_('Delete this job?'))) return;
+  await del(`/scripts/api/jobs/${id}`);
+  showToast(_('Deleted'), 'success');
+  location.reload();
+}
+
+async function viewLog(id) {
+  const log = await get(`/scripts/api/logs/${id}`);
+  document.getElementById('output-title').textContent = _('Log #{id}', { id });
+  setCode('output-box', log.output || _('(empty)'), 'log');
+  openModal('output-modal');
+  if (log.exit_code != null) setOutputStatus(log.exit_code === 0 ? 'ok' : 'error', log.stopped ? _('Stopped') : _('Exit {rc}', { rc: log.exit_code }));
+}
+
+async function deleteLog(id) {
+  if (!confirmAction(_('Delete this log entry?'))) return;
+  await del(`/scripts/api/logs/${id}`);
+  showToast(_('Deleted'), 'success');
+  location.reload();
+}
+
+async function loadLogs() {
+  const tbody = document.getElementById('logs-tbody');
+  const logs = await get('/scripts/api/logs');
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">${esc(_('No logs'))}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.map(l => `<tr>
+    <td translate="no">${esc(l.job_name)}</td>
+    <td class="text-sm">${esc(l.started_at)}</td>
+    <td class="text-sm text-muted">${esc(l.finished_at || '—')}</td>
+    <td>${l.stopped ? `<span class="badge badge-warning" title="${esc(_('Exit code {rc}', { rc: l.exit_code }))}">${esc(_('Stopped'))}</span>`
+      : l.exit_code === 0 ? '<span class="badge badge-success">0</span>'
+      : l.exit_code !== null ? `<span class="badge badge-danger">${l.exit_code}</span>`
+      : '<span class="badge badge-muted">—</span>'}</td>
+    <td>
+      <button class="btn btn-sm btn-secondary" onclick="viewLog(${l.id})" title="${esc(_('Output'))}"><i class="fa fa-eye"></i></button>
+      <button class="btn btn-sm btn-danger" onclick="deleteLog(${l.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+    </td>
+  </tr>`).join('');
+}
+
+// ---- Anacron (its own feature) ----
+let anaTasks = [], anaEditing = null;
+async function loadAnacron() {
+  const rows = document.getElementById('ana-rows');
+  try { anaTasks = await get('/anacron/api/tasks'); }
+  catch (e) {
+    const missing = !!e.data?.feature;
+    document.getElementById('ana-add').classList.toggle('hidden', missing);
+    rows.innerHTML = missing
+      ? `<tr><td colspan="5">${_('{name} is not installed. <a href="{url}">Install it from Features</a>.', { name: 'Anacron', url: '/features/' })}</td></tr>`
+      : `<tr><td colspan="5" class="text-muted">${esc(e.message)}</td></tr>`;
+    return;
+  }
+  rows.innerHTML = anaTasks.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No tasks yet.'))}</td></tr>`;
+  const PERIODS = { '@daily': _('daily'), '@weekly': _('weekly'), '@monthly': _('monthly'), '@yearly': _('yearly') };
+  anaTasks.forEach(t => {
+    const tr = document.createElement('tr');
+    const period = /^\d+$/.test(t.period) ? _n('{n} day', '{n} days', +t.period) : (PERIODS[t.period] || t.period.slice(1));
+    tr.innerHTML = `<td translate="no"></td><td>${esc(period)}</td><td>${esc(_('{n} min', { n: t.delay }))}</td>
+      <td class="font-mono text-sm" translate="no"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        ${t.enabled ? '' : `<span class="badge badge-muted">${esc(_('disabled'))}</span>`}
+        <button class="btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = t.name;
+    tr.children[3].textContent = t.command;
+    tr.querySelector('.r').onclick = () => runTask(`/anacron/api/tasks/${t.id}/run`, {}, `anacron: ${t.name}`);
+    tr.querySelector('.e').onclick = () => editAnacron(t.id);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete {name}?', { name: t.name }))) return;
+      try { await del(`/anacron/api/tasks/${t.id}`); loadAnacron(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    rows.appendChild(tr);
+  });
+}
+
+function editAnacron(id) {
+  anaEditing = id ? anaTasks.find(t => t.id === id) : null;
+  const t = anaEditing || { name: '', period: '1', delay: 5, command: '', comment: '', email: 0, enabled: 1 };
+  document.getElementById('ana-title').textContent = anaEditing ? _('Edit {name}', { name: t.name }) : _('Add anacron task');
+  const days = /^\d+$/.test(t.period);
+  document.getElementById('ana-period-kind').value = days ? 'days' : t.period;
+  document.getElementById('ana-days').value = days ? t.period : 1;
+  document.getElementById('ana-days-wrap').classList.toggle('hidden', !days);
+  ['name', 'delay', 'command', 'comment'].forEach(k => { document.getElementById(`ana-${k}`).value = t[k] ?? ''; });
+  document.getElementById('ana-email').checked = !!t.email;
+  document.getElementById('ana-enabled').checked = !!t.enabled;
+  openModal('ana-modal');
+}
+
+async function saveAnacron() {
+  const kind = document.getElementById('ana-period-kind').value;
+  const body = { period: kind === 'days' ? document.getElementById('ana-days').value : kind,
+                 email: document.getElementById('ana-email').checked, enabled: document.getElementById('ana-enabled').checked };
+  Object.assign(body, readForm('ana-', ['name', 'delay', 'command', 'comment']));
+  try {
+    if (anaEditing) await put(`/anacron/api/tasks/${anaEditing.id}`, body); else await post('/anacron/api/tasks', body);
+    closeModal('ana-modal'); loadAnacron();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+</script>
+{% endblock %}

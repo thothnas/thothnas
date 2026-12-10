@@ -1,0 +1,253 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Remote Mounts") }}{% endblock %}
+{% block page_title %}{{ _("Remote Mounts") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .usage { min-width: 140px; }
+  .usage .text-sm { margin-top: 3px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Shares") }}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="loadMounts()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-primary" onclick="editMount(null)"><i class="fa fa-plus"></i> {{ _("Add share") }}</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Type") }}</th><th>{{ _("Source") }}</th><th>{{ _("Mounted at") }}</th><th>{{ _("Status") }}</th><th>{{ _("Usage") }}</th><th></th></tr></thead>
+      <tbody id="mount-rows"><tr><td colspan="7" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="mount-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title" id="mount-title">{{ _("Share") }}</span>
+      <button class="modal-close" onclick="closeModal('mount-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="m-name">{{ _("Name") }}</label>
+          <input class="form-control font-mono" id="m-name" placeholder="{{ _('backups') }}">
+          <div class="text-muted text-sm mt-1">{% trans %}Mounted at <span class="font-mono" id="m-where">/srv/remotemount/…</span>{% endtrans %}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="m-type">{{ _("Type") }}</label>
+          <select class="form-control" id="m-type" onchange="syncType(true)">
+            <option value="cifs" translate="no">SMB/CIFS</option>
+            <option value="nfs" translate="no">NFS</option>
+            <option value="davfs" translate="no">WebDAV</option>
+            <option value="rclone" translate="no">rclone</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group" data-types="rclone">
+        <label class="form-label" for="m-rclone_type">{{ _("rclone backend") }}</label>
+        <select class="form-control" id="m-rclone_type" onchange="syncType(false)">
+          <option value="s3">{{ _("S3 (AWS or compatible)") }}</option>
+          <option value="sftp">{{ _("SFTP") }}</option>
+          <option value="ftp" translate="no">FTP</option>
+          <option value="webdav" translate="no">WebDAV</option>
+          <option value="drive">{{ _("Google Drive (remote already configured)") }}</option>
+          <option value="onedrive">{{ _("OneDrive (remote already configured)") }}</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="m-server" id="m-server-label">{{ _("Server") }}</label>
+        <input class="form-control font-mono" id="m-server">
+        <div class="text-muted text-sm mt-1" id="m-server-hint"></div>
+      </div>
+      <div class="form-group" id="m-share-group">
+        <label class="form-label" for="m-share" id="m-share-label">{{ _("Share") }}</label>
+        <input class="form-control font-mono" id="m-share">
+      </div>
+      <div class="form-group" data-types="nfs">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="m-nfs4"> {{ _("NFS version 4") }}</label>
+      </div>
+      <div class="grid-2" id="m-creds">
+        <div class="form-group">
+          <label class="form-label" for="m-username" id="m-username-label">{{ _("Username") }}</label>
+          <input class="form-control" id="m-username" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="m-password" id="m-password-label">{{ _("Password") }}</label>
+          <input class="form-control" id="m-password" type="password" autocomplete="new-password">
+          <div class="text-muted text-sm mt-1" id="m-password-hint"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="m-options">{{ _("Options") }}</label>
+        <input class="form-control font-mono" id="m-options">
+        <div class="text-muted text-sm mt-1" id="m-options-hint"></div>
+      </div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="m-enabled" checked> {{ _("Mount at boot") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer" data-types="cifs,nfs,davfs"
+               title="{{ _('Mount on first access: copes with a server that is down at boot or drops out') }}">
+          <input type="checkbox" id="m-automount"> {{ _("Mount on first access (automount)") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('mount-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveMount()">{{ _("Save and mount") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const DEFAULT_OPTIONS = {{ default_options|tojson }};
+const TYPE_LABEL = { cifs: 'SMB/CIFS', nfs: 'NFS', davfs: 'WebDAV', rclone: 'rclone' };
+let mounts = [];
+let editing = null;
+
+function source(m) {
+  if (m.type === 'cifs') return `//${m.server}/${m.share}`;
+  if (m.type === 'nfs') return `${m.server}:${m.share}`;
+  if (m.type === 'davfs') return m.server;
+  return `${m.rclone_type}: ${m.server || 'AWS'}${m.share ? '/' + m.share : ''}`;
+}
+
+async function loadMounts() {
+  try { mounts = await get('/remotemount/api/mounts'); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  const rows = document.getElementById('mount-rows');
+  if (!mounts.length) {
+    rows.innerHTML = `<tr><td colspan="7" class="text-muted">${esc(_('No shares yet.'))}</td></tr>`;
+    return;
+  }
+  rows.innerHTML = mounts.map(m => {
+    const status = m.stale ? `<span class="badge badge-dot badge-danger" title="${esc(_('Mounted but not responding'))}">${esc(_('not responding'))}</span>`
+      : m.mounted ? `<span class="badge badge-dot badge-success">${esc(_('mounted'))}</span>`
+      : m.enabled && m.automount ? `<span class="badge badge-info" title="${esc(_('Mounts on first access'))}">${esc(_('automount'))}</span>`
+      : `<span class="badge badge-muted">${esc(_('not mounted'))}</span>`;
+    const usage = m.size ? `<div class="usage">${progressBar(m.percent)}<div class="text-muted text-sm">
+        ${fmtBytes(m.used)} / ${fmtBytes(m.size)}</div></div>` : '';
+    return `<tr>
+      <td class="font-mono" translate="no">${esc(m.name)}</td>
+      <td translate="no">${esc(TYPE_LABEL[m.type])}</td>
+      <td class="font-mono text-sm" translate="no">${esc(source(m))}</td>
+      <td class="font-mono text-sm" translate="no">${esc(m.mountpoint)}</td>
+      <td>${status}</td>
+      <td>${usage}</td>
+      <td><div class="row-actions">
+        ${m.mounted
+          ? `<button class="btn btn-sm btn-secondary" onclick="unmount(${m.id})"><i class="fa fa-eject"></i> ${esc(_('Unmount'))}</button>`
+          : `<button class="btn btn-sm btn-secondary" onclick="mountNow(${m.id})"><i class="fa fa-plug"></i> ${esc(_('Mount'))}</button>`}
+        <button class="btn btn-sm btn-secondary" onclick="runTask('/remotemount/api/mounts/${m.id}/logs', {}, ${jsq(_('Logs: {name}', { name: m.name }))})" title="${esc(_('Logs'))}">
+          <i class="fa fa-scroll"></i></button>
+        <button class="btn btn-sm btn-secondary" onclick="editMount(${m.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteMount(${m.id}, ${jsq(m.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+const field = k => document.getElementById(`m-${k}`);
+
+// Labels and hints for the chosen type; resetOptions puts in that type's default options
+function syncType(resetOptions) {
+  const type = field('type').value, rt = field('rclone_type').value;
+  document.querySelectorAll('[data-types]').forEach(el => {
+    el.classList.toggle('hidden', !el.dataset.types.split(',').includes(type));
+  });
+  const oauth = type === 'rclone' && ['drive', 'onedrive'].includes(rt);
+  const s3 = type === 'rclone' && rt === 's3';
+  const labels = {
+    cifs: [_('Server'), _('Host name or IP address'), _('Share'), _('The share name, e.g. backups')],
+    nfs: [_('Server'), _('Host name or IP address'), _('Export'), _('The exported path, e.g. /export/backups')],
+    davfs: [_('WebDAV URL'), _('e.g. {example}', { example: 'https://cloud.example.com/remote.php/dav/files/me/' }), null, null],
+  }[type] || (oauth ? [_('Remote name'), _('The name given in {command}', { command: '`rclone config`' }), _('Folder'), _('Optional folder in the remote')]
+      : s3 ? [_('Endpoint'), _('Leave empty for AWS; the URL of other S3 services'), _('Bucket'), _('Bucket, optionally with a folder: bucket/folder')]
+      : rt === 'webdav' ? [_('WebDAV URL'), _('e.g. {example}', { example: 'https://dav.example.com/' }), _('Folder'), _('Optional folder')]
+      : [_('Server'), _('host or host:port'), _('Folder'), _('Optional folder; empty is the home folder')]);
+  document.getElementById('m-server-label').textContent = labels[0];
+  document.getElementById('m-server-hint').textContent = labels[1];
+  document.getElementById('m-share-group').classList.toggle('hidden', !labels[2]);
+  if (labels[2]) document.getElementById('m-share-label').textContent = labels[2];
+  field('share').placeholder = labels[3] || '';
+  document.getElementById('m-creds').classList.toggle('hidden', type === 'nfs' || oauth);
+  document.getElementById('m-username-label').textContent = s3 ? _('Access key ID') : _('Username');
+  document.getElementById('m-password-label').textContent = s3 ? _('Secret access key') : _('Password');
+  document.getElementById('m-password-hint').textContent = editing?.has_password ? _('Leave empty to keep the saved one') :
+    type === 'cifs' ? _('Leave username empty to connect as a guest') : '';
+  document.getElementById('m-options-hint').textContent = type === 'rclone' ? _('Extra rclone mount flags')
+    : _('Mount options (see {manual})', { manual: `mount.${type === 'davfs' ? 'davfs' : type}` });
+  if (resetOptions) field('options').value = DEFAULT_OPTIONS[type] || '';
+}
+
+function editMount(id) {
+  editing = id ? mounts.find(m => m.id === id) : null;
+  const m = editing || { type: 'cifs', rclone_type: 's3', enabled: 1, automount: 0, options: DEFAULT_OPTIONS.cifs };
+  document.getElementById('mount-title').textContent = editing ? _('Edit {name}', { name: m.name }) : _('Add share');
+  ['name', 'type', 'server', 'share', 'username', 'options'].forEach(k => { field(k).value = m[k] ?? ''; });
+  field('rclone_type').value = m.rclone_type || 's3';
+  field('password').value = '';
+  field('nfs4').checked = !!m.nfs4;
+  field('automount').checked = !!m.automount;
+  field('enabled').checked = !!m.enabled;
+  syncType(false);
+  updateWhere();
+  openModal('mount-modal');
+}
+
+function updateWhere() {
+  document.getElementById('m-where').textContent = `/srv/remotemount/${field('name').value || '…'}`;
+}
+field('name').addEventListener('input', updateWhere);
+
+async function saveMount() {
+  const body = {};
+  ['name', 'type', 'rclone_type', 'server', 'share', 'username', 'password', 'options'].forEach(k => { body[k] = field(k).value; });
+  body.nfs4 = field('nfs4').checked;
+  body.automount = field('automount').checked;
+  body.enabled = field('enabled').checked;
+  try {
+    const r = editing ? await put(`/remotemount/api/mounts/${editing.id}`, body)
+                      : await post('/remotemount/api/mounts', body);
+    closeModal('mount-modal');
+    followTask(r.task, _('Mount {name}', { name: body.name }), loadMounts);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function mountNow(id) {
+  const m = mounts.find(x => x.id === id);
+  runTask(`/remotemount/api/mounts/${id}/mount`, {}, _('Mount {name}', { name: m.name }), loadMounts);
+}
+
+async function unmount(id) {
+  try { await post(`/remotemount/api/mounts/${id}/unmount`); loadMounts(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteMount(id, name) {
+  if (!confirmAction(_('Unmount and delete {name}? Nothing on the remote side is touched.', { name }))) return;
+  try { await del(`/remotemount/api/mounts/${id}`); loadMounts(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+loadMounts();
+</script>
+{% endblock %}

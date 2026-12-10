@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}{{ _("NVIDIA") }}{% endblock %}
+{% block page_title %}{{ _("NVIDIA graphics card") }}{% endblock %}
+
+{% block content %}
+<div id="problems"></div>
+
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Cards") }}</span><span id="driver-badge"></span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Card") }}</th><th>{{ _("Temperature") }}</th><th>{{ _("Fan") }}</th><th>{{ _("Load") }}</th><th>{{ _("Video encode / decode") }}</th><th>{{ _("Memory") }}</th><th>{{ _("Power") }}</th></tr></thead>
+    <tbody id="gpus"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Programs using the card") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Program") }}</th><th>{{ _("Process") }}</th><th>{{ _("Memory") }}</th></tr></thead>
+    <tbody id="procs"></tbody></table></div>
+</section>
+
+<div class="grid-2 mt-4" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Driver") }}</span></div>
+    <div class="card-body">
+      <dl class="grid-2 text-sm mb-3" style="gap:6px 12px">
+        <dt class="text-muted">{{ _("Installed") }}</dt><dd id="v-installed">…</dd>
+        <dt class="text-muted">{{ _("Running") }}</dt><dd id="v-loaded">…</dd>
+        <dt class="text-muted">{{ _("Newest available") }}</dt><dd id="v-candidate">…</dd>
+      </dl>
+      <div id="series-box" class="hidden">
+        <div class="form-group"><label class="form-label">{{ _("Driver series") }}</label>
+          <div class="flex gap-2">
+            <select class="form-control" id="s-branch"></select>
+            <button class="btn btn-secondary" onclick="saveBranch()">{{ _("Apply") }}</button>
+          </div>
+          <p class="text-muted text-sm mt-1">{{ _("Updates stay on the series you pick. Newer series support newer cards and programs; pick an older one if a program needs it.") }}</p>
+        </div>
+      </div>
+      <p class="text-muted text-sm hidden" id="external-note">{% trans %}This driver wasn't installed by ThothNAS, so ThothNAS only shows it here and doesn't update it.{% endtrans %}</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Kernels") }}</span>
+      <button class="btn btn-sm btn-secondary" id="rebuild-btn" onclick="rebuild()" title="{{ _('Build the driver for kernels that are missing it') }}"><i class="fa fa-hammer"></i> {{ _("Rebuild") }}</button></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Kernel") }}</th><th>{{ _("Headers") }}</th><th>{{ _("Driver") }}</th></tr></thead>
+      <tbody id="kernels"></tbody></table></div>
+    <div class="card-body"><p class="text-muted text-sm">{{ _("Each kernel needs the driver built for it. That happens by itself when a kernel is installed; a kernel too new for the driver can fail, and you get a notification.") }}</p></div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Containers") }}</span><span id="ctk-badge"></span></div>
+  <div class="card-body">
+    <div id="ctk-missing" class="hidden">
+      <p class="text-sm mb-3" id="ctk-why">{% trans %}Docker containers can use the card once NVIDIA's container toolkit is installed.{% endtrans %}</p>
+      <button class="btn btn-primary" id="ctk-install" onclick="install('nvidia-container', 'NVIDIA for containers')"><i class="fa fa-download"></i> {{ _("Install NVIDIA for containers") }}</button>
+    </div>
+    <div id="ctk-ready" class="hidden">
+      <p class="text-sm mb-2">{% trans %}Add these lines to a service in a stack (Containers › Compose) to give it the card. <span class="font-mono">video</span> is what Jellyfin, Plex and HandBrake need for encoding.{% endtrans %}</p>
+      <div class="output-box font-mono text-sm mb-2" id="snippet" style="white-space:pre">{{ snippet }}</div>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary" onclick="copySnippet()"><i class="fa fa-copy"></i> {{ _("Copy") }}</button>
+        <button class="btn btn-secondary" onclick="runTask('/nvidia/api/test-container', {}, 'Test the card in a container')"><i class="fa fa-flask"></i> {{ _("Test in a container") }}</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-4 hidden" id="sb-card">
+  <div class="card-header"><span class="card-title">{{ _("Secure Boot") }}</span></div>
+  <div class="card-body text-sm">
+    <p class="mb-2">{{ _("Secure Boot is on, so the firmware only loads a driver signed with a key it trusts. DKMS signs the NVIDIA driver with its own key; to trust it:") }}</p>
+    <ol style="padding-left:20px">
+      <li>{% trans %}In the Terminal, run <span class="font-mono">mokutil --import /var/lib/dkms/mok.pub</span> and choose a one-time password.{% endtrans %}</li>
+      <li>{{ _("Restart with a screen and keyboard attached. A blue screen (MOK manager) appears: choose <b>Enroll MOK</b>, then <b>Continue</b>, and type the password.") }}</li>
+    </ol>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Kernel messages about the card") }}</span></div>
+  <div class="card-body"><div class="output-box" id="log" style="max-height:300px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, timer = null;
+
+const num = (v, unit, digits = 0) => v === null || v === undefined ? `<span class="text-muted">–</span>` : `${Number(v).toFixed(digits)}${unit}`;
+
+function meter(v) {
+  return v === null || v === undefined ? `<span class="text-muted">–</span>`
+    : `<div class="flex items-center gap-2">${progressBar(v)}<span class="text-sm">${Math.round(v)}%</span></div>`;
+}
+
+function renderGpus() {
+  const tb = document.getElementById('gpus');
+  tb.innerHTML = '';
+  if (!st.gpus.length) {
+    // Cards the driver can't see: show what has them instead
+    const rows = st.cards.map(c => `<tr><td>${esc(c.name)} <span class="text-muted text-sm font-mono">${esc(c.address)}</span></td>
+      <td colspan="6" class="text-muted">${esc(c.driver ? (c.supported ? _('Run by the {driver} driver', { driver: c.driver }) : _('Run by the {driver} driver (too old for the current NVIDIA driver)', { driver: c.driver }))
+        : c.supported ? _('No driver has it') : _('No driver has it (too old for the current NVIDIA driver)'))}</td></tr>`);
+    tb.innerHTML = rows.join('') || `<tr><td colspan="7" class="text-muted">${esc(st.error || _('No NVIDIA card found.'))}</td></tr>`;
+    return;
+  }
+  st.gpus.forEach(g => {
+    const mem = g.memory_total ? `${num(g.memory_used / 1024, '', 1)} / ${num(g.memory_total / 1024, ' GiB', 1)}` : num(null);
+    const enc = g.utilization_encoder === undefined ? num(null)
+      : `${num(g.utilization_encoder, '%')} / ${num(g.utilization_decoder, '%')}${g.encoder_stats_sessionCount ? ` <span class="text-muted text-sm">${esc(_n('({n} encoding)', '({n} encoding)', g.encoder_stats_sessionCount))}</span>` : ''}`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><b></b> <span class="text-muted text-sm font-mono"></span></td>
+      <td>${num(g.temperature_gpu, ' °C')}</td><td>${num(g.fan_speed, '%')}</td><td>${meter(g.utilization_gpu)}</td>
+      <td>${enc}</td><td>${mem}</td><td>${num(g.power_draw, ' W')}${g.power_limit ? ` <span class="text-muted text-sm">${esc(_('of {limit}', { limit: num(g.power_limit, ' W') }))}</span>` : ''}</td>`;
+    tr.querySelector('b').textContent = g.name;
+    tr.querySelector('span').textContent = g.pci_bus_id || '';
+    tb.appendChild(tr);
+  });
+}
+
+function renderProcs() {
+  const tb = document.getElementById('procs');
+  tb.innerHTML = st.processes.length ? '' : `<tr><td colspan="3" class="text-muted">${esc(_('Nothing is using the card.'))}</td></tr>`;
+  st.processes.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="font-mono text-sm">${p.pid}</td><td>${num(p.memory_mb, ' MiB')}</td>`;
+    tr.children[0].textContent = p.name;
+    tb.appendChild(tr);
+  });
+}
+
+function renderKernels() {
+  const yes = t => `<span class="badge badge-success">${t}</span>`, no = t => `<span class="badge badge-danger">${t}</span>`;
+  document.getElementById('kernels').innerHTML = st.kernels.map(k => `<tr>
+    <td class="font-mono text-sm">${esc(k.kernel)}${k.running ? ` <span class="badge badge-info">${esc(_('running'))}</span>` : ''}</td>
+    <td>${k.headers ? yes(esc(_('yes'))) : `<span class="badge badge-muted">${esc(_('no'))}</span>`}</td>
+    <td>${k.module ? yes(esc(_('built'))) : k.headers ? no(esc(_('missing'))) : `<span class="badge badge-muted">${esc(_("can't build"))}</span>`}</td></tr>`).join('');
+  document.getElementById('rebuild-btn').classList.toggle('hidden', !st.kernels.some(k => k.headers && !k.module));
+}
+
+function renderProblems() {
+  document.getElementById('problems').innerHTML = st.problems.map(p =>
+    `<div class="alert ${p.level === 'error' ? 'alert-danger' : 'alert-info'}"><i class="fa ${p.level === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i> ${esc(p.text)}</div>`).join('');
+  const ok = st.loaded && !st.problems.some(p => p.level === 'error');
+  document.getElementById('driver-badge').innerHTML = st.loaded
+    ? `<span class="badge badge-dot ${ok ? 'badge-success' : 'badge-warning'}">${esc(_('driver {version}', { version: st.loaded }))}</span>`
+    : `<span class="badge badge-muted">${esc(_('driver not loaded'))}</span>`;
+}
+
+function renderContainers() {
+  const c = st.container;
+  document.getElementById('ctk-missing').classList.toggle('hidden', c.usable);
+  document.getElementById('ctk-ready').classList.toggle('hidden', !c.usable);
+  if (c.unavailable) document.getElementById('ctk-why').textContent = _("Docker containers can use the card with NVIDIA's container toolkit, but first {unavailable}.", { unavailable: c.unavailable });
+  document.getElementById('ctk-install').classList.toggle('hidden', !!c.unavailable);
+  document.getElementById('ctk-badge').innerHTML = !c.usable ? ''
+    : c.runtime ? `<span class="badge badge-dot badge-success">${esc(_('Docker set up'))}</span>` : `<span class="badge badge-warning">${esc(_("not in Docker's settings: use Repair on the Features page"))}</span>`;
+}
+
+async function load() {
+  try { st = await get('/nvidia/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  renderProblems(); renderGpus(); renderProcs(); renderKernels(); renderContainers();
+  document.getElementById('v-installed').textContent = st.installed || '–';
+  document.getElementById('v-loaded').textContent = st.loaded || _('not loaded');
+  document.getElementById('sb-card').classList.toggle('hidden', st.secure_boot !== 'on');
+  const log = document.getElementById('log');
+  setCode(log, st.log || _('Nothing since the last start.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function loadVersions() {
+  let v;
+  try { v = await get('/nvidia/api/versions'); } catch (e) { return; }
+  document.getElementById('v-candidate').textContent = v.candidate || '–';
+  document.getElementById('series-box').classList.toggle('hidden', !v.managed);
+  document.getElementById('external-note').classList.toggle('hidden', v.managed);
+  const sel = document.getElementById('s-branch');
+  sel.innerHTML = `<option value="">${esc(_('Newest (follow new series)'))}</option>`
+    + v.branches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+  sel.value = st ? st.settings.branch : '';
+}
+
+function saveBranch() {
+  const branch = document.getElementById('s-branch').value;
+  if (!confirmAction(branch ? _("Keep the driver on the {branch} series? It's installed again at that series, and a restart finishes the change.", { branch })
+                            : _('Follow the newest driver series? A restart finishes any change.'))) return;
+  runTask('/nvidia/api/series', { branch }, _('NVIDIA driver series'), () => { load(); loadVersions(); });
+}
+
+function rebuild() { runTask('/nvidia/api/rebuild', {}, _('Build the NVIDIA driver'), load); }
+
+function install(id, name) {
+  runTask(`/features/api/features/${encodeURIComponent(id)}/install`, {}, _('Install {name}', { name }), () => location.reload());
+}
+
+async function copySnippet() {
+  try { await copyText(document.getElementById('snippet').textContent); showToast(_('Copied to clipboard'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load().then(loadVersions);
+timer = poll(load, 10000);
+</script>
+{% endblock %}

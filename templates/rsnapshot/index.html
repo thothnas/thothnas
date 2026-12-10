@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}{{ _("rsnapshot") }}{% endblock %}
+{% block page_title %}{{ _("rsnapshot") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .row-actions select { width: auto; padding: 3px 8px; font-size: .84rem; }
+  .keeps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .keeps { grid-template-columns: repeat(2, 1fr); } }
+  .snaps { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .snaps a { font-family: var(--font-mono); font-size: .76rem; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-jobs">{{ _("Jobs") }}</button>
+    <button class="tab" data-tab="tab-schedule">{{ _("Schedule") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-jobs">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Jobs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Source") }}</th><th>{{ _("Snapshots in") }}</th><th>{{ _("Keeps") }}</th><th>{{ _("Snapshots") }}</th><th></th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-schedule">
+    <section class="card" style="max-width:640px"><div class="card-body">
+      <p class="text-muted text-sm">{{ _("Each level runs at a fixed time for every job keeping snapshots at that level.") }}</p>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-schedule"> {{ _("Take snapshots on this schedule") }}</label>
+      <div class="form-group" style="max-width:220px"><label class="form-label">{{ _("Start hour") }}</label>
+        <input class="form-control" id="s-start" type="number" min="0" max="23"></div>
+      <div class="output-box text-sm mb-3" id="s-times"></div>
+      <button class="needs-manage btn btn-primary" onclick="saveSchedule()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2"><button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm">{{ _("/var/log/rsnapshot.log") }}</span></div>
+    <div class="output-box" id="log-box"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-j="name"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Source folder") }}</label><input class="form-control font-mono" data-j="source" data-pick="dir"></div>
+        <div class="form-group"><label class="form-label">{{ _("Destination folder") }}</label><input class="form-control font-mono" data-j="dest" data-pick="dir">
+          <div class="text-muted text-sm mt-1">{{ _("Snapshots go in &lt;destination&gt;/&lt;disk label&gt;/&lt;folder&gt;") }}</div></div>
+      </div>
+      <label class="form-label">{{ _("Keep") }}</label>
+      <div class="keeps mb-3">
+        {% for l in levels %}<div><label class="form-label text-sm">{{ {"hourly": _("Hourly"), "daily": _("Daily"), "weekly": _("Weekly"), "monthly": _("Monthly"), "yearly": _("Yearly")}.get(l, l) }}</label><input class="form-control" type="number" min="0" data-j="{{ l }}"></div>{% endfor %}
+      </div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-j="enabled"> {{ _("Enabled") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-j="onefs"> {{ _("Stay on one filesystem") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-j="quiet"> {{ _("Only report errors") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Group for the snapshot folders") }}</label><input class="form-control" data-j="grp" placeholder="{{ _('users') }}" data-account="group"></div>
+        <div class="form-group"><label class="form-label">{{ _("rsync tries") }}</label><input class="form-control" type="number" min="1" max="10" data-j="numtries"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("rsync options") }}</label><input class="form-control font-mono" data-j="rsync_args"
+          placeholder="{{ _('--delete --numeric-ids --delete-excluded') }}"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Run before") }}</label><input class="form-control font-mono" data-j="preexec"></div>
+        <div class="form-group"><label class="form-label">{{ _("Run after") }}</label><input class="form-control font-mono" data-j="postexec"></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LEVELS = {{ levels|tojson }};
+let st = { jobs: [] }, editing = null;
+// rsnapshot's own level names, said in the page's language
+const LEVEL_NAME = { hourly: _('hourly'), daily: _('daily'), weekly: _('weekly'), monthly: _('monthly'), yearly: _('yearly') };
+const LEVEL_COUNT = {
+  hourly: n => _n('{n} hourly', '{n} hourly', n), daily: n => _n('{n} daily', '{n} daily', n),
+  weekly: n => _n('{n} weekly', '{n} weekly', n), monthly: n => _n('{n} monthly', '{n} monthly', n),
+  yearly: n => _n('{n} yearly', '{n} yearly', n),
+};
+
+async function load() {
+  try { st = await get('/rsnapshot/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('rows').innerHTML = st.jobs.map(j => `<tr>
+    <td><span translate="no">${esc(j.name || '')}</span>${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+    <td class="font-mono text-sm" translate="no">${esc(j.source)}</td>
+    <td class="font-mono text-sm" translate="no">${esc(j.snapshot_root)}</td>
+    <td class="text-sm">${esc(LEVELS.filter(l => j[l] > 0).map(l => LEVEL_COUNT[l](j[l])).join(', '))}</td>
+    <td><div class="snaps" translate="no">${j.snapshots.map(s => `<a href="/filebrowser/?path=${encodeURIComponent(s.path)}" title="${esc(s.time)}">${esc(s.name)}</a>`).join('')
+      || `<span class="text-muted text-sm" translate="yes">${esc(_('none yet'))}</span>`}</div></td>
+    <td><div class="row-actions">
+      <select class="needs-operate" onchange="runNow(${j.id}, this)"><option value="">${esc(_('Run now…'))}</option>
+        ${LEVELS.filter(l => j[l] > 0).map(l => `<option value="${l}">${esc(LEVEL_NAME[l])}</option>`).join('')}</select>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editJob(${j.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteJob(${j.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="6" class="text-muted">${esc(_('No jobs yet.'))}</td></tr>`;
+  document.getElementById('s-schedule').checked = st.settings.schedule === '1';
+  document.getElementById('s-start').value = st.settings.start_hour;
+  document.getElementById('s-times').textContent = st.schedule.length
+    ? st.schedule.map(([cron, n]) => `${LEVEL_NAME[LEVELS[n - 1]].padEnd(10)} ${cron}`).join('\n') : _('Not scheduled');
+}
+
+function editJob(id) {
+  editing = id ? st.jobs.find(j => j.id === id) : null;
+  const j = editing || { enabled: 1, quiet: 1, numtries: 1, hourly: 0, daily: 7, weekly: 4, monthly: 3, yearly: 0 };
+  document.getElementById('job-title').textContent = editing ? _('Edit job') : _('Add job');
+  document.querySelectorAll('[data-j]').forEach(el => {
+    const v = j[el.dataset.j];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const body = {};
+  document.querySelectorAll('[data-j]').forEach(el => { body[el.dataset.j] = el.type === 'checkbox' ? el.checked : el.value; });
+  try {
+    if (editing) await put(`/rsnapshot/api/jobs/${editing.id}`, body); else await post('/rsnapshot/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteJob(id) {
+  if (!confirmAction(_('Delete this job? Existing snapshots are left in place.'))) return;
+  try { await del(`/rsnapshot/api/jobs/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runNow(id, sel) {
+  const level = sel.value; sel.value = '';
+  if (!level) return;
+  runTask(`/rsnapshot/api/jobs/${id}/run`, { level }, `rsnapshot ${level}`, load);
+}
+
+async function saveSchedule() {
+  try {
+    await put('/rsnapshot/api/settings', { schedule: document.getElementById('s-schedule').checked,
+                                           start_hour: document.getElementById('s-start').value });
+    showToast(_('Saved'), 'success'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadLog() {
+  try { await loadLogInto('/rsnapshot/api/log'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

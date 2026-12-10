@@ -1,0 +1,188 @@
+---
+# bcachefs feature pre-install tasks.
+#
+# bcachefs-tools comes from apt.bcachefs.org (an existing source for it is
+# kept as it is). bcachefs is no longer in the mainline kernel, so the module
+# always comes from outside it:
+#   prebuilt - tn-bcachefs-module downloads a module built for exactly this
+#              kernel from module.bcachefs.org (Debian amd64/arm64 kernels).
+#   dkms     - bcachefs-kernel-dkms builds it, with headers for the running
+#              kernel (Proxmox and other kernels without a prebuilt module).
+# Once DKMS provides the module it stays the provider. DKMS and the headers
+# go into the feature's metapackage through extra_packages, so uninstalling
+# bcachefs removes them again.
+#
+# Vars: bcachefs_suite (bcachefs-tools-release or bcachefs-tools-snapshot)
+- name: Check distribution
+  fail:
+    msg: "bcachefs packages are published for Debian only, not {{ ansible_facts.distribution }}"
+  when: ansible_facts.distribution != 'Debian'
+
+- name: Set bcachefs facts
+  set_fact:
+    bcachefs_channel: "{{ 'snapshot' if bcachefs_suite == 'bcachefs-tools-snapshot' else 'release' }}"
+    bcachefs_sources: /etc/apt/sources.list.d/thothnas-bcachefs.sources
+    bcachefs_keyring: /etc/apt/keyrings/thothnas-bcachefs.asc
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+- name: Install what fetching a prebuilt module needs
+  apt:
+    name:
+      - ca-certificates
+      - curl
+      - kmod
+      - xz-utils
+    state: present
+
+# Two sources for the same URL with different Signed-By make apt refuse to
+# run at all, so another source for apt.bcachefs.org is used as it is
+- name: Look for an existing bcachefs repository
+  shell: >-
+    grep -lsE 'apt\.bcachefs\.org' /etc/apt/sources.list /etc/apt/sources.list.d/*
+    | grep -vxF '{{ bcachefs_sources }}' || true
+  register: bcachefs_other_repo
+  changed_when: false
+  check_mode: false
+
+- name: Keep the existing bcachefs repository
+  debug:
+    msg: "Using the bcachefs repository already configured in {{ bcachefs_other_repo.stdout_lines | join(', ') }}"
+  when: bcachefs_other_repo.stdout != ""
+
+- name: Add the bcachefs repository
+  when: bcachefs_other_repo.stdout == ""
+  block:
+    - name: Ensure keyring directory exists
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Install the bcachefs repository key
+      copy:
+        src: "{{ playbook_dir }}/../filesystems/apt.bcachefs.org.asc"
+        dest: "{{ bcachefs_keyring }}"
+        mode: '0644'
+
+    - name: Add the bcachefs repository
+      copy:
+        dest: "{{ bcachefs_sources }}"
+        mode: '0644'
+        content: |
+          # Added by ThothNAS (bcachefs feature)
+          Types: deb
+          URIs: https://apt.bcachefs.org/{{ ansible_facts.distribution_release }}
+          Suites: {{ bcachefs_suite }}
+          Components: main
+          Signed-By: {{ bcachefs_keyring }}
+
+- name: Check whether DKMS already provides the module
+  command: dpkg-query -W -f=${db:Status-Abbrev} bcachefs-kernel-dkms
+  register: bcachefs_dkms_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Exits non-zero when module.bcachefs.org has no module for this kernel
+- name: Try a prebuilt module for {{ ansible_facts.kernel }}
+  command: "{{ thothnas_bin }}/tn-bcachefs-module install {{ ansible_facts.kernel }}"
+  environment:
+    BCACHEFS_MODULE_CHANNEL: "{{ bcachefs_channel }}"
+  register: bcachefs_prebuilt
+  changed_when: bcachefs_prebuilt.stderr is search('installed prebuilt')
+  failed_when: false
+  when: not bcachefs_dkms_status.stdout.startswith('ii')
+
+- name: Decide how the module is provided
+  set_fact:
+    bcachefs_dkms: "{{ bcachefs_dkms_status.stdout.startswith('ii') or bcachefs_prebuilt.rc | default(1) != 0 }}"
+
+# bcachefs-kernel-dkms depends on headers >= 6.16; without this check apt
+# fails later with a long dependency error
+- name: Stop if the kernel is too old for DKMS
+  fail:
+    msg: >-
+      There is no prebuilt bcachefs module for kernel {{ ansible_facts.kernel }}, and it is too old to
+      build one (bcachefs needs Linux 6.16 or newer). Install a newer kernel on the Kernel page
+      (Debian backports or Proxmox), reboot into it, then install bcachefs again.
+  # The version part of 6.12.113+deb13-amd64 or 6.8.12-4-pve (a '\1' in
+  # regex_replace here became a control character, so the test always failed)
+  when: bcachefs_dkms and ansible_facts.kernel.split('-')[0].split('+')[0] is version('6.16', '<')
+
+- name: Report how the bcachefs module is provided
+  debug:
+    msg: >-
+      {{ 'bcachefs-kernel-dkms is installed and keeps building the module' if bcachefs_dkms_status.stdout.startswith('ii') else
+         ('No prebuilt module for kernel ' + ansible_facts.kernel + ': building it with DKMS, which can take several minutes')
+         if bcachefs_dkms else
+         ('Using the prebuilt module for kernel ' + ansible_facts.kernel + ' from module.bcachefs.org') }}
+
+- name: Add DKMS and kernel headers
+  when: bcachefs_dkms
+  block:
+    - name: Get package architecture
+      command: dpkg --print-architecture
+      register: dpkg_arch
+      changed_when: false
+      check_mode: false
+
+    - name: Find the kernel headers
+      include_tasks: "{{ playbook_dir }}/../common/kernel_headers.yml"
+      vars:
+        kernel_headers_for: the bcachefs module
+
+    # Only when it matches the installed kernel metapackage: headers for a
+    # kernel that isn't installed are just a wasted DKMS build. Proxmox
+    # kernels have a headers metapackage per series (proxmox-headers-7.0).
+    # Headers that follow the kernel already (Armbian's) need none.
+    - name: Find the headers metapackage matching the kernel
+      shell: |
+        [ {{ kernel_headers.follows | ternary('yes', 'no') }} = no ] || exit 0
+        case "{{ ansible_facts.kernel }}" in
+          *-pve)
+            series=$(echo "{{ ansible_facts.kernel }}" | cut -d. -f1-2)
+            dpkg-query -W -f='${db:Status-Abbrev}' "proxmox-kernel-$series" 2>/dev/null | grep -q '^ii' &&
+              apt-cache policy "proxmox-headers-$series" | grep -q 'Candidate: [^(]' && echo "proxmox-headers-$series"
+            ;;
+          *)
+            img=$(dpkg-query -W -f='${Version}' linux-image-{{ dpkg_arch.stdout }} 2>/dev/null) || exit 0
+            hdr=$(apt-cache policy linux-headers-{{ dpkg_arch.stdout }} | sed -n 's/^  Candidate: //p')
+            [ -n "$img" ] && [ "$img" = "$hdr" ] && echo linux-headers-{{ dpkg_arch.stdout }}
+            ;;
+        esac
+        true
+      environment:
+        LC_ALL: C
+      register: headers_meta
+      changed_when: false
+      check_mode: false
+
+    - name: Build the bcachefs module with DKMS
+      set_fact:
+        extra_packages: >-
+          {{ ['bcachefs-kernel-dkms'] + kernel_header_pkgs
+             + ([headers_meta.stdout | trim] if headers_meta.stdout | trim else []) }}
+        package_versions: "{{ kernel_header_versions }}"
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+- name: Find bcachefs packages apt cannot install
+  shell: |
+    for p in {{ (['bcachefs-tools'] + extra_packages) | map('quote') | join(' ') }}; do
+      apt-cache policy "$p" | grep -q 'Candidate: [^(]' || echo "$p"
+    done
+  environment:
+    LC_ALL: C
+  register: bcachefs_unavailable
+  changed_when: false
+  check_mode: false
+
+- name: Stop if a package is unavailable
+  fail:
+    msg: >-
+      Not available from the configured apt sources: {{ bcachefs_unavailable.stdout_lines | join(', ') }}.
+      apt.bcachefs.org may not publish packages for {{ ansible_facts.distribution_release }}.
+  when: bcachefs_unavailable.stdout_lines | length > 0

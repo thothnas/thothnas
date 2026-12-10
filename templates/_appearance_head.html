@@ -1,0 +1,13 @@
+{# Appearance stylesheets (appearance.py), in a fixed order so a font choice
+   overrides a theme's fonts; an empty href means the built-in default. #}
+{% for a in appearance %}
+<link id="appearance-{{ a.key }}" rel="stylesheet"{% if a.css %} href="{{ a.css }}"{% endif %}>
+{% endfor %}
+<script>
+  // Light/dark before first paint: the user's saved mode is already on <html>;
+  // otherwise this browser's last choice, else the operating system's
+  if (!document.documentElement.hasAttribute('data-theme')) {
+    document.documentElement.setAttribute('data-theme', localStorage.getItem('theme') ||
+      (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  }
+</script>

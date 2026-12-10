@@ -1,0 +1,447 @@
+{% extends "base.html" %}
+{% block title %}{{ _("MergerFS") }}{% endblock %}
+{% block page_title %}{{ _("MergerFS Pools") }}{% endblock %}
+
+{% block topbar_actions %}
+<button class="needs-manage btn btn-sm btn-primary" onclick="newPool()">
+  <i class="fa fa-plus"></i> {{ _("Add Pool") }} </button>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Pools") }}</span>
+    <button class="needs-manage btn btn-sm btn-secondary" onclick="location.reload()" title="{{ _('Refresh') }}">
+      <i class="fa fa-refresh"></i>
+    </button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>{{ _("Name") }}</th><th>{{ _("Mount point") }}</th><th>{{ _("Folders") }}</th><th>{{ _("Create policy") }}</th><th>{{ _("Status") }}</th><th>{{ _("Actions") }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pools %}
+        <tr>
+          <td><strong translate="no">{{ p.name }}</strong>
+            {% if p.users %}<div class="text-muted text-sm"><span title="{{ p.users|join('\n') }}" translate="no"><i class="fa fa-share-nodes"></i></span> {{ _("in use") }}</div>{% endif %}</td>
+          <td class="font-mono" translate="no">{{ p.mountpoint }}</td>
+          <td class="text-sm">
+            <button type="button" class="btn btn-sm btn-secondary branch-toggle" id="branch-toggle-{{ p.id }}" onclick="toggleBranches({{ p.id }})"
+                    title="{{ _("Show how full each folder's disk is") }}" aria-expanded="false" aria-controls="branch-row-{{ p.id }}">
+              <i class="fa fa-chevron-right"></i> {{ ngettext("%(num)s folder", "%(num)s folders", p.branches|length) }}
+            </button>
+            <div class="font-mono branch-paths" id="branch-paths-{{ p.id }}" translate="no">{% for b in p.branches %}{{ b }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+          </td>
+          <td><span class="badge badge-info" title="{{ _(policies[p.policy]) if p.policy in policies else '' }}" translate="no">{{ p.policy }}</span>
+            <div class="text-muted text-sm">{% trans size=p.minfreespace ~ p.minfreespaceunit %}keep {{ size }} free{% endtrans %}</div></td>
+          <td>
+            {% if p.state == 'mounted' %}
+              <span class="badge badge-live badge-dot">{{ _("Mounted") }}</span>
+            {% elif p.state == 'dead' %}
+              <span class="badge badge-danger badge-dot" title="{{ _('Still in the mount table, but the mergerfs process has stopped. Mount it again to recover.') }}">{{ _("Not responding") }}</span>
+            {% else %}
+              <span class="badge badge-muted badge-dot">{{ _("Unmounted") }}</span>
+            {% endif %}
+            {% if p.enabled %}<span class="badge badge-info" title="{{ _('Mounted when the system starts') }}">{{ _("at boot") }}</span>{% endif %}
+          </td>
+          <td><div class="row-actions">
+            {% if p.mounted %}
+            <button class="needs-manage btn btn-sm btn-danger" onclick="unmount({{ p.id }})" title="{{ _('Unmount') }}">
+              <i class="fa fa-eject"></i> {{ _("Unmount") }} </button>
+            {% else %}
+            <button class="needs-manage btn btn-sm btn-success" onclick="mount({{ p.id }})" title="{{ _('Mount') }}">
+              <i class="fa fa-play"></i> {{ _("Mount") }} </button>
+            {% endif %}
+            <button class="needs-manage btn btn-sm btn-secondary" onclick="editPool({{ p|tojson|forceescape }})" title="{{ _('Edit') }}">
+              <i class="fa fa-pencil"></i>
+            </button>
+            <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" onchange="more(this, {{ p|tojson|forceescape }})">
+              <option value="">{{ _("More…") }}</option>
+              <option value="restart">{{ _("Restart") }}</option>
+              {% if p.branches|length > 1 %}<option value="remove">{{ _("Remove a folder…") }}</option>{% endif %}
+              <option value="balance">{{ _("Balance") }}</option>
+              <option value="dedup">{{ _("Remove duplicates…") }}</option>
+              <option value="delete"{% if p.users %} disabled{% endif %}>{{ _("Delete") }}{% if p.users %} {{ _("(in use)") }}{% endif %}</option>
+            </select>
+          </div></td>
+        </tr>
+        <tr class="branch-row" id="branch-row-{{ p.id }}" hidden>
+          <td colspan="6"><div class="branch-usage" id="branch-usage-{{ p.id }}"></div></td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align:center;color:var(--text-muted);padding:32px"> {{ _("No pools yet. Add one to join the folders of several disks into one.") }} </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Pool Modal -->
+<div class="modal-backdrop" id="pool-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <span class="modal-title" id="pool-modal-title">{{ _("Add Pool") }}</span>
+      <button class="modal-close" onclick="closeModal('pool-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pool-id">
+      <div class="form-group">
+        <label class="form-label" for="pool-name">{{ _("Name *") }}</label>
+        <input class="form-control" id="pool-name" placeholder="{{ _('media') }}" oninput="suggestMountpoint()">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pool-mountpoint">{{ _("Mount point *") }}</label>
+        <input class="form-control font-mono" id="pool-mountpoint" data-pick="dir" placeholder="/srv/mergerfs/media" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("Where the joined folder appears. Share this folder, not the separate disks.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pool-disk">{{ _("Add a disk") }}</label>
+        <select class="form-control" id="pool-disk" onchange="addDisk()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pool-paths">{{ _("Folders *") }}</label>
+        <textarea class="form-control font-mono" id="pool-paths" rows="4" data-pick="dir" data-pick-join="&#10;" data-pick-title="{{ _('Add a folder') }}" placeholder="/srv/disk1&#10;/srv/disk2" translate="no"></textarea>
+        <div class="text-muted text-sm mt-1">{{ _("One folder per line. A pattern such as /srv/disk* takes every matching folder.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pool-policy">{{ _("Create policy") }}</label>
+        <select class="form-control" id="pool-policy">
+          {% for key, label in policies.items() %}<option value="{{ key }}">{{ _("%(policy)s (%(name)s)", policy=_(label), name=key) }}</option>{% endfor %}
+        </select>
+        <div class="text-muted text-sm mt-1">{{ _("Which disk new files go to. Percentage free random distribution (pfrd) fills the disks evenly.") }}</div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="pool-minfree">{{ _("Minimum free space") }}</label>
+          <input class="form-control" id="pool-minfree" type="number" min="0" max="99999" value="4">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pool-minfreeunit">{{ _("Unit") }}</label>
+          <select class="form-control" id="pool-minfreeunit">
+            <option value="K">{{ _("Kilobytes") }}</option><option value="M">{{ _("Megabytes") }}</option><option value="G" selected>{{ _("Gigabytes") }}</option>
+          </select>
+        </div>
+      </div>
+      <div class="text-muted text-sm" style="margin-top:-8px;margin-bottom:12px">{{ _("A disk with less free space than this gets no new files until every disk is that full.") }}</div>
+      <div class="form-group">
+        <label class="form-label" for="pool-options">{{ _("Options") }}</label>
+        <input class="form-control font-mono" id="pool-options" placeholder="{{ default_options }}" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("mergerfs mount options, separated by commas.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="pool-enabled" checked> {{ _("Mount at boot") }}</label>
+        <div class="text-muted text-sm mt-1">{{ _("Mounts the pool now and every time the system starts, after its disks.") }}</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('pool-modal')">{{ _("Cancel") }}</button>
+      <button class="needs-manage btn btn-primary" onclick="savePool()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove a folder -->
+<div class="modal-backdrop" id="remove-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Remove a folder from") }} <span id="remove-pool"></span></span>
+      <button class="modal-close" onclick="closeModal('remove-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="remove-id">
+      <div class="form-group">
+        <label class="form-label" for="remove-path">{{ _("Folder") }}</label>
+        <select class="form-control font-mono" id="remove-path"></select>
+        <div class="text-muted text-sm mt-1">{{ _("The folder leaves the pool and its files are copied back into the pool, which spreads them over the other folders. Use this before taking a disk out.") }}</div>
+      </div>
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="remove-delete"> {{ _("Delete each file from the removed folder once it is copied") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('remove-modal')">{{ _("Cancel") }}</button>
+      <button class="needs-manage btn btn-danger" onclick="removeFolder()">{{ _("Remove and copy") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remove duplicates -->
+<div class="modal-backdrop" id="dedup-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Remove duplicates from") }} <span id="dedup-pool"></span></span>
+      <button class="modal-close" onclick="closeModal('dedup-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="dedup-id">
+      <p class="text-sm">{{ _("Finds files that exist on more than one disk of the pool and keeps one copy.") }}</p>
+      <div class="form-group">
+        <label class="form-label" for="dedup-keep">{{ _("Keep the copy that is") }}</label>
+        <select class="form-control" id="dedup-keep">
+          <option value="newest">{{ _("Newest") }}</option><option value="oldest">{{ _("Oldest") }}</option>
+          <option value="largest">{{ _("Largest") }}</option><option value="smallest">{{ _("Smallest") }}</option>
+          <option value="mostfreespace">{{ _("On the disk with the most free space") }}</option>
+        </select>
+      </div>
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="dedup-practice" checked> {{ _("Practice run: only list what would be removed") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('dedup-modal')">{{ _("Cancel") }}</button>
+      <button class="needs-manage btn btn-primary" onclick="dedup()">{{ _("Run") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Output Modal -->
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.branch-toggle { margin-bottom: 4px; }
+.branch-toggle .fa { transition: transform .15s ease; }
+.branch-toggle[aria-expanded="true"] .fa { transform: rotate(90deg); }
+.branch-row > td { background: var(--surface2); }
+tr.filter-hidden + tr.branch-row { display: none; }
+.branch-usage { display: grid; gap: 12px; max-width: 760px; padding: 4px 0; }
+.branch-usage .branch-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.branch-usage .branch-total { padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.branch-meter { position: relative; }
+/* Where the minimum free space starts: past it the disk gets no new files */
+.branch-meter .minfree-mark { position: absolute; top: 3px; bottom: -3px; width: 2px; background: var(--text-muted); }
+</style>
+<script>
+const DEFAULT_OPTIONS = {{ default_options|tojson }};
+const field = id => document.getElementById(id);
+let disks = null;
+
+async function loadDisks() {
+  if (!disks) {
+    try { disks = (await get('/filesystems/api/mounts')).filter(m => !m.system && m.fstype !== 'fuse.mergerfs'); }
+    catch (e) { disks = []; }
+  }
+  field('pool-disk').innerHTML = `<option value="">${esc(_('Choose a mounted disk…'))}</option>` +
+    disks.map(m => `<option value="${esc(m.mountpoint)}" translate="no">${esc(m.mountpoint)} · ${esc(m.size || '')} ${esc(m.fstype || '')}</option>`).join('');
+}
+
+function addDisk() {
+  const path = field('pool-disk').value;
+  if (!path) return;
+  const lines = field('pool-paths').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (!lines.includes(path)) lines.push(path);
+  field('pool-paths').value = lines.join('\n');
+  field('pool-disk').value = '';
+}
+
+let mountpointTouched = false;
+function suggestMountpoint() {
+  if (field('pool-id').value || mountpointTouched) return;
+  const name = field('pool-name').value.trim();
+  field('pool-mountpoint').value = name ? `/srv/mergerfs/${name}` : '';
+}
+
+function fillPool(p, title) {
+  field('pool-modal-title').textContent = title;
+  field('pool-id').value = p.id || '';
+  field('pool-name').value = p.name || '';
+  field('pool-mountpoint').value = p.mountpoint || '';
+  field('pool-paths').value = (p.paths || '').split(':').filter(Boolean).join('\n');
+  field('pool-policy').value = p.policy || 'pfrd';
+  field('pool-minfree').value = p.minfreespace ?? 4;
+  field('pool-minfreeunit').value = p.minfreespaceunit || 'G';
+  field('pool-options').value = p.options ?? DEFAULT_OPTIONS;
+  field('pool-enabled').checked = !!p.enabled;
+  mountpointTouched = !!p.id;
+  loadDisks();
+  openModal('pool-modal');
+}
+
+function newPool() { fillPool({ enabled: 1 }, _('Add pool')); }
+function editPool(p) { fillPool(p, _('Edit pool')); }
+field('pool-mountpoint').addEventListener('input', () => { mountpointTouched = true; });
+
+async function savePool() {
+  const id = field('pool-id').value;
+  const data = {
+    name: field('pool-name').value,
+    mountpoint: field('pool-mountpoint').value,
+    paths: field('pool-paths').value,
+    policy: field('pool-policy').value,
+    minfreespace: parseInt(field('pool-minfree').value, 10),
+    minfreespaceunit: field('pool-minfreeunit').value,
+    options: field('pool-options').value,
+    enabled: field('pool-enabled').checked,
+  };
+  try {
+    const r = id ? await put(`/mergerfs/api/pools/${id}`, data) : await post('/mergerfs/api/pools', data);
+    closeModal('pool-modal');
+    if (r.warning) { showToast(r.warning, 'error', 10000); setTimeout(() => location.reload(), 3000); }
+    else { showToast(_('Pool saved'), 'success'); location.reload(); }
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deletePool(p) {
+  if (!confirmAction(_('Delete pool {name}? It is unmounted first; the files on the disks stay.', { name: p.name }))) return;
+  try {
+    await del(`/mergerfs/api/pools/${p.id}`);
+    showToast(_('Pool deleted'), 'success');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ---- Branch usage, shown under a pool on request; which pools are open is kept per browser ----
+const OPEN_KEY = 'mergerfs:open-branches';
+function openPools() {
+  try { return JSON.parse(localStorage.getItem(OPEN_KEY)) || []; } catch (e) { return []; }
+}
+function rememberOpen(id, open) {
+  const ids = openPools().filter(x => x !== id);
+  if (open) ids.push(id);
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify(ids)); } catch (e) { /* lasts until reload */ }
+}
+
+function toggleBranches(id, open) {
+  const row = field(`branch-row-${id}`);
+  if (!row) return;
+  open = open ?? row.hidden;
+  row.hidden = !open;
+  field(`branch-paths-${id}`).hidden = open;
+  field(`branch-toggle-${id}`).setAttribute('aria-expanded', open);
+  rememberOpen(id, open);
+  if (open) loadBranches(id);
+}
+
+function usageMeter(used, free, minfree) {
+  const cap = used + free;
+  const pct = cap ? Math.floor(used / cap * 100) : 0;
+  const mark = cap && minfree > 0 && minfree < cap
+    ? `<div class="minfree-mark" style="left:${(cap - minfree) / cap * 100}%" title="${esc(_('Keep {size} free: past this the disk gets no new files', { size: fmtBytes(minfree) }))}"></div>` : '';
+  return { pct, html: `<div class="branch-meter">${progressBar(pct)}${mark}</div>` };
+}
+
+function branchHtml(b, minfree) {
+  const name = `<span class="font-mono" translate="no">${esc(b.path)}</span>` +
+    (b.pattern ? ` <span class="text-muted text-sm">${esc(_('(from {pattern})', { pattern: b.pattern }))}</span>` : '');
+  if (b.problem) {
+    return `<div><div class="branch-head">${name}<span class="badge badge-danger">${esc(b.problem)}</span></div></div>`;
+  }
+  const m = usageMeter(b.used, b.free, minfree);
+  const disk = b.source ? `<span translate="no">${esc(b.source)}${b.fstype ? ` (${esc(b.fstype)})` : ''}</span>` : '';
+  const notes = [];
+  if (b.system_disk) notes.push(`<span class="badge badge-warning" title="${esc(_("This folder is on the system disk. If it should be on a disk of its own, that disk isn't mounted, and new files fill up the system disk."))}">${esc(_('On the system disk'))}</span>`);
+  if (b.same_as) notes.push(`<span class="badge badge-muted" title="${esc(_('Both folders are on one disk, so it counts once in the total'))}">${esc(_('Same disk as {path}', { path: b.same_as }))}</span>`);
+  if (b.free < minfree) notes.push(`<span class="badge badge-warning" title="${esc(_('Less free space than the pool keeps free: it gets no new files until every disk is this full'))}">${esc(_('Full'))}</span>`);
+  return `<div>
+    <div class="branch-head">${name}<span class="text-sm">${m.pct}%</span></div>
+    ${m.html}
+    <div class="text-sm text-muted">${esc(_('{used} of {size} used, {free} free', { used: fmtBytes(b.used), size: fmtBytes(b.used + b.free), free: fmtBytes(b.free) }))}${disk ? ` · ${disk}` : ''} ${notes.join(' ')}</div>
+  </div>`;
+}
+
+async function loadBranches(id) {
+  const box = field(`branch-usage-${id}`);
+  if (!box.innerHTML) box.innerHTML = `<div class="text-muted text-sm"><i class="fa fa-spinner fa-spin"></i> ${esc(_('Reading the disks…'))}</div>`;
+  let r;
+  try { r = await get(`/mergerfs/api/pools/${id}/branches`); }
+  catch (e) { box.innerHTML = `<div class="text-sm" style="color:var(--danger)">${esc(e.message)}</div>`; return; }
+  const t = r.total, m = usageMeter(t.used, t.free, 0);
+  const total = t.used + t.free ? `<div class="branch-total">
+      <div class="branch-head"><strong>${esc(_('Whole pool'))}</strong><span class="text-sm">${m.pct}%</span></div>
+      ${m.html}
+      <div class="text-sm text-muted">${esc(_('{used} of {size} used, {free} free', { used: fmtBytes(t.used), size: fmtBytes(t.used + t.free), free: fmtBytes(t.free) }))}</div>
+    </div>` : '';
+  box.innerHTML = total + r.branches.map(b => branchHtml(b, r.minfree)).join('');
+}
+
+openPools().forEach(id => toggleBranches(id, true));
+
+function showResult(title, r) {
+  field('output-title').textContent = title;
+  field('output-box').textContent = (r.stdout + '\n' + r.stderr).trim();
+  setOutputStatus(r.success ? 'ok' : 'error');
+}
+
+async function poolAction(id, action, title, done) {
+  field('output-title').textContent = title;
+  field('output-box').textContent = `${title}…`;
+  openModal('output-modal');
+  setOutputStatus('running');
+  let r;
+  try { r = await post(`/mergerfs/api/pools/${id}/${action}`); }
+  catch(e) { r = { success: false, stdout: '', stderr: e.message }; }
+  showResult(title, r);
+  if (r.success) { showToast(done, 'success'); setTimeout(() => location.reload(), 800); }
+  else showToast(_('{what} failed', { what: title }), 'error');
+}
+
+function mount(id) { poolAction(id, 'mount', _('Mounting the pool'), _('Pool mounted')); }
+
+async function unmount(id) {
+  if (!confirmAction(_('Unmount this pool?'))) return;
+  const r = await post(`/mergerfs/api/pools/${id}/unmount`);
+  showToast(r.ok ? _('Unmounted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+  if (r.ok) setTimeout(() => location.reload(), 600);
+}
+
+function more(sel, p) {
+  const action = sel.value;
+  sel.value = '';
+  if (action === 'restart') poolAction(p.id, 'restart', _('Restarting the pool'), _('Pool restarted'));
+  else if (action === 'remove') openRemove(p);
+  else if (action === 'balance') balance(p);
+  else if (action === 'dedup') openDedup(p);
+  else if (action === 'delete') deletePool(p);
+}
+
+function openRemove(p) {
+  field('remove-id').value = p.id;
+  field('remove-pool').textContent = p.name;
+  field('remove-path').innerHTML = p.branches.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
+  field('remove-delete').checked = false;
+  openModal('remove-modal');
+}
+
+function removeFolder() {
+  const id = field('remove-id').value, path = field('remove-path').value;
+  const deleteSource = field('remove-delete').checked;
+  if (!confirmAction(_('Remove {path} from the pool and copy its files onto the other folders?', { path }) +
+      (deleteSource ? ' ' + _('Each file is deleted from it once copied.') : ''))) return;
+  closeModal('remove-modal');
+  runTask(`/mergerfs/api/pools/${id}/remove-branch`, { path, delete_source: deleteSource },
+          _('Remove {name}', { name: path }), ok => { if (ok) setTimeout(() => location.reload(), 1500); });
+}
+
+function balance(p) {
+  if (!confirmAction(_('Move files between the disks of {name} until they are about equally full? This can take hours.', { name: p.name }))) return;
+  runTask(`/mergerfs/api/pools/${p.id}/tool`, { tool: 'balance' }, _('Balance {name}', { name: p.name }));
+}
+
+function openDedup(p) {
+  field('dedup-id').value = p.id;
+  field('dedup-pool').textContent = p.name;
+  field('dedup-practice').checked = true;
+  openModal('dedup-modal');
+}
+
+function dedup() {
+  const id = field('dedup-id').value, practice = field('dedup-practice').checked;
+  if (!practice && !confirmAction(_('Delete the duplicate copies? This cannot be undone.'))) return;
+  closeModal('dedup-modal');
+  runTask(`/mergerfs/api/pools/${id}/tool`, { tool: 'dedup', keep: field('dedup-keep').value, practice },
+          practice ? _('Remove duplicates (practice run)') : _('Remove duplicates'));
+}
+</script>
+{% endblock %}

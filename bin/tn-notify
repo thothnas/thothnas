@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Send a ThothNAS notification from a script or another program. It takes
+# the same options as mail(1), so it can stand in for it (SnapRAID's
+# MAIL_BIN, smartd's -M exec, scripts that piped to mail):
+#
+#   echo "body" | tn-notify [--event ID] [--level info|warning|error] [-E] -s SUBJECT [ADDRESS...]
+#
+# Addresses are ignored: where it goes is set on the Notifications page.
+# -E sends nothing when the body is empty; -a "Content-Type: text/html" says
+# the body is HTML; -r and other -a headers are accepted and ignored.
+# Without --level, words like FAILED or WARNING in the subject set it.
+# Without --event, TN_NOTIFY_EVENT does (for callers that only take a
+# mail program's name), or else it counts as "other".
+# Run by smartd (SMARTD_* in the environment), it reports the disk problem.
+# As root the message is queued and sent at once; other users (nut, clamav)
+# must be in the thothnas-notify group and leave it for the server to send.
+#
+#   tn-notify --apply    rewrite smartd's and msmtp's configuration
+
+import json
+import os
+import sys
+import tempfile
+
+APP_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+SPOOL_DIR = "/var/spool/thothnas-notify"
+
+
+def usage(msg=""):
+    if msg:
+        sys.stderr.write(f"tn-notify: {msg}\n")
+    sys.stderr.write("usage: tn-notify [--event ID] [--level LEVEL] [-E] [-a HEADER] -s SUBJECT [ADDRESS...]\n"
+                     "       tn-notify --apply\n")
+    sys.exit(2)
+
+
+def parse(argv):
+    o = {"event": os.environ.get("TN_NOTIFY_EVENT") or "other", "level": None, "subject": "", "skip_empty": False, "html": False}
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+
+        def value():
+            if i + 1 >= len(argv):
+                usage(f"{a} needs a value")
+            return argv[i + 1]
+        if a in ("--event", "--level", "-s", "-a", "-r", "-c", "-b"):
+            v = value()
+            if a == "--event":
+                o["event"] = v
+            elif a == "--level":
+                o["level"] = v
+            elif a == "-s":
+                o["subject"] = v
+            elif a == "-a" and "text/html" in v.lower():
+                o["html"] = True
+            i += 2
+            continue
+        if a == "-E":
+            o["skip_empty"] = True
+        elif a.startswith("-s") and len(a) > 2:
+            o["subject"] = a[2:]
+        elif a == "--":
+            break
+        elif a.startswith("-") and a not in ("-n", "-v"):
+            usage(f"unknown option {a}")
+        i += 1
+    return o
+
+
+def from_smartd():
+    """smartd's warning, from the variables it sets (see smartd.conf -M exec)."""
+    kind = os.environ.get("SMARTD_FAILTYPE", "")
+    msg = os.environ.get("SMARTD_MESSAGE", "").strip()
+    device = os.environ.get("SMARTD_DEVICEINFO") or os.environ.get("SMARTD_DEVICESTRING") or "a disk"
+    level = "info" if kind == "EmailTest" else "warning" if kind == "Temperature" else "error"
+    subject = "Disk health test message" if kind == "EmailTest" else f"Disk problem on {device}: {msg}"
+    body = os.environ.get("SMARTD_FULLMESSAGE") or msg
+    return {"event": "smart", "level": level, "subject": subject[:300], "body": body, "html": False}
+
+
+def spool(msg):
+    """Leave it for the server: written under a temporary name, then renamed,
+    so the server never reads half a file."""
+    fd, tmp = tempfile.mkstemp(dir=SPOOL_DIR, prefix=".tn-")
+    with os.fdopen(fd, "w") as f:
+        json.dump(msg, f)
+    os.rename(tmp, tmp.replace("/.tn-", "/m-") + ".json")
+
+
+def main():
+    argv = sys.argv[1:]
+    if argv[:1] == ["-V"]:
+        print("tn-notify (ThothNAS)")
+        return 0
+    if argv[:1] == ["--apply"]:
+        sys.path.insert(0, APP_DIR)
+        from modules import notifications
+        return notifications.apply(sys.stdout.write)
+    if os.environ.get("SMARTD_FAILTYPE"):
+        msg = from_smartd()
+    else:
+        o = parse(argv)
+        body = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read(512 * 1024)
+        if o["skip_empty"] and not body.strip():
+            return 0
+        msg = {"event": o["event"], "level": o["level"], "subject": o["subject"] or (body.strip().splitlines() or
+                                                                                    ["Notification"])[0][:120],
+               "body": body, "html": o["html"]}
+    if os.geteuid() != 0:
+        try:
+            spool(msg)
+        except OSError as e:
+            sys.stderr.write(f"tn-notify: can't leave the message for ThothNAS ({e}); is this user in the "
+                             f"thothnas-notify group?\n")
+            return 1
+        return 0
+    sys.path.insert(0, APP_DIR)
+    from modules import notify
+    return 0 if notify.send(msg["event"], msg["subject"], msg["body"], level=msg["level"], html=msg["html"]) \
+        or notify.mode(msg["event"]) == "off" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

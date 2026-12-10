@@ -1,0 +1,73 @@
+---
+# Write ThothNAS's mounts into its own marked block of /etc/fstab and mount
+# them. Every other line of /etc/fstab (the root filesystem, swap, entries
+# from other tools) is left as it is. A backup of the previous file is kept
+# next to it. Entries are validated and escaped by modules/filesystems.py.
+#
+# Vars: fstab_entries ({device, mountpoint, path, fstype, options, dump,
+#       passno}; device and mountpoint escaped for fstab, path not),
+#       fstab_begin, fstab_end (the block markers), fstab_path (for tests)
+- name: Apply fstab entries and mount filesystems
+  hosts: localhost
+  become: true
+  gather_facts: false
+  vars:
+    fstab_path: /etc/fstab
+
+  tasks:
+    - name: Check the entries were passed
+      fail:
+        msg: "fstab_entries must be a list"
+      when: fstab_entries is not defined or fstab_entries is string or fstab_entries is mapping
+
+    - name: Write ThothNAS's entries in /etc/fstab
+      blockinfile:
+        path: "{{ fstab_path }}"
+        marker: "{mark}"
+        marker_begin: "{{ fstab_begin }}"
+        marker_end: "{{ fstab_end }}"
+        block: |
+          {% for e in fstab_entries %}
+          {{ e.device }}  {{ e.mountpoint }}  {{ e.fstype }}  {{ e.options }}  {{ e.dump }}  {{ e.passno }}
+          {% endfor %}
+        state: "{{ 'present' if fstab_entries | length > 0 else 'absent' }}"
+        backup: true
+      register: fstab_written
+
+    - name: Show the backup of the previous /etc/fstab
+      debug:
+        msg: "Previous {{ fstab_path }} saved as {{ fstab_written.backup_file }}"
+      when: fstab_written.backup_file is defined
+
+    # systemd generates mount units from /etc/fstab
+    - name: Reload systemd
+      systemd:
+        daemon_reload: true
+      when: fstab_written.changed
+
+    - name: Create mount points
+      file:
+        path: "{{ item.path }}"
+        state: directory
+        mode: "0755"
+      loop: "{{ fstab_entries }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Mount entries that aren't mounted
+      shell: |
+        findmnt -rn --mountpoint {{ item.path | quote }} >/dev/null && echo "already mounted" && exit 0
+        mount {{ item.path | quote }}
+      register: mounted
+      changed_when: "'already mounted' not in mounted.stdout"
+      failed_when: false
+      loop: "{{ fstab_entries }}"
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: Report mounts that failed
+      fail:
+        msg: >-
+          {{ fstab_path }} was updated, but these didn't mount:
+          {% for r in mounted.results if r.rc != 0 %}{{ r.item.path }} ({{ (r.stderr or r.stdout) | trim }}){{ '; ' if not loop.last }}{% endfor %}
+      when: mounted.results | selectattr('rc', 'ne', 0) | list | length > 0

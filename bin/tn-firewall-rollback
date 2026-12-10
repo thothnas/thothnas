@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Puts the firewall back as it was before a change from the Firewall page
+# that wasn't kept in time: the page schedules this with systemd-run before
+# it loads new rules, and keeping the change stops the timer.
+#
+# Usage: tn-firewall-rollback
+
+import os
+import sys
+from datetime import datetime
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+
+LOG = "/var/log/tn-firewall-rollback.log"
+
+
+def write(text):
+    for line in text.splitlines():
+        line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {line}"
+        print(line)
+        with open(LOG, "a") as f:
+            f.write(line + "\n")
+
+
+if __name__ == "__main__":
+    from modules.firewall import rollback
+    sys.exit(rollback(write))

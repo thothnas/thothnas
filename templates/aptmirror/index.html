@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}{{ _("APT Mirror") }}{% endblock %}
+{% block page_title %}{{ _("APT Mirror") }}{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:860px">
+  <div class="card-header"><span class="card-title">{{ _("Web server") }}</span><span id="status"></span></div>
+  <div class="card-body">
+    <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Serve the mirrors to other machines") }}</label>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">{{ _("Folder that holds the mirrors") }}</label>
+        <input class="form-control font-mono" id="s-folder" data-pick="dir" placeholder="/srv/disk1/mirror" translate="no">
+        <div class="text-sm text-muted mt-1" id="space"></div></div>
+      <div class="form-group"><label class="form-label">{{ _("Port") }}</label>
+        <input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+      <div class="form-group"><label class="form-label">{{ _("Room for caches (GB)") }}</label>
+        <input class="form-control" id="s-cache" type="number" min="1">
+        <div class="text-sm text-muted mt-1" id="cache-used">{{ _("Shared by all the mirrors that are caches; the packages used least long ago go first.") }}</div></div>
+    </div>
+    <p class="text-sm text-muted mb-3" id="s-listen"></p>
+    <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Mirrors") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editMirror(null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Copied from") }}</th><th>{{ _("Releases") }}</th><th>{{ _("Architectures") }}</th><th>{{ _("Size") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last update") }}</th><th></th></tr></thead>
+    <tbody id="mirrors"></tbody></table></div>
+</section>
+<p class="text-muted text-sm mt-3" style="max-width:860px"> {% trans %}A mirror can be a <b>cache</b>: it downloads only the packages your machines ask for, the first time one asks, and keeps them for the next. It needs little room and no schedule, but the first machine to install something waits for the download, and machines can't update while the internet is down. A <b>full copy</b> needs room: Debian's main packages for one release and one architecture take about 100 GB, Ubuntu's main and restricted about 80 GB. The first update downloads all of it and can take hours; later ones only fetch what changed. Machines that use the mirror need it to be updated regularly, so give it a schedule.{% endtrans %} </p>
+
+<div class="modal-backdrop" id="mirror-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="mirror-title">{{ _("Mirror") }}</span>
+      <button class="modal-close" onclick="closeModal('mirror-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group" id="m-preset-row"><label class="form-label">{{ _("Start from") }}</label>
+        <select class="form-control" id="m-preset" onchange="preset()">
+          <option value="debian" translate="no">Debian</option>
+          <option value="debian-security">{{ _("Debian security updates") }}</option>
+          <option value="ubuntu">{{ _("Ubuntu (amd64)") }}</option>
+          <option value="ubuntu-ports">{{ _("Ubuntu for other architectures (arm64...)") }}</option>
+          <option value="custom">{{ _("Another repository") }}</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">{{ _("Kind") }}</label>
+        <select class="form-control" id="m-mode" onchange="modeShow()">
+          <option value="cache">{{ _("A cache: downloads packages when a machine asks for them") }}</option>
+          <option value="copy">{{ _("A full copy: downloads the whole repository on a schedule") }}</option>
+        </select></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name (its folder, and its address here)") }}</label>
+          <input class="form-control font-mono" id="m-name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Download over") }}</label>
+          <select class="form-control" id="m-method"><option translate="no">http</option><option translate="no">https</option><option class="copy-only" translate="no">rsync</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Server") }}</label><input class="form-control font-mono" id="m-host" placeholder="deb.debian.org" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Folder on the server") }}</label><input class="form-control font-mono" id="m-root" placeholder="debian" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Releases") }}</label><input class="form-control font-mono" id="m-dists" placeholder="trixie, trixie-updates" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Components") }}</label><input class="form-control font-mono" id="m-sections" placeholder="main, non-free-firmware" translate="no"></div>
+        <div class="form-group copy-only"><label class="form-label">{{ _("Architectures") }}</label><input class="form-control font-mono" id="m-arches" placeholder="amd64, arm64" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Check the signature with") }}</label>
+          <select class="form-control" id="m-keyring" onchange="keyShow()">
+            <option value="debian">{% trans %}Debian's keys{% endtrans %}</option><option value="ubuntu">{% trans %}Ubuntu's keys{% endtrans %}</option>
+            <option value="custom">{{ _("A key I paste") }}</option><option value="none">{% trans %}Don't check{% endtrans %}</option></select></div>
+      </div>
+      <div class="form-group" id="m-key-row"><label class="form-label">{% trans %}The repository's key{% endtrans %}</label>
+        <textarea class="form-control font-mono" id="m-key" rows="5" placeholder="-----BEGIN PGP PUBLIC KEY BLOCK-----" translate="no"></textarea></div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="m-source"> {{ _("Source code too") }}</label>
+        <label class="flex items-center gap-2 copy-only" style="cursor:pointer" title="{{ _('Package descriptions in other languages') }}"><input type="checkbox" id="m-i18n"> {{ _("Translations") }}</label>
+        <label class="flex items-center gap-2 copy-only" style="cursor:pointer" title="{{ _('Lists of the files in each package, for apt-file') }}"><input type="checkbox" id="m-contents"> {{ _("Contents files") }}</label>
+      </div>
+      <div class="grid-2 copy-only">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty = only by hand)") }}</label>
+          <input class="form-control font-mono" id="m-cron" placeholder="30 3 * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="m-email"><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every update") }}</option><option value="never">{{ _("Never") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="m-comment"></div>
+      <label class="flex items-center gap-2 mb-3 copy-only" style="cursor:pointer"><input type="checkbox" id="m-enabled"> {{ _("Scheduled updates on") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('mirror-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveMirror()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="use-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header"><span class="modal-title" id="use-title">{{ _("Using the mirror") }}</span>
+      <button class="modal-close" onclick="closeModal('use-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm mb-2" id="use-off" style="display:none"><i class="fa fa-triangle-exclamation" style="color:var(--warning)"></i> {{ _("The web server is off: turn on <b>Serve the mirrors to other machines</b> first.") }}</p>
+      <p class="text-sm mb-2">{{ _("On each machine that should use it, run as root:") }}</p>
+      <div class="output-box font-mono text-sm" id="use-cmd" style="white-space:pre-wrap"></div>
+      <div class="flex gap-2 mt-2"><button class="btn btn-sm btn-secondary" onclick="copyText(document.getElementById('use-cmd').textContent)"><i class="fa fa-copy"></i> {{ _("Copy") }}</button></div>
+      <p class="text-sm mt-3 mb-2">{% trans %}That adds this file. Then turn off the machine's own entries for the same releases (or apt downloads everything twice), and run <span class="font-mono">apt update</span>.{% endtrans %}</p>
+      <div class="output-box font-mono text-sm" id="use-file" style="white-space:pre"></div>
+      <p class="text-sm mt-3" id="use-tn"></p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="log-modal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header"><span class="modal-title" id="log-title">{{ _("Log") }}</span>
+      <button class="modal-close" onclick="closeModal('log-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="log-box" style="max-height:560px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+const FIELDS = ['mode', 'name', 'method', 'host', 'root', 'dists', 'sections', 'arches', 'keyring', 'key', 'cron', 'email', 'comment'];
+const CHECKS = ['source', 'i18n', 'contents', 'enabled'];
+
+async function load() {
+  try { st = await get('/aptmirror/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('s-enabled').checked = st.settings.enabled === '1';
+  document.getElementById('s-folder').value = st.settings.folder;
+  document.getElementById('s-port').value = st.settings.port;
+  document.getElementById('s-cache').value = st.settings.cache_size;
+  if (st.space && st.space.cache !== undefined)
+    document.getElementById('cache-used').textContent = _('{size} used now. Shared by all the mirrors that are caches; the packages used least long ago go first.', { size: fmtBytes(st.space.cache) });
+  document.getElementById('s-listen').innerHTML = listenHint(st.listen);
+  document.getElementById('status').innerHTML = statusBadge(st.active);
+  document.getElementById('space').textContent = st.space ? _('{free} free of {size}', { free: fmtBytes(st.space.free), size: fmtBytes(st.space.total) })
+    : (st.settings.folder ? _('The folder does not exist.') : _('Choose a folder on a disk with plenty of room.'));
+  const tb = document.getElementById('mirrors');
+  tb.innerHTML = st.mirrors.length ? '' : `<tr><td colspan="8" class="text-muted">${esc(_('No mirrors yet.'))}</td></tr>`;
+  st.mirrors.forEach(m => {
+    const cache = m.mode === 'cache';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono" translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm"></td>
+      <td class="text-sm">${cache ? `<span class="badge badge-muted">${esc(_('cache'))}</span>` : m.size ? fmtBytes(m.size) : ''}</td>
+      <td class="font-mono text-sm">${cache ? '' : m.cron ? esc(m.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${m.cron && !m.enabled ? ` <span class="badge badge-muted">${esc(_('off'))}</span>` : ''}</td>
+      <td class="text-sm"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        ${cache ? '' : `<button class="btn btn-sm btn-secondary r" title="${esc(_('Update now'))}"${m.running ? ' disabled' : ''}><i class="fa fa-play"></i></button>`}
+        <button class="btn btn-sm btn-secondary u" title="${esc(_('How other machines use it'))}"><i class="fa fa-plug"></i></button>
+        ${cache ? '' : `<button class="btn btn-sm btn-secondary l" title="${esc(_('Log of the last update'))}"><i class="fa fa-file-lines"></i></button>`}
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = m.name;
+    if (m.comment) tr.children[0].title = m.comment;
+    tr.children[1].textContent = `${m.method}://${m.host}/${m.root}`;
+    tr.children[2].textContent = m.dists.replace(/,/g, ', ');
+    tr.children[3].textContent = cache ? _('any') : (m.arches ? m.arches.replace(/,/g, ', ') : _('none')) + (m.source ? ', ' + _('source') : '');
+    tr.children[6].textContent = cache ? _('fetches packages when asked') : m.running ? _('updating now…')
+      : (m.last_result ? _('{result} ({time})', { result: jobResultText(m.last_result), time: m.last_run }) : _('never'));
+    if (!cache) {
+      tr.querySelector('.r').onclick = () => runTask(`/aptmirror/api/mirrors/${m.id}/run`, {}, _('Update mirror {name}', { name: m.name }), load);
+      tr.querySelector('.l').onclick = () => showLog(m);
+    }
+    tr.querySelector('.u').onclick = () => showUse(m);
+    tr.querySelector('.e').onclick = () => editMirror(m);
+    tr.querySelector('.d').onclick = () => deleteMirror(m);
+    tb.appendChild(tr);
+  });
+  if (st.mirrors.some(m => m.running)) setTimeout(load, 15000);
+}
+
+async function saveSettings() {
+  const body = { enabled: document.getElementById('s-enabled').checked, folder: document.getElementById('s-folder').value,
+                 port: document.getElementById('s-port').value, cache_size: document.getElementById('s-cache').value };
+  try { const r = await put('/aptmirror/api/settings', body); followTask(r.task, _('APT mirror web server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// Debian's release name when this NAS runs Debian, else the current stable
+function debianRelease() { return st.os === 'debian' && st.codename ? st.codename : 'trixie'; }
+function ubuntuRelease() { return st.os === 'ubuntu' && st.codename ? st.codename : 'resolute'; }
+
+const PRESETS = {
+  debian: () => ({ name: 'debian', method: 'http', host: 'deb.debian.org', root: 'debian', keyring: 'debian',
+                   dists: `${debianRelease()}, ${debianRelease()}-updates`, sections: 'main, non-free-firmware' }),
+  'debian-security': () => ({ name: 'debian-security', method: 'http', host: 'security.debian.org', root: 'debian-security',
+                   keyring: 'debian', dists: `${debianRelease()}-security`, sections: 'main, non-free-firmware' }),
+  ubuntu: () => ({ name: 'ubuntu', method: 'http', host: 'archive.ubuntu.com', root: 'ubuntu', keyring: 'ubuntu',
+                   dists: ['', '-updates', '-security'].map(s => ubuntuRelease() + s).join(', '), sections: 'main, restricted' }),
+  'ubuntu-ports': () => ({ name: 'ubuntu-ports', method: 'http', host: 'ports.ubuntu.com', root: 'ubuntu-ports', keyring: 'ubuntu',
+                   dists: ['', '-updates', '-security'].map(s => ubuntuRelease() + s).join(', '), sections: 'main, restricted' }),
+  custom: () => ({ name: '', method: 'https', host: '', root: '', keyring: 'custom', dists: '', sections: 'main' }),
+};
+
+function preset() {
+  const p = PRESETS[document.getElementById('m-preset').value]();
+  let arch = st.arch || 'amd64';
+  if (p.host === 'archive.ubuntu.com' && !['amd64', 'i386'].includes(arch)) arch = 'amd64';
+  if (p.host === 'ports.ubuntu.com' && ['amd64', 'i386'].includes(arch)) arch = 'arm64';
+  Object.entries({ ...p, arches: arch }).forEach(([k, v]) => { document.getElementById(`m-${k}`).value = v; });
+  keyShow();
+}
+
+function modeShow() {
+  const copy = document.getElementById('m-mode').value === 'copy';
+  document.querySelectorAll('#mirror-modal .copy-only').forEach(el => { el.style.display = copy ? '' : 'none'; });
+  const method = document.getElementById('m-method');
+  if (!copy && method.value === 'rsync') method.value = 'http';
+}
+
+function keyShow() {
+  document.getElementById('m-key-row').style.display = document.getElementById('m-keyring').value === 'custom' ? '' : 'none';
+}
+
+function editMirror(m) {
+  editing = m;
+  document.getElementById('mirror-title').textContent = m ? _('Edit mirror {name}', { name: m.name }) : _('New mirror');
+  document.getElementById('m-preset-row').style.display = m ? 'none' : '';
+  if (m) {
+    FIELDS.forEach(k => { document.getElementById(`m-${k}`).value = (m[k] ?? '').toString().replace(/,/g, ', '); });
+    document.getElementById('m-key').value = m.key || '';
+    CHECKS.forEach(k => { document.getElementById(`m-${k}`).checked = !!m[k]; });
+  } else {
+    document.getElementById('m-preset').value = 'debian';
+    document.getElementById('m-mode').value = 'cache';
+    preset();
+    ['key', 'comment'].forEach(k => { document.getElementById(`m-${k}`).value = ''; });
+    document.getElementById('m-cron').value = '30 3 * * *';
+    document.getElementById('m-email').value = 'onerror';
+    CHECKS.forEach(k => { document.getElementById(`m-${k}`).checked = k === 'enabled'; });
+  }
+  keyShow();
+  modeShow();
+  openModal('mirror-modal');
+}
+
+async function saveMirror() {
+  const body = {};
+  FIELDS.forEach(k => { body[k] = document.getElementById(`m-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`m-${k}`).checked; });
+  try {
+    if (editing) await put(`/aptmirror/api/mirrors/${editing.id}`, body); else await post('/aptmirror/api/mirrors', body);
+    closeModal('mirror-modal');
+    load();
+    if (!editing && body.mode === 'copy' && confirmAction(_('Start the first update now? It downloads the whole mirror and can take hours.'))) {
+      const m = (await get('/aptmirror/api/state')).mirrors.find(x => x.name === body.name.trim().toLowerCase());
+      if (m) runTask(`/aptmirror/api/mirrors/${m.id}/run`, {}, _('Update mirror {name}', { name: m.name }), load);
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteMirror(m) {
+  if (!confirmAction(_('Remove the mirror {name}? Machines using it stop getting updates from it.', { name: m.name }))) return;
+  const files = m.mode !== 'cache' && confirmAction(m.size ? _('Also delete its files ({size})? Cancel keeps them.', { size: fmtBytes(m.size) })
+                                                           : _('Also delete its files (its folder)? Cancel keeps them.'));
+  try {
+    const r = await del(`/aptmirror/api/mirrors/${m.id}${files ? '?files=1' : ''}`);
+    if (r.task) followTask(r.task, _('Delete mirror {name}', { name: m.name }), load); else load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function showUse(m) {
+  // The mirror is plain HTTP on its own port, whatever this page was opened with
+  const base = nodeOrigin(st.settings.port).replace(/^https:/, 'http:');
+  const file = `/etc/apt/sources.list.d/thothnas-mirror-${m.name}.sources`;
+  let cmd = `curl -fsS ${base}/_thothnas/${m.name}.sources -o ${file}`;
+  if (m.keyring === 'custom' && m.key) {
+    cmd = `mkdir -p /etc/apt/keyrings\ncurl -fsS ${base}/_thothnas/keys/thothnas-mirror-${m.name}.asc -o /etc/apt/keyrings/thothnas-mirror-${m.name}.asc\n` + cmd;
+  }
+  document.getElementById('use-title').textContent = _('Using the mirror {name}', { name: m.name });
+  document.getElementById('use-off').style.display = st.active ? 'none' : '';
+  document.getElementById('use-cmd').textContent = cmd + '\napt update';
+  document.getElementById('use-file').textContent = m.client.replace('http://ADDRESS', base);
+  const up = `${m.method === 'rsync' ? 'http' : m.method}://${m.host}/${m.root}`;
+  document.getElementById('use-tn').innerHTML = _('On another ThothNAS, you can instead use {place} to change {old} to {new}.', {
+    place: `<b>${esc(_('System › Repositories › Change an address'))}</b>`,
+    old: `<span class="font-mono" translate="no">${esc(up)}</span>`, new: `<span class="font-mono" translate="no">${esc(base + '/' + m.name)}</span>` });
+  openModal('use-modal');
+}
+
+async function showLog(m) {
+  try {
+    const r = await get(`/aptmirror/api/mirrors/${m.id}/log`);
+    document.getElementById('log-title').textContent = _('Last update of {name}', { name: m.name });
+    const box = document.getElementById('log-box');
+    setCode(box, r.log || _('Not updated yet.'), 'log');
+    openModal('log-modal');
+    box.scrollTop = box.scrollHeight;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

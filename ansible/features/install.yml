@@ -1,0 +1,268 @@
+---
+# Install a ThothNAS feature: build its metapackage and let apt pull in the
+# packages it Depends on, marked as automatically installed (see features.py).
+#
+# Vars: feature_id, feature_name, metapackage, meta_version, packages,
+#       services, fresh_install (false for an update or repair), and
+#       optional pre_install / post_install task files.
+# pre_install may set extra_packages, which the metapackage depends on too,
+# and package_versions ({package: ">= 1.2"}) to make apt move a package that
+# is already installed to a newer version.
+#
+# Installing again over an older install (an update) can leave packages the
+# metapackage no longer depends on; those are removed, the same way an
+# uninstall works out what to remove: what apt would autoremove now but
+# would not have before.
+- name: Install a ThothNAS feature
+  hosts: localhost
+  become: true
+  vars:
+    services: []
+    extra_packages: []
+    package_versions: {}
+
+  tasks:
+    # Older releases lack packages the features use (Ubuntu 24.04 has no
+    # python3-simple-websocket, systemd-cryptsetup or restic-rest-server).
+    # Debian testing and unstable have no numeric version and count as newer.
+    - name: Check distribution
+      fail:
+        msg: >-
+          {{ ansible_facts.distribution }} {{ ansible_facts.distribution_version }} is not supported:
+          ThothNAS needs Debian 13 or newer, or Ubuntu 26.04 or newer
+      when: not ((ansible_facts.distribution == "Debian"
+                  and (ansible_facts.distribution_major_version is not match("^[0-9]+$")
+                       or ansible_facts.distribution_major_version | int >= 13))
+                 or (ansible_facts.distribution == "Ubuntu"
+                     and ansible_facts.distribution_version is version("26.04", ">=")))
+
+    - name: Run pre-install tasks
+      include_tasks: "{{ pre_install }}"
+      when: pre_install is defined
+
+    - name: Update package lists
+      include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+    - name: Create build directory
+      tempfile:
+        state: directory
+        suffix: "-{{ metapackage }}"
+      register: build_dir
+
+    - block:
+        - name: Create metapackage layout
+          file:
+            path: "{{ build_dir.path }}/pkg/DEBIAN"
+            state: directory
+            mode: '0755'
+
+        # Built here rather than inline: Ansible's trim_blocks would swallow
+        # the newline after a for block inside the control file
+        - name: Work out metapackage dependencies
+          set_fact:
+            meta_depends: >-
+              {% for p in packages + extra_packages %}{{ p }}{% if p in package_versions %} ({{ package_versions[p] }}){% endif %}{{ ', ' if not loop.last else '' }}{% endfor %}
+
+        - name: Write metapackage control file
+          copy:
+            dest: "{{ build_dir.path }}/pkg/DEBIAN/control"
+            mode: '0644'
+            content: |
+              Package: {{ metapackage }}
+              Version: {{ meta_version }}
+              Architecture: all
+              Section: metapackages
+              Priority: optional
+              Maintainer: ThothNAS <root@localhost>
+              Depends: {{ meta_depends }}
+              Description: ThothNAS {{ feature_name }} feature
+               Installed from the ThothNAS Features page. Removing it lets apt
+               autoremove the packages {{ feature_name }} pulled in.
+
+        - name: Build metapackage
+          command: dpkg-deb --root-owner-group --build pkg {{ metapackage }}.deb
+          args:
+            chdir: "{{ build_dir.path }}"
+
+        - name: List packages apt would already autoremove
+          command: apt-get -s autoremove
+          environment:
+            LC_ALL: C
+          register: autoremove_before
+          changed_when: false
+          check_mode: false
+
+        # A feature never brings a kernel. apt can pick one to satisfy a
+        # dependency it Provides (Ubuntu's kernels Provide zfs-dkms) when the
+        # real package can't be installed, and on a board that boots its
+        # own kernel that replaces the boot files with ones it can't use
+        - name: Check the install brings no kernel
+          command: >-
+            apt-get install -s -o Dpkg::Use-Pty=0
+            {{ '--install-recommends' if install_recommends | default(true) else '--no-install-recommends' }}
+            ./{{ metapackage }}.deb
+          args:
+            chdir: "{{ build_dir.path }}"
+          environment:
+            LC_ALL: C
+          register: apt_sim
+          changed_when: false
+          check_mode: false
+          failed_when: false
+
+        - name: Stop if it would install a kernel
+          fail:
+            msg: >-
+              Installing {{ feature_name }} would also install the kernel {{ unwanted_kernels | join(', ') }},
+              which apt chose to stand in for a package it could not install. Nothing was changed.
+              This usually means the repository has packages that don't fit together; try again later.
+          vars:
+            unwanted_kernels: >-
+              {{ apt_sim.stdout_lines | select('match', '^Inst linux-(image|modules)-') | map('split') | map(attribute=1)
+                 | reject('in', packages + extra_packages) | list }}
+          when: unwanted_kernels | length > 0
+
+        # Not the apt module's deb option: it installs missing dependencies by
+        # name, which marks them manual and defeats autoremove on uninstall.
+        # Recommends asked for either way, as apt's own default can be off
+        # (DietPi turns it off)
+        - name: Install {{ feature_name }} packages
+          block:
+            - name: Install {{ feature_name }} packages
+              command: >-
+                apt-get install -y -o Dpkg::Use-Pty=0
+                {{ '--install-recommends' if install_recommends | default(true) else '--no-install-recommends' }}
+                ./{{ metapackage }}.deb
+              args:
+                chdir: "{{ build_dir.path }}"
+              environment:
+                DEBIAN_FRONTEND: noninteractive
+              register: apt_out
+              changed_when: apt_out.stdout is not search('\\b0 upgraded, 0 newly installed')
+
+          # A module DKMS couldn't build fails the install, but apt's output
+          # ends with whatever ran after it and DKMS only names its log. The
+          # end of each log written during this install (newer than the
+          # metapackage just built) says why, so the error ends with that.
+          # Configure errors that only say a test module didn't build point
+          # to build/build.log next to it, so that is shown too.
+          rescue:
+            - name: Find DKMS build logs from this install
+              shell: |
+                find /var/lib/dkms -name make.log -newer {{ (build_dir.path + '/' + metapackage + '.deb') | quote }} 2>/dev/null |
+                while read -r log; do
+                  echo "==> $log"
+                  tail -n 25 "$log"
+                  sub="$(dirname "$log")/build/build.log"
+                  if [ -s "$sub" ] && [ "$sub" -nt {{ (build_dir.path + '/' + metapackage + '.deb') | quote }} ]; then
+                    echo "==> $sub"
+                    grep -E -m 15 '(error|Error|\*\*\*)' "$sub" || tail -n 15 "$sub"
+                  fi
+                done
+              register: dkms_logs
+              changed_when: false
+              failed_when: false
+
+            - name: Stop here
+              fail:
+                msg: |-
+                  {% if dkms_logs.stdout | default('') %}A kernel module did not build (DKMS). The end of its build log:
+                  {{ dkms_logs.stdout }}{% else %}apt could not install the packages: {{
+                     (ansible_failed_result.stderr_lines | default([]) | select('match', '^E: ') | list | join(' '))
+                     or 'see its output above' }}{% endif %}
+
+        # Just apt's NEW / upgraded package lists and its summary line
+        - name: Show apt output
+          debug:
+            msg:
+              installed: "{{ (apt_out.stdout | regex_findall('NEW packages will be installed:\\n((?:  .*\\n?)+)') | join(' ')).split() }}"
+              upgraded: "{{ (apt_out.stdout | regex_findall('will be upgraded:\\n((?:  .*\\n?)+)') | join(' ')).split() }}"
+              summary: "{{ apt_out.stdout_lines | select('search', 'newly installed') | join('') }}"
+
+        - name: List packages the install left unneeded
+          command: apt-get -s autoremove
+          environment:
+            LC_ALL: C
+          register: autoremove_after
+          changed_when: false
+          check_mode: false
+
+        - name: Work out which packages are no longer needed
+          set_fact:
+            no_longer_needed: >-
+              {{ (autoremove_after.stdout_lines | select('match', '^Remv ') | map('split') | map(attribute=1) | list)
+                 | difference(autoremove_before.stdout_lines | select('match', '^Remv ') | map('split') | map(attribute=1) | list) }}
+
+        - name: Remove packages no longer needed
+          apt:
+            name: "{{ no_longer_needed }}"
+            state: absent
+            purge: false
+            autoremove: false
+            lock_timeout: 600
+          when: no_longer_needed | length > 0
+
+        - name: Show removed packages
+          debug:
+            msg: "No longer needed, removed: {{ no_longer_needed | join(', ') }}"
+          when: no_longer_needed | length > 0
+
+      always:
+        - name: Remove build directory
+          file:
+            path: "{{ build_dir.path }}"
+            state: absent
+
+    # After a few quick crashes systemd refuses to start a unit (and the
+    # sockets that trigger it) until reset-failed, so a repair after fixing
+    # the cause would fail again
+    - name: Clear failed state of services
+      command: systemctl reset-failed {{ item }}
+      loop: "{{ services }}"
+      changed_when: false
+      failed_when: false
+
+    # A unit that fails to start only says "see journalctl", which the
+    # Features page can't, so show its log here
+    - block:
+        - name: Enable and start services
+          systemd:
+            name: "{{ item }}"
+            enabled: true
+            state: started
+          loop: "{{ services }}"
+      rescue:
+        - name: Read the log of the services that did not start
+          command: journalctl -u {{ item }} -n 30 --no-pager -o short
+          loop: "{{ ansible_failed_result.results | selectattr('failed', 'defined') | selectattr('failed')
+                    | map(attribute='item') | list }}"
+          register: service_logs
+          changed_when: false
+          failed_when: false
+
+        - name: Show the log
+          debug:
+            msg: "{{ item.stdout_lines }}"
+          loop: "{{ service_logs.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+
+        # Root being refused (Permission denied) is often AppArmor
+        - name: Look for AppArmor denials
+          command: journalctl -k --since=-10min --no-pager -o short --grep 'apparmor="DENIED"'
+          register: apparmor_denials
+          changed_when: false
+          failed_when: false
+
+        - name: Show the AppArmor denials
+          debug:
+            msg: "{{ apparmor_denials.stdout_lines[-10:] }}"
+          when: apparmor_denials.stdout_lines | default([]) | length > 0
+
+        - name: Stop here
+          fail:
+            msg: "{{ service_logs.results | map(attribute='item') | join(', ') }} did not start; its log is above"
+
+    - name: Run post-install tasks
+      include_tasks: "{{ post_install }}"
+      when: post_install is defined

@@ -1,0 +1,355 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Terminal") }}{% endblock %}
+{% block page_title %}{{ _("Terminal") }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/xterm/xterm.css') }}">
+<style>
+  .terminal-wrap {
+    background: #0d1117;
+    border-radius: 8px;
+    overflow: hidden;
+    height: calc(100vh - 230px);
+    display: flex;
+    flex-direction: column;
+  }
+  .terminal-bar {
+    background: #161b22;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #30363d;
+    flex-shrink: 0;
+  }
+  .terminal-bar select, .terminal-bar button {
+    background: #21262d;
+    border: 1px solid #30363d;
+    color: #c9d1d9;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: .82rem;
+    cursor: pointer;
+  }
+  .terminal-bar select:focus, .terminal-bar button:hover {
+    border-color: #58a6ff;
+    outline: none;
+  }
+  .terminal-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 6px 8px 0;
+    background: #161b22;
+    overflow-x: auto;
+    flex-shrink: 0;
+  }
+  .terminal-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 8px 5px 12px;
+    border-radius: 6px 6px 0 0;
+    color: #8b949e;
+    font-size: .82rem;
+    cursor: pointer;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-bottom: none;
+    background: none;
+  }
+  .terminal-tab:hover { color: #c9d1d9; }
+  .terminal-tab.active { background: #0d1117; color: #c9d1d9; border-color: #30363d; }
+  .terminal-tab .tab-close {
+    background: none; border: none; color: inherit; padding: 0 4px; cursor: pointer;
+    border-radius: 4px; font-size: .9rem; line-height: 1;
+  }
+  .terminal-tab .tab-close:hover { background: #30363d; }
+  .terminal-tab.ended .tab-label { text-decoration: line-through; }
+  #terminal-container { flex: 1; min-height: 0; padding: 6px; overflow: hidden; position: relative; }
+  .terminal-pane { position: absolute; inset: 6px; }
+  .terminal-empty { color: #8b949e; padding: 24px; font-size: .9rem; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #3fb950;
+    display: inline-block;
+  }
+  .status-dot.disconnected { background: #6e7681; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+<div class="tabs">
+  <button class="tab active" data-tab="tab-terminal">{{ _("Terminal") }}</button>
+  <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+</div>
+
+<div class="tab-panel active" id="tab-terminal">
+<div class="terminal-wrap">
+  <div class="terminal-bar">
+    <span class="status-dot disconnected" id="status-dot"></span>
+    <select id="target-select">
+      {% for c in containers %}
+      <option value="{{ c.name }}" data-type="{{ c.type }}">
+        {% if c.type == 'host' %}{{ _("🖥 Host Shell") }} {% elif c.type == 'docker' %}🐳 {{ c.name }}
+        {% elif c.type == 'microvm' %}{% trans name=c.name %}⚡ {{ name }} (microVM console){% endtrans %} {% elif c.type == 'kvm' %}{% trans name=c.name %}🖥 {{ name }} (VM serial console){% endtrans %} {% else %}📦 {{ c.name }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+    <button id="connect-btn" onclick="newTab()" title="{{ _('Open a new terminal tab for the chosen target') }}">
+      <i class="fa fa-plus"></i> {{ _("New tab") }} </button>
+    <button id="reconnect-btn" onclick="reconnectTab()" hidden>
+      <i class="fa fa-rotate-right"></i> {{ _("Reconnect") }} </button>
+    <button onclick="clearTerminal()">
+      <i class="fa fa-eraser"></i> {{ _("Clear") }} </button>
+    <span id="status-text" style="color:#8b949e;font-size:.8rem;margin-left:auto"
+          title="{{ _('Terminals keep running while you use other pages. One nobody looks at for an hour is closed.') }}">{{ _("No terminal open") }}</span>
+  </div>
+  <div class="terminal-tabs" id="terminal-tabs" role="tablist" hidden></div>
+  <div id="terminal-container">
+    <div class="terminal-empty" id="terminal-empty"> {{ _("Pick what to open above and click <b>New tab</b>. Terminals keep running while you use other pages; close a tab with its <b>&times;</b> to end it.") }} </div>
+  </div>
+</div>
+</div>
+
+<div class="tab-panel" id="tab-settings">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Running terminals") }}</span></div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label" for="s-keep_minutes">{{ _("Close unwatched terminals after (minutes)") }}</label>
+        <input class="form-control" id="s-keep_minutes" type="number" min="0" max="10080" style="max-width:140px">
+        <div class="text-muted text-sm mt-1">{{ _("A terminal keeps running while you use other pages. One that no page has shown for this long is closed, along with whatever runs in it. 0 keeps it until you sign out. Use <code>screen</code> or <code>tmux</code> for work that must outlive that.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-scrollback_kb">{{ _("Output kept for when you come back (KB)") }}</label>
+        <input class="form-control" id="s-scrollback_kb" type="number" min="16" max="8192" style="max-width:140px">
+        <div class="text-muted text-sm mt-1">{{ _("How much of what each terminal printed the NAS keeps, to show again when you return to Terminal. 256 KB is a few thousand lines.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-max_sessions">{{ _("Most terminals open at once") }}</label>
+        <input class="form-control" id="s-max_sessions" type="number" min="1" max="50" style="max-width:140px">
+        <div class="text-muted text-sm mt-1">{{ _("For each login, counting consoles opened from other pages.") }}</div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Panel") }}</span></div>
+    <div class="card-body">
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="s-panel"> <span class="form-label" style="margin:0">{{ _("Show a terminal panel at the bottom of every page") }}</span>
+        </label>
+        <div class="text-muted text-sm mt-1">{{ _("A slim <b>Terminal</b> bar at the bottom of every page opens your terminals there (or press <kbd>Ctrl</kbd>+<kbd>`</kbd>), so you can use them alongside other pages. It shows the same terminals as this page. Until you open it, pages load nothing extra; once opened, it stays open on the next page, which picks the terminal up again where it was.") }}</div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Look") }}</span></div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label" for="s-font_family">{{ _("Font") }}</label>
+        <input class="form-control font-mono" id="s-font_family" maxlength="200" style="max-width:360px"
+               placeholder="{{ _('The code font from Appearance') }}">
+        <div class="text-muted text-sm mt-1">{{ _("Leave empty to use the code font chosen in Appearance. A font named here must be installed on the computer you browse from, for example <code>DejaVu Sans Mono</code> or <code>Consolas, monospace</code>.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-font_size">{{ _("Font size") }}</label>
+        <input class="form-control" id="s-font_size" type="number" min="8" max="32" style="max-width:140px">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-lines">{{ _("Lines to scroll back through") }}</label>
+        <input class="form-control" id="s-lines" type="number" min="100" max="100000" style="max-width:140px">
+        <div class="text-muted text-sm mt-1">{{ _("How far back the mouse wheel goes in each tab.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="s-cursor_style">{{ _("Cursor") }}</label>
+        <select class="form-control" id="s-cursor_style" style="max-width:180px">
+          <option value="block">{{ _("Block") }}</option>
+          <option value="underline">{{ _("Underline") }}</option>
+          <option value="bar">{{ _("Bar") }}</option>
+        </select>
+        <label class="mt-2" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="s-cursor_blink"> {{ _("Blinking") }} </label>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+</div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/xterm/xterm.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/xterm-addon-fit/xterm-addon-fit.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/socket.io/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+<script>
+let XTERM = {{ xterm|tojson }};
+// Each tab is a shell kept on the server: leaving the page only detaches,
+// and coming back reattaches every one (GET /terminal/api/sessions)
+const tabs = [];  // {id, target, type, pane, button, terminal, ended}
+let active = null;
+
+function tabLabel(target, type) {
+  if (type === 'host') return _('Host');
+  return target;
+}
+
+function relabel() {
+  const seen = {};
+  for (const t of tabs) {
+    const base = tabLabel(t.target, t.type);
+    seen[base] = (seen[base] || 0) + 1;
+    t.button.querySelector('.tab-label').textContent = seen[base] > 1 ? `${base} (${seen[base]})` : base;
+  }
+}
+
+function showStatus() {
+  const t = active;
+  const connected = !!(t && t.terminal.connected);
+  document.getElementById('status-dot').className = 'status-dot' + (connected ? '' : ' disconnected');
+  document.getElementById('status-text').textContent =
+    !t ? _('No terminal open') : t.ended ? _('Ended') : connected ? _('Connected to {name}', { name: tabLabel(t.target, t.type) }) : _('Disconnected');
+  document.getElementById('reconnect-btn').hidden = !t || connected || !t.id;
+  document.getElementById('terminal-tabs').hidden = !tabs.length;
+  document.getElementById('terminal-empty').hidden = !!tabs.length;
+}
+
+function selectTab(t) {
+  active = t;
+  for (const o of tabs) {
+    o.pane.hidden = o !== t;
+    o.button.classList.toggle('active', o === t);
+    o.button.setAttribute('aria-selected', o === t);
+  }
+  if (t) {
+    sessionStorage.setItem('terminal-tab', t.id || '');
+    // A hidden terminal can't measure itself, so fit it once shown
+    requestAnimationFrame(() => { t.terminal.fit(); t.terminal.term.focus(); });
+  }
+  showStatus();
+}
+
+function addTab(target, type, id = null) {
+  const pane = document.createElement('div');
+  pane.className = 'terminal-pane';
+  document.getElementById('terminal-container').appendChild(pane);
+
+  const button = document.createElement('div');
+  button.className = 'terminal-tab';
+  button.setAttribute('role', 'tab');
+  button.innerHTML = `<i class="fa fa-terminal"></i><span class="tab-label"></span>` +
+    `<button class="tab-close" title="${esc(_('Close this terminal'))}" aria-label="${esc(_('Close this terminal'))}">&times;</button>`;
+  document.getElementById('terminal-tabs').appendChild(button);
+
+  const t = { id, target, type, pane, button, ended: false };
+  t.terminal = createTerminal(pane, () => { if (t === active) showStatus(); }, {
+    persistent: true,
+    xterm: XTERM,
+    onSession: info => { t.id = info.id; if (t === active) selectTab(t); },
+    onExit: () => { t.ended = true; t.id = null; button.classList.add('ended'); showStatus(); },
+  });
+  button.onclick = () => selectTab(t);
+  button.querySelector('.tab-close').onclick = e => { e.stopPropagation(); closeTab(t); };
+  tabs.push(t);
+  relabel();
+  selectTab(t);
+  return t;
+}
+
+function closeTab(t) {
+  if (t.terminal.connected) t.terminal.disconnect();
+  else if (t.id) del(`/terminal/api/sessions/${t.id}`).catch(() => {});
+  t.pane.remove();
+  t.button.remove();
+  const i = tabs.indexOf(t);
+  tabs.splice(i, 1);
+  relabel();
+  selectTab(active === t ? tabs[Math.min(i, tabs.length - 1)] || null : active);
+}
+
+function openTarget(target, type) {
+  const t = addTab(target, type);
+  t.terminal.connect(target, type, { keep: true });
+}
+
+function newTab() {
+  const sel = document.getElementById('target-select');
+  openTarget(sel.value, sel.selectedOptions[0]?.dataset.type || 'host');
+}
+
+function reconnectTab() {
+  if (active && active.id) active.terminal.attach(active.id, tabLabel(active.target, active.type));
+}
+
+function clearTerminal() { if (active) active.terminal.clear(); }
+
+// Back on the terminal tab, the shown one measures itself again
+document.getElementById('tab-terminal').addEventListener('tabshow', () => selectTab(active));
+
+const SETTINGS = ['keep_minutes', 'scrollback_kb', 'max_sessions', 'font_family', 'font_size', 'lines', 'cursor_style'];
+
+function fillSettings(s) {
+  for (const k of SETTINGS) document.getElementById('s-' + k).value = s[k];
+  document.getElementById('s-cursor_blink').checked = !!s.cursor_blink;
+  document.getElementById('s-panel').checked = !!s.panel;
+}
+
+document.getElementById('tab-settings').addEventListener('tabshow', async () => {
+  try { fillSettings((await get('/terminal/api/settings')).settings); }
+  catch (e) { showToast(e.message, 'error'); }
+});
+
+async function saveSettings() {
+  const body = { cursor_blink: document.getElementById('s-cursor_blink').checked,
+                 panel: document.getElementById('s-panel').checked };
+  for (const k of SETTINGS) body[k] = document.getElementById('s-' + k).value;
+  try {
+    const r = await put('/terminal/api/settings', body);
+    fillSettings(r.settings);
+    XTERM = r.xterm;
+    // Open tabs take the new look straight away
+    for (const t of tabs) t.terminal.setOptions(XTERM);
+    showToast(_('Terminal settings saved'), 'success');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+(async function () {
+  // Shells left running on an earlier visit come back as tabs
+  try {
+    const kept = await get('/terminal/api/sessions');
+    const want = sessionStorage.getItem('terminal-tab');
+    let chosen = null;
+    for (const s of kept) {
+      const t = addTab(s.target, s.type, s.id);
+      t.terminal.attach(s.id, tabLabel(s.target, s.type));
+      if (s.id === want) chosen = t;
+    }
+    if (chosen) selectTab(chosen);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+
+  // /terminal/?target=<name>&type=<type> (e.g. from the MicroVMs page) opens
+  // that target in a new tab. Taken out of the address, so a reload or
+  // coming back doesn't open another.
+  const params = new URLSearchParams(location.search);
+  const target = params.get('target');
+  showStatus();
+  if (!target) return;
+  history.replaceState(null, '', location.pathname);
+  const sel = document.getElementById('target-select');
+  const opt = [...sel.options].find(o => o.value === target && (!params.get('type') || o.dataset.type === params.get('type')));
+  if (!opt) {
+    showToast(_('{target} is not available (is it running?)', { target }), 'error');
+    return;
+  }
+  sel.value = opt.value;
+  opt.selected = true;
+  openTarget(opt.value, opt.dataset.type);
+})();
+</script>
+{% endblock %}

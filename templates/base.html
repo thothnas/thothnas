@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="{{ locale() }}" dir="{{ locale_direction() }}"{% if ui_mode %} data-theme="{{ ui_mode }}"{% endif %}
+  {%- if page_bg %} class="has-page-bg{% if page_bg.glass %} page-bg-glass{% endif %}{% if page_bg.sidebar %} page-bg-sidebar{% endif %}"
+  style="--page-bg-img: url('{{ page_bg.url }}'); --page-bg-tint: {{ page_bg.tint|int }}%; --page-bg-blur: {{ page_bg.blur|int }}px"{% endif %}>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% filter tab_title %}{% block title %}{% endblock %}{% endfilter %}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/thothnas_32.png') }}">
+  <link rel="icon" type="image/png" sizes="128x128" href="{{ url_for('static', filename='img/thothnas_128.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% include "_appearance_head.html" %}
+  {% include "_systems_head.html" %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  {% block head %}{% endblock %}
+</head>
+<body data-level="{{ section_level() if section_level is defined else 'manage' }}" data-user="{{ session.get('username', '') }}" data-mode="{{ ui_mode or '' }}" data-help-page="{{ help_page }}" data-os="{{ os_name }}">
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <a href="{{ url_for('dashboard') }}" class="sidebar-logo">
+    <img src="{{ url_for('static', filename='img/thothnas_32.png') }}" alt="ThothNAS" translate="no" class="sidebar-logo-img">
+    <span translate="no">Thoth<span class="sidebar-logo-accent">NAS</span></span>
+  </a>
+
+  <div class="sidebar-nav">
+    <div class="sidebar-edit-bar" role="group" aria-label="{{ _("Edit the sidebar") }}">
+      <span class="sidebar-edit-hint">{{ _("Click a page to show or hide it. Drag it (or press Alt+↑/↓) to move it within its section. Saved to your account.") }}</span>
+      <button type="button" class="sidebar-edit-btn primary" onclick="stopSidebarEdit()" title="{{ _("Done") }}">
+        <i class="fa fa-check"></i><span>{{ _("Done") }}</span></button>
+      <button type="button" class="sidebar-edit-btn" onclick="resetSidebarItems()"
+              title="{{ _("The main pages and the features installed from the Features page shown, the rest hidden, in the usual order") }}">
+        <i class="fa fa-rotate-left"></i><span>{{ _("Reset to defaults") }}</span></button>
+    </div>
+    {% if not is_admin %}
+    {# A regular user (auth.py): their files, their links and their account #}
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+      <i class="fa fa-house nav-icon"></i>
+      <span>{{ _("Home") }}</span>
+    </a>
+    <div class="nav-divider"></div>
+    <a href="{{ url_for('filebrowser.index') }}" class="nav-item {% if request.blueprint == 'filebrowser' %}active{% endif %}">
+      <i class="fa fa-folder-open nav-icon"></i>
+      <span>{{ _("Files") }}</span>
+    </a>
+    <a href="{{ url_for('filebrowser.index') }}#tab-shares" class="nav-item">
+      <i class="fa fa-share-nodes nav-icon"></i>
+      <span>{{ _("Share links") }}</span>
+    </a>
+    {% set pages = role_pages() if role_pages is defined else [] %}
+    {% if pages %}
+    {# Sections their groups' roles open (modules/roles.py) #}
+    <div class="nav-divider"></div>
+    {% for p in pages %}
+    <a href="{{ p.url }}" class="nav-item {% if p.active %}active{% endif %}">
+      <i class="fa fa-angle-right nav-icon"></i>
+      <span>{{ p.label }}</span>
+    </a>
+    {% endfor %}
+    {% endif %}
+    {% else %}
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint == 'dashboard' %}active{% endif %}" data-item="dashboard">
+      <i class="fa fa-gauge nav-icon"></i>
+      <span>{{ _("Dashboard") }}</span>
+    </a>
+    <div class="nav-divider"></div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="storage">
+        {{ _("Storage") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-storage">
+        <a href="{{ url_for('filesystems.index') }}" class="nav-item {% if request.blueprint == 'filesystems' %}active{% endif %}" data-item="filesystems">
+          <i class="fa fa-hard-drive nav-icon"></i>
+          <span>{{ _("Filesystems") }}</span>
+        </a>
+        <a href="{{ url_for('btrfs.index') }}" class="nav-item {% if request.blueprint == 'btrfs' %}active{% endif %}" data-item="btrfs"{% if not btrfs_in_use() %} data-optin{% endif %}>
+          <i class="fa fa-camera-retro nav-icon"></i>
+          <span translate="no">Btrfs</span>
+        </a>
+        <a href="{{ url_for('zfs.index') }}" class="nav-item {% if request.blueprint == 'zfs' %}active{% endif %}" data-item="zfs"{{ nav_feature('zfs') }}>
+          <i class="fa fa-database nav-icon"></i>
+          <span translate="no">ZFS</span>
+        </a>
+        <a href="{{ url_for('mdadm.index') }}" class="nav-item {% if request.blueprint == 'mdadm' %}active{% endif %}" data-item="mdadm"{{ nav_feature('mdadm') }}>
+          <i class="fa fa-clone nav-icon"></i>
+          <span translate="no">RAID</span>
+        </a>
+        <a href="{{ url_for('lvm.index') }}" class="nav-item {% if request.blueprint == 'lvm' %}active{% endif %}" data-item="lvm"{{ nav_feature('lvm') }}>
+          <i class="fa fa-layer-group nav-icon"></i>
+          <span translate="no">LVM</span>
+        </a>
+        <a href="{{ url_for('bcachefs.index') }}" class="nav-item {% if request.blueprint == 'bcachefs' %}active{% endif %}" data-item="bcachefs"{{ nav_feature('bcachefs') }}>
+          <i class="fa fa-cubes-stacked nav-icon"></i>
+          <span translate="no">bcachefs</span>
+        </a>
+        <a href="{{ url_for('mergerfs.index') }}" class="nav-item {% if request.blueprint == 'mergerfs' %}active{% endif %}" data-item="mergerfs"{{ nav_feature('mergerfs') }}>
+          <i class="fa fa-layer-group nav-icon"></i>
+          <span translate="no">MergerFS</span>
+        </a>
+        <a href="{{ url_for('luks.index') }}" class="nav-item {% if request.blueprint == 'luks' %}active{% endif %}" data-item="luks"{{ nav_feature('luks') }}>
+          <i class="fa fa-lock nav-icon"></i>
+          <span>{{ _("Encryption") }}</span>
+        </a>
+        <a href="{{ url_for('snapraid.index') }}" class="nav-item {% if request.blueprint == 'snapraid' %}active{% endif %}" data-item="snapraid"{{ nav_feature('snapraid') }}>
+          <i class="fa fa-shield nav-icon"></i>
+          <span translate="no">SnapRAID</span>
+        </a>
+        <a href="{{ url_for('spindown.index') }}" class="nav-item {% if request.blueprint == 'spindown' %}active{% endif %}" data-item="spindown"{{ nav_feature('spindown') }}>
+          <i class="fa fa-moon nav-icon"></i>
+          <span>{{ _("Disk power") }}</span>
+        </a>
+        <a href="{{ url_for('diskbench.index') }}" class="nav-item {% if request.blueprint == 'diskbench' %}active{% endif %}" data-item="diskbench"{{ nav_feature('diskbench') }}>
+          <i class="fa fa-gauge-high nav-icon"></i>
+          <span>{{ _("Disk speed") }}</span>
+        </a>
+        <a href="{{ url_for('remotemount.index') }}" class="nav-item {% if request.blueprint == 'remotemount' %}active{% endif %}" data-item="remotemount"{{ nav_feature('remotemount') }}>
+          <i class="fa fa-network-wired nav-icon"></i>
+          <span>{{ _("Remote Mounts") }}</span>
+        </a>
+        <a href="{{ url_for('iscsi.index') }}" class="nav-item {% if request.blueprint == 'iscsi' %}active{% endif %}" data-item="iscsi"{{ nav_feature('iscsi') }}>
+          <i class="fa fa-plug nav-icon"></i>
+          <span>{{ _("iSCSI Disks") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="sharing">
+        {{ _("Sharing") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-sharing">
+        <a href="{{ url_for('samba.index') }}" class="nav-item {% if request.blueprint == 'samba' %}active{% endif %}" data-item="samba"{{ nav_feature('samba') }}>
+          <i class="fa fa-folder-tree nav-icon"></i>
+          <span translate="no">Samba</span>
+        </a>
+        <a href="{{ url_for('nfs.index') }}" class="nav-item {% if request.blueprint == 'nfs' %}active{% endif %}" data-item="nfs"{{ nav_feature('nfs') }}>
+          <i class="fa fa-share-nodes nav-icon"></i>
+          <span>{{ _("NFS Shares") }}</span>
+        </a>
+        <a href="{{ url_for('sftp.index') }}" class="nav-item {% if request.blueprint == 'sftp' %}active{% endif %}" data-item="sftp"{{ nav_feature('sftp') }}>
+          <i class="fa fa-terminal nav-icon"></i>
+          <span translate="no">SFTP</span>
+        </a>
+        <a href="{{ url_for('minidlna.index') }}" class="nav-item {% if request.blueprint == 'minidlna' %}active{% endif %}" data-item="minidlna"{{ nav_feature('minidlna') }}>
+          <i class="fa fa-tv nav-icon"></i>
+          <span translate="no">DLNA</span>
+        </a>
+        <a href="{{ url_for('tftp.index') }}" class="nav-item {% if request.blueprint == 'tftp' %}active{% endif %}" data-item="tftp"{{ nav_feature('tftp') }}>
+          <i class="fa fa-network-wired nav-icon"></i>
+          <span translate="no">TFTP</span>
+        </a>
+        <a href="{{ url_for('aptmirror.index') }}" class="nav-item {% if request.blueprint == 'aptmirror' %}active{% endif %}" data-item="aptmirror"{{ nav_feature('aptmirror') }}>
+          <i class="fa fa-cloud-arrow-down nav-icon"></i>
+          <span>{{ _("APT Mirror") }}</span>
+        </a>
+        <a href="{{ url_for('s3.index') }}" class="nav-item {% if request.blueprint == 's3' %}active{% endif %}" data-item="s3" data-optin>
+          <i class="fa fa-bucket nav-icon"></i>
+          <span>{{ _("S3 storage") }}</span>
+        </a>
+        <a href="{{ url_for('tgt.index') }}" class="nav-item {% if request.blueprint == 'tgt' %}active{% endif %}" data-item="tgt"{{ nav_feature('tgt') }}>
+          <i class="fa fa-hard-drive nav-icon"></i>
+          <span>{{ _("iSCSI Targets") }}</span>
+        </a>
+        <a href="{{ url_for('nvmet.index') }}" class="nav-item {% if request.blueprint == 'nvmet' %}active{% endif %}" data-item="nvmet" data-optin>
+          <i class="fa fa-bolt nav-icon"></i>
+          <span>{{ _("NVMe over TCP") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="backup">
+        {{ _("Backup") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-backup">
+        <a href="{{ url_for('borgbackup.index') }}" class="nav-item {% if request.blueprint == 'borgbackup' %}active{% endif %}" data-item="borgbackup"{{ nav_feature('borgbackup') }}>
+          <i class="fa fa-box-archive nav-icon"></i>
+          <span translate="no">BorgBackup</span>
+        </a>
+        <a href="{{ url_for('restic.index') }}" class="nav-item {% if request.blueprint == 'restic' %}active{% endif %}" data-item="restic"{{ nav_feature('restic') }}>
+          <i class="fa fa-boxes-stacked nav-icon"></i>
+          <span translate="no">restic</span>
+        </a>
+        <a href="{{ url_for('rsnapshot.index') }}" class="nav-item {% if request.blueprint == 'rsnapshot' %}active{% endif %}" data-item="rsnapshot"{{ nav_feature('rsnapshot') }}>
+          <i class="fa fa-clock-rotate-left nav-icon"></i>
+          <span translate="no">rsnapshot</span>
+        </a>
+        <a href="{{ url_for('rsync.index') }}" class="nav-item {% if request.blueprint == 'rsync' %}active{% endif %}" data-item="rsync"{{ nav_feature('rsync') }}>
+          <i class="fa fa-arrows-rotate nav-icon"></i>
+          <span translate="no">rsync</span>
+        </a>
+        <a href="{{ url_for('cloudsync.index') }}" class="nav-item {% if request.blueprint == 'cloudsync' %}active{% endif %}" data-item="cloudsync"{{ nav_feature('cloudsync') }}>
+          <i class="fa fa-cloud-arrow-up nav-icon"></i>
+          <span>{{ _("Cloud Sync") }}</span>
+        </a>
+        <a href="{{ url_for('usbbackup.index') }}" class="nav-item {% if request.blueprint == 'usbbackup' %}active{% endif %}" data-item="usbbackup"{{ nav_feature('usbbackup') }}>
+          <i class="fa-brands fa-usb nav-icon"></i>
+          <span>{{ _("USB Backup") }}</span>
+        </a>
+        <a href="{{ url_for('sysbackup.index') }}" class="nav-item {% if request.blueprint == 'sysbackup' %}active{% endif %}" data-item="sysbackup"{{ nav_feature('sysbackup', 'timeshift') }}>
+          <i class="fa fa-hard-drive nav-icon"></i>
+          <span>{{ _("System Backup") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="services">
+        {{ _("Services") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-services">
+        <a href="{{ url_for('kvm.index') }}" class="nav-item {% if request.blueprint == 'kvm' %}active{% endif %}" data-item="kvm"{{ nav_feature('kvm') }}>
+          <i class="fa fa-server nav-icon"></i>
+          <span>{{ _("KVM / VMs") }}</span>
+        </a>
+        <a href="{{ url_for('microvm.index') }}" class="nav-item {% if request.blueprint == 'microvm' %}active{% endif %}" data-item="microvm"{{ nav_feature('microvm') }}>
+          <i class="fa fa-bolt nav-icon"></i>
+          <span>{{ _("MicroVMs") }}</span>
+        </a>
+        <a href="{{ url_for('compose.index') }}" class="nav-item {% if request.blueprint == 'compose' %}active{% endif %}" data-item="compose"{{ nav_feature('docker') }}>
+          <i class="fab fa-docker nav-icon"></i>
+          <span translate="no">Compose</span>
+        </a>
+        <a href="{{ url_for('clamav.index') }}" class="nav-item {% if request.blueprint == 'clamav' %}active{% endif %}" data-item="clamav"{{ nav_feature('clamav') }}>
+          <i class="fa fa-shield-virus nav-icon"></i>
+          <span>{{ _("Antivirus") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="automation">
+        {{ _("Automation") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-automation">
+        <a href="{{ url_for('scripts.index') }}" class="nav-item {% if request.blueprint == 'scripts' %}active{% endif %}" data-item="scripts">
+          <i class="fa fa-code nav-icon"></i>
+          <span>{{ _("Scripts") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="network">
+        {{ _("Network") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-network">
+        <a href="{{ url_for('network.index') }}" class="nav-item {% if request.blueprint == 'network' %}active{% endif %}" data-item="network">
+          <i class="fa fa-network-wired nav-icon"></i>
+          <span>{{ _("Network") }}</span>
+        </a>
+        <a href="{{ url_for('ssh.index') }}" class="nav-item {% if request.blueprint == 'ssh' %}active{% endif %}" data-item="ssh"{{ nav_feature('ssh') }}>
+          <i class="fa fa-key nav-icon"></i>
+          <span translate="no">SSH</span>
+        </a>
+        <a href="{{ url_for('wireguard.index') }}" class="nav-item {% if request.blueprint == 'wireguard' %}active{% endif %}" data-item="wireguard"{{ nav_feature('wireguard') }}>
+          <i class="fa fa-shield-halved nav-icon"></i>
+          <span translate="no">WireGuard</span>
+        </a>
+        <a href="{{ url_for('firewall.index') }}" class="nav-item {% if request.blueprint == 'firewall' %}active{% endif %}" data-item="firewall"{{ nav_feature('firewall') }}>
+          <i class="fa fa-shield nav-icon"></i>
+          <span>{{ _("Firewall") }}</span>
+        </a>
+        <a href="{{ url_for('proxy.index') }}" class="nav-item {% if request.blueprint == 'proxy' %}active{% endif %}" data-item="proxy"{{ nav_feature('proxy') }}>
+          <i class="fa fa-right-left nav-icon"></i>
+          <span>{{ _("Reverse proxy") }}</span>
+        </a>
+        <a href="{{ url_for('ddns.index') }}" class="nav-item {% if request.blueprint == 'ddns' %}active{% endif %}" data-item="ddns" data-optin>
+          <i class="fa fa-globe nav-icon"></i>
+          <span>{{ _("Dynamic DNS") }}</span>
+        </a>
+        <a href="{{ url_for('fail2ban.index') }}" class="nav-item {% if request.blueprint == 'fail2ban' %}active{% endif %}" data-item="fail2ban"{{ nav_feature('fail2ban') }}>
+          <i class="fa fa-user-shield nav-icon"></i>
+          <span translate="no">fail2ban</span>
+        </a>
+        <a href="{{ url_for('iperf3.index') }}" class="nav-item {% if request.blueprint == 'iperf3' %}active{% endif %}" data-item="iperf3"{{ nav_feature('iperf3') }}>
+          <i class="fa fa-gauge-high nav-icon"></i>
+          <span>{{ _("Speed test") }}</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="nav-section-wrap">
+      <div class="nav-section nav-section-toggle" data-section="system">
+        {{ _("System") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
+      </div>
+      <div class="nav-section-items" id="section-system">
+        <a href="{{ url_for('filebrowser.index') }}" class="nav-item {% if request.blueprint == 'filebrowser' %}active{% endif %}" data-item="filebrowser">
+          <i class="fa fa-folder-open nav-icon"></i>
+          <span>{{ _("Files") }}</span>
+        </a>
+        <a href="{{ url_for('hardware.index') }}" class="nav-item {% if request.blueprint == 'hardware' %}active{% endif %}" data-item="hardware">
+          <i class="fa fa-server nav-icon"></i>
+          <span>{{ _("Hardware") }}</span>
+        </a>
+        <a href="{{ url_for('tempmon.index') }}" class="nav-item {% if request.blueprint == 'tempmon' %}active{% endif %}" data-item="tempmon" data-optin>
+          <i class="fa fa-temperature-half nav-icon"></i>
+          <span>{{ _("Temperatures") }}</span>
+        </a>
+        <a href="{{ url_for('cpupower.index') }}" class="nav-item {% if request.blueprint == 'cpupower' %}active{% endif %}" data-item="cpupower"{{ nav_feature('cpupower') }}>
+          <i class="fa fa-microchip nav-icon"></i>
+          <span>{{ _("CPU power") }}</span>
+        </a>
+        <a href="{{ url_for('nut.index') }}" class="nav-item {% if request.blueprint == 'nut' %}active{% endif %}" data-item="nut"{{ nav_feature('nut') }}>
+          <i class="fa fa-car-battery nav-icon"></i>
+          <span>{{ _("UPS") }}</span>
+        </a>
+        <a href="{{ url_for('powersched.index') }}" class="nav-item {% if request.blueprint == 'powersched' %}active{% endif %}" data-item="powersched" data-optin>
+          <i class="fa fa-power-off nav-icon"></i>
+          <span>{{ _("Power schedule") }}</span>
+        </a>
+        <a href="{{ url_for('nvidia.index') }}" class="nav-item {% if request.blueprint == 'nvidia' %}active{% endif %}" data-item="nvidia"{{ nav_feature('nvidia') }}>
+          <i class="fa fa-display nav-icon"></i>
+          <span translate="no">NVIDIA</span>
+        </a>
+        <a href="{{ url_for('writecache.index') }}" class="nav-item {% if request.blueprint == 'writecache' %}active{% endif %}" data-item="writecache"{{ nav_feature('writecache') }}>
+          <i class="fa fa-memory nav-icon"></i>
+          <span>{{ _("Write cache") }}</span>
+        </a>
+        <a href="{{ url_for('services.index') }}" class="nav-item {% if request.blueprint == 'services' %}active{% endif %}" data-item="services">
+          <i class="fa fa-list-check nav-icon"></i>
+          <span>{{ _("Services & Logs") }}</span>
+        </a>
+        <a href="{{ url_for('processes.index') }}" class="nav-item {% if request.blueprint == 'processes' %}active{% endif %}" data-item="processes" data-optin>
+          <i class="fa fa-bars-progress nav-icon"></i>
+          <span>{{ _("Processes") }}</span>
+        </a>
+        <a href="{{ url_for('errors.index') }}" class="nav-item {% if request.blueprint == 'errors' %}active{% endif %}" data-item="errors">
+          <i class="fa fa-triangle-exclamation nav-icon"></i>
+          <span>{{ _("Errors") }}</span>
+          {% set new_errors = unseen_error_count() %}{% if new_errors %}<span class="nav-count" style="color:var(--danger);opacity:1" title="{{ _("%(n)s new", n=new_errors) }}">{{ new_errors }}</span>{% endif %}
+        </a>
+        <a href="{{ url_for('confighistory.index') }}" class="nav-item {% if request.blueprint == 'confighistory' %}active{% endif %}" data-item="confighistory">
+          <i class="fa fa-code-compare nav-icon"></i>
+          <span>{{ _("Config changes") }}</span>
+        </a>
+        <a href="{{ url_for('notifications.index') }}" class="nav-item {% if request.blueprint == 'notifications' %}active{% endif %}" data-item="notifications">
+          <i class="fa fa-bell nav-icon"></i>
+          <span>{{ _("Notifications") }}</span>
+        </a>
+        <a href="{{ url_for('acme.index') }}" class="nav-item {% if request.blueprint == 'acme' %}active{% endif %}" data-item="acme"{{ nav_feature('acme') }}>
+          <i class="fa fa-certificate nav-icon"></i>
+          <span>{{ _("HTTPS Certificate") }}</span>
+        </a>
+        <a href="{{ url_for('updates.index') }}" class="nav-item {% if request.blueprint == 'updates' %}active{% endif %}" data-item="updates">
+          <i class="fa fa-box-open nav-icon"></i>
+          <span>{{ _("Updates") }}</span>
+        </a>
+        <a href="{{ url_for('aptrepos.index') }}" class="nav-item {% if request.blueprint == 'aptrepos' %}active{% endif %}" data-item="aptrepos" data-optin>
+          <i class="fa fa-book-atlas nav-icon"></i>
+          <span>{{ _("Repositories") }}</span>
+        </a>
+        {% if kernel_available %}
+        <a href="{{ url_for('kernel.index') }}" class="nav-item {% if request.blueprint == 'kernel' %}active{% endif %}" data-item="kernel" data-optin>
+          <i class="fa fa-microchip nav-icon"></i>
+          <span>{{ _("Kernel") }}</span>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('systems.index') }}" class="nav-item {% if request.blueprint == 'systems' %}active{% endif %}" data-item="systems" data-optin>
+          <i class="fa fa-sitemap nav-icon"></i>
+          <span>{{ _("Systems") }}</span>
+        </a>
+        <a href="{{ url_for('users.index') }}" class="nav-item {% if request.blueprint == 'users' %}active{% endif %}" data-item="users">
+          <i class="fa fa-users nav-icon"></i>
+          <span>{{ _("Users & Groups") }}</span>
+        </a>
+        <a href="{{ url_for('terminal.index') }}" class="nav-item {% if request.blueprint == 'terminal' %}active{% endif %}" data-item="terminal">
+          <i class="fa fa-terminal nav-icon"></i>
+          <span>{{ _("Terminal") }}</span>
+        </a>
+        <a href="{{ url_for('db.db_editor') }}" class="nav-item {% if request.blueprint == 'db' %}active{% endif %}" data-item="db" data-optin>
+          <i class="fa fa-database nav-icon"></i>
+          <span>{{ _("DB Editor") }}</span>
+        </a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="sidebar-footer">
+    {% if is_admin %}
+    <a href="{{ url_for('features.index') }}" class="nav-item {% if request.blueprint == 'features' %}active{% endif %}">
+      <i class="fa fa-puzzle-piece nav-icon"></i>
+      <span>{{ _("Features") }}</span>
+      {% set more = missing_feature_count() %}{% if more %}<span class="nav-count" title="{{ _("%(n)s not installed", n=more) }}">+{{ more }}</span>{% endif %}
+    </a>
+    {% endif %}
+    <a href="{{ url_for('guide.index') }}" class="nav-item {% if request.blueprint == 'guide' %}active{% endif %}">
+      <i class="fa fa-book-open nav-icon"></i>
+      <span>{{ _("User Guide") }}</span>
+    </a>
+    <button type="button" class="nav-item" onclick="openAbout()">
+      <i class="fa fa-circle-info nav-icon"></i>
+      <span>{{ _("About") }}</span>
+    </button>
+    {% if is_admin %}
+    <button type="button" class="nav-item sidebar-edit-start" onclick="startSidebarEdit()" title="{{ _("Choose which pages the sidebar shows, and their order") }}">
+      <i class="fa fa-pen nav-icon"></i>
+      <span>{{ _("Edit sidebar") }}</span>
+    </button>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- Main Content -->
+<div class="main-wrap">
+  <header class="topbar">
+    <span class="topbar-title">{% block page_title %}{% endblock %}</span>
+    <div class="topbar-actions">
+      {% if not is_admin %}
+      <span class="topbar-host" title="{{ _("This NAS") }}"><i class="fa fa-server" aria-hidden="true"></i> <span translate="no">{{ hostname }}</span></span>
+      {% else %}
+      <button type="button" class="topbar-host{% if managed_via %} topbar-host-remote{% endif %}" id="systems-btn" onclick="openSystemsMenu()"
+              title="{% if managed_via %}{{ _("%(host)s, run from %(via)s. Switch to another system", host=hostname, via=managed_via.via) }}{% else %}{{ _("This NAS. Switch to another system") }}{% endif %}"
+              aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-server" aria-hidden="true"></i> <span translate="no">{{ hostname }}</span>{% if managed_via %}<span class="topbar-via"> {{ _("via %(system)s", system=managed_via.via) }}</span>{% endif %}
+        <i class="fa fa-chevron-down topbar-host-chevron" aria-hidden="true"></i>
+      </button>
+      {% endif %}
+      {% block topbar_actions %}{% endblock %}
+      <button class="theme-toggle tasks-btn" id="tasks-btn" onclick="openTasks()" title="{{ _("Recent tasks") }}" style="display:none">
+        <i class="fa fa-list-check"></i><span class="tasks-count"></span>
+      </button>
+      <button type="button" class="theme-toggle" id="help-btn" onclick="openHelp()" title="{{ _("Help for this page") }}"
+              aria-label="{{ _("Help for this page") }}" aria-expanded="false">
+        <i class="fa fa-circle-question"></i>
+      </button>
+      {% if is_admin %}
+      {% if restart_needed.needed %}
+      <button class="theme-toggle power-btn restart-due" onclick="openPower()"
+              title="{{ _("Restart needed to finish installing updates") }}" aria-label="{{ _("Reboot or shut down. A restart is needed to finish installing updates") }}">
+        <i class="fa fa-power-off"></i><span class="restart-dot" aria-hidden="true"></span>
+      </button>
+      {% else %}
+      <button class="theme-toggle power-btn" onclick="openPower()" title="{{ _("Reboot or shut down") }}">
+        <i class="fa fa-power-off"></i>
+      </button>
+      {% endif %}
+      {% endif %}
+      <button type="button" class="avatar" id="user-btn" onclick="openUserMenu()"
+              title="{{ _("Account menu for %(user)s", user=session.get('username', '')) }}"
+              aria-label="{{ _("Account menu for %(user)s", user=session.get('username', '')) }}"
+              aria-haspopup="true" aria-expanded="false">
+        <span translate="no">{{ (session.get('username') or 'U')[0].upper() }}</span>
+      </button>
+    </div>
+  </header>
+  {# Shown by openUserMenu(): who's logged in, Settings, light/dark, logout #}
+  <div class="systems-menu user-menu" id="user-menu" role="menu" hidden>
+    <div class="user-menu-who">
+      <strong translate="no">{{ session.get('username', '') }}</strong>
+      <span class="text-muted text-sm">{{ _("Administrator") if is_admin else _("User") }}</span>
+    </div>
+    <hr>
+    <a href="{{ url_for('settings.index') }}" role="menuitem"><i class="fa fa-gear" aria-hidden="true"></i>{{ _("Settings") }}</a>
+    <hr>
+    <div class="user-menu-label text-muted text-sm">{{ _("Light / dark") }}</div>
+    <button type="button" role="menuitemradio" data-mode="" onclick="pickMode(this)"><i class="fa fa-desktop" aria-hidden="true"></i>{{ _("Follow the system") }}</button>
+    <button type="button" role="menuitemradio" data-mode="light" onclick="pickMode(this)"><i class="fa fa-sun" aria-hidden="true"></i>{{ _("Light") }}</button>
+    <button type="button" role="menuitemradio" data-mode="dark" onclick="pickMode(this)"><i class="fa fa-moon" aria-hidden="true"></i>{{ _("Dark") }}</button>
+    <hr>
+    {# Run from another system, logging out is done there #}
+    <a href="{{ '/logout' if managed_via else url_for('auth.logout') }}" role="menuitem"{% if managed_via %} data-tn-root{% endif %}>
+      <i class="fa fa-right-from-bracket" aria-hidden="true"></i>{{ _("Log out") }}</a>
+  </div>
+
+  <main class="main-content">
+    {% set host_note = container_notice() %}
+    {% if host_note %}<div class="alert alert-info" role="note"><i class="fa fa-box" aria-hidden="true"></i><span>{{ host_note }}</span></div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  {# The terminal panel (Terminal › Settings). Only this bar is on the page
+     until it is opened; static/js/terminal-panel.js and xterm load then. #}
+  {% set tpanel = terminal_panel() if (is_admin and not managed_via and request.blueprint != 'terminal'
+                                       and terminal_panel is defined) else None %}
+  {% if tpanel %}
+  <section class="tpanel" id="tpanel" data-running="{{ tpanel.running }}"
+           data-assets='{{ [url_for('static', filename='vendor/xterm/xterm.css'),
+                            url_for('static', filename='vendor/xterm/xterm.js'),
+                            url_for('static', filename='vendor/xterm-addon-fit/xterm-addon-fit.js'),
+                            url_for('static', filename='vendor/socket.io/socket.io.min.js'),
+                            url_for('static', filename='js/terminal.js'),
+                            url_for('static', filename='js/terminal-panel.js')]|tojson }}'>
+    <button type="button" class="tpanel-bar" id="tpanel-bar" onclick="tpanelToggle()"
+            title="{{ _("Show or hide the terminal (Ctrl+`)") }}" aria-expanded="false" aria-controls="tpanel-body">
+      <i class="fa fa-chevron-up" aria-hidden="true"></i><i class="fa fa-terminal" aria-hidden="true"></i>
+      {{ _("Terminal") }}<span class="tpanel-count">{% if tpanel.running %} · {{ ngettext("%(num)d running", "%(num)d running", tpanel.running) }}{% endif %}</span>
+    </button>
+  </section>
+  {% endif %}
+</div>
+
+<div id="toast-container"></div>
+
+<div class="modal-backdrop" id="power-modal">
+  <div class="modal" style="max-width:460px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Power") }}</span>
+      <button class="modal-close" onclick="closeModal('power-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="power-tasks" class="alert alert-danger" style="display:none">
+        <i class="fa fa-triangle-exclamation" aria-hidden="true"></i><span></span>
+      </div>
+      {% if restart_needed.needed %}
+      <div class="alert alert-warning" id="power-restart">
+        <i class="fa fa-rotate-right" aria-hidden="true"></i><span>{% if restart_needed.packages %}{{ _("Some updates only take effect after a restart (%(packages)s).", packages=restart_needed.packages | join(', ')) }}{% else %}{{ _("Some updates only take effect after a restart.") }}{% endif %}</span>
+      </div>
+      {% endif %}
+      <div id="power-text">{% trans trimmed %}Restart or turn off this NAS. Anyone using its shares, apps or virtual machines
+        is cut off until it's back.{% endtrans %}</div>
+      <div id="power-updates" class="mt-3" style="display:none">
+        <p class="text-sm mb-2" id="power-updates-text"></p>
+        <div class="flex gap-2" style="flex-wrap:wrap;justify-content:flex-end">
+          <button class="btn btn-secondary" onclick="powerAction('poweroff', true)"><i class="fa fa-download"></i> {{ _("Update and shut down") }}</button>
+          <button class="btn btn-secondary" onclick="powerAction('reboot', true)"><i class="fa fa-download"></i> {{ _("Update and restart") }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer" id="power-buttons">
+      <button class="btn btn-secondary" onclick="closeModal('power-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-danger" onclick="powerAction('poweroff')"><i class="fa fa-power-off"></i> {{ _("Shut down") }}</button>
+      <button class="btn btn-primary" onclick="powerAction('reboot')"><i class="fa fa-rotate-right"></i> {{ _("Reboot") }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="about-modal">
+  <div class="modal" style="max-width:520px" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="modal-header">
+      <span class="modal-title" id="about-title">{{ _("About ThothNAS") }}</span>
+      <button class="modal-close" onclick="closeModal('about-modal')" aria-label="{{ _("Close") }}">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="about-head">
+        <img src="{{ url_for('static', filename='img/thothnas_128.png') }}" alt="" class="about-logo" loading="lazy">
+        <div>
+          <div class="about-name" translate="no">Thoth<span class="sidebar-logo-accent">NAS</span></div>
+          <div class="text-sm text-muted">{{ _("A web interface for running a home NAS on Debian or Ubuntu.") }}</div>
+          <dl class="about-facts text-sm">
+            <dt>{{ _("Version") }}</dt><dd id="about-version">…</dd>
+            <dt>{{ _("System") }}</dt><dd id="about-os">…</dd>
+            <dt>{{ _("Kernel") }}</dt><dd id="about-kernel">…</dd>
+          </dl>
+        </div>
+      </div>
+      <h3 class="about-sub"><i class="fa fa-feather-pointed" aria-hidden="true"></i> {{ _("Why “Thoth”?") }}</h3>
+      <p class="text-sm">{% trans trimmed %}Thoth (the Egyptians called him Djehuty) was the ancient Egyptian god of writing,
+        wisdom and knowledge. He was said to have invented hieroglyphs and was the scribe of the gods,
+        keeping their records and measuring time by the moon. When a person died and their heart was
+        weighed against the feather of truth, it was Thoth who wrote down the verdict.{% endtrans %}</p>
+      <p class="text-sm">{% trans trimmed %}He is usually shown as a man with the head of an ibis, a long-beaked wading bird,
+        and sometimes as a baboon. The Greeks linked him with their own Hermes.{% endtrans %}</p>
+      <p class="text-sm" style="margin-bottom:0">{% trans trimmed %}A NAS is where a household keeps its records, so it's named after the keeper
+        of knowledge.{% endtrans %}</p>
+    </div>
+    <div class="modal-footer about-foot">
+      <span class="text-sm text-muted" translate="no">© 2026 Aaron Murray ·
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0-only</a></span>
+      <button class="btn btn-secondary" onclick="closeModal('about-modal')">{{ _("Close") }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="tasks-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Recent tasks") }}</span>
+      <button class="modal-close" onclick="closeModal('tasks-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="text-sm text-muted mb-2">{{ _("Jobs started from this web UI in the last hour. Pick one to see its output.") }}</div>
+      <div id="tasks-list"></div>
+    </div>
+  </div>
+</div>
+
+{% set i18n_js = js_catalog_url() %}{% if i18n_js %}<script src="{{ i18n_js }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+{% if tpanel %}
+<script>
+  // The terminal panel's code loads only once it is opened, here or on an
+  // earlier page left with it open (remembered per browser)
+  let tpanelLoad = null;
+  function tpanelToggle() {
+    if (window.TerminalPanel) return TerminalPanel.toggle();
+    // Single quotes around data-assets: tojson leaves " alone
+    tpanelLoad = tpanelLoad || Promise.resolve().then(() => JSON.parse(document.getElementById('tpanel').dataset.assets)).then(list => list.reduce(
+      (p, url) => p.then(() => new Promise((ok, fail) => {
+        const el = document.createElement(url.split('?')[0].endsWith('.css') ? 'link' : 'script');
+        if (el.tagName === 'LINK') { el.rel = 'stylesheet'; el.href = url; } else el.src = url;
+        el.onload = ok;
+        el.onerror = () => fail(new Error(_('Could not load the terminal')));
+        document.head.appendChild(el);
+      })), Promise.resolve()));
+    tpanelLoad.then(() => TerminalPanel.toggle()).catch(e => { tpanelLoad = null; showToast(e.message, 'error'); });
+  }
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey && !e.altKey && !e.metaKey && e.key === '`') { e.preventDefault(); e.stopPropagation(); tpanelToggle(); }
+  }, true);  // before a terminal takes the key
+  if (localStorage.getItem('tpanel-open') === '1') tpanelToggle();
+</script>
+{% endif %}
+<script>
+  setThemeIcons(document.documentElement.getAttribute('data-theme'));
+
+  // Sidebar item visibility is a per-user preference (the sidebar's edit mode);
+  // which sections are collapsed is remembered per browser.
+  const COLLAPSED_KEY = 'sidebar-collapsed';
+  let sidebarHidden = {{ sidebar_hidden|tojson }};
+  // Opt-in items (features that aren't installed, and pages most people
+  // don't need) are hidden unless listed here
+  let sidebarShown = {{ sidebar_shown|tojson }};
+  // {section: [item ids]} for sections the user put in their own order
+  let sidebarOrder = {{ sidebar_order|tojson }};
+
+  function getHiddenItems() { return sidebarHidden; }
+  function itemVisible(el) {
+    const key = el.dataset.item;
+    return el.hasAttribute('data-optin') ? sidebarShown.includes(key) : !sidebarHidden.includes(key);
+  }
+  // Shared with the sidebar's edit mode and the Features page
+  function setItemVisible(key, visible) {
+    const el = document.querySelector(`.nav-item[data-item="${key}"]`);
+    if (!el) return Promise.resolve();
+    if (el.hasAttribute('data-optin')) {
+      sidebarShown = sidebarShown.filter(k => k !== key).concat(visible ? [key] : []);
+    } else {
+      sidebarHidden = sidebarHidden.filter(k => k !== key).concat(visible ? [] : [key]);
+    }
+    applyAllHidden();
+    return savePrefs({ 'sidebar-hidden': sidebarHidden.length ? sidebarHidden : null,
+                       'sidebar-shown': sidebarShown.length ? sidebarShown : null });
+  }
+  function resetSidebarItems() {
+    sidebarHidden = []; sidebarShown = []; sidebarOrder = {};
+    applyAllOrder();
+    applyAllHidden();
+    return savePrefs({ 'sidebar-hidden': null, 'sidebar-shown': null, 'sidebar-order': null });
+  }
+
+  // The order the template has, to put back on reset and to place pages
+  // added after the user saved their order
+  const sectionItems = box => [...box.querySelectorAll(':scope > .nav-item[data-item]')];
+  const defaultOrder = {};
+  document.querySelectorAll('.nav-section-items').forEach(box => {
+    defaultOrder[box.id.slice('section-'.length)] = sectionItems(box).map(el => el.dataset.item);
+  });
+  function applyOrder(section) {
+    const box = document.getElementById('section-' + section);
+    const def = defaultOrder[section];
+    const order = (sidebarOrder[section] || []).filter(k => def.includes(k));
+    // a page the saved order doesn't know goes after the one it follows by default
+    def.forEach((k, i) => {
+      if (!order.includes(k)) order.splice(i ? order.indexOf(def[i - 1]) + 1 : 0, 0, k);
+    });
+    order.forEach(k => box.appendChild(box.querySelector(`:scope > .nav-item[data-item="${k}"]`)));
+  }
+  function applyAllOrder() { Object.keys(defaultOrder).forEach(applyOrder); }
+  // Store the section's order as the DOM has it now (nothing if it's the default)
+  function saveOrder(box) {
+    const section = box.id.slice('section-'.length);
+    const order = sectionItems(box).map(el => el.dataset.item);
+    if (order.join() === defaultOrder[section].join()) delete sidebarOrder[section];
+    else sidebarOrder[section] = order;
+    return savePrefs({ 'sidebar-order': Object.keys(sidebarOrder).length ? sidebarOrder : null });
+  }
+  applyAllOrder();
+  function getCollapsed()   { return JSON.parse(localStorage.getItem(COLLAPSED_KEY) || '[]'); }
+  function setHiddenItems(items) {
+    sidebarHidden = items;
+    applyAllHidden();
+    return savePrefs({ 'sidebar-hidden': items.length ? items : null });
+  }
+
+  // One-time move of choices this browser saved before they were per user
+  (function migrateBrowserPrefs() {
+    const legacyHidden = localStorage.getItem('sidebar-hidden-items');
+    if (legacyHidden) {
+      if (!sidebarHidden.length) setHiddenItems(JSON.parse(legacyHidden));
+      localStorage.removeItem('sidebar-hidden-items');
+    }
+    {% if not ui_mode %}
+    const legacyMode = localStorage.getItem('theme');
+    if (legacyMode === 'light' || legacyMode === 'dark') savePrefs({ mode: legacyMode });
+    {% endif %}
+  })();
+
+  function applyCollapseState(section, items, chevron, isCollapsed) {
+    if (isCollapsed) {
+      items.style.maxHeight   = '0';
+      items.style.overflow    = 'hidden';
+      chevron.style.transform = 'rotate(-90deg)';
+    } else {
+      items.style.maxHeight   = items.scrollHeight + 'px';
+      items.style.overflow    = '';
+      chevron.style.transform = '';
+    }
+  }
+
+  function sidebarEditing() { return document.querySelector('.sidebar').classList.contains('editing'); }
+
+  function applyAllHidden() {
+    // Hide/show individual nav items; edit mode lists them all, hidden ones struck through
+    const editing = sidebarEditing();
+    document.querySelectorAll('.nav-item[data-item]').forEach(el => {
+      const visible = itemVisible(el);
+      el.style.display = visible || editing ? '' : 'none';
+      el.classList.toggle('nav-off', !visible);
+      const mark = el.querySelector('.nav-edit-mark');
+      if (mark) mark.className = `nav-edit-mark fa ${visible ? 'fa-eye' : 'fa-eye-slash'}`;
+      if (editing) {
+        const name = el.querySelector('span')?.textContent.trim();
+        el.setAttribute('aria-pressed', visible);
+        const missing = el.hasAttribute('data-missing');
+        el.title = el.classList.contains('active') ? _("{name}: the page you're on stays shown", { name })
+          : visible ? (missing ? _('{name}: shown, click to hide (not installed)', { name }) : _('{name}: shown, click to hide', { name }))
+          : (missing ? _('{name}: hidden, click to show (not installed)', { name }) : _('{name}: hidden, click to show', { name }));
+      }
+    });
+    // If every item in a section is hidden, also hide the section header wrap
+    document.querySelectorAll('.nav-section-wrap').forEach(wrap => {
+      const allItems = wrap.querySelectorAll('.nav-item[data-item]');
+      const allHidden = [...allItems].every(el => el.style.display === 'none');
+      wrap.style.display = allHidden ? 'none' : '';
+    });
+    syncSectionHeights();
+  }
+
+  // Open sections are pinned to their measured height for the collapse
+  // animation, so measure again whenever their contents or styling change
+  function syncSectionHeights() {
+    document.querySelectorAll('.nav-section-items').forEach(items => {
+      if (items.style.maxHeight !== '0px') {
+        items.style.maxHeight = items.scrollHeight + 'px';
+      }
+    });
+  }
+  document.addEventListener('appearancechange', syncSectionHeights);
+
+  // Apply hidden state immediately on load (no flash)
+  applyAllHidden();
+
+  function startSidebarEdit() {
+    const sidebar = document.querySelector('.sidebar');
+    sidebar.classList.add('editing');
+    document.querySelectorAll('.nav-item[data-item]').forEach(el => {
+      if (!el.querySelector('.nav-edit-mark')) el.insertAdjacentHTML('beforeend', '<i class="nav-edit-mark" aria-hidden="true"></i>');
+    });
+    document.querySelectorAll('.nav-section-items > .nav-item[data-item]').forEach(el => el.draggable = true);
+    applyAllHidden();
+    sidebar.querySelector('.sidebar-nav').scrollTop = 0;
+    sidebar.querySelector('.sidebar-edit-btn.primary').focus();
+  }
+  function stopSidebarEdit() {
+    const sidebar = document.querySelector('.sidebar');
+    sidebar.classList.remove('editing');
+    document.querySelectorAll('.nav-item[data-item]').forEach(el => {
+      el.removeAttribute('aria-pressed');
+      el.removeAttribute('title');
+      el.removeAttribute('draggable');
+    });
+    applyAllHidden();
+    sidebar.querySelector('.sidebar-edit-start').focus();
+  }
+  // In edit mode a click on a page toggles it instead of opening it
+  document.querySelector('.sidebar-nav').addEventListener('click', e => {
+    if (!sidebarEditing()) return;
+    const el = e.target.closest('.nav-item[data-item]');
+    if (!el) return;
+    e.preventDefault();
+    // the page you're on can't be hidden from under you
+    if (!el.classList.contains('active')) setItemVisible(el.dataset.item, !itemVisible(el));
+  }, true);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sidebarEditing()) stopSidebarEdit();
+  });
+
+  // In edit mode pages move within their section, by dragging or Alt+arrow keys
+  (() => {
+    const nav = document.querySelector('.sidebar-nav');
+    const movable = t => sidebarEditing() && t.closest?.('.nav-section-items > .nav-item[data-item]');
+    const clearMarks = () => nav.querySelectorAll('.drop-before, .drop-after')
+      .forEach(x => x.classList.remove('drop-before', 'drop-after'));
+    let dragged = null;
+    nav.addEventListener('dragstart', e => {
+      dragged = movable(e.target);
+      if (!dragged) return;
+      dragged.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', dragged.dataset.item);
+    });
+    nav.addEventListener('dragover', e => {
+      if (!dragged) return;
+      const el = movable(e.target);
+      if (!el || el.parentElement !== dragged.parentElement) return;
+      e.preventDefault();
+      clearMarks();
+      if (el !== dragged) {
+        const r = el.getBoundingClientRect();
+        el.classList.add(e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+      }
+    });
+    nav.addEventListener('drop', e => {
+      if (!dragged) return;
+      e.preventDefault();
+      const el = nav.querySelector('.drop-before, .drop-after');
+      if (el) {
+        el.parentElement.insertBefore(dragged, el.classList.contains('drop-after') ? el.nextSibling : el);
+        saveOrder(el.parentElement);
+      }
+    });
+    nav.addEventListener('dragend', () => {
+      dragged?.classList.remove('dragging');
+      dragged = null;
+      clearMarks();
+    });
+    nav.addEventListener('keydown', e => {
+      const el = movable(e.target);
+      if (!el || !e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+      e.preventDefault();
+      const up = e.key === 'ArrowUp';
+      const other = up ? el.previousElementSibling : el.nextElementSibling;
+      if (!other?.matches('.nav-item[data-item]')) return;
+      el.parentElement.insertBefore(el, up ? other : other.nextSibling);
+      el.focus();
+      saveOrder(el.parentElement);
+    });
+  })();
+
+  document.querySelectorAll('.nav-section-toggle').forEach(toggle => {
+    const section = toggle.dataset.section;
+    const items   = document.getElementById('section-' + section);
+    const chevron = toggle.querySelector('.nav-section-chevron');
+    if (!items) return;
+
+    items.style.transition = 'none';
+    items.style.maxHeight  = items.scrollHeight + 'px';
+
+    const hasActive         = !!items.querySelector('.nav-item.active');
+    const isCollapsed       = getCollapsed().includes(section);
+    const effectiveCollapse = isCollapsed && !hasActive;
+
+    applyCollapseState(section, items, chevron, effectiveCollapse);
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      items.style.transition = 'max-height 200ms ease';
+    }));
+
+    toggle.addEventListener('click', () => {
+      if (sidebarEditing()) return;
+      const nowCollapsed = items.style.maxHeight === '0px';
+      const stored = getCollapsed();
+      if (nowCollapsed) {
+        const idx = stored.indexOf(section);
+        if (idx !== -1) stored.splice(idx, 1);
+      } else {
+        if (!stored.includes(section)) stored.push(section);
+      }
+      localStorage.setItem(COLLAPSED_KEY, JSON.stringify(stored));
+      applyCollapseState(section, items, chevron, !nowCollapsed);
+    });
+  });
+
+  // Each click loads a new page, so keep the sidebar's scroll position across
+  // loads in this tab; without one, make sure the current page's item is visible.
+  (() => {
+    const nav = document.querySelector('.sidebar-nav');
+    const KEY = 'sidebar-scroll';
+    let saved = null;
+    try { saved = sessionStorage.getItem(KEY); } catch (e) { /* storage blocked */ }
+    if (saved !== null) nav.scrollTop = +saved;
+    else document.querySelector('.nav-item.active')?.scrollIntoView({ block: 'nearest' });
+    window.addEventListener('pagehide', () => {
+      try { sessionStorage.setItem(KEY, nav.scrollTop); } catch (e) { /* storage blocked */ }
+    });
+  })();
+
+</script>
+</body>
+</html>

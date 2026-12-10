@@ -1,0 +1,52 @@
+# 10. Words you'll meet
+
+- **Array**: Several disks working together as one, as in RAID.
+- **Backup**: A copy of your files kept somewhere else, so you can get them back after a mistake, a failure or a disaster. Not the same as redundancy.
+- **Bridge**: A virtual network switch on the NAS that lets virtual machines join your home network as if they were separate computers.
+- **btrfs**: A Linux filesystem with snapshots and checksums (*Storage › Btrfs*).
+- **Container**: A packaged app that runs apart from the rest of the system (Docker). Lighter than a virtual machine.
+- **Cron**: The Linux scheduler. A schedule like `30 2 * * *` means minute 30, hour 2, every day of the month, every month, every day of the week: 2:30 every night.
+- **Dataset**: A folder (filesystem) or virtual disk (volume) in a ZFS pool, with its own settings and snapshots.
+- **DHCP**: How your router hands out addresses to devices on the network.
+- **DLNA**: A standard that lets TVs and media players find and play media from the NAS.
+- **DNS**: The system that turns names such as `example.com` into addresses.
+- **ext4**: The standard Linux filesystem. A safe default.
+- **Feature**: An optional part of ThothNAS, installed from the Features page.
+- **Filesystem**: How files are organized on a disk. A new disk needs one before it can be used (formatting).
+- **Firewall**: Rules about who may connect to which service.
+- **fstab**: The list of filesystems Linux mounts when it starts (`/etc/fstab`).
+- **Group**: A set of users who share access to folders and shares.
+- **IP address**: A device's number on the network, such as `192.168.1.50`.
+- **iSCSI**: A way to offer a disk over the network that another computer uses as its own.
+- **Kernel**: The core of Linux.
+- **LUKS**: Linux's disk encryption.
+- **LVM**: A way to pool disks and divide them into resizable volumes.
+- **Mount / mount point**: Making a filesystem appear as a folder (the mount point), such as `/srv/data`.
+- **NAS**: Network attached storage: a computer that stores files for the others on the network.
+- **NFS**: The way Linux and Unix machines share folders.
+- **Parity**: Extra information calculated from the data, from which a lost disk's data can be rebuilt (RAID 5/6, raidz, SnapRAID).
+- **Partition**: A slice of a disk, such as `sda1`.
+- **Pool**: A group of disks combined into one space (ZFS, LVM, MergerFS).
+- **Port**: A numbered door on the NAS that a service listens on, such as 445 for Samba or 5000 for ThothNAS.
+- **Port forwarding**: A router setting that lets a connection from the internet reach a device at home.
+- **Previous Versions**: Windows' list of earlier copies of a file, which a Samba share can fill from snapshots.
+- **RAID**: Combining disks so one (or more) can fail without losing data, or for speed. RAID 1 mirrors; RAID 5 and 6 use parity.
+- **Redundancy**: Keeping data on more than one disk so a disk failure loses nothing. Not a backup.
+- **Repository**: Where a backup tool keeps its backups.
+- **Retention / keep**: How many old backups to keep.
+- **Root**: The all-powerful administrator account in Linux.
+- **Samba / SMB**: The way Windows (and Macs) share files. Samba is the program on the NAS.
+- **Scrub**: Reading all the data to find and repair damage (ZFS, btrfs, SnapRAID, RAID check).
+- **Service**: A program running in the background, such as the Samba server.
+- **SFTP**: Secure, encrypted file transfer over SSH.
+- **Share**: A folder made available to other devices on the network.
+- **SMART**: A disk's own health record. Rising error counts mean the disk is wearing out.
+- **Snapshot**: A frozen copy of a filesystem or dataset at a moment in time, quick to take and small at first.
+- **SSH**: Secure remote login to the NAS's command line.
+- **Subnet**: A range of addresses, written like `192.168.1.0/24` (all of `192.168.1.x`).
+- **Subvolume**: A btrfs or bcachefs folder that can be snapshotted on its own.
+- **System disk**: The disk Linux and ThothNAS are installed on. Keep data on other disks.
+- **UPS**: Uninterruptible power supply: a battery that keeps the NAS running briefly in a power cut, so it can shut down cleanly.
+- **Virtual machine (VM)**: A complete computer simulated in software, running its own operating system.
+- **VPN**: Virtual private network: an encrypted tunnel that lets your devices reach home from anywhere. ThothNAS uses WireGuard.
+- **ZFS**: A filesystem and volume manager in one, with checksums, mirrors, raidz and snapshots.

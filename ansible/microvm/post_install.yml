@@ -1,0 +1,81 @@
+---
+# MicroVMs feature post-install tasks. Firecracker has no Debian package, so
+# its pinned static release (firecracker + jailer) is fetched from GitHub;
+# an update with a new pinned version replaces it. Also installs the
+# systemd template units each VM and each DHCP-enabled NAT network runs as.
+# Vars: fc_version, thothnas_bin
+- name: Install Firecracker {{ fc_version }}
+  command: "{{ thothnas_bin }}/tn-microvm-install-fc {{ fc_version }}"
+  register: fc_install
+  changed_when: "'already installed' not in fc_install.stdout"
+
+- name: Show Firecracker install
+  debug:
+    msg: "{{ fc_install.stdout_lines }}"
+
+- name: Install the microVM unit
+  copy:
+    dest: /etc/systemd/system/tn-microvm@.service
+    mode: '0644'
+    content: |
+      # Written by ThothNAS (MicroVMs feature)
+      [Unit]
+      Description=ThothNAS microVM (%i)
+      After=network.target
+
+      [Service]
+      Type=simple
+      ExecStart={{ thothnas_bin }}/tn-microvm-run %i
+      # Asks the guest to shut down and waits up to the VM's shutdown timeout
+      # (at most 300s, hence the margin below) before systemd's usual SIGTERM.
+      ExecStop={{ thothnas_bin }}/tn-microvm-shutdown %i
+      TimeoutStopSec=330
+      ExecStopPost={{ thothnas_bin }}/tn-microvm-stop-cleanup %i
+      ExecStartPost={{ thothnas_bin }}/tn-microvm-snapshot-restore-hook %i
+      Restart=no
+      StandardOutput=journal
+      StandardError=journal
+      # dtach exits 1 on SIGTERM by design, so a normal `systemctl stop` would
+      # otherwise be reported as failed.
+      SuccessExitStatus=1
+
+      [Install]
+      WantedBy=multi-user.target
+  register: vm_unit
+
+- name: Install the microVM network DHCP unit
+  copy:
+    dest: /etc/systemd/system/tn-microvm-dhcp@.service
+    mode: '0644'
+    content: |
+      # Written by ThothNAS (MicroVMs feature)
+      [Unit]
+      Description=ThothNAS microVM NAT network DHCP/DNS (%i)
+      After=network.target
+
+      [Service]
+      Type=simple
+      ExecStart={{ thothnas_bin }}/tn-microvm-dhcp %i
+      Restart=on-failure
+      RestartSec=5
+      StandardOutput=journal
+      StandardError=journal
+  register: dhcp_unit
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: vm_unit is changed or dhcp_unit is changed
+
+- name: Rotate the backup log
+  copy:
+    dest: /etc/logrotate.d/thothnas-microvm
+    mode: '0644'
+    content: |
+      /var/log/thothnas-microvm-backup.log {
+        monthly
+        missingok
+        rotate 12
+        compress
+        notifempty
+      }

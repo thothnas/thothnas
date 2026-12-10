@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}{{ _("fail2ban") }}{% endblock %}
+{% block page_title %}{{ _("fail2ban") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="form-group"><label class="form-label">{{ _("Never ban (addresses, networks or host names)") }}</label>
+        <div class="flex gap-2"><input class="form-control font-mono" id="s-ignoreip" style="flex:1">
+          <button class="btn btn-secondary" id="add-me" onclick="addMe()" title="{{ _("So you can't lock yourself out") }}"></button></div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Failures allowed") }}</label><input class="form-control" id="s-maxretry" type="number" min="1"></div>
+        <div class="form-group"><label class="form-label">{{ _("…within (seconds)") }}</label><input class="form-control" id="s-findtime" type="number" min="1"></div>
+        <div class="form-group"><label class="form-label">{{ _("Ban for (seconds, -1 = forever)") }}</label><input class="form-control" id="s-bantime" type="number" min="-1"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-email"> {{ _("Send a notification for each ban") }}</label>
+      <p class="text-muted text-sm hidden" id="self-warn"><i class="fa fa-triangle-exclamation"></i> {% trans %}Your address (<span class="font-mono" id="me"></span>) isn't in the never-ban list: a few wrong passwords would lock you out of ThothNAS.{% endtrans %}</p>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Banned now") }}</span>
+      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+    <div class="card-body" id="banned"></div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Jails") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editJail(null)"><i class="fa fa-plus"></i> {{ _("Add jail") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Jail") }}</th><th>{{ _("Watches") }}</th><th>{{ _("Failures") }}</th><th>{{ _("Ban for") }}</th><th></th></tr></thead>
+    <tbody id="jails"></tbody></table></div>
+</section>
+<p class="text-muted text-sm mt-3">{{ _("Gray values come from the settings above; set them in a jail to override. The built-in jails follow the current SSH and ThothNAS ports.") }}</p>
+
+<div class="modal-backdrop" id="jail-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="jail-title">{{ _("Jail") }}</span>
+      <button class="modal-close" onclick="closeModal('jail-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="custom-fields">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="j-name"></div>
+          <div class="form-group"><label class="form-label">{{ _("Filter") }}</label><select class="form-control" id="j-filter"></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ _("Ports") }}</label><input class="form-control font-mono" id="j-port" placeholder="{{ _('http,https') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("Log file (empty = systemd journal)") }}</label>
+          <input class="form-control font-mono" id="j-logpath" placeholder="{{ _('/var/log/nginx/error.log') }}"></div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-docker"> {{ _("The app runs in a Docker container") }}</label>
+        <p class="text-muted text-sm mb-3">{% trans %}Bans don't reach a container's published ports unless this is on. The ports are the ones on the NAS, as published, not the container's own.{% endtrans %}</p>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Failures allowed") }}</label><input class="form-control" id="j-maxretry" type="number" min="1"></div>
+        <div class="form-group"><label class="form-label">{{ _("Ban for (seconds)") }}</label><input class="form-control" id="j-bantime" type="number" min="-1"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('jail-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveJail()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const BUILTIN = {{ builtin|tojson }};
+const KEYS = ['ignoreip', 'maxretry', 'findtime', 'bantime'];
+let st = null, editing = null;
+
+function duration(s) {
+  s = Number(s);
+  if (s < 0) return _('forever');
+  if (s % 86400 === 0) return `${s / 86400} d`;
+  if (s % 3600 === 0) return `${s / 3600} h`;
+  if (s % 60 === 0) return `${s / 60} min`;
+  return `${s} s`;
+}
+
+function ipv4(s) {
+  const p = s.split('.');
+  if (p.length !== 4 || p.some(x => !/^\d{1,3}$/.test(x) || +x > 255)) return null;
+  return p.reduce((n, x) => n * 256 + +x, 0);
+}
+
+// An entry covers the address when it is the address, or an IPv4 network holding it
+function covers(entry, ip) {
+  if (entry === ip) return true;
+  const [net, bits] = entry.split('/');
+  const a = ipv4(net), b = ipv4(ip), n = +bits;
+  if (a === null || b === null || bits === undefined || !(n >= 0 && n <= 32)) return false;
+  const mask = n ? (~0 << (32 - n)) >>> 0 : 0;
+  return ((a & mask) >>> 0) === ((b & mask) >>> 0);
+}
+
+function checkSelf() {
+  const list = document.getElementById('s-ignoreip').value.split(/\s+/);
+  document.getElementById('self-warn').classList.toggle('hidden', !st.client || list.some(e => covers(e, st.client)));
+}
+
+async function load() {
+  try { st = await get('/fail2ban/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  document.getElementById('s-enabled').checked = st.settings.enabled === '1';
+  document.getElementById('s-email').checked = st.settings.email === '1';
+  document.getElementById('me').textContent = st.client;
+  document.getElementById('add-me').textContent = _('Add {address}', { address: st.client });
+  document.getElementById('s-ignoreip').oninput = checkSelf;
+  checkSelf();
+  document.getElementById('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+
+  const tb = document.getElementById('jails');
+  tb.innerHTML = '';
+  st.jails.forEach(j => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="font-mono"></span>${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}</td>
+      <td class="text-sm"></td><td>${j.maxretry ?? `<span class="text-muted">${esc(st.settings.maxretry)}</span>`}</td>
+      <td>${j.bantime !== null ? duration(j.bantime) : `<span class="text-muted">${duration(st.settings.bantime)}</span>`}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        ${j.builtin ? '' : `<button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`}</div></td>`;
+    tr.querySelector('span').textContent = j.name;
+    tr.children[1].textContent = j.builtin ? BUILTIN[j.name]
+      : `${j.filter} · ${j.logpath || _('journal')} · ${j.port}${j.docker ? ' · Docker' : ''}`;
+    tr.querySelector('.e').onclick = () => editJail(j);
+    const d = tr.querySelector('.d');
+    if (d) d.onclick = async () => {
+      if (!confirmAction(_('Delete the {name} jail?', { name: j.name }))) return;
+      try { const r = await del(`/fail2ban/api/jails/${j.id}`); followTask(r.task, 'fail2ban', load); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+
+  const box = document.getElementById('banned');
+  const rows = Object.entries(st.banned).flatMap(([jail, ips]) => ips.map(ip => ({ jail, ip })));
+  box.innerHTML = !st.active ? `<span class="text-muted text-sm">${esc(_('fail2ban is not running.'))}</span>`
+    : rows.length ? '' : `<span class="text-muted text-sm">${esc(_('Nobody is banned.'))}</span>`;
+  rows.forEach(({ jail, ip }) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-2';
+    row.innerHTML = `<span class="font-mono text-sm" style="flex:1"></span><span class="badge badge-info"></span>
+      <button class="btn btn-sm btn-secondary">${esc(_('Unban'))}</button>`;
+    row.children[0].textContent = ip;
+    row.children[1].textContent = jail;
+    row.querySelector('button').onclick = async () => {
+      try { await post('/fail2ban/api/unban', { jail, ip }); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    box.appendChild(row);
+  });
+}
+
+function addMe() {
+  const el = document.getElementById('s-ignoreip');
+  if (!el.value.split(/\s+/).includes(st.client)) el.value = `${el.value} ${st.client}`.trim();
+  checkSelf();
+}
+
+async function save() {
+  const body = { enabled: document.getElementById('s-enabled').checked, email: document.getElementById('s-email').checked };
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  try { const r = await put('/fail2ban/api/settings', body); followTask(r.task, 'fail2ban', load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function editJail(j) {
+  editing = j;
+  const v = j || { name: '', filter: '', port: '', logpath: '', maxretry: null, bantime: null, enabled: 1, docker: 0 };
+  document.getElementById('jail-title').textContent = j ? _('Jail {name}', { name: j.name }) : _('Add jail');
+  document.getElementById('custom-fields').classList.toggle('hidden', !!(j && j.builtin));
+  document.getElementById('j-filter').innerHTML = st.filters.map(f => `<option>${esc(f)}</option>`).join('');
+  ['name', 'filter', 'port', 'logpath', 'maxretry', 'bantime'].forEach(k => { document.getElementById(`j-${k}`).value = v[k] ?? ''; });
+  document.getElementById('j-maxretry').placeholder = _('default {value}', { value: st.settings.maxretry });
+  document.getElementById('j-bantime').placeholder = _('default {value}', { value: st.settings.bantime });
+  document.getElementById('j-enabled').checked = !!v.enabled;
+  document.getElementById('j-docker').checked = !!v.docker;
+  openModal('jail-modal');
+}
+
+async function saveJail() {
+  const body = { enabled: document.getElementById('j-enabled').checked, docker: document.getElementById('j-docker').checked };
+  Object.assign(body, readForm('j-', ['name', 'filter', 'port', 'logpath', 'maxretry', 'bantime']));
+  try {
+    const r = editing ? await put(`/fail2ban/api/jails/${editing.id}`, body) : await post('/fail2ban/api/jails', body);
+    closeModal('jail-modal'); followTask(r.task, 'fail2ban', load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

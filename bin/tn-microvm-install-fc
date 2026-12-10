@@ -1,0 +1,57 @@
+#!/bin/bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Install (or update) the Firecracker and jailer static binaries.
+#
+# Firecracker has no Debian package, so this fetches the pinned static
+# binary release from GitHub and installs both binaries it ships to
+# /usr/local/bin/firecracker and /usr/local/bin/jailer. Run by the MicroVMs
+# feature's install. Idempotent: does nothing if the requested version of
+# both is already installed.
+#
+# Usage: tn-microvm-install-fc <version>
+set -e
+
+FC_VERSION="${1:?usage: tn-microvm-install-fc <version>}"
+FC_ARCH=$(uname -m)
+
+case "$FC_ARCH" in
+    x86_64|aarch64)
+        ;;
+    *)
+        echo "Error: Unsupported architecture '${FC_ARCH}'. Only x86_64 and aarch64 are supported." >&2
+        exit 1
+        ;;
+esac
+
+if /usr/local/bin/firecracker --version 2>/dev/null | grep -q "v${FC_VERSION}" \
+    && /usr/local/bin/jailer --version 2>/dev/null | grep -q "v${FC_VERSION}"; then
+    echo "Firecracker v${FC_VERSION} (${FC_ARCH}) is already installed."
+    exit 0
+fi
+
+TMPDIR=$(mktemp -d)
+trap 'rm -rf "$TMPDIR"' EXIT
+
+URL="https://github.com/firecracker-microvm/firecracker/releases/download/v${FC_VERSION}/firecracker-v${FC_VERSION}-${FC_ARCH}.tgz"
+
+echo "Downloading Firecracker v${FC_VERSION} (${FC_ARCH})..."
+curl -fL --retry 3 --no-progress-meter -o "${TMPDIR}/firecracker.tgz" "$URL"
+
+tar -xzf "${TMPDIR}/firecracker.tgz" -C "$TMPDIR"
+
+install -m 0755 \
+    "${TMPDIR}/release-v${FC_VERSION}-${FC_ARCH}/firecracker-v${FC_VERSION}-${FC_ARCH}" \
+    /usr/local/bin/firecracker
+install -m 0755 \
+    "${TMPDIR}/release-v${FC_VERSION}-${FC_ARCH}/jailer-v${FC_VERSION}-${FC_ARCH}" \
+    /usr/local/bin/jailer
+
+echo "Installed Firecracker v${FC_VERSION} to /usr/local/bin/firecracker and /usr/local/bin/jailer."

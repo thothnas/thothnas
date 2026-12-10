@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Reverse proxy") }}{% endblock %}
+{% block page_title %}{{ _("Reverse proxy") }}{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:960px">
+  <div class="card-header"><span class="card-title">{{ _("Proxy server") }}</span><span id="status"></span></div>
+  <div class="card-body">
+    <div class="alert alert-info hidden mb-3" id="clash"></div>
+    <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Serve the hosts below") }}</label>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">{{ _("HTTPS port") }}</label>
+        <input class="form-control" id="s-https_port" type="number" min="1" max="65535" placeholder="443"></div>
+      <div class="form-group"><label class="form-label">{{ _("HTTP port (sends browsers on to HTTPS; empty for none)") }}</label>
+        <input class="form-control" id="s-http_port" type="number" min="1" max="65535" placeholder="80"></div>
+      <div class="form-group"><label class="form-label">{{ _("Certificate") }}</label>
+        <select class="form-control" id="s-cert" onchange="certShow()">
+          <option value="acme">{{ _("The one from System › HTTPS Certificate") }}</option>
+          <option value="web">{% trans %}The web interface's (Settings › Server){% endtrans %}</option>
+          <option value="files">{{ _("These files") }}</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">{{ _("Stay signed in for (days)") }}</label>
+        <input class="form-control" id="s-login_days" type="number" min="1" max="365" placeholder="7"></div>
+    </div>
+    <div class="form-group" style="max-width:460px"><label class="form-label">{{ _("Remember a login check for (seconds, 0 to ask every time)") }}</label>
+      <input class="form-control" id="s-login_cache" type="number" min="0" max="300" placeholder="0">
+      <div class="text-sm text-muted mt-1">{{ _("For hosts behind the ThothNAS login: apps that load many files at once (photo galleries) open faster. Signing everyone out, or taking someone off a host, then takes up to this long.") }}</div></div>
+    <div class="grid-2 hidden" id="cert-files">
+      <div class="form-group"><label class="form-label">{{ _("Certificate file (with its chain)") }}</label>
+        <input class="form-control font-mono" id="s-cert_file" data-pick="file" placeholder="/etc/ssl/example.crt" translate="no"></div>
+      <div class="form-group"><label class="form-label">{{ _("Key file") }}</label>
+        <input class="form-control font-mono" id="s-key_file" data-pick="file" placeholder="/etc/ssl/private/example.key" translate="no"></div>
+    </div>
+    <p class="text-sm mb-3" id="cert-info"></p>
+    <p class="text-sm text-muted mb-3" id="s-listen"></p>
+    <div class="flex gap-2" style="flex-wrap:wrap">
+      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-secondary" onclick="signOut()" title="{{ _('Everyone who signed in to a host here has to sign in again') }}">
+        <i class="fa fa-right-from-bracket"></i> {{ _("Sign everyone out") }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-4" style="max-width:960px">
+  <div class="card-header"><span class="card-title">{{ _("Hosts") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editHost(null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Goes to") }}</th><th>{{ _("Who can open it") }}</th><th>{{ _("Login") }}</th><th>{{ _("Certificate") }}</th><th></th></tr></thead>
+    <tbody id="hosts"></tbody></table></div>
+</section>
+<p class="text-muted text-sm mt-3" style="max-width:960px"> {% trans %}Each name has to lead to this NAS: a DNS record at your domain's provider (or your router's DNS for names used only at home). From the internet, your router also has to forward the HTTPS port to this NAS. One certificate for <span class="font-mono">*.example.com</span> covers every name under it.{% endtrans %} </p>
+
+<div class="modal-backdrop" id="host-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="host-title">{{ _("Host") }}</span>
+      <button class="modal-close" onclick="closeModal('host-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label>
+        <input class="form-control font-mono" id="h-name" placeholder="jellyfin.example.com" translate="no"></div>
+      <div class="form-group"><label class="form-label">{{ _("Goes to") }}</label>
+        <select class="form-control" id="h-kind" onchange="kindShow()">
+          <option value="url">{{ _("An app at an address") }}</option>
+          <option value="thothnas">{{ _("ThothNAS itself (this web interface)") }}</option>
+        </select></div>
+      <div class="form-group hidden" id="h-app-row"><label class="form-label">{{ _("A container on this NAS") }}</label>
+        <select class="form-control" id="h-app" onchange="pickApp()"></select></div>
+      <div class="form-group" id="h-target-row"><label class="form-label">{{ _("Address of the app, with its port") }}</label>
+        <div class="flex gap-2">
+          <input class="form-control font-mono" id="h-target" placeholder="http://127.0.0.1:8096" translate="no">
+          <button class="btn btn-secondary" onclick="testTarget()" title="{{ _('Check that something answers there') }}">{{ _("Test") }}</button>
+        </div>
+        <div class="text-sm text-muted mt-1">{{ _("For an app on this NAS (Compose), use 127.0.0.1 and the port it publishes.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Who can open it") }}</label>
+        <select class="form-control" id="h-access">
+          <option value="lan">{{ _("Only the local network (and VPN)") }}</option>
+          <option value="anyone">{{ _("Anyone, also from the internet") }}</option>
+        </select></div>
+      <div id="h-login-rows">
+        <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="h-login" onchange="loginShow()"> {{ _("Sign in with a ThothNAS account first") }}</label>
+        <div class="form-group hidden" id="h-allow-row"><label class="form-label">{{ _("Who may sign in, besides administrators") }}</label>
+          <input class="form-control" id="h-allow" placeholder="{{ _('administrators only') }}" data-account="users+groups"
+                 data-account-prefix="@" data-account-sep=", ">
+          <div class="text-sm text-muted mt-1">{% trans %}Apps on phones and TVs (the Jellyfin app, say) can't sign in this way; use it for apps you open in a browser.{% endtrans %}</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Certificate") }}</label>
+        <select class="form-control" id="h-cert" onchange="hostCertShow()">
+          <option value="">{% trans %}The proxy's (above){% endtrans %}</option>
+          <option value="acme">{{ _("The one from System › HTTPS Certificate") }}</option>
+          <option value="web">{% trans %}The web interface's (Settings › Server){% endtrans %}</option>
+          <option value="files">{{ _("These files") }}</option>
+        </select></div>
+      <div class="grid-2 hidden" id="h-cert-files">
+        <div class="form-group"><label class="form-label">{{ _("Certificate file (with its chain)") }}</label>
+          <input class="form-control font-mono" id="h-cert_file" data-pick="file"></div>
+        <div class="form-group"><label class="form-label">{{ _("Key file") }}</label>
+          <input class="form-control font-mono" id="h-key_file" data-pick="file"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="h-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="h-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('host-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveHost()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null, apps = [];
+const $ = id => document.getElementById(id);
+
+function certShow() { $('cert-files').classList.toggle('hidden', $('s-cert').value !== 'files'); }
+function hostCertShow() { $('h-cert-files').classList.toggle('hidden', $('h-cert').value !== 'files'); }
+function kindShow() {
+  const tn = $('h-kind').value === 'thothnas';
+  $('h-target-row').classList.toggle('hidden', tn);
+  $('h-app-row').classList.toggle('hidden', tn || !apps.length);
+  $('h-login-rows').classList.toggle('hidden', tn);
+}
+function loginShow() { $('h-allow-row').classList.toggle('hidden', !$('h-login').checked); }
+
+async function load() {
+  try { st = await get('/proxy/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  $('s-enabled').checked = s.enabled === '1';
+  ['https_port', 'http_port', 'login_days', 'login_cache', 'cert', 'cert_file', 'key_file'].forEach(k => { $(`s-${k}`).value = s[k] ?? ''; });
+  certShow();
+  $('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  $('s-listen').innerHTML = listenHint(st.listen);
+  const ports = [s.https_port, s.http_port].filter(Boolean).map(Number);
+  const clash = $('clash');
+  clash.classList.toggle('hidden', !ports.includes(st.web_port));
+  clash.textContent = _("The ThothNAS web interface uses port {port}, so the proxy needs another port. To reach both on {port}: move the web interface to another port (Settings › Server), add ThothNAS itself as a host below, then set the proxy's port to {port}.", { port: st.web_port });
+  const c = st.cert;
+  $('cert-info').innerHTML = c.names
+    ? `<i class="fa fa-certificate"></i> ${esc(_('For'))} <span class="font-mono">${esc(c.names.join(', '))}</span>, ${esc(_('valid until {date}', { date: c.not_after }))}`
+      + (c.days_left < 14 ? ` <span class="badge badge-warning">${esc(c.days_left < 0 ? _('ran out') : _n('{n} day left', '{n} days left', c.days_left))}</span>` : '')
+    : `<span class="text-muted"><i class="fa fa-triangle-exclamation"></i> ${esc(_('No certificate at {file}.', { file: c.file || _('(no file chosen)') }))}`
+      + (s.cert === 'acme' ? ' ' + esc(st.acme ? _('Get one on {link}.') : _('Get one on {link} (install it on the Features page).'))
+          .replace('{link}', `<a href="/acme/">${esc(_('System › HTTPS Certificate'))}</a>`) : '') + `</span>`;
+  const tb = $('hosts');
+  tb.innerHTML = st.hosts.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No hosts yet. The proxy only answers the names listed here: any other name, or this NAS\'s address, gets "unrecognized name" in the browser. Add one, such as {name} going to ThothNAS itself.',
+    { name: (st.cert.names || []).find(n => n.startsWith('*.'))?.replace('*', 'nas') || 'nas.example.com' }))}</td></tr>`;
+  st.hosts.forEach(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><a class="font-mono" target="_blank" rel="noopener"></a>${h.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}
+        <div class="text-sm text-muted"></div></td>
+      <td class="font-mono text-sm"></td>
+      <td>${esc(h.access === 'anyone' ? _('Anyone') : _('Local network'))}</td>
+      <td>${h.login ? `<i class="fa fa-lock"></i> ThothNAS` : `<span class="text-muted">${esc(_("the app's own"))}</span>`}</td>
+      <td>${!h.cert_there ? `<span class="badge badge-danger" title="${esc(_("Its certificate files aren't there, so the proxy leaves this host out"))}">${esc(_('missing'))}</span>`
+          : h.covered ? `<span class="badge badge-success">${esc(_('covered'))}</span>`
+          : `<span class="badge badge-warning" title="${esc(_("The certificate isn't for this name, so browsers will warn"))}">${esc(_('not covered'))}</span>`}
+        ${h.cert ? `<div class="text-sm text-muted">${esc(_('its own'))}</div>` : ''}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    const a = tr.querySelector('a');
+    a.textContent = h.name; a.href = h.url;
+    tr.querySelector('.text-muted').textContent = h.comment || '';
+    tr.children[1].textContent = h.target === 'thothnas' ? _('ThothNAS itself') : h.target;
+    if (h.login && h.allow) tr.children[3].title = _('Also: {names}', { names: h.allow });
+    tr.querySelector('.e').onclick = () => editHost(h);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_("Delete {name}? The app itself isn't touched.", { name: h.name }))) return;
+      done(await del(`/proxy/api/hosts/${h.id}`).catch(e => { showToast(e.message, 'error'); }));
+    };
+    tb.appendChild(tr);
+  });
+}
+
+// A change to a host reloads the proxy when it runs (a task), or just saves
+function done(r) {
+  if (!r) return;
+  if (r.task) followTask(r.task, _('Reverse proxy'), load); else load();
+}
+
+async function saveSettings() {
+  const body = { enabled: $('s-enabled').checked };
+  Object.assign(body, readForm('s-', ['https_port', 'http_port', 'login_days', 'login_cache', 'cert', 'cert_file', 'key_file']));
+  try { const r = await put('/proxy/api/settings', body); followTask(r.task, _('Reverse proxy'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function signOut() {
+  if (!confirmAction(_('Sign out everyone who signed in to a host here? They sign in again the next time they open it.'))) return;
+  try { await post('/proxy/api/signout', {}); showToast(_('Everyone was signed out'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function editHost(h) {
+  editing = h;
+  const v = h || { name: '', target: '', access: 'lan', login: 0, allow: '', comment: '', enabled: 1, cert: '' };
+  $('host-title').textContent = h ? _('Edit {name}', { name: h.name }) : _('New host');
+  $('h-name').value = v.name;
+  $('h-kind').value = v.target === 'thothnas' ? 'thothnas' : 'url';
+  $('h-target').value = v.target === 'thothnas' ? '' : v.target;
+  $('h-access').value = v.access;
+  $('h-login').checked = !!v.login;
+  $('h-allow').value = v.allow || '';
+  $('h-comment').value = v.comment || '';
+  $('h-enabled').checked = !!v.enabled;
+  $('h-cert').value = v.cert || '';
+  $('h-cert_file').value = v.cert_file || '';
+  $('h-key_file').value = v.key_file || '';
+  hostCertShow(); kindShow(); loginShow();
+  openModal('host-modal');
+  loadApps();
+}
+
+// Containers' published ports, to fill in the address (and a name, from the wildcard certificate's domain)
+async function loadApps() {
+  const sel = $('h-app');
+  try { apps = await get('/proxy/api/apps'); } catch (e) { apps = []; }
+  sel.innerHTML = `<option value="">${esc(_('Choose one to fill in its address...'))}</option>` + apps.map((a, i) =>
+    `<option value="${i}">${esc(a.port !== a.container_port
+      ? _('{app}: port {port} ({inside} inside)', { app: a.project ? `${a.project} › ${a.service || a.container}` : a.container, port: a.port, inside: a.container_port })
+      : _('{app}: port {port}', { app: a.project ? `${a.project} › ${a.service || a.container}` : a.container, port: a.port }))}</option>`).join('');
+  const cur = $('h-target').value;
+  const at = apps.findIndex(a => a.target === cur);
+  sel.value = at >= 0 ? String(at) : '';
+  kindShow();
+}
+
+function pickApp() {
+  const a = apps[$('h-app').value];
+  if (!a) return;
+  $('h-target').value = a.target;
+  const wild = (st.cert.names || []).find(n => n.startsWith('*.'));
+  const label = (a.service || a.container).toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+  if (!$('h-name').value && wild && label) $('h-name').value = `${label}.${wild.slice(2)}`;
+  if (!$('h-comment').value && a.project) $('h-comment').value = `Compose: ${a.project}`;
+}
+
+function hostBody() {
+  return { name: $('h-name').value, target: $('h-kind').value === 'thothnas' ? 'thothnas' : $('h-target').value,
+           access: $('h-access').value, login: $('h-login').checked, allow: $('h-allow').value,
+           comment: $('h-comment').value, enabled: $('h-enabled').checked,
+           cert: $('h-cert').value, cert_file: $('h-cert_file').value, key_file: $('h-key_file').value };
+}
+
+async function testTarget() {
+  try { const r = await post('/proxy/api/test', { target: hostBody().target }); showToast(r.message, r.ok ? 'success' : 'error'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveHost() {
+  try {
+    const r = editing ? await put(`/proxy/api/hosts/${editing.id}`, hostBody()) : await post('/proxy/api/hosts', hostBody());
+    closeModal('host-modal'); done(r);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

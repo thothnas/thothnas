@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% block title %}{{ _("NFS") }}{% endblock %}
+{% block page_title %}{{ _("NFS Shares") }}{% endblock %}
+
+{% block topbar_actions %}
+<div class="flex gap-2">
+  <span id="svc-badge" translate="no" class="badge {% if service_status == 'active' %}badge-live{% else %}badge-danger{% endif %} badge-dot">
+    {{ service_status }}
+  </span>
+  <button class="btn btn-sm btn-success" onclick="svcCmd('start')"><i class="fa fa-play"></i> {{ _("Start") }}</button>
+  <button class="btn btn-sm btn-danger" onclick="svcCmd('stop')"><i class="fa fa-stop"></i> {{ _("Stop") }}</button>
+  <button class="btn btn-sm btn-secondary" onclick="svcCmd('restart')"><i class="fa fa-rotate-right"></i> {{ _("Restart") }}</button>
+  <button class="btn btn-sm btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import existing") }}</button>
+  <button class="btn btn-sm btn-primary" onclick="newExport()"><i class="fa fa-plus"></i> {{ _("Add Export") }}</button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-exports">{{ _("Exports") }}</button>
+    <button class="tab" data-tab="tab-active">{{ _("Active Exports") }}</button>
+    <button class="tab" data-tab="tab-preview">{{ _("Preview /etc/exports") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+  </div>
+
+  <!-- Exports -->
+  <div class="tab-panel active" id="tab-exports">
+    {% if exports %}
+    <div class="table-filter" style="padding:0 0 12px">
+      <i class="fa fa-magnifying-glass"></i>
+      <input type="search" id="export-filter" placeholder="{{ _('Filter shares') }}" aria-label="{{ _('Filter shares') }}">
+      <span class="table-filter-count" id="export-filter-count"></span>
+    </div>
+    <div class="card mb-3 filter-hidden" id="export-filter-none">
+      <div class="card-body text-muted text-sm">{{ _("No shares match the filter.") }}</div>
+    </div>
+    {% endif %}
+    {% for exp in exports %}
+    <div class="card mb-3 export-card" id="export-{{ exp.id }}"
+         data-search="{{ [exp.path, exp.comment or '', _('enabled') if exp.enabled else _('disabled')] | join(' ') }} {% for c in exp.clients %}{{ c.host }} {{ c.options }} {% endfor %}">
+      <div class="card-header">
+        <div>
+          <span class="card-title font-mono" translate="no">{{ exp.path }}</span>
+          {% if exp.comment %}<span class="text-muted text-sm" style="margin-left:8px" translate="no">{{ exp.comment }}</span>{% endif %}
+        </div>
+        <div class="flex gap-2">
+          {% if exp.enabled %}
+            <span class="badge badge-success badge-dot">{{ _("Enabled") }}</span>
+          {% else %}
+            <span class="badge badge-muted badge-dot">{{ _("Disabled") }}</span>
+          {% endif %}
+          <button class="btn btn-sm btn-secondary" onclick="addClient({{ exp.id }})">
+            <i class="fa fa-plus"></i> {{ _("Client") }} </button>
+          <button class="btn btn-sm btn-secondary" onclick="editExport({{ exp|tojson|forceescape }})" title="{{ _('Edit') }}">
+            <i class="fa fa-pencil"></i>
+          </button>
+          <button class="btn btn-sm btn-danger" onclick="deleteExport({{ exp.id }})" title="{{ _('Delete') }}">
+            <i class="fa fa-trash"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if exp.clients %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>{{ _("Host") }}</th><th>{{ _("Options") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+            <tbody>
+              {% for c in exp.clients %}
+              <tr>
+                <td class="font-mono" translate="no">{{ c.host }}</td>
+                <td class="font-mono text-sm" translate="no">{{ c.options }}</td>
+                <td>
+                  <button class="btn btn-sm btn-secondary" onclick="editClient({{ c|tojson|forceescape }})" title="{{ _('Edit') }}">
+                    <i class="fa fa-pencil"></i>
+                  </button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})" title="{{ _('Delete') }}">
+                    <i class="fa fa-trash"></i>
+                  </button>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-muted text-sm">{% trans %}No clients yet, so this folder isn't shared. Click <strong>+ Client</strong> to choose who may connect.{% endtrans %}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="card-body" style="text-align:center;color:var(--text-muted);padding:32px"> {{ _("No NFS exports configured. Click <strong>Add Export</strong> to create one.") }} </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Active Exports -->
+  <div class="tab-panel" id="tab-active">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Currently Active Exports (exportfs -v)") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadActive()"><i class="fa fa-refresh"></i></button>
+      </div>
+      <div id="active-content" class="card-body"></div>
+    </div>
+  </div>
+
+  <!-- Preview -->
+  <div class="tab-panel" id="tab-preview">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Preview /etc/exports") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadPreview()"><i class="fa fa-refresh"></i></button>
+      </div>
+      <div class="card-body">
+        <div id="preview-errors"></div>
+        <pre class="output-box" id="preview-content" style="max-height:400px"></pre>
+        <p class="text-muted text-sm mt-1">{{ _("ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is.") }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="tab-panel" id="tab-settings">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Server") }}</span></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label">{{ _("Threads") }}</label>
+          <input class="form-control" id="s-threads" type="number" min="1" max="1024" style="max-width:120px">
+          <div class="text-muted text-sm mt-1">{{ _("How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time.") }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("NFS versions") }}</label>
+          <div class="checks">
+            <label><input type="checkbox" id="s-vers3"> 3</label>
+            <label><input type="checkbox" id="s-vers4_0"> 4.0</label>
+            <label><input type="checkbox" id="s-vers4_1"> 4.1</label>
+            <label><input type="checkbox" id="s-vers4_2"> 4.2</label>
+          </div>
+          <div class="text-muted text-sm mt-1">{{ _("Computers connect with the newest version both sides have. Turn off version 3 if every computer can use version 4, which needs only one port through a firewall.") }}</div>
+        </div>
+        <p class="text-sm text-muted mb-3" id="s-running"></p>
+        <p class="text-sm text-muted mb-3">{{ _("Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on.") }}</p>
+        <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="export-modal-title">{{ _("Add Export") }}</span>
+      <button class="modal-close" onclick="closeModal('export-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="export-id">
+      <div class="form-group">
+        <label class="form-label">{{ _("Export Path *") }}</label>
+        <input class="form-control font-mono" id="export-path" data-pick="dir" data-pick-start="/srv" placeholder="/mnt/data" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Comment") }}</label>
+        <input class="form-control" id="export-comment" placeholder="{{ _('Media share') }}">
+      </div>
+      <div class="form-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="export-enabled" checked>
+          <span class="form-label" style="margin:0">{{ _("Enabled") }}</span>
+        </label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('export-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveExport()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Import existing exports") }}</span>
+      <button class="modal-close" onclick="closeModal('import-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted text-sm">{{ _("These folders are shared in <code>/etc/exports</code> by something other than this page. Importing one moves it here, with the same clients and options, so you can change it on this page.") }}</p>
+      <div id="import-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('import-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" id="import-go" onclick="doImport()"><i class="fa fa-file-import"></i> {{ _("Import selected") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Client Modal -->
+<div class="modal-backdrop" id="client-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="client-modal-title">{{ _("Add Client") }}</span>
+      <button class="modal-close" onclick="closeModal('client-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="client-id">
+      <input type="hidden" id="client-export-id">
+      <div class="form-group">
+        <label class="form-label" id="client-host-label">{{ _("Host / Network *") }}</label>
+        <input class="form-control font-mono" id="client-host"
+          placeholder="{{ _('192.168.1.0/24  or  *.local  or  client.home') }}">
+        <div class="text-muted text-sm mt-1"> {% trans %}An address, a network (<code>192.168.1.0/24</code>), a name (wildcards such as <code>*.lan</code> work), or <code>*</code> for everyone. <span id="client-host-many">To add several with the same options, separate them with spaces.</span>{% endtrans %}
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Options") }}</label>
+        <input class="form-control font-mono" id="client-options"
+          value="rw,sync,no_subtree_check">
+      </div>
+      <div class="card" style="padding:12px;background:var(--surface2);margin-top:4px">
+        <div class="text-muted text-sm" style="margin-bottom:8px">{{ _("Quick option presets:") }}</div>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <button class="btn btn-sm btn-secondary" onclick="setOpts('rw,sync,no_subtree_check')">{{ _("Read-Write") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="setOpts('ro,sync,no_subtree_check')">{{ _("Read-Only") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="setOpts('rw,sync,no_subtree_check,no_root_squash')">{{ _("RW + no_root_squash") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="setOpts('rw,async,no_subtree_check')">{{ _("RW Async") }}</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('client-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveClient()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const SVC_DONE = { start: _('NFS started'), stop: _('NFS stopped'), restart: _('NFS restarted') };
+function setOpts(v) { document.getElementById('client-options').value = v; }
+
+async function svcCmd(action) {
+  const r = await post(`/nfs/api/service/${action}`);
+  showToast(r.ok ? SVC_DONE[action] : r.stderr, r.ok ? 'success' : 'error');
+  const status = await get('/nfs/api/service/status');
+  const b = document.getElementById('svc-badge');
+  b.textContent = status.status;
+  b.className = `badge badge-dot ${status.status === 'active' ? 'badge-live' : 'badge-danger'}`;
+}
+
+// Every change rewrites /etc/exports as a task; its output shows in the
+// output dialog while the export cards are redrawn behind it.
+async function reloadExports() {
+  try {
+    const html = await (await fetch(location.href)).text();
+    const fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('tab-exports');
+    document.getElementById('tab-exports').innerHTML = fresh.innerHTML;
+    bindFilter();
+  } catch (e) { location.reload(); }
+}
+
+function followApply(r) { return followTask(r.task, _('NFS exports'), reloadExports); }
+
+async function loadActive() {
+  const el = document.getElementById('active-content');
+  el.innerHTML = '<span class="spinner"></span>';
+  try {
+    const lines = await get('/nfs/api/active');
+    if (!lines.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No active exports (NFS may not be running)'))}</div>`; return; }
+    el.innerHTML = `<pre class="output-box" style="max-height:300px">${esc(lines.join('\n'))}</pre>`;
+  } catch (e) {
+    el.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+async function loadPreview() {
+  const el = document.getElementById('preview-content');
+  el.textContent = _('Loading…');
+  try {
+    const r = await get('/nfs/api/exports/preview');
+    el.textContent = r.content;
+    document.getElementById('preview-errors').innerHTML = r.errors.length
+      ? `<div class="alert alert-danger">${esc(_("ThothNAS can't write its exports until this is fixed:"))}<br>${r.errors.map(esc).join('<br>')}</div>` : '';
+  } catch (e) {
+    el.textContent = e.message;
+  }
+}
+
+// Server settings
+const VERSIONS = ['vers3', 'vers4_0', 'vers4_1', 'vers4_2'];
+async function loadSettings() {
+  try {
+    const {settings: s, running: r} = await get('/nfs/api/settings');
+    document.getElementById('s-threads').value = s.threads;
+    VERSIONS.forEach(k => document.getElementById(`s-${k}`).checked = s[k] === '1');
+    document.getElementById('s-running').textContent = r.threads && r.threads !== '0'
+      ? _('Running now with {threads} threads, versions {versions}.', { threads: r.threads, versions: r.versions.join(', ') })
+      : _("The NFS server isn't running.");
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveSettings() {
+  const body = {threads: document.getElementById('s-threads').value};
+  VERSIONS.forEach(k => body[k] = document.getElementById(`s-${k}`).checked);
+  try { followTask((await put('/nfs/api/settings', body)).task, _('NFS settings'), loadSettings); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// These tabs load (and refresh) whenever they are opened
+document.getElementById('tab-active').addEventListener('tabshow', loadActive);
+document.getElementById('tab-preview').addEventListener('tabshow', loadPreview);
+document.getElementById('tab-settings').addEventListener('tabshow', loadSettings);
+
+// Export CRUD
+function newExport() {
+  document.getElementById('export-modal-title').textContent = _('Add Export');
+  ['export-id', 'export-path', 'export-comment'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('export-enabled').checked = true;
+  openModal('export-modal');
+}
+
+function editExport(e) {
+  document.getElementById('export-modal-title').textContent = _('Edit Export');
+  document.getElementById('export-id').value = e.id;
+  document.getElementById('export-path').value = e.path;
+  document.getElementById('export-comment').value = e.comment || '';
+  document.getElementById('export-enabled').checked = !!e.enabled;
+  openModal('export-modal');
+}
+
+async function saveExport() {
+  const id = document.getElementById('export-id').value;
+  const data = {
+    path: document.getElementById('export-path').value,
+    comment: document.getElementById('export-comment').value,
+    enabled: document.getElementById('export-enabled').checked,
+  };
+  try {
+    const r = id ? await put(`/nfs/api/exports/${id}`, data) : await post('/nfs/api/exports', data);
+    closeModal('export-modal');
+    followApply(r);
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteExport(id) {
+  if (!confirmAction(_('Delete this export and all its clients?'))) return;
+  try { followApply(await del(`/nfs/api/exports/${id}`)); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// Import exports written into /etc/exports some other way
+async function openImport() {
+  const el = document.getElementById('import-list');
+  el.innerHTML = '<span class="spinner"></span>';
+  openModal('import-modal');
+  try {
+    const rows = await get('/nfs/api/import');
+    document.getElementById('import-go').disabled = !rows.some(r => !r.error);
+    if (!rows.length) {
+      el.innerHTML = `<div class="text-muted text-sm">${esc(_('There are no exports in /etc/exports outside this page.'))}</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th></th><th>${esc(_('Folder'))}</th><th>${esc(_('Clients'))}</th></tr></thead><tbody>
+      ${rows.map(r => `<tr${r.error ? ' class="text-muted"' : ''}>
+        <td><input type="checkbox" class="import-pick" value="${esc(r.path)}" ${r.error ? 'disabled' : 'checked'}></td>
+        <td class="font-mono"><span translate="no">${esc(r.path)}</span>${r.error ? `<div class="text-sm" style="font-family:inherit;color:var(--danger)">${esc(_("Can't import: {reason}", { reason: r.error }))}</div>` : ''}</td>
+        <td class="font-mono text-sm" translate="no">${r.clients.map(c => `${esc(c.host)}(${esc(c.options)})`).join('<br>')}</td>
+      </tr>`).join('')}
+      </tbody></table></div>`;
+  } catch (e) {
+    el.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+async function doImport() {
+  const paths = [...document.querySelectorAll('.import-pick:checked')].map(c => c.value);
+  if (!paths.length) { showToast(_('Choose the exports to import'), 'error'); return; }
+  try {
+    const r = await post('/nfs/api/import', {paths});
+    closeModal('import-modal');
+    followApply(r);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Client CRUD
+function addClient(exportId) {
+  document.getElementById('client-modal-title').textContent = _('Add Clients');
+  document.getElementById('client-host-label').textContent = _('Hosts / Networks *');
+  document.getElementById('client-host-many').style.display = '';
+  document.getElementById('client-id').value = '';
+  document.getElementById('client-export-id').value = exportId;
+  document.getElementById('client-host').value = '';
+  document.getElementById('client-options').value = 'rw,sync,no_subtree_check';
+  openModal('client-modal');
+}
+
+function editClient(c) {
+  document.getElementById('client-modal-title').textContent = _('Edit Client');
+  document.getElementById('client-host-label').textContent = _('Host / Network *');
+  document.getElementById('client-host-many').style.display = 'none';
+  document.getElementById('client-id').value = c.id;
+  document.getElementById('client-export-id').value = c.export_id;
+  document.getElementById('client-host').value = c.host;
+  document.getElementById('client-options').value = c.options;
+  openModal('client-modal');
+}
+
+async function saveClient() {
+  const id = document.getElementById('client-id').value;
+  const exportId = document.getElementById('client-export-id').value;
+  const data = {
+    host: document.getElementById('client-host').value,
+    options: document.getElementById('client-options').value,
+  };
+  try {
+    const r = id ? await put(`/nfs/api/clients/${id}`, data) : await post(`/nfs/api/exports/${exportId}/clients`, data);
+    closeModal('client-modal');
+    followApply(r);
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteClient(id) {
+  if (!confirmAction(_('Remove this client?'))) return;
+  try { followApply(await del(`/nfs/api/clients/${id}`)); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// Filter the export cards by path, comment, state or client
+function filterExports() {
+  const input = document.getElementById('export-filter');
+  const terms = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const cards = document.querySelectorAll('.export-card');
+  let shown = 0;
+  cards.forEach(card => {
+    const text = card.dataset.search.toLowerCase();
+    const match = terms.every(t => text.includes(t));
+    card.classList.toggle('filter-hidden', !match);
+    if (match) shown++;
+  });
+  document.getElementById('export-filter-count').textContent = terms.length ? _('{shown} of {total}', { shown, total: cards.length }) : '';
+  document.getElementById('export-filter-none').classList.toggle('filter-hidden', shown > 0);
+}
+function bindFilter() {
+  const input = document.getElementById('export-filter');
+  if (!input) return;
+  input.addEventListener('input', filterExports);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && input.value) { input.value = ''; filterExports(); }
+  });
+}
+bindFilter();
+</script>
+{% endblock %}

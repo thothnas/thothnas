@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Write cache") }}{% endblock %}
+{% block page_title %}{{ _("Write cache") }}{% endblock %}
+
+{% block content %}
+<p class="text-muted mb-4" style="max-width:860px">{{ _("Logs and other folders the system writes to all the time are kept in memory, and written to disk only now and then. An SD card, USB stick or small SSD holding the system then wears out much more slowly. Changes still in memory are lost if the power fails, so a flush on a schedule keeps that loss small. Backups can never be kept in a cached folder.") }}</p>
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Turn on the write cache") }}</label>
+      <div class="alert alert-warning hidden mb-3" id="unavailable"></div>
+      <div class="form-group"><label class="form-label">{{ _("Keep the changes in") }}</label>
+        <select class="form-control" id="s-backing" onchange="showBacking()">
+          <option value="tmpfs">{{ _("Memory (fastest)") }}</option>
+          <option value="zram">{{ _("Compressed memory (holds more, uses a little CPU)") }}</option>
+          <option value="path">{{ _("A folder on a data disk (survives a power cut)") }}</option>
+        </select></div>
+      <div class="form-group" data-backing="tmpfs" style="max-width:260px"><label class="form-label">{{ _("Memory to use at most") }}</label>
+        <input class="form-control" id="s-tmpfs_size" placeholder="25%">
+        <p class="text-sm text-muted mt-1">{% trans %}Like 512M, 2G or 25% of the <span id="ram"></span> RAM. It's only used as it fills.{% endtrans %}</p></div>
+      <div class="grid-2" data-backing="zram">
+        <div class="form-group"><label class="form-label">{{ _("Size before compression") }}</label>
+          <input class="form-control" id="s-zram_size" placeholder="512M" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+          <select class="form-control" id="s-zram_algo"></select></div>
+        <p class="text-sm" id="zram-missing" style="display:none;grid-column:1/-1;color:var(--danger)">{% trans %}This system's kernel has no compressed memory (zram). Choose memory or a folder instead.{% endtrans %}</p>
+      </div>
+      <div data-backing="path">
+        <div class="form-group"><label class="form-label">{{ _("Folder") }}</label>
+          <input class="form-control font-mono" id="s-folder" data-pick="dir" placeholder="{{ _('an empty folder on a data disk') }}"></div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-flush_on_boot"> {{ _("Write changes left from before a power cut to disk at startup") }}</label>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("System journal") }}</label>
+        <select class="form-control" id="s-journald">
+          <option value="auto">{{ _("As the system has it") }}</option>
+          <option value="volatile">{{ _("In memory only (lost at every restart)") }}</option>
+          <option value="persistent">{{ _("On disk") }}</option>
+        </select></div>
+
+      <div class="form-label mt-4">{{ _("Write to disk") }}</div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="s-flush_on_shutdown"> {{ _("At shutdown and restart") }}</label>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="s-flush_hourly"> {{ _("Every hour") }}</label>
+      <div class="flex items-center gap-2 mb-2" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-flush_daily"> {{ _("Every day at") }}</label>
+        <input class="form-control" id="s-daily_time" type="time" style="max-width:130px">
+      </div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="s-rotate_on_daily"> {{ _("Start a new journal file before the daily flush") }}</label>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-rotate_on_shutdown"> {{ _("Start a new journal file before the flush at shutdown") }}</label>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-secondary" id="b-flush" onclick="flushNow(false)"><i class="fa fa-download"></i> {{ _("Flush now") }}</button>
+        <button class="btn btn-secondary" id="b-rflush" onclick="flushNow(true)" title="{{ _('Start a new journal file first') }}">
+          <i class="fa fa-rotate"></i> {{ _("Rotate &amp; flush") }}</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Now") }}</span>
+      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-arrows-rotate"></i></button></div>
+    <div class="card-body">
+      <div class="output-box font-mono text-sm" id="df" style="white-space:pre;overflow:auto;max-height:260px"></div>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header" style="gap:10px;flex-wrap:wrap"><span class="card-title">{{ _("Writes") }}</span>
+    <div class="range-group" role="group" aria-label="{{ _('Time range') }}" style="margin-left:auto">
+      <button type="button" data-range="1h">{{ _("Hour") }}</button>
+      <button type="button" data-range="6h">{{ _("6 hours") }}</button>
+      <button type="button" data-range="24h">{{ _("Day") }}</button>
+      <button type="button" data-range="7d">{{ _("Week") }}</button>
+    </div>
+    <button class="btn btn-sm btn-secondary" type="button" id="w-table" onclick="toggleWriteTables()"
+            title="{{ _('Show as a table') }}" aria-pressed="false"><i class="fa fa-table"></i></button>
+  </div>
+  <div class="card-body">
+    <p class="mb-3" id="w-total"></p>
+    <div class="grid-2" style="align-items:start">
+      <div><div class="form-label">{{ _("Written per second") }}</div><div id="graph-writes"></div></div>
+      <div><div class="form-label">{{ _("Waiting to be written to disk") }}</div><div id="graph-held"></div></div>
+    </div>
+    <p class="text-sm text-muted mt-3">{{ _("<b>System disk</b> is everything written to the disk the system is on, including what a flush writes there. In compressed memory the cache counts every write it takes in. In memory or a folder nothing counts them, so the graph shows how much the cache grew: the least that was written to it.") }}</p>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Cached folders") }}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="resetPaths()">{{ _("Defaults") }}</button>
+      <button class="btn btn-sm btn-primary" onclick="addPath()"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-3">{% trans %}Folders inside <span class="font-mono">/var</span>. <b>Keep</b> writes their changes to disk at every flush; <b>Throw away</b> forgets them, for caches and temporary files. Owner and permissions are optional: they're set on the folder itself after every flush.{% endtrans %}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("Changes") }}</th><th>{{ _("Owner") }}</th><th>{{ _("Permissions") }}</th><th></th></tr></thead>
+      <tbody id="paths"></tbody></table></div>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Services at a flush") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="addService()"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-3">{% trans %}A program that keeps files open in a cached folder can be stopped while it's written to disk, or reloaded afterwards. Only services that are running are touched. Nothing happens at shutdown.{% endtrans %}</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Service") }}</th><th>{{ _("At a flush") }}</th><th></th></tr></thead>
+      <tbody id="services"></tbody></table></div>
+    <p class="text-sm text-muted mt-3">{{ _("Save the settings above to apply changes to these lists.") }}</p>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span></div>
+  <div class="card-body"><div class="output-box font-mono text-sm" id="log" style="max-height:360px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+const ACTIONS = { reload: _('Reload after it'), restart: _('Restart after it'), stopstart: _('Stop during it'),
+                  reloaddaily: _('Reload after the daily flush'), restartdaily: _('Restart after the daily flush'),
+                  stopdailystart: _('Stop during the daily flush') };
+const FIELDS = ['backing', 'tmpfs_size', 'zram_size', 'zram_algo', 'folder', 'journald', 'daily_time'];
+const CHECKS = ['enabled', 'flush_on_boot', 'flush_on_shutdown', 'rotate_on_shutdown', 'flush_hourly', 'flush_daily', 'rotate_on_daily'];
+let st = null;
+
+function showBacking() {
+  const b = document.getElementById('s-backing').value;
+  document.querySelectorAll('[data-backing]').forEach(el => el.style.display = el.dataset.backing === b ? '' : 'none');
+}
+
+function pathRow(p) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input class="form-control font-mono" data-k="path" data-pick="dir" data-pick-start="/var" placeholder="/var/..."></td>
+    <td><select class="form-control" data-k="policy"><option value="flush">${esc(_('Keep'))}</option><option value="drop">${esc(_('Throw away'))}</option></select></td>
+    <td><input class="form-control font-mono" data-k="owner" placeholder="${esc(_('user:group'))}" style="max-width:160px"></td>
+    <td><input class="form-control font-mono" data-k="mode" placeholder="0755" style="max-width:100px"></td>
+    <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></td>`;
+  tr.querySelectorAll('[data-k]').forEach(el => el.value = p[el.dataset.k] || (el.dataset.k === 'policy' ? 'drop' : ''));
+  tr.querySelector('button').onclick = () => tr.remove();
+  document.getElementById('paths').appendChild(tr);
+  attachPathPicker(tr.querySelector('[data-pick]'));
+}
+
+function serviceRow(s) {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td><input class="form-control font-mono" data-k="name" placeholder="rsyslog"></td>
+    <td><select class="form-control" data-k="action">${Object.entries(ACTIONS).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></td>
+    <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></td>`;
+  tr.querySelector('[data-k="name"]').value = s.name || '';
+  tr.querySelector('[data-k="action"]').value = s.action || 'restart';
+  tr.querySelector('button').onclick = () => tr.remove();
+  document.getElementById('services').appendChild(tr);
+}
+
+function rows(id) {
+  return [...document.querySelectorAll(`#${id} tr`)].map(tr =>
+    Object.fromEntries([...tr.querySelectorAll('[data-k]')].map(el => [el.dataset.k, el.value.trim()])));
+}
+
+function addPath() { pathRow({ policy: 'drop' }); }
+function addService() { serviceRow({}); }
+function resetPaths() {
+  document.getElementById('paths').innerHTML = '';
+  st.default_paths.forEach(pathRow);
+}
+
+async function load() {
+  try { st = await get('/writecache/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  document.getElementById('s-zram_algo').innerHTML = st.algorithms.map(a => `<option translate="no">${esc(a)}</option>`).join('');
+  // Kernels without zram (Proxmox's) get no compressed memory; a cache already set to it shows why it fails.
+  const zram = document.querySelector('#s-backing option[value="zram"]');
+  zram.hidden = !st.algorithms.length && s.backing !== 'zram';
+  zram.disabled = !st.algorithms.length;
+  document.getElementById('zram-missing').style.display = st.algorithms.length ? 'none' : '';
+  FIELDS.forEach(k => document.getElementById('s-' + k).value = s[k]);
+  CHECKS.forEach(k => document.getElementById('s-' + k).checked = s[k] === '1');
+  document.getElementById('ram').textContent = fmtBytes(st.ram);
+  document.getElementById('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('on'))}</span>`
+    : `<span class="badge badge-muted">${esc(_('off'))}</span>`;
+  ['b-flush', 'b-rflush'].forEach(id => document.getElementById(id).disabled = !st.active);
+  const why = document.getElementById('unavailable');
+  why.textContent = st.unavailable ? _("It can't be turned on here: {reason}.", { reason: st.unavailable }) : '';
+  why.classList.toggle('hidden', !st.unavailable);
+  document.getElementById('s-enabled').disabled = !!st.unavailable;
+  document.getElementById('df').textContent = st.df || _('Nothing to show.');
+  const log = document.getElementById('log');
+  setCode(log, st.log || _('Nothing logged yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+  document.getElementById('paths').innerHTML = '';
+  st.paths.forEach(pathRow);
+  document.getElementById('services').innerHTML = '';
+  st.services.forEach(serviceRow);
+  showBacking();
+}
+
+async function save() {
+  const body = { paths: rows('paths').filter(p => p.path), services: rows('services').filter(s => s.name) };
+  FIELDS.forEach(k => body[k] = document.getElementById('s-' + k).value);
+  CHECKS.forEach(k => body[k] = document.getElementById('s-' + k).checked);
+  try { const r = await put('/writecache/api/settings', body); followTask(r.task, _('Write cache'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function flushNow(rotate) {
+  runTask('/writecache/api/flush', { rotate }, rotate ? _('Rotate and flush') : _('Flush the write cache'), load);
+}
+
+// ---- Writes: the system disk next to the cache (sampled once a minute by modules/metrics.py) ----
+const rate = v => `${fmtBytes(v)}/s`;
+const rateAxis = v => `${fmtBytes(v).replace('.0 ', ' ')}/s`;
+const writes = lineChart(document.getElementById('graph-writes'), {
+  series: [{ label: _('System disk') }, { label: _('Into the write cache') }], title: _('Written per second'),
+  base: 1024, format: rate, axis: rateAxis, axisWidth: 62 });
+const held = lineChart(document.getElementById('graph-held'), {
+  series: [{ label: _('Waiting') }], title: _('Waiting to be written to disk'),
+  base: 1024, format: v => fmtBytes(v), axis: v => fmtBytes(v).replace('.0 ', ' '), axisWidth: 62 });
+[writes, held].forEach(c => c.setEmpty(_('Collecting data: the first points appear within a few minutes.')));
+let range = '1h';
+try { range = localStorage.getItem('writecache-range') || '1h'; } catch (e) { /* storage blocked */ }
+
+function total(values, step) {
+  return values.reduce((sum, v) => sum + (v || 0) * step, 0);
+}
+
+async function loadWrites() {
+  let h;
+  try { h = await get(`/api/system/history?range=${range}`); } catch (e) { console.warn('history:', e); return; }
+  const s = h.series;
+  writes.update({ start: h.start, step: h.step, values: [s.sys_write, s.wc_write] });
+  held.update({ start: h.start, step: h.step, values: [s.wc_held] });
+  const el = document.getElementById('w-total');
+  const sys = total(s.sys_write, h.step), wc = total(s.wc_write, h.step);
+  el.replaceChildren();
+  if (s.sys_write.some(v => v !== null)) {
+    const b = t => `<strong>${esc(fmtBytes(t))}</strong>`;
+    el.innerHTML = s.wc_write.some(v => v !== null)
+      ? _('In this time {system} was written to the system disk, and the write cache took in {cache}.', { system: b(sys), cache: b(wc) })
+      : _('In this time {system} was written to the system disk.', { system: b(sys) });
+  }
+}
+
+function setRange(r) {
+  range = r;
+  try { localStorage.setItem('writecache-range', r); } catch (e) { /* storage blocked */ }
+  document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === r)));
+  loadWrites();
+}
+document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => setRange(b.dataset.range)));
+
+function toggleWriteTables() {
+  const btn = document.getElementById('w-table');
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? _('Show as a graph') : _('Show as a table');
+  btn.innerHTML = `<i class="fa ${on ? 'fa-chart-line' : 'fa-table'}"></i>`;
+  writes.showTable(on);
+  held.showTable(on);
+}
+
+load();
+setRange(range);
+poll(loadWrites, 60000);
+</script>
+{% endblock %}

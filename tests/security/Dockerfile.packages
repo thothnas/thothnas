@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Aaron Murray
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Debian with the packages ThothNAS depends on, as a user's system gets them,
+# for Trivy to check against Debian's security tracker. run.sh builds it again
+# each day so it holds today's versions. The packages that features install on
+# demand (Samba, Docker...) are not in it.
+
+ARG SCANNER
+FROM ${SCANNER} AS scanner
+
+FROM debian:trixie
+ARG DEPENDS
+# What Debian's own image holds, so the report can tell those packages from
+# the ones ThothNAS brings in
+RUN dpkg-query -W -f '${Package}\n' > /base-packages.txt
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ${DEPENDS} \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=scanner /usr/local/bin/trivy /usr/local/bin/trivy

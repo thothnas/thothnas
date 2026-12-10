@@ -1,0 +1,410 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Processes") }}{% endblock %}
+{% block page_title %}{{ _("Processes") }}{% endblock %}
+
+{% block head %}
+<style>
+  .ps-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ps-toolbar select { width: auto; }
+  .ps-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 24px; }
+  .ps-meter-label { display: flex; justify-content: space-between; font-size: .82rem; color: var(--text-muted);
+                    font-variant-numeric: tabular-nums; }
+  .ps-meter-label strong { color: var(--text); font-weight: 600; }
+  .ps-cores { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 4px 14px; }
+  .ps-cores .ps-meter-label { font-size: .75rem; }
+  .ps-cores .progress { margin-top: 3px; height: 6px; }
+  table.ps-table td { font-variant-numeric: tabular-nums; }
+  table.ps-table td.num, table.ps-table th.num { text-align: right; white-space: nowrap; }
+  table.ps-table th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+  /* The arrow is drawn by CSS so the header text, which keys the saved column layout, stays the same */
+  table.ps-table th.sort-asc::after { content: " \25B2"; font-size: .7em; }
+  table.ps-table th.sort-desc::after { content: " \25BC"; font-size: .7em; }
+  table.ps-table tbody tr { cursor: pointer; }
+  table.ps-table tbody tr.selected td { background: var(--surface2); }
+  .ps-cmd { color: var(--text-muted); font-size: .8rem; font-family: var(--font-mono); max-width: 48ch;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ps-tree { color: var(--text-muted); font-family: var(--font-mono); white-space: pre; }
+  .ps-hot { color: var(--warning); }
+  .ps-detail dt { color: var(--text-muted); font-size: .8rem; margin-top: 8px; }
+  .ps-detail dd { margin: 0; font-family: var(--font-mono); font-size: .85rem; overflow-wrap: anywhere; }
+  .ps-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ps-actions input { width: 5em; }
+  .ps-stale { opacity: .55; transition: opacity .2s; }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<div class="ps-toolbar">
+  <select class="form-control" id="ps-every" onchange="schedule()" aria-label="{{ _('Refresh') }}">
+    <option value="2000">{{ _("Every 2 seconds") }}</option>
+    <option value="5000">{{ _("Every 5 seconds") }}</option>
+    <option value="10000">{{ _("Every 10 seconds") }}</option>
+    <option value="0">{{ _("Paused") }}</option>
+  </select>
+</div>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-procs">{{ _("Processes") }}</button>
+    <button class="tab" data-tab="tab-disks">{{ _("Disk activity") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-procs">
+    <section class="card mb-3">
+      <div class="card-body">
+        <div class="ps-summary" id="ps-summary"><span class="text-muted">{{ _("Loading…") }}</span></div>
+        <div class="ps-cores mt-3" id="ps-cores"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title" id="ps-count">{{ _("Processes") }}</span>
+        <div class="ps-toolbar">
+          <select class="form-control" id="ps-user" onchange="render()" aria-label="{{ _('User') }}">
+            <option value="">{{ _("All users") }}</option>
+          </select>
+          <select class="form-control" id="ps-view" onchange="render()" aria-label="{{ _('View') }}">
+            <option value="list">{{ _("List") }}</option>
+            <option value="tree">{{ _("Tree (parents and children)") }}</option>
+          </select>
+          <label class="flex items-center gap-2" style="cursor:pointer;white-space:nowrap">
+            <input type="checkbox" id="ps-kernel" onchange="render()"> {{ _("Kernel threads") }}</label>
+        </div>
+      </div>
+      <div class="table-wrap"><table class="ps-table" id="ps-table">
+        <thead><tr>
+          <th data-sort="pid" class="num">{{ _("PID") }}</th>
+          <th data-sort="name">{{ _("Name") }}</th>
+          <th data-sort="user">{{ _("User") }}</th>
+          <th data-sort="cpu_percent" class="num" title="{{ _('100%% is one CPU core fully used') }}">{{ _("CPU") }}</th>
+          <th data-sort="rss" class="num">{{ _("Memory") }}</th>
+          <th data-sort="read" class="num" title="{{ _('Read from disk per second') }}">{{ _("Disk read") }}</th>
+          <th data-sort="write" class="num" title="{{ _('Written to disk per second') }}">{{ _("Disk write") }}</th>
+          <th data-sort="num_threads" class="num" data-col-default="hidden">{{ _("Threads") }}</th>
+          <th data-sort="nice" class="num" data-col-default="hidden" title="{{ _('-20 runs first, 19 runs last') }}">{{ _("Priority") }}</th>
+          <th data-sort="status">{{ _("Status") }}</th>
+          <th data-sort="unit" data-col-default="hidden">{{ _("Service") }}</th>
+          <th data-sort="create_time" data-col-default="hidden">{{ _("Started") }}</th>
+        </tr></thead>
+        <tbody id="ps-body"><tr><td colspan="12" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-disks">
+    <section class="card mb-3">
+      <div class="card-header">
+        <span class="card-title">{{ _("Disks") }}</span>
+        <label class="flex items-center gap-2" style="cursor:pointer;white-space:nowrap">
+          <input type="checkbox" id="dk-all" onchange="renderDisks()"> {{ _("Include RAID, LVM, encrypted and ZFS volumes") }}</label>
+      </div>
+      <div class="table-wrap"><table class="ps-table" data-no-filter>
+        <thead><tr>
+          <th>{{ _("Disk") }}</th>
+          <th class="num" title="{{ _('Read operations per second') }}">{{ _("Reads/s") }}</th>
+          <th class="num" title="{{ _('Write operations per second') }}">{{ _("Writes/s") }}</th>
+          <th class="num">{{ _("Read speed") }}</th>
+          <th class="num">{{ _("Write speed") }}</th>
+          <th class="num" title="{{ _('Average time a read took, waiting in line included') }}">{{ _("Read wait") }}</th>
+          <th class="num" title="{{ _('Average time a write took, waiting in line included') }}">{{ _("Write wait") }}</th>
+          <th style="min-width:140px" title="{{ _('How much of the time the disk was working. Near 100%% it is the bottleneck.') }}">{{ _("Busy") }}</th>
+        </tr></thead>
+        <tbody id="dk-body"><tr><td colspan="8" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+      </table></div>
+      <div class="card-body text-muted text-sm"> {% trans %}Reads/s and writes/s are the disk's IOPS. A wait that keeps growing while the disk is near 100% busy means it can't keep up with what is asked of it.{% endtrans %} </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Using the disks most") }}</span></div>
+      <div class="table-wrap"><table class="ps-table" data-no-filter data-no-colcfg>
+        <thead><tr><th class="num">{{ _("PID") }}</th><th>{{ _("Name") }}</th><th>{{ _("User") }}</th><th class="num">{{ _("Disk read") }}</th><th class="num">{{ _("Disk write") }}</th></tr></thead>
+        <tbody id="dk-top"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+      </table></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="ps-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="ps-modal-title">{{ _("Process") }}</span>
+      <button class="modal-close" onclick="closeModal('ps-modal')">&times;</button></div>
+    <div class="modal-body">
+      <dl class="ps-detail" id="ps-detail"></dl>
+      <div class="ps-actions mt-3" id="ps-detail-actions">
+        <button class="btn btn-sm btn-secondary" onclick="sendSignal('term')" title="{{ _('Asks the process to finish and close cleanly') }}">
+          <i class="fa fa-stop"></i> {{ _("End") }}</button>
+        <button class="btn btn-sm btn-danger" onclick="sendSignal('kill')" title="{{ _('Stops it at once, without letting it save or clean up') }}">
+          <i class="fa fa-skull"></i> {{ _("Force end") }}</button>
+        <button class="btn btn-sm btn-secondary" id="ps-pause" onclick="sendSignal(this.dataset.signal)"></button>
+        <span class="flex items-center gap-2" style="margin-left:auto">
+          <label for="ps-nice" title="{{ _('-20 runs first, 19 runs last; 0 is normal') }}">{{ _("Priority") }}</label>
+          <input type="number" class="form-control" id="ps-nice" min="-20" max="19" step="1">
+          <button class="btn btn-sm btn-secondary" onclick="setNice()">{{ _("Set") }}</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let procs = [], disks = [], summary = null, selfPid = 0;
+let sortKey = 'cpu_percent', sortDir = -1, selected = null, timer = null, busy = false;
+const STATUS = { running: _('Running'), sleeping: _('Sleeping'), 'disk-sleep': _('Waiting for disk'), stopped: _('Paused'),
+                 zombie: _('Ended (zombie)'), idle: _('Idle'), 'tracing-stop': _('Paused (traced)'), dead: _('Ended') };
+
+const rate = v => v == null ? '—' : v < 1 ? '' : fmtBytes(v) + '/s';
+const num = (v, d = 0) => v ? v.toFixed(v < 10 && d ? d : 0) : '';
+const ms = v => v ? (v < 10 ? v.toFixed(1) : v.toFixed(0)) + ' ms' : '';
+
+function meter(label, value, pct) {
+  return `<div><div class="ps-meter-label"><span>${esc(label)}</span><strong>${value}</strong></div>${progressBar(Math.round(pct))}</div>`;
+}
+
+function renderSummary() {
+  const s = summary, m = s.mem;
+  const cpu = s.cores.reduce((a, b) => a + b, 0) / s.cores.length;
+  const counts = {};
+  procs.forEach(p => { if (!p.kernel) counts[p.status] = (counts[p.status] || 0) + 1; });
+  document.getElementById('ps-summary').innerHTML = [
+    meter(_('CPU'), `${cpu.toFixed(0)}%`, cpu),
+    meter(_('Memory'), esc(_('{used} of {total}', { used: fmtBytes(m.used), total: fmtBytes(m.total) })), 100 * m.used / m.total),
+    s.swap.total ? meter(_('Swap'), esc(_('{used} of {total}', { used: fmtBytes(s.swap.used), total: fmtBytes(s.swap.total) })), 100 * s.swap.used / s.swap.total) : '',
+    `<div class="ps-meter-label" style="flex-direction:column;gap:2px">
+       <span>${esc(_('Load'))} <strong>${s.load.map(l => l.toFixed(2)).join(' ')}</strong>
+         <span title="${esc(_('Time the CPUs sat waiting for disks'))}">· ${esc(_('waiting for disks {value}')).replace('{value}', `<strong>${s.iowait.toFixed(1)}%</strong>`)}</span></span>
+       <span>${esc(_('Up {time}')).replace('{time}', `<strong>${esc(fmtUptime(s.uptime))}</strong>`)} · ${esc(_n('{n} process', '{n} processes', procs.filter(p => !p.kernel).length))},
+         ${esc(_n('{n} running', '{n} running', counts.running || 0))}${counts.zombie ? `, <span class="ps-hot">${esc(_n('{n} zombie', '{n} zombies', counts.zombie))}</span>` : ''}</span>
+       <span>${esc(_('Cached files {size} (given back when programs need it)')).replace('{size}', `<strong>${fmtBytes(m.cache)}</strong>`)}</span>
+     </div>`,
+  ].join('');
+  document.getElementById('ps-cores').innerHTML = s.cores.length > 1
+    ? s.cores.map((c, i) => meter(_('Core {n}', { n: i }), `${c.toFixed(0)}%`, c)).join('') : '';
+}
+
+function compare(a, b) {
+  const x = a[sortKey], y = b[sortKey];
+  if (typeof x === 'string' || typeof y === 'string') return sortDir * String(x ?? '').localeCompare(String(y ?? ''));
+  return sortDir * ((x ?? -1) - (y ?? -1)) || a.pid - b.pid;
+}
+
+// Tree order: each parent followed by its children, siblings in the chosen sort
+function treeOrder(list) {
+  const byPid = new Map(list.map(p => [p.pid, p]));
+  const kids = new Map();
+  const roots = [];
+  list.forEach(p => {
+    if (byPid.has(p.ppid) && p.ppid !== p.pid) (kids.get(p.ppid) || kids.set(p.ppid, []).get(p.ppid)).push(p);
+    else roots.push(p);
+  });
+  const out = [];
+  const walk = (p, prefix, last, depth) => {
+    out.push([p, depth ? prefix + (last ? '└ ' : '├ ') : '']);
+    const ch = (kids.get(p.pid) || []).sort(compare);
+    ch.forEach((c, i) => walk(c, depth ? prefix + (last ? '  ' : '│ ') : '', i === ch.length - 1, depth + 1));
+  };
+  roots.sort(compare).forEach(r => walk(r, '', true, 0));
+  return out;
+}
+
+function render() {
+  const user = document.getElementById('ps-user').value;
+  const kernel = document.getElementById('ps-kernel').checked;
+  const list = procs.filter(p => (kernel || !p.kernel) && (!user || p.user === user));
+  const rows = document.getElementById('ps-view').value === 'tree' ? treeOrder(list) : list.sort(compare).map(p => [p, '']);
+  document.getElementById('ps-count').textContent = _('Processes ({n})', { n: list.length });
+  document.querySelectorAll('#ps-table th[data-sort]').forEach(th => {
+    th.classList.toggle('sort-asc', th.dataset.sort === sortKey && sortDir > 0);
+    th.classList.toggle('sort-desc', th.dataset.sort === sortKey && sortDir < 0);
+  });
+  const body = document.getElementById('ps-body');
+  if (!rows.length) {
+    body.innerHTML = `<tr><td colspan="12" class="text-muted">${esc(_('No processes match.'))}</td></tr>`;
+    return;
+  }
+  body.innerHTML = rows.map(([p, tree]) => `<tr data-pid="${p.pid}" class="${p.pid === selected ? 'selected' : ''}">
+    <td class="num">${p.pid}</td>
+    <td><span class="ps-tree">${esc(tree)}</span><strong>${esc(p.name)}</strong>${p.pid === selfPid ? ` <span class="badge badge-muted" translate="no">ThothNAS</span>` : ''}
+      ${p.cmd && p.cmd !== p.name ? `<div class="ps-cmd" title="${esc(p.cmd)}">${esc(p.cmd)}</div>` : ''}</td>
+    <td>${esc(p.user)}</td>
+    <td class="num ${p.cpu_percent >= 50 ? 'ps-hot' : ''}">${num(p.cpu_percent, 1)}${p.cpu_percent ? '%' : ''}</td>
+    <td class="num">${p.rss ? fmtBytes(p.rss) : ''}</td>
+    <td class="num">${rate(p.read)}</td>
+    <td class="num">${rate(p.write)}</td>
+    <td class="num">${p.num_threads ?? ''}</td>
+    <td class="num">${p.nice ?? ''}</td>
+    <td>${esc(STATUS[p.status] || p.status || '')}</td>
+    <td>${esc(p.unit.replace(/\.service$/, ''))}</td>
+    <td>${p.create_time ? esc(new Date(p.create_time * 1000).toLocaleString()) : ''}</td>
+  </tr>`).join('');
+}
+
+function renderUsers() {
+  const sel = document.getElementById('ps-user');
+  const users = [...new Set(procs.filter(p => !p.kernel).map(p => p.user).filter(Boolean))].sort();
+  const have = [...sel.options].slice(1).map(o => o.value);
+  if (users.join() === have.join()) return;
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${esc(_('All users'))}</option>` + users.map(u => `<option>${esc(u)}</option>`).join('');
+  sel.value = users.includes(cur) ? cur : '';
+}
+
+function diskName(d) {
+  const sub = [d.label, d.model, d.size ? fmtBytes(d.size) : '', d.kind === 'disk' ? (d.rotational ? 'HDD' : 'SSD') : '']
+    .filter(Boolean).join(' · ');
+  return `<strong>${esc(d.name)}</strong>${sub ? `<div class="ps-cmd">${esc(sub)}</div>` : ''}`;
+}
+
+function renderDisks() {
+  const all = document.getElementById('dk-all').checked;
+  const list = disks.filter(d => all || d.kind === 'disk');
+  document.getElementById('dk-body').innerHTML = list.length ? list.map(d => d.busy === undefined
+    ? `<tr><td>${diskName(d)}</td><td colspan="7" class="text-muted">${esc(_('Measuring…'))}</td></tr>`
+    : `<tr>
+      <td>${diskName(d)}</td>
+      <td class="num">${num(d.read_iops, 1)}</td>
+      <td class="num">${num(d.write_iops, 1)}</td>
+      <td class="num">${rate(d.read_bps)}</td>
+      <td class="num">${rate(d.write_bps)}</td>
+      <td class="num">${ms(d.read_ms)}</td>
+      <td class="num">${ms(d.write_ms)}</td>
+      <td><div class="ps-meter-label"><span></span><strong>${d.busy.toFixed(0)}%</strong></div>${progressBar(Math.round(d.busy))}</td>
+    </tr>`).join('') : `<tr><td colspan="8" class="text-muted">${esc(_('No disks found.'))}</td></tr>`;
+  const top = procs.filter(p => (p.read || 0) + (p.write || 0) >= 1)
+    .sort((a, b) => (b.read + b.write) - (a.read + a.write)).slice(0, 10);
+  document.getElementById('dk-top').innerHTML = top.length ? top.map(p => `<tr data-pid="${p.pid}">
+      <td class="num">${p.pid}</td><td><strong>${esc(p.name)}</strong></td><td>${esc(p.user)}</td>
+      <td class="num">${rate(p.read)}</td><td class="num">${rate(p.write)}</td></tr>`).join('')
+    : `<tr><td colspan="5" class="text-muted">${esc(_('Nothing is reading or writing right now.'))}</td></tr>`;
+}
+
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  const onDisks = document.getElementById('tab-disks').classList.contains('active');
+  try {
+    const [r, d] = await Promise.all([get('/processes/api/processes'), onDisks ? get('/processes/api/disks') : null]);
+    procs = r.processes;
+    summary = r.summary;
+    selfPid = r.self;
+    renderUsers();
+    renderSummary();
+    render();
+    if (d) {
+      disks = d.disks;
+      renderDisks();
+    }
+    document.querySelector('[data-tabs]').classList.remove('ps-stale');
+  } catch (e) {
+    document.querySelector('[data-tabs]').classList.add('ps-stale');
+    showToast(e.message, 'error');
+  } finally {
+    busy = false;
+  }
+}
+
+function schedule() {
+  clearInterval(timer);
+  const every = +document.getElementById('ps-every').value;
+  try { localStorage.setItem('ps-every', String(every)); } catch (e) { /* not saved */ }
+  timer = every ? setInterval(() => { if (!document.hidden) refresh(); }, every) : null;
+}
+
+// ---- Details and actions ----
+let current = null;
+
+async function openProcess(pid) {
+  const p = procs.find(x => x.pid === pid);
+  if (!p) return;
+  selected = pid;
+  render();
+  current = p;
+  document.getElementById('ps-modal-title').textContent = `${p.name} (PID ${p.pid})`;
+  const detail = document.getElementById('ps-detail');
+  detail.innerHTML = `<span class="text-muted">${esc(_('Loading…'))}</span>`;
+  const locked = p.pid === 1 || p.kernel || p.pid === selfPid;
+  document.getElementById('ps-detail-actions').classList.toggle('hidden', locked);
+  const pause = document.getElementById('ps-pause');
+  const paused = p.status === 'stopped';
+  pause.dataset.signal = paused ? 'cont' : 'stop';
+  pause.innerHTML = paused ? `<i class="fa fa-play"></i> ${esc(_('Resume'))}` : `<i class="fa fa-pause"></i> ${esc(_('Pause'))}`;
+  document.getElementById('ps-nice').value = p.nice ?? 0;
+  openModal('ps-modal');
+  try {
+    const d = await get(`/processes/api/processes/${pid}?started=${p.create_time}`);
+    const row = (k, v) => v === null || v === undefined || v === '' ? '' : `<dt>${esc(k)}</dt><dd>${v}</dd>`;
+    detail.innerHTML = [
+      row(_('Command'), esc((d.cmdline || []).join(' ') || p.name)),
+      row(_('Program'), esc(d.exe)),
+      row(_('Working folder'), esc(d.cwd)),
+      row(_('User'), esc(d.user)),
+      row(_('Service'), d.unit ? esc(d.unit) : ''),
+      row(_('Parent'), d.ppid ? `${esc(d.parent)} (PID ${d.ppid})` : ''),
+      row(_('Started'), d.started ? esc(new Date(d.started * 1000).toLocaleString()) : ''),
+      row(_('Status'), esc(STATUS[d.status] || d.status)),
+      row(_('Threads / children / open files'), `${d.threads ?? '?'} / ${d.children ?? '?'} / ${d.fds ?? '?'}`),
+      row(_('Read and written since it started'), d.io ? `${fmtBytes(d.io.read)} / ${fmtBytes(d.io.write)}` : ''),
+      row(_('Listening on ports'), (d.listening || []).map(esc).join(', ')),
+      locked ? `<dt></dt><dd class="text-muted">${p.pid === selfPid
+        ? esc(_('This is ThothNAS itself. Restart it on the {link} page instead.')).replace('{link}', `<a href="/services/">${esc(_('Services & Logs'))}</a>`)
+        : esc(_("Part of the kernel or the system itself; it can't be ended or changed here."))}</dd>` : '',
+    ].join('');
+  } catch (e) {
+    detail.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+async function sendSignal(sig) {
+  const p = current;
+  const service = p.unit && p.unit.endsWith('.service')
+    ? '\n\n' + _('It belongs to the service {service}, which may start it again. To stop the service for good, use the Services & Logs page.', { service: p.unit.replace(/\.service$/, '') }) : '';
+  const ask = { term: _('End {name} (PID {pid})?', { name: p.name, pid: p.pid }), kill: _('Force {name} (PID {pid}) to end now? It gets no chance to save its work.', { name: p.name, pid: p.pid }),
+                stop: _('Pause {name} (PID {pid})? It stays in memory but does nothing until you resume it.', { name: p.name, pid: p.pid }) }[sig];
+  if (ask && !confirmAction(ask + (sig === 'cont' || sig === 'stop' ? '' : service))) return;
+  try {
+    await post(`/processes/api/processes/${p.pid}/signal`, { signal: sig, started: p.create_time });
+    showToast({ term: _('Asked {name} to end', { name: p.name }), kill: _('{name} was ended', { name: p.name }), stop: _('{name} is paused', { name: p.name }), cont: _('{name} is running again', { name: p.name }) }[sig], 'success');
+    closeModal('ps-modal');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+  setTimeout(refresh, 300);
+}
+
+async function setNice() {
+  const p = current;
+  try {
+    await post(`/processes/api/processes/${p.pid}/nice`, { nice: document.getElementById('ps-nice').value, started: p.create_time });
+    showToast(_('Priority of {name} set', { name: p.name }), 'success');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+  refresh();
+}
+
+document.querySelectorAll('#ps-table th[data-sort]').forEach(th => th.addEventListener('click', e => {
+  if (e.target !== th) return;   // the column settings button lives in a header cell too
+  const k = th.dataset.sort;
+  if (sortKey === k) sortDir = -sortDir;
+  else { sortKey = k; sortDir = ['name', 'user', 'status', 'unit', 'pid'].includes(k) ? 1 : -1; }
+  render();
+}));
+['ps-body', 'dk-top'].forEach(id => document.getElementById(id).addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-pid]');
+  if (tr && !getSelection().toString()) openProcess(+tr.dataset.pid);
+}));
+document.getElementById('tab-disks').addEventListener('tabshow', () => refresh().then(() => setTimeout(refresh, 1100)));
+
+try {
+  const saved = localStorage.getItem('ps-every');
+  if (saved !== null && document.querySelector(`#ps-every option[value="${saved}"]`)) document.getElementById('ps-every').value = saved;
+} catch (e) { /* defaults */ }
+// The first sample only sets the baseline for CPU and disk rates
+refresh().then(() => setTimeout(refresh, 1100));
+schedule();
+</script>
+{% endblock %}

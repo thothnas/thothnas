@@ -1,0 +1,19 @@
+---
+# KVM feature post-install tasks. The ksmtuned package turns memory sharing
+# (KSM) on by itself; keep it off when it's turned off in ThothNAS, or when
+# the kernel was built without KSM and the services would only fail.
+# Vars: ksm_enabled, ksm_units
+- name: Check whether the kernel has KSM
+  stat:
+    path: /sys/kernel/mm/ksm/run
+  register: ksm_sysfs
+
+# Not every release ships both units, hence failed_when
+- name: Stop memory sharing
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ ksm_units }}"
+  failed_when: false
+  when: not (ksm_enabled | bool) or not ksm_sysfs.stat.exists

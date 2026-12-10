@@ -1,0 +1,636 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Dashboard") }}{% endblock %}
+{% block page_title %}{{ _("Dashboard") }}{% endblock %}
+
+{% block head %}
+<style>
+  .graph-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .graph-toolbar h2 { font-size: 1rem; font-weight: 600; margin-right: auto; }
+  .graph-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .graph-card .card-header { gap: 8px; }
+  .graph-now { margin-left: auto; font-size: .82rem; color: var(--text-muted); font-variant-numeric: tabular-nums;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .graph-now strong { color: var(--text); font-weight: 600; }
+  .graph-card .card-body { padding: 10px 14px 12px; }
+  .graph-grid.stale .graph { opacity: .5; transition: opacity .2s; }
+  .widget-off { display: none !important; }
+  .layout-group { margin-bottom: 14px; }
+  .layout-group h3 { font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); margin-bottom: 6px; }
+  .layout-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--border); }
+  .layout-item label { flex: 1; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .layout-item button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 2px 6px; }
+  .layout-item button:disabled { opacity: .3; cursor: default; }
+  @media (max-width: 400px) { .graph-grid { grid-template-columns: 1fr; } }
+  .fs-row + .fs-row { margin-top: 10px; }
+  .fs-row .progress { margin-top: 4px; }
+  .fs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* In a narrow card the filter box gives way, never the title */
+  .card-header:has(.card-tools) { gap: 6px; }
+  .card-header:has(.card-tools) .card-title { flex: none; white-space: nowrap; }
+  .card-tools { display: flex; gap: 6px; flex: 1; min-width: 0; justify-content: flex-end; }
+  .card-tools .form-control { padding: 3px 8px; font-size: .84rem; }
+  .card-tools input { flex: 1; min-width: 44px; max-width: 200px; }
+  .card-tools input.form-control { padding-left: 4px; padding-right: 4px; }
+  #stat-load { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-tools select { width: auto; }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-secondary" onclick="openLayout()"><i class="fa fa-sliders"></i> {{ _("Customize") }}</button>
+{% endblock %}
+
+{% block content %}
+<!-- Shown on a fresh install, until anything is set up -->
+<div class="alert alert-info mb-3 hidden" id="fresh-note">
+  {% trans trimmed link=url_for('settings.index') + '#tab-backup' %}<strong>New installation?</strong> If you have a
+  configuration backup from before, restore it on the <a href="{{ link }}">Settings</a> page to bring back your
+  shares, users, schedules and the rest.{% endtrans %}
+</div>
+
+<!-- Stat Cards -->
+<div class="stats-grid" id="stats-grid" data-group="{{ _('Summary') }}">
+  <div class="stat-card" data-widget="stat-cpu" data-label="{{ _('CPU now') }}">
+    <div class="stat-icon blue"><i class="fa fa-microchip"></i></div>
+    <div>
+      <div class="stat-label">{{ _("CPU") }}</div>
+      <div class="stat-value" id="stat-cpu">--</div>
+      <div id="cpu-bar"></div>
+    </div>
+  </div>
+  <div class="stat-card" data-widget="stat-mem" data-label="{{ _('Memory now') }}">
+    <div class="stat-icon green"><i class="fa fa-memory"></i></div>
+    <div>
+      <div class="stat-label">{{ _("Memory") }}</div>
+      <div class="stat-value" id="stat-mem">--</div>
+      <div id="mem-bar"></div>
+    </div>
+  </div>
+  <div class="stat-card" data-widget="stat-disk" data-label="{{ _('System disk') }}">
+    <div class="stat-icon orange"><i class="fa fa-hard-drive"></i></div>
+    <div>
+      <div class="stat-label">{{ _("Disk (/)") }}</div>
+      <div class="stat-value" id="stat-disk">--</div>
+      <div id="disk-bar"></div>
+    </div>
+  </div>
+  <div class="stat-card" data-widget="stat-load" data-label="{{ _('Load and uptime') }}">
+    <div class="stat-icon purple"><i class="fa fa-wave-square"></i></div>
+    <div>
+      <div class="stat-label">{{ _("Load (1/5/15)") }}</div>
+      <div class="stat-value" id="stat-load">--</div>
+      <div class="stat-sub" id="stat-uptime">--</div>
+    </div>
+  </div>
+</div>
+
+<!-- History graphs; the range applies to all of them -->
+<div class="graph-toolbar" id="graph-toolbar">
+  <h2>{{ _("History") }}</h2>
+  <div class="range-group" role="group" aria-label="{{ _('Time range') }}">
+    <button type="button" data-range="1h">{{ _("Hour") }}</button>
+    <button type="button" data-range="6h">{{ _("6 hours") }}</button>
+    <button type="button" data-range="24h">{{ _("Day") }}</button>
+    <button type="button" data-range="7d">{{ _("Week") }}</button>
+  </div>
+</div>
+<div class="graph-grid" id="graph-grid" data-group="{{ _('Graphs') }}">
+  {% for id, title in [("cpu", _("CPU use")), ("mem", _("Memory use")), ("load", _("Load")), ("net", _("Network")), ("disk", _("Disk activity"))] %}
+  <section class="card graph-card" data-widget="graph-{{ id }}" data-label="{{ title }}">
+    <div class="card-header">
+      <span class="card-title">{{ title }}</span>
+      <span class="graph-now" id="now-{{ id }}"></span>
+      <button class="btn btn-sm btn-secondary" type="button" onclick="toggleGraphTable(this, '{{ id }}')"
+              title="{{ _('Show as a table') }}" aria-pressed="false"><i class="fa fa-table"></i></button>
+    </div>
+    <div class="card-body"><div class="graph" id="graph-{{ id }}"></div></div>
+  </section>
+  {% endfor %}
+</div>
+
+<!-- Module Quick Status -->
+<div class="grid-3" style="gap:16px" id="card-grid" data-group="{{ _('Sections') }}">
+
+  <!-- Filesystems: how full each one is, as on Filesystems › Mounts -->
+  <div class="card" data-widget="card-filesystems" data-label="{{ _('Filesystems') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-hard-drive text-muted" style="margin-right:6px"></i>{{ _("Filesystems") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter filesystems') }}"
+               data-filter-for="dash-filesystems" oninput="showList('dash-filesystems')">
+        <select class="form-control" id="fs-sort" aria-label="{{ _('Sort filesystems') }}" onchange="sortFilesystems(this.value)">
+          <option value="full">{{ _("Fullest") }}</option>
+          <option value="free">{{ _("Least free") }}</option>
+          <option value="size">{{ _("Largest") }}</option>
+          <option value="name">{{ _("Name") }}</option>
+        </select>
+      </div>
+      <a href="{{ url_for('filesystems.index') }}#tab-mounts" class="btn btn-sm btn-secondary">{{ _("Mounts") }}</a>
+    </div>
+    <div class="card-body" id="dash-filesystems">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+
+  {% if installed('kvm') %}
+  <!-- VMs -->
+  <div class="card" data-widget="card-vms" data-label="{{ _('Virtual machines') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-server text-muted" style="margin-right:6px"></i>{{ _("Virtual Machines") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter virtual machines') }}"
+               data-filter-for="dash-vms" oninput="showList('dash-vms')">
+      </div>
+      <a href="{{ url_for('kvm.index') }}" class="btn btn-sm btn-secondary">{{ _("Manage") }}</a>
+    </div>
+    <div class="card-body" id="dash-vms">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if installed('docker') %}
+  <!-- Docker Compose -->
+  <div class="card" data-widget="card-compose" data-label="{{ _('Compose stacks') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fab fa-docker text-muted" style="margin-right:6px"></i>{{ _("Compose Stacks") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter stacks') }}"
+               data-filter-for="dash-compose" oninput="showList('dash-compose')">
+      </div>
+      <a href="{{ url_for('compose.index') }}" class="btn btn-sm btn-secondary">{{ _("Manage") }}</a>
+    </div>
+    <div class="card-body" id="dash-compose">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if installed('wireguard') %}
+  <!-- WireGuard -->
+  <div class="card" data-widget="card-wg" data-label="WireGuard">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-shield-halved text-muted" style="margin-right:6px"></i><span translate="no">WireGuard</span></span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter tunnels') }}"
+               data-filter-for="dash-wg" oninput="showList('dash-wg')">
+      </div>
+      <a href="{{ url_for('wireguard.index') }}" class="btn btn-sm btn-secondary">{{ _("Manage") }}</a>
+    </div>
+    <div class="card-body" id="dash-wg">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if installed('mergerfs') %}
+  <!-- MergerFS -->
+  <div class="card" data-widget="card-mergerfs" data-label="{{ _('MergerFS pools') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-layer-group text-muted" style="margin-right:6px"></i>{{ _("MergerFS Pools") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter pools') }}"
+               data-filter-for="dash-mergerfs" oninput="showList('dash-mergerfs')">
+      </div>
+      <a href="{{ url_for('mergerfs.index') }}" class="btn btn-sm btn-secondary">{{ _("Manage") }}</a>
+    </div>
+    <div class="card-body" id="dash-mergerfs">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Sensors (Temperatures page, shown when any are on the dashboard) -->
+  <div class="card hidden" id="dash-sensors-card" data-widget="card-sensors" data-label="{{ _('Sensors (those set to show here)') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-temperature-half text-muted" style="margin-right:6px"></i>{{ _("Sensors") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter sensors') }}"
+               data-filter-for="dash-sensors" oninput="showList('dash-sensors')">
+      </div>
+      <a href="/tempmon/" class="text-sm">{{ _("All") }}</a>
+    </div>
+    <div class="card-body" id="dash-sensors"></div>
+  </div>
+
+  <!-- Services -->
+  <div class="card" data-widget="card-services" data-label="{{ _('System services') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-circle-dot text-muted" style="margin-right:6px"></i>{{ _("System Services") }}</span>
+      <div class="card-tools">
+        <input type="search" class="form-control" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter services') }}"
+               data-filter-for="dash-services" oninput="showList('dash-services')">
+      </div>
+      <a href="{{ url_for('services.index') }}#dashboard" class="btn btn-sm btn-secondary"
+         title="{{ _('Choose the services shown here') }}">{{ _("Choose") }}</a>
+    </div>
+    <div class="card-body" id="dash-services">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+
+  <!-- Recent Script Logs -->
+  <div class="card" data-widget="card-jobs" data-label="{{ _('Recent jobs') }}">
+    <div class="card-header">
+      <span class="card-title"><i class="fa fa-scroll text-muted" style="margin-right:6px"></i>{{ _("Recent Jobs") }}</span>
+      <a href="{{ url_for('scripts.index') }}" class="btn btn-sm btn-secondary">{{ _("View All") }}</a>
+    </div>
+    <div class="card-body" id="dash-logs">
+      <div class="text-muted text-sm">{{ _("Loading...") }}</div>
+    </div>
+  </div>
+
+</div>
+<div class="modal-backdrop" id="layout-modal">
+  <div class="modal" style="max-width:460px" role="dialog" aria-modal="true" aria-labelledby="layout-title">
+    <div class="modal-header">
+      <span class="modal-title" id="layout-title">{{ _("Customize the dashboard") }}</span>
+      <button class="modal-close" onclick="closeModal('layout-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="text-muted text-sm mb-3">{{ _("Choose what the dashboard shows and in what order. This is saved for your login.") }}</p>
+      <div id="layout-list"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:space-between">
+        <button class="btn btn-secondary" onclick="resetLayout()">{{ _("Reset") }}</button>
+        <button class="btn btn-primary" onclick="closeModal('layout-modal')">{{ _("Done") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+async function loadStats() {
+  try {
+    const s = await get('/api/system/stats');
+    document.getElementById('stat-cpu').textContent = s.cpu_percent.toFixed(1) + '%';
+    document.getElementById('cpu-bar').innerHTML = progressBar(s.cpu_percent);
+
+    document.getElementById('stat-mem').textContent =
+      fmtBytes(s.mem_used) + ' / ' + fmtBytes(s.mem_total);
+    document.getElementById('mem-bar').innerHTML = progressBar(s.mem_percent);
+
+    document.getElementById('stat-disk').textContent =
+      fmtBytes(s.disk_used) + ' / ' + fmtBytes(s.disk_total);
+    document.getElementById('disk-bar').innerHTML = progressBar(s.disk_percent);
+
+    document.getElementById('stat-load').textContent =
+      `${s.load_1.toFixed(2)} ${s.load_5.toFixed(2)} ${s.load_15.toFixed(2)}`;
+    document.getElementById('stat-uptime').textContent = _('Up {time}', { time: fmtUptime(s.uptime_seconds) });
+  } catch(e) { console.warn('stats:', e); }
+}
+
+// A section whose feature isn't installed answers with the feature's id
+function widgetError(el, e, fallback) {
+  el.innerHTML = e.data?.feature
+    ? `<div class="text-muted text-sm">${_('Not installed · {link}', { link: `<a href="/features/">${esc(_('Features'))}</a>` })}</div>`
+    : `<div class="text-muted text-sm">${esc(fallback)}</div>`;
+}
+
+// List cards: each keeps its whole list, so typing in its filter box narrows
+// it without asking the server again, and a refresh keeps what's typed. Rows
+// match on their text, statuses included ("stopped", "failed").
+const cardLists = {};
+function showList(id, list) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (list) cardLists[id] = list;
+  const c = cardLists[id];
+  if (!c) return;
+  if (!c.items.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(c.none)}</div>`; return; }
+  const box = document.querySelector(`[data-filter-for="${id}"]`);
+  const q = box ? box.value.trim().toLowerCase() : '';
+  const shown = q ? c.items.filter(i => c.text(i).toLowerCase().includes(q)) : c.items;
+  if (!shown.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('Nothing matches'))}</div>`; return; }
+  const max = c.max || shown.length;
+  el.innerHTML = shown.slice(0, max).map(c.row).join('')
+    + (shown.length > max ? `<div class="text-muted text-sm">${esc(q ? _n('{n} more', '{n} more', shown.length - max)
+                                                                       : _n('{n} more, filter to find them', '{n} more, filter to find them', shown.length - max))}</div>` : '');
+}
+
+async function loadVMs() {
+  const el = document.getElementById('dash-vms');
+  if (!el) return;   // feature not installed
+  try {
+    const vms = await get('/kvm/api/vms');
+    showList('dash-vms', {items: vms, none: _('No VMs found'), max: 6,
+      text: v => `${v.name} ${v.state === 'running' ? _('running') : _('stopped')}`,
+      row: v => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(v.name)}</span>
+        ${statusBadge(v.state === 'running')}
+      </div>`});
+  } catch(e) { widgetError(el, e, _('libvirt unavailable')); }
+}
+
+async function loadCompose() {
+  const el = document.getElementById('dash-compose');
+  if (!el) return;   // feature not installed
+  try {
+    const files = await get('/compose/api/files');
+    showList('dash-compose', {items: files, none: _('No stacks configured'), max: 6,
+      text: f => `${f.name} ${f.enabled ? _('enabled') : _('disabled')}`,
+      row: f => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(f.name)}</span>
+        ${statusBadge(!!f.enabled, _('Enabled'), _('Disabled'))}
+      </div>`});
+  } catch(e) { widgetError(el, e, _('Docker unavailable')); }
+}
+
+async function loadWireGuard() {
+  const el = document.getElementById('dash-wg');
+  if (!el) return;   // feature not installed
+  try {
+    const tunnels = await get('/wireguard/api/tunnels');
+    showList('dash-wg', {items: tunnels, none: _('No tunnels configured'),
+      text: t => `${t.name} ${t.interface} ${t.active ? _('running') : _('stopped')}`,
+      row: t => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(t.name)} <span class="text-muted font-mono">${esc(t.interface)}</span></span>
+        ${statusBadge(t.active)}
+      </div>`});
+  } catch(e) { widgetError(el, e, _('WireGuard unavailable')); }
+}
+
+async function loadMergerFS() {
+  const el = document.getElementById('dash-mergerfs');
+  if (!el) return;   // feature not installed
+  try {
+    const pools = await get('/mergerfs/api/pools');
+    showList('dash-mergerfs', {items: pools, none: _('No pools configured'),
+      text: p => `${p.name} ${p.mounted ? _('mounted') : _('unmounted')}`,
+      row: p => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(p.name)}</span>
+        ${statusBadge(p.mounted, _('Mounted'), _('Unmounted'))}
+      </div>`});
+  } catch(e) { widgetError(el, e, _('Error')); }
+}
+
+// Each filesystem once: bind mounts show one again, and other software's
+// mounts (Docker's layers, snaps) aren't storage someone set up
+// findmnt's sizes, such as 512M or 1.8T, in bytes, to sort by
+function fsBytes(v) {
+  const m = /^([\d.]+)([KMGTPE]?)/i.exec(v || '');
+  return m ? parseFloat(m[1]) * 1024 ** 'BKMGTPE'.indexOf((m[2] || 'B').toUpperCase()) : 0;
+}
+
+const FS_SORTS = {
+  full: (a, b) => parseInt(b.use_pct, 10) - parseInt(a.use_pct, 10),
+  free: (a, b) => fsBytes(a.avail) - fsBytes(b.avail),
+  size: (a, b) => fsBytes(b.size) - fsBytes(a.size),
+  name: (a, b) => a.mountpoint.localeCompare(b.mountpoint),
+};
+let fsMounts = null;
+let fsSort = 'full';
+try { if (FS_SORTS[localStorage.getItem('dash-fs-sort')]) fsSort = localStorage.getItem('dash-fs-sort'); } catch (e) { /* the default */ }
+document.getElementById('fs-sort').value = fsSort;
+
+function sortFilesystems(how) {
+  fsSort = FS_SORTS[how] ? how : 'full';
+  try { localStorage.setItem('dash-fs-sort', fsSort); } catch (e) { /* not remembered */ }
+  showFilesystems();
+}
+
+async function loadFilesystems() {
+  try {
+    fsMounts = (await get('/filesystems/api/mounts'))
+      .filter(m => !m.bind && !m.other && m.size && !Number.isNaN(parseInt(m.use_pct, 10)));
+    showFilesystems();
+  } catch (e) { widgetError(document.getElementById('dash-filesystems'), e, _('Error')); }
+}
+
+function showFilesystems() {
+  if (!fsMounts) return;
+  showList('dash-filesystems', {none: _('No filesystems'),
+    items: [...fsMounts].sort((a, b) => FS_SORTS[fsSort](a, b) || a.mountpoint.localeCompare(b.mountpoint)),
+    text: m => `${m.mountpoint} ${m.source} ${m.fstype}`,
+    row: m => {
+      const pct = parseInt(m.use_pct, 10);
+      return `<div class="fs-row">
+        <div class="flex justify-between gap-2 text-sm">
+          <span class="font-mono fs-name" title="${esc(m.source)} (${esc(m.fstype)})">${esc(m.mountpoint)}</span>
+          <span class="text-muted" style="white-space:nowrap">${pct}%${m.avail ? ` · ${esc(_('{size} free', { size: m.avail }))}` : ''}</span>
+        </div>
+        ${progressBar(Math.min(pct, 100))}
+      </div>`;
+    }});
+}
+
+async function loadSensors() {
+  const units = { C: '°C', F: '°F', RPM: 'RPM', V: 'V', mV: 'mV', '%': '%' };
+  try {
+    const list = (await get('/tempmon/api/sensors')).filter(s => s.widget);
+    if (!list.length) return;
+    document.getElementById('dash-sensors-card').classList.remove('hidden');
+    showList('dash-sensors', {items: list, none: '',
+      text: s => s.name,
+      row: s => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(s.name)}</span>
+        <span class="font-mono text-sm">${s.value === null ? '–' : Number(s.value).toFixed(s.unit === 'RPM' ? 0 : 1)} ${esc(units[s.unit] || s.unit)}</span>
+      </div>`});
+  } catch (e) { /* the card stays hidden */ }
+}
+
+async function loadServices() {
+  const el = document.getElementById('dash-services');
+  try {
+    const svcs = await get('/api/system/services');
+    const changing = { activating: _('Activating'), deactivating: _('Deactivating'), reloading: _('Reloading') };
+    const badge = s => s.state === 'failed' ? `<span class="badge badge-danger badge-dot">${esc(_('Failed'))}</span>`
+      : s.state === 'on-demand' ? `<span class="badge badge-live badge-dot" title="${esc(_("Starts when it's needed"))}">${esc(_('On demand'))}</span>`
+      : changing[s.state] ? `<span class="badge badge-warning badge-dot">${esc(changing[s.state])}</span>`
+        : statusBadge(s.active, _('Running'), _('Stopped'));
+    showList('dash-services', {items: svcs, none: _('No services to show.'),
+      text: s => `${s.name} ${badge(s).replace(/<[^>]*>/g, '')}`,
+      row: s => `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm font-mono">${esc(s.name)}</span>
+        ${badge(s)}
+      </div>`});
+  } catch(e) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('Error'))}</div>`; }
+}
+
+async function loadLogs() {
+  const el = document.getElementById('dash-logs');
+  try {
+    const logs = await get('/scripts/api/logs');
+    if (!logs.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No job history'))}</div>`; return; }
+    el.innerHTML = logs.slice(0, 5).map(l =>
+      `<div class="flex items-center justify-between mb-2">
+        <span class="text-sm">${esc(l.job_name)}</span>
+        ${statusBadge(l.exit_code === 0, _('OK'), _('Failed'))}
+      </div>`
+    ).join('');
+  } catch(e) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No data'))}</div>`; }
+}
+
+// ---- History graphs ----
+const pct = v => `${v.toFixed(v < 10 ? 1 : 0)}%`;
+const rate = v => `${fmtBytes(v)}/s`;
+const rateAxis = v => `${fmtBytes(v).replace('.0 ', ' ')}/s`;
+const GRAPHS = {
+  cpu:  { series: [{ key: 'cpu', label: _('CPU') }], max: 100, format: pct, axis: v => `${v}%` },
+  mem:  { series: [{ key: 'mem', label: _('Memory') }], max: 100, format: pct, axis: v => `${v}%` },
+  load: { series: [{ key: 'load1', label: _('Load (1 min)') }], format: v => v.toFixed(2), axis: v => String(+v.toFixed(2)) },
+  net:  { series: [{ key: 'net_rx', label: _('Received') }, { key: 'net_tx', label: _('Sent') }],
+          base: 1024, format: rate, axis: rateAxis, axisWidth: 62 },
+  disk: { series: [{ key: 'disk_read', label: _('Read') }, { key: 'disk_write', label: _('Written') }],
+          base: 1024, format: rate, axis: rateAxis, axisWidth: 62 },
+};
+const charts = {};
+let layout = {{ layout | tojson }};
+let range = layout.range || '1h';
+
+function renderNow(id) {
+  const latest = charts[id].latest();
+  const el = document.getElementById(`now-${id}`);
+  el.replaceChildren();
+  GRAPHS[id].series.forEach((s, i) => {
+    if (latest[i] === null || latest[i] === undefined) return;
+    if (el.childNodes.length) el.append(' · ');
+    if (GRAPHS[id].series.length > 1) el.append(`${s.label} `);
+    const v = document.createElement('strong');
+    v.textContent = GRAPHS[id].format(latest[i]);
+    el.append(v);
+  });
+}
+
+async function loadGraphs() {
+  const grid = document.getElementById('graph-grid');
+  grid.classList.add('stale');   // keep the old picture while the new data loads
+  try {
+    const h = await get(`/api/system/history?range=${range}`);
+    for (const [id, def] of Object.entries(GRAPHS)) {
+      charts[id].update({ start: h.start, step: h.step, values: def.series.map(s => h.series[s.key]) });
+      renderNow(id);
+    }
+    document.querySelector('[data-widget="graph-load"] .card-title').title =
+      _n('{n} CPU core: a load above that means work is waiting', '{n} CPU cores: a load above that means work is waiting', h.cpus);
+  } catch (e) {
+    console.warn('history:', e);
+  } finally {
+    grid.classList.remove('stale');
+  }
+}
+
+function setRange(r, save = true) {
+  range = r;
+  document.querySelectorAll('[data-range]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.range === r)));
+  loadGraphs();
+  if (save) saveLayout();
+}
+document.querySelectorAll('[data-range]').forEach(b => b.addEventListener('click', () => setRange(b.dataset.range)));
+
+function toggleGraphTable(btn, id) {
+  const on = btn.getAttribute('aria-pressed') !== 'true';
+  btn.setAttribute('aria-pressed', String(on));
+  btn.title = on ? _('Show as a graph') : _('Show as a table');
+  btn.innerHTML = `<i class="fa ${on ? 'fa-chart-line' : 'fa-table'}"></i>`;
+  charts[id].showTable(on);
+}
+
+for (const [id, def] of Object.entries(GRAPHS)) {
+  charts[id] = lineChart(document.getElementById(`graph-${id}`), {
+    ...def, title: document.querySelector(`[data-widget="graph-${id}"]`).dataset.label });
+  charts[id].setEmpty(_('Collecting data: the first points appear within a few minutes.'));
+}
+
+// ---- Layout: which widgets show, in what order ----
+const groups = () => Array.from(document.querySelectorAll('[data-group]'));
+const widgets = g => Array.from(g.querySelectorAll(':scope > [data-widget]'));
+
+function applyLayout() {
+  const order = layout.order || [], hidden = new Set(layout.hidden || []);
+  for (const g of groups()) {
+    const list = widgets(g);
+    // Widgets not in the saved order (new ones) keep their place after the ordered ones
+    const pos = w => { const i = order.indexOf(w.dataset.widget); return i < 0 ? order.length + list.indexOf(w) : i; };
+    list.slice().sort((a, b) => pos(a) - pos(b)).forEach(w => g.appendChild(w));
+    list.forEach(w => w.classList.toggle('widget-off', hidden.has(w.dataset.widget)));
+  }
+  const graphsShown = widgets(document.getElementById('graph-grid')).some(w => !w.classList.contains('widget-off'));
+  document.getElementById('graph-toolbar').classList.toggle('widget-off', !graphsShown);
+}
+
+let saveTimer = null;
+function saveLayout() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await put('/settings/api/prefs', { dashboard: { order: layout.order || [], hidden: layout.hidden || [], range } });
+    } catch (e) { showToast(e.message, 'error'); }
+  }, 400);
+}
+
+function renderLayoutList() {
+  const hidden = new Set(layout.hidden || []);
+  document.getElementById('layout-list').innerHTML = groups().map(g => {
+    const list = widgets(g);
+    return `<div class="layout-group"><h3>${esc(g.dataset.group)}</h3>${list.map((w, i) => `
+      <div class="layout-item" data-id="${esc(w.dataset.widget)}">
+        <label><input type="checkbox" ${hidden.has(w.dataset.widget) ? '' : 'checked'}> ${esc(w.dataset.label)}</label>
+        <button type="button" data-move="-1" title="${esc(_('Move up'))}" ${i ? '' : 'disabled'}><i class="fa fa-chevron-up"></i></button>
+        <button type="button" data-move="1" title="${esc(_('Move down'))}" ${i < list.length - 1 ? '' : 'disabled'}><i class="fa fa-chevron-down"></i></button>
+      </div>`).join('')}</div>`;
+  }).join('');
+}
+
+function currentOrder() {
+  return groups().flatMap(g => widgets(g).map(w => w.dataset.widget));
+}
+
+document.getElementById('layout-list').addEventListener('change', e => {
+  const id = e.target.closest('.layout-item').dataset.id;
+  const hidden = new Set(layout.hidden || []);
+  if (e.target.checked) hidden.delete(id); else hidden.add(id);
+  layout.hidden = [...hidden];
+  applyLayout();
+  saveLayout();
+});
+
+document.getElementById('layout-list').addEventListener('click', e => {
+  const b = e.target.closest('button[data-move]');
+  if (!b) return;
+  const id = b.closest('.layout-item').dataset.id;
+  const w = document.querySelector(`[data-widget="${id}"]`);
+  const sibs = widgets(w.parentElement);
+  const j = sibs.indexOf(w) + Number(b.dataset.move);
+  if (j < 0 || j >= sibs.length) return;
+  const order = currentOrder();
+  const a = order.indexOf(id), c = order.indexOf(sibs[j].dataset.widget);
+  [order[a], order[c]] = [order[c], order[a]];
+  layout.order = order;
+  applyLayout();
+  renderLayoutList();
+  document.querySelector(`.layout-item[data-id="${id}"] button[data-move="${b.dataset.move}"]`)?.focus();
+  saveLayout();
+});
+
+function openLayout() {
+  renderLayoutList();
+  openModal('layout-modal');
+}
+
+async function resetLayout() {
+  clearTimeout(saveTimer);
+  try {
+    await put('/settings/api/prefs', { dashboard: null });
+    location.reload();   // the page as the server draws it is the default order
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+applyLayout();
+setRange(range, false);
+get('/configbackup/api/fresh').then(r => {
+  document.getElementById('fresh-note').classList.toggle('hidden', !r.fresh);
+}).catch(() => {});
+
+// Load everything
+Promise.all([loadStats(), loadFilesystems(), loadVMs(), loadCompose(), loadWireGuard(), loadMergerFS(), loadSensors(), loadServices(), loadLogs()]);
+
+// Refresh stats every 10s, the graphs and filesystems once a minute (one
+// sample a minute; space fills slowly, and listing mounts asks systemd)
+poll(loadStats, 10000);
+poll(loadGraphs, 60000);
+poll(loadFilesystems, 60000);
+</script>
+{% endblock %}

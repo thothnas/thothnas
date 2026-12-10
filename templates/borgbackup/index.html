@@ -1,0 +1,653 @@
+{% extends "base.html" %}
+{% block title %}{{ _("BorgBackup") }}{% endblock %}
+{% block page_title %}{{ _("BorgBackup") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .row-actions select { width: auto; padding: 3px 8px; font-size: .84rem; }
+  .section-label { font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+                   color: var(--text-muted); margin: 16px 0 8px; }
+  .section-label:first-child { margin-top: 0; }
+  .keeps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .keeps { grid-template-columns: repeat(2, 1fr); } }
+  .env-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+  .checks { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+  .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-jobs">{{ _("Backup jobs") }}</button>
+    <button class="tab" data-tab="tab-repos">{{ _("Repositories") }}</button>
+    <button class="tab" data-tab="tab-contents" onclick="contentsTab()">{{ _("Archives") }}</button>
+    <button class="tab" data-tab="tab-serve">{{ _("Serve") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Logs") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-jobs">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Backup jobs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Repository") }}</th><th>{{ _("Folders") }}</th><th>{{ _("Compression") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+        <tbody id="job-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{% trans %}Each run makes an archive named after the job and the time, then removes this job's old archives as its Keep settings say. Archives of other jobs in the same repository are left alone.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-repos">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Repositories") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editRepo(null)"><i class="fa fa-plus"></i> {{ _("Add repository") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Where") }}</th><th>{{ _("Encryption") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Compact") }}</th><th>{{ _("Status") }}</th><th></th></tr></thead>
+        <tbody id="repo-rows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-contents">
+    <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control" id="ct-repo" style="max-width:280px" onchange="loadContents()"></select>
+      <button class="btn btn-sm btn-secondary" onclick="loadContents()"><i class="fa fa-refresh"></i></button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Archive") }}</th><th>{{ _("Made") }}</th><th></th></tr></thead>
+      <tbody id="ct-rows"><tr><td colspan="3" class="text-muted">{{ _("Choose a repository") }}</td></tr></tbody></table></div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-serve">
+    <div class="alert alert-info hidden mb-3" id="no-sshd">{% trans %}The SSH server (openssh-server) isn't installed, so clients can't connect yet.{% endtrans %}</div>
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Clients") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editServe(null)"><i class="fa fa-plus"></i> {{ _("Add client") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Logs in as") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Append only") }}</th><th>{{ _("Quota") }}</th><th>{{ _("Compact") }}</th><th></th></tr></thead>
+        <tbody id="serve-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{% trans %}Lets other machines back up to this NAS with borg over SSH. Each client gets a key that can only run borg inside its folder, so it can't open a shell or reach other files. On the client, use a repository such as <span class="font-mono">ssh://user@this-nas/folder/repo</span>. Append only stops a client from deleting or pruning its backups, which protects them if the client is attacked. Its pruning then only marks old archives as deleted: give the client a compact schedule here to free their space.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2" style="flex-wrap:wrap">
+      <select class="form-control" id="log-name" style="max-width:280px" onchange="loadLog()"></select>
+      <button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm">{{ _("/var/log/borgbackup") }}</span></div>
+    <div class="output-box" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Repository -->
+<div class="modal-backdrop" id="repo-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title" id="repo-title">{{ _("Repository") }}</span>
+      <button class="modal-close" onclick="closeModal('repo-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-r="name" placeholder="{{ _('nas-backup') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("Where") }}</label>
+          <select class="form-control" id="r-where" onchange="syncRepoWhere()">
+            <option value="local">{{ _("A folder on this NAS") }}</option><option value="remote">{{ _("Another machine over SSH") }}</option></select></div>
+      </div>
+      <div class="grid-2 r-remote">
+        <div class="form-group"><label class="form-label">{{ _("Server") }}</label><input class="form-control" data-r="remote_host" placeholder="{{ _('backup.example.com') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("User") }}</label><input class="form-control" data-r="remote_user" placeholder="{{ _('borg') }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label" id="r-path-label">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" data-r="path" id="r-path">
+        <div class="text-muted text-sm mt-1" id="r-path-hint"></div></div>
+      <div class="form-group r-remote"><label class="form-label">{{ _("SSH command (optional)") }}</label>
+        <input class="form-control font-mono" data-r="rsh" placeholder="{{ _('ssh -p 2222 -i /root/.ssh/borg_key') }}">
+        <div class="text-muted text-sm mt-1">{% trans %}Uses root's SSH keys; the server must already know this NAS's key{% endtrans %}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Encryption") }}</label>
+          <select class="form-control" data-r="encryption" id="r-encryption" onchange="syncRepoWhere()">
+            <option value="repokey-blake2">{{ _("Encrypted, key kept in the repository (repokey-blake2)") }}</option>
+            <option value="repokey">{{ _("Encrypted, key kept in the repository (repokey)") }}</option>
+            <option value="keyfile-blake2">{{ _("Encrypted, key kept on this NAS (keyfile-blake2)") }}</option>
+            <option value="keyfile">{{ _("Encrypted, key kept on this NAS (keyfile)") }}</option>
+            <option value="authenticated-blake2">{{ _("Not encrypted, but tamper-proof (authenticated-blake2)") }}</option>
+            <option value="authenticated">{{ _("Not encrypted, but tamper-proof (authenticated)") }}</option>
+            <option value="none">{{ _("None") }}</option>
+          </select></div>
+        <div class="form-group" id="r-pass-wrap"><label class="form-label">{{ _("Passphrase") }}</label>
+          <input class="form-control" data-r="passphrase" type="password" autocomplete="new-password">
+          <div class="text-muted text-sm mt-1" id="r-pass-hint"></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Storage quota (optional)") }}</label>
+          <input class="form-control" data-r="quota" placeholder="500G" translate="no">
+          <div class="text-muted text-sm mt-1">{{ _("borg refuses to grow the repository past this") }}</div></div>
+        <div class="form-group" id="r-existing-wrap"><label class="form-label">&nbsp;</label>
+          <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="r-existing"> {% trans %}It already exists (open it, don't make a new one){% endtrans %}</label></div>
+      </div>
+
+      <div class="section-label">{{ _("Scheduled compact") }}</div>
+      <p class="text-muted text-sm">{{ _("Pruning only marks space as free; compacting gives it back to the disk.") }}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty for never; separate several with ;)") }}</label>
+          <input class="form-control font-mono" data-r="compact_cron" placeholder="0 4 * * 0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Only segments with at least this %% free") }}</label>
+          <input class="form-control" type="number" min="0" max="99" data-r="compact_threshold"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+        <select class="form-control" data-r="compact_email"><option value="">{{ _("Never") }}</option><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
+
+      <div class="section-label">{{ _("Environment variables") }}</div>
+      <p class="text-muted text-sm">{{ _("Passed to borg for this repository, such as BORG_REMOTE_PATH, BORG_LOCK_WAIT (seconds to wait for another run, 3600 by default) or BORG_EXTRA_CREATE_ARGS (more options for each backup).") }}</p>
+      <div id="env-rows"></div>
+      <button class="btn btn-sm btn-secondary mb-3" type="button" onclick="addEnvRow('', '')"><i class="fa fa-plus"></i> {{ _("Add variable") }}</button>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('repo-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveRepo()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Backup job -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Backup job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-j="name" placeholder="{{ _('documents') }}">
+          <div class="text-muted text-sm mt-1">{{ _("Archives are named after it") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Repository") }}</label><select class="form-control" data-j="repo_id" id="j-repo"></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Folders to back up (one per line)") }}</label>
+        <textarea class="form-control font-mono" rows="3" data-j="paths" id="j-paths" placeholder="{{ _('/srv/data/documents') }}"></textarea>
+        <input class="form-control font-mono mt-1" data-pick="dir" data-pick-join="&#10;" data-pick-title="{{ _('Add a folder') }}" id="j-paths-pick"
+               placeholder="{{ _('Browse to add a folder') }}" onchange="addPickedPath()"></div>
+      <div class="form-group"><label class="form-label">{{ _("Exclude (one pattern per line)") }}</label>
+        <textarea class="form-control font-mono" rows="2" data-j="exclude" placeholder="{{ _('*.tmp&#10;/srv/data/*/.cache') }}"></textarea>
+        <div class="text-muted text-sm mt-1">{{ _("Folders holding a CACHEDIR.TAG file are always skipped") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+          <select class="form-control" data-j="compression">
+            <option value="lz4">{{ _("lz4 (fast)") }}</option><option value="zstd">{{ _("zstd (balanced)") }}</option><option value="zlib">{{ _("zlib") }}</option>
+            <option value="lzma">{{ _("lzma (slow, small)") }}</option><option value="none">{{ _("None") }}</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Level (0 for the default)") }}</label>
+          <input class="form-control" type="number" min="0" max="22" data-j="compression_level"></div>
+      </div>
+      <div class="section-label">{% trans %}Keep after each backup (this job's archives only){% endtrans %}</div>
+      <div class="keeps mb-1">
+        <div><label class="form-label">{{ _("Hourly") }}</label><input class="form-control" type="number" min="0" data-j="prune_hourly"></div>
+        <div><label class="form-label">{{ _("Daily") }}</label><input class="form-control" type="number" min="0" data-j="prune_daily"></div>
+        <div><label class="form-label">{{ _("Weekly") }}</label><input class="form-control" type="number" min="0" data-j="prune_weekly"></div>
+        <div><label class="form-label">{{ _("Monthly") }}</label><input class="form-control" type="number" min="0" data-j="prune_monthly"></div>
+        <div><label class="form-label">{{ _("Yearly") }}</label><input class="form-control" type="number" min="0" data-j="prune_yearly"></div>
+      </div>
+      <div class="text-muted text-sm mb-3">{{ _("All 0 keeps every archive") }}</div>
+      <div class="checks">
+        <label><input type="checkbox" data-j="compact"> {{ _("Compact the repository afterwards") }}</label>
+        <label title="{{ _("Don't follow into other disks mounted inside these folders") }}"><input type="checkbox" data-j="onefs"> {{ _("Stay on one file system") }}</label>
+        <label><input type="checkbox" data-j="list_files"> {{ _("List new and changed files in the log") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Compact threshold (%%)") }}</label>
+          <input class="form-control" type="number" min="0" max="99" data-j="compact_threshold"></div>
+        <div class="form-group"><label class="form-label">{{ _("Upload limit, KiB/s (remote, 0 for none)") }}</label>
+          <input class="form-control" type="number" min="0" data-j="ratelimit"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Base folder (optional)") }}</label>
+        <input class="form-control font-mono" data-j="basedir" data-pick="dir">
+        <div class="text-muted text-sm mt-1">{{ _("borg starts in this folder, so folders to back up can be written relative to it and are stored that way") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Run before") }}</label>
+          <textarea class="form-control font-mono" rows="2" data-j="pre_script" placeholder="{{ _('docker stop db') }}"></textarea>
+          <div class="text-muted text-sm mt-1">{{ _("Failing skips the backup") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Run after") }}</label>
+          <textarea class="form-control font-mono" rows="2" data-j="post_script" placeholder="{{ _('docker start db') }}"></textarea>
+          <div class="text-muted text-sm mt-1">{% trans %}Always runs; $BORG_JOB_EXIT is borg's exit code{% endtrans %}</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron; separate several with ;)") }}</label><input class="form-control font-mono" data-j="cron" placeholder="30 3 * * *">
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" data-j="enabled"> {{ _("Enabled") }}</label></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" data-j="email"><option value="">{{ _("Never") }}</option><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Folder prompt: mount, restore, export -->
+<div class="modal-backdrop" id="folder-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header"><span class="modal-title" id="fm-title"></span>
+      <button class="modal-close" onclick="closeModal('folder-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-muted text-sm" id="fm-hint"></p>
+      <label class="flex items-center gap-2 mb-3 fm-extract" style="cursor:pointer"><input type="checkbox" id="fm-original" onchange="syncFolderModal()"> {% trans %}Put the files back where they came from (overwrites what's there now){% endtrans %}</label>
+      <div class="form-group" id="fm-folder-wrap"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="fm-folder" data-pick="dir"></div>
+      <div class="form-group fm-extract"><label class="form-label">{{ _("Only these paths (optional, one per line)") }}</label>
+        <textarea class="form-control font-mono" rows="2" id="fm-paths" placeholder="{{ _('srv/data/documents') }}"></textarea></div>
+      <div class="checks">
+        <label class="fm-extract"><input type="checkbox" id="fm-dry"> {{ _("Dry run: show what would be restored") }}</label>
+        <label class="fm-extract"><input type="checkbox" id="fm-list"> {{ _("List the files") }}</label>
+        <label class="fm-mount"><input type="checkbox" id="fm-versions"> {% trans %}Versions view: each file's versions side by side{% endtrans %}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('folder-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" id="fm-go" onclick="folderGo()">{{ _("OK") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Serve client -->
+<div class="modal-backdrop" id="serve-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="serve-title">{{ _("Client") }}</span>
+      <button class="modal-close" onclick="closeModal('serve-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-s="name" placeholder="{{ _('laptop') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("Logs in as") }}</label><input class="form-control" data-s="username" placeholder="{{ _('borg') }}">
+          <div class="text-muted text-sm mt-1">{% trans %}A user on this NAS; the client's backups belong to it{% endtrans %}</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" data-s="path" data-pick="dir">
+        <div class="text-muted text-sm mt-1">{% trans %}The client can only use repositories inside it. Made for the user if it doesn't exist.{% endtrans %}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Storage quota (optional)") }}</label><input class="form-control" data-s="quota" placeholder="500G" translate="no"></div>
+        <div class="form-group"><label class="form-label">&nbsp;</label>
+          <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-s="appendonly"> {{ _("Append only") }}</label></div>
+      </div>
+      <div class="form-group"><label class="form-label">{% trans %}The client's public SSH key{% endtrans %}</label>
+        <textarea class="form-control font-mono" rows="3" data-s="publickey" placeholder="{{ _('ssh-ed25519 AAAA... user@laptop') }}"></textarea>
+        <div class="text-muted text-sm mt-1">{{ _("Leave empty to have one made here; then download its private key and put it on the client.") }}</div></div>
+
+      <div class="section-label">{{ _("Scheduled compact") }}</div>
+      <p class="text-muted text-sm">{{ _("Frees the space of archives the client pruned, in every repository in its folder. It needs no passphrase. Archives an append-only client deleted are gone for good after this, so leave enough time to notice an attack on the client first.") }}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty for never; separate several with ;)") }}</label>
+          <input class="form-control font-mono" data-s="compact_cron" placeholder="0 4 * * 0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Only segments with at least this %% free") }}</label>
+          <input class="form-control" type="number" min="0" max="99" data-s="compact_threshold"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+        <select class="form-control" data-s="compact_email"><option value="">{{ _("Never") }}</option><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('serve-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveServe()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = { repos: [], jobs: [], serves: [], logs: [] };
+let editing = null, contents = [], folderAction = null;
+const API = '/borgbackup/api';
+const repoOf = id => st.repos.find(r => r.id === id) || {};
+const notifyLabel = { '': 'never', onerror: 'when it fails', always: 'always' };
+const rcBadge = rc => rc === 0 ? `<span class="badge badge-success">${esc(_('ok'))}</span>`
+  : (rc === 1 || (rc >= 100 && rc <= 127)) ? `<span class="badge badge-warning">${esc(_('warnings'))}</span>`
+  : `<span class="badge badge-danger">${esc(_('failed ({rc})', { rc }))}</span>`;
+const sched = (on, cron) => on && cron ? `<span class="font-mono text-sm">${esc(cron)}</span>` : `<span class="text-muted">${esc(_('manual'))}</span>`;
+const opt = (value, text) => `<option value="${value}">${esc(text)}</option>`;
+
+async function load() {
+  try { st = await get(`${API}/state`); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('job-rows').innerHTML = st.jobs.map(j => `<tr>
+    <td translate="no">${esc(j.name)}</td><td translate="no">${esc(j.repo_name)}</td>
+    <td class="font-mono text-sm" translate="no">${esc((j.paths || '').split('\n').join(', '))}</td>
+    <td><span class="badge badge-muted">${esc(j.compression || 'lz4')}${j.compression_level ? ',' + j.compression_level : ''}</span></td>
+    <td>${sched(j.enabled, j.cron)}</td>
+    <td>${j.last_run ? `${esc(j.last_run)} ${rcBadge(j.last_rc)}` : `<span class="text-muted">${esc(_('never'))}</span>`}</td>
+    <td><div class="row-actions">
+      <button class="needs-operate btn btn-sm btn-primary" onclick="runJob(${j.id}, {})"><i class="fa fa-play"></i> ${esc(_('Run'))}</button>
+      <select onchange="jobAction(${j.id}, this)">${opt('', _('More…'))}
+        ${opt('progress', _('Run, showing progress'))}${opt('dry', _('Dry run'))}
+        ${opt('info', _('Info on its archives'))}${opt('list', _('List its archives'))}
+        ${opt('log', _('View log'))}${opt('purge', _('Delete job and its archives'))}</select>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editJob(${j.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteJob(${j.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="7" class="text-muted">${esc(st.repos.length ? _('No backup jobs yet.') : _('Add a repository first.'))}</td></tr>`;
+
+  document.getElementById('repo-rows').innerHTML = st.repos.map(r => `<tr>
+    <td translate="no">${esc(r.name)}</td><td class="font-mono text-sm" translate="no">${esc(r.location)}</td>
+    <td><span class="badge badge-muted" translate="no">${esc(r.encryption || 'none')}</span></td><td>${esc(r.quota || '—')}</td>
+    <td>${r.compact_cron ? `<span class="font-mono text-sm">${esc(r.compact_cron)}</span>` : '<span class="text-muted">—</span>'}</td>
+    <td>${!r.initialized ? `<span class="badge badge-warning">${esc(_('not set up'))}</span>`
+        : r.mounted ? `<span class="badge badge-info" title="${esc(r.mountpoint)}">${esc(_('mounted'))}</span>` : `<span class="badge badge-success">${esc(_('ready'))}</span>`}
+      ${r.jobs ? `<span class="text-muted text-sm">${esc(_n('{n} job', '{n} jobs', r.jobs))}</span>` : ''}</td>
+    <td><div class="row-actions">
+      ${!r.initialized ? `<button class="needs-manage btn btn-sm btn-primary" onclick="initRepo(${r.id}, false)">${esc(_('Create'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="initRepo(${r.id}, true)">${esc(_('Open existing'))}</button>` : `
+      <select onchange="repoAction(${r.id}, this)">${opt('', _('Run…'))}
+        ${opt('info', _('Info'))}${opt('list', _('List archives'))}
+        ${opt('check:all', _('Check'))}${opt('check:repository', _('Check the repository only'))}
+        ${opt('check:archives', _('Check the archives only'))}${opt('check:verify', _('Check and read all data'))}
+        ${opt('compact', _('Compact'))}${opt('break-lock', _('Remove a stale lock'))}
+        ${r.mounted ? opt('unmount', _('Unmount')) : opt('mount', _('Mount as folders…'))}
+        ${r.encryption !== 'none' ? opt('key', _('Download the key')) + opt('passphrase', _('Change the passphrase…')) : ''}
+        ${opt('delete-data', _('Delete with all its backups…'))}</select>`}
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editRepo(${r.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteRepo(${r.id}, false)" title="${esc(_('Remove from ThothNAS (keeps the files)'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="7" class="text-muted">${esc(_('No repositories yet.'))}</td></tr>`;
+
+  const sel = document.getElementById('ct-repo'), cur = sel.value;
+  sel.innerHTML = st.repos.filter(r => r.initialized).map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  if (cur) sel.value = cur;
+
+  document.getElementById('no-sshd').classList.toggle('hidden', st.sshd);
+  document.getElementById('serve-rows').innerHTML = st.serves.map(s => `<tr>
+    <td translate="no">${esc(s.name)}</td><td translate="no">${esc(s.username)}</td><td class="font-mono text-sm" translate="no">${esc(s.path)}</td>
+    <td>${s.appendonly ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : `<span class="text-muted">${esc(_('no'))}</span>`}</td><td>${esc(s.quota || '—')}</td>
+    <td>${s.compact_cron ? `<span class="font-mono text-sm">${esc(s.compact_cron)}</span>` : '<span class="text-muted">—</span>'}</td>
+    <td><div class="row-actions">
+      <button class="needs-operate btn btn-sm btn-secondary" onclick="compactServe(${s.id})" title="${esc(_('Free the space of pruned archives now'))}">${esc(_('Compact'))}</button>
+      ${s.has_key ? `<a class="btn btn-sm btn-secondary" href="${API}/serves/${s.id}/key" title="${esc(_('Download the private key'))}"><i class="fa fa-key"></i></a>` : ''}
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editServe(${s.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteServe(${s.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="7" class="text-muted">${esc(_('No clients.'))}</td></tr>`;
+
+  const ls = document.getElementById('log-name'), curLog = ls.value;
+  ls.innerHTML = st.logs.map(n => `<option>${esc(n)}</option>`).join('') || opt('', _('(no logs yet)'));
+  if (curLog && st.logs.includes(curLog)) ls.value = curLog;
+}
+
+function fill(attr, row) {
+  document.querySelectorAll(`[data-${attr}]`).forEach(el => {
+    const v = row[el.dataset[attr]];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+}
+function collect(attr) {
+  const body = {};
+  document.querySelectorAll(`[data-${attr}]`).forEach(el => { body[el.dataset[attr]] = el.type === 'checkbox' ? el.checked : el.value; });
+  return body;
+}
+
+// ---- Repositories ----
+function syncRepoWhere() {
+  const remote = document.getElementById('r-where').value === 'remote';
+  document.querySelectorAll('.r-remote').forEach(el => el.classList.toggle('hidden', !remote));
+  document.getElementById('r-path-label').textContent = remote ? _('Folder on the server') : _('Folder');
+  document.getElementById('r-path-hint').textContent = remote ? _("Relative to the user's home, or absolute such as /srv/borg/nas")
+    : _('An empty or new folder, e.g. /srv/backup/borg');
+  document.getElementById('r-path').dataset.pick = remote ? '' : 'dir';
+  const enc = document.getElementById('r-encryption').value;
+  document.getElementById('r-pass-wrap').classList.toggle('hidden', enc === 'none');
+}
+
+function addEnvRow(k, v) {
+  const row = document.createElement('div');
+  row.className = 'env-row';
+  row.innerHTML = `<input class="form-control font-mono" placeholder="NAME" value="${esc(k)}">
+    <input class="form-control font-mono" placeholder="${esc(_('value'))}" value="${esc(v)}">
+    <button class="btn btn-sm btn-secondary" type="button" onclick="this.parentElement.remove()">&times;</button>`;
+  document.getElementById('env-rows').appendChild(row);
+}
+
+function editRepo(id) {
+  editing = id ? repoOf(id) : null;
+  const r = editing || { encryption: 'repokey-blake2', compact_threshold: 10, compact_email: 'onerror', env: {} };
+  document.getElementById('repo-title').textContent = editing ? _('Edit {name}', { name: r.name }) : _('Add repository');
+  fill('r', r);
+  document.querySelector('[data-r="passphrase"]').value = '';
+  document.getElementById('r-where').value = r.remote_host ? 'remote' : 'local';
+  const ready = editing && editing.initialized;
+  document.getElementById('r-encryption').disabled = !!ready;
+  document.getElementById('r-existing-wrap').classList.toggle('hidden', !!editing);
+  document.getElementById('r-existing').checked = false;
+  document.getElementById('r-pass-hint').textContent = ready ? _('Changed with Run › Change the passphrase')
+    : editing && editing.has_passphrase ? _('Leave empty to keep it') : _("Without it the backups can't be restored: keep a copy somewhere else");
+  document.querySelector('[data-r="passphrase"]').disabled = !!ready;
+  document.getElementById('env-rows').innerHTML = '';
+  Object.entries(r.env || {}).forEach(([k, v]) => addEnvRow(k, v));
+  syncRepoWhere();
+  openModal('repo-modal');
+}
+
+async function saveRepo() {
+  const body = collect('r');
+  if (document.getElementById('r-where').value === 'local') { body.remote_host = ''; body.remote_user = ''; body.rsh = ''; }
+  body.env = {};
+  document.querySelectorAll('#env-rows .env-row').forEach(row => {
+    const [k, v] = row.querySelectorAll('input');
+    if (k.value.trim()) body.env[k.value.trim()] = v.value;
+  });
+  try {
+    if (editing) { await put(`${API}/repos/${editing.id}`, body); closeModal('repo-modal'); load(); return; }
+    const r = await post(`${API}/repos`, body);
+    closeModal('repo-modal');
+    await load();
+    initRepo(r.id, document.getElementById('r-existing').checked);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function initRepo(id, existing) {
+  const r = repoOf(id);
+  runTask(`${API}/repos/${id}/init`, { existing }, existing ? _('Open {name}', { name: r.name }) : _('Create {name}', { name: r.name }), load);
+}
+
+async function deleteRepo(id, data) {
+  const r = repoOf(id);
+  const msg = data ? _("Delete {name} and ALL the backups in it? This can't be undone.", { name: r.name })
+    : _('Remove {name} from ThothNAS? Its backup jobs go too; the backups themselves stay where they are.', { name: r.name });
+  if (!confirmAction(msg)) return;
+  if (data && prompt(_("Type the repository's name ({name}) to delete it", { name: r.name })) !== r.name) return;
+  try {
+    const res = await del(`${API}/repos/${id}${data ? '?data=1' : ''}`);
+    res.task ? followTask(res.task, _('Delete {name}', { name: r.name }), load) : load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function repoAction(id, sel) {
+  const a = sel.value; sel.value = '';
+  if (!a) return;
+  const r = repoOf(id);
+  if (a.startsWith('check:')) {
+    const mode = a.slice(6);
+    if (mode === 'verify' && !confirmAction(_('Read back every backup in {name}? It can take hours.', { name: r.name }))) return;
+    runTask(`${API}/repos/${id}/check`, { mode }, _('Check {name}', { name: r.name }));
+  } else if (['info', 'list', 'compact', 'break-lock'].includes(a)) {
+    if (a === 'break-lock' && !confirmAction(_('Only do this when no borg is using the repository, here or anywhere else. Remove the lock?'))) return;
+    runTask(`${API}/repos/${id}/${a}`, {}, `${sel.querySelector(`option[value="${a}"]`).textContent}: ${r.name}`, load);
+  } else if (a === 'key') {
+    location.href = tnUrl(`${API}/repos/${id}/key`);
+  } else if (a === 'passphrase') {
+    const p = prompt(_('New passphrase for {name}', { name: r.name }));
+    if (!p) return;
+    if (prompt(_('Type it again')) !== p) { showToast(_('The passphrases differ'), 'error'); return; }
+    try { await post(`${API}/repos/${id}/passphrase`, { passphrase: p }); showToast(_('Passphrase changed'), 'success'); }
+    catch (e) { showToast(e.message, 'error'); }
+  } else if (a === 'mount') {
+    openFolder('mount', { repo: id }, _('Mount {name}', { name: r.name }),
+      _("Its archives appear as folders in {name} inside the folder you choose, read only. Unmount it when you're done.", { name: r.name }));
+  } else if (a === 'unmount') {
+    try { await post(`${API}/repos/${id}/unmount`); showToast(_('Unmounted'), 'success'); load(); } catch (e) { showToast(e.message, 'error'); }
+  } else if (a === 'delete-data') {
+    deleteRepo(id, true);
+  }
+}
+
+// ---- Jobs ----
+function addPickedPath() {
+  const pick = document.getElementById('j-paths-pick'), ta = document.getElementById('j-paths');
+  if (!pick.value) return;
+  ta.value = [...new Set([...ta.value.split('\n'), ...pick.value.split('\n')].map(s => s.trim()).filter(Boolean))].join('\n');
+  pick.value = '';
+}
+
+function editJob(id) {
+  const ready = st.repos.filter(r => r.initialized);
+  if (!ready.length) { showToast(_('Add and set up a repository first'), 'error'); return; }
+  editing = id ? st.jobs.find(j => j.id === id) : null;
+  const j = editing || { enabled: 1, email: 'onerror', compression: 'lz4', compression_level: 0, compact_threshold: 10,
+                         prune_hourly: 0, prune_daily: 7, prune_weekly: 4, prune_monthly: 6, prune_yearly: 1, repo_id: ready[0].id };
+  document.getElementById('job-title').textContent = editing ? _('Edit {name}', { name: j.name }) : _('Add backup job');
+  document.getElementById('j-repo').innerHTML = st.repos.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  fill('j', j);
+  // Older jobs kept an email address, which meant every run
+  const n = j.email || '';
+  document.querySelector('[data-j="email"]').value = n in notifyLabel ? n : (n.includes('@') ? 'always' : '');
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  addPickedPath();
+  const body = collect('j');
+  try {
+    if (editing) await put(`${API}/archives/${editing.id}`, body); else await post(`${API}/archives`, body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runJob(id, opts) {
+  const j = st.jobs.find(x => x.id === id);
+  runTask(`${API}/archives/${id}/run`, opts, opts.dry_run ? _('Dry run: {name}', { name: j.name }) : _('Backup: {name}', { name: j.name }), load);
+}
+
+function jobAction(id, sel) {
+  const a = sel.value; sel.value = '';
+  const j = st.jobs.find(x => x.id === id);
+  if (a === 'progress') runJob(id, { progress: true });
+  else if (a === 'dry') runJob(id, { dry_run: true });
+  else if (a === 'info' || a === 'list') runTask(`${API}/archives/${id}/${a}`, {}, a === 'info' ? _('Info: {name}', { name: j.name }) : _('List: {name}', { name: j.name }));
+  else if (a === 'log') { document.querySelector('[data-tab="tab-log"]').click(); document.getElementById('log-name').value = j.name; loadLog(); }
+  else if (a === 'purge') deleteJob(id, true);
+}
+
+async function deleteJob(id, data) {
+  const j = st.jobs.find(x => x.id === id);
+  if (!confirmAction(data ? _("Delete {name} and every archive it made in {repo}? This can't be undone.", { name: j.name, repo: j.repo_name })
+                          : _('Delete {name}? Its archives stay in the repository.', { name: j.name }))) return;
+  try {
+    const r = await del(`${API}/archives/${id}${data ? '?data=1' : ''}`);
+    r.task ? followTask(r.task, _('Delete {name}', { name: j.name }), load) : load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Archives in a repository ----
+function contentsTab() { if (st.repos.some(r => r.initialized) && !contents.length) loadContents(); }
+
+async function loadContents() {
+  const id = document.getElementById('ct-repo').value, rows = document.getElementById('ct-rows');
+  if (!id) { rows.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('No repository is set up yet.'))}</td></tr>`; return; }
+  rows.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('Loading…'))}</td></tr>`;
+  try { contents = await get(`${API}/repos/${id}/contents`); }
+  catch (e) { rows.innerHTML = `<tr><td colspan="3"><div class="alert alert-danger">${esc(e.message)}</div></td></tr>`; return; }
+  rows.innerHTML = contents.map((a, i) => `<tr>
+    <td class="font-mono text-sm" translate="no">${esc(a.name)}</td><td class="text-sm">${esc((a.time || '').replace('T', ' ').slice(0, 19))}</td>
+    <td><div class="row-actions">
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="archiveAction(${i}, 'files')" title="${esc(_('List files'))}"><i class="fa fa-folder-tree"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="archiveAction(${i}, 'info')" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="archiveAction(${i}, 'export')" title="${esc(_('Export as .tar.gz'))}"><i class="fa fa-file-zipper"></i></button>
+      <button class="needs-manage btn btn-sm btn-primary" onclick="archiveAction(${i}, 'extract')"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="archiveAction(${i}, 'delete')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="3" class="text-muted">${esc(_('No archives yet.'))}</td></tr>`;
+}
+
+function archiveAction(i, action) {
+  const id = document.getElementById('ct-repo').value, a = contents[i];
+  if (action === 'extract') return openFolder('extract', { repo: id, archive: a.name }, _('Restore {name}', { name: a.name }),
+    _('Files keep their full paths under the folder you choose, e.g. srv/data/documents/...'));
+  if (action === 'export') return openFolder('export', { repo: id, archive: a.name }, _('Export {name}', { name: a.name }),
+    _('Writes the archive as one .tar.gz file in the folder you choose.'));
+  if (action === 'delete') {
+    if (!confirmAction(_('Delete the archive {name}? Compact the repository afterwards to free the space.', { name: a.name }))) return;
+    return runTask(`${API}/repos/${id}/contents/delete`, { archive: a.name }, _('Delete {name}', { name: a.name }), loadContents);
+  }
+  runTask(`${API}/repos/${id}/contents/${action}`, { archive: a.name },
+    action === 'files' ? _('Files in {name}', { name: a.name }) : _('Archive {name}', { name: a.name }));
+}
+
+// ---- Folder prompt (mount, restore, export) ----
+function openFolder(action, ctx, title, hint) {
+  folderAction = { action, ...ctx };
+  document.getElementById('fm-title').textContent = title;
+  document.getElementById('fm-hint').textContent = hint;
+  ['fm-folder', 'fm-paths'].forEach(i => { document.getElementById(i).value = ''; });
+  ['fm-original', 'fm-dry', 'fm-list', 'fm-versions'].forEach(i => { document.getElementById(i).checked = false; });
+  document.querySelectorAll('.fm-extract').forEach(el => el.classList.toggle('hidden', action !== 'extract'));
+  document.querySelectorAll('.fm-mount').forEach(el => el.classList.toggle('hidden', action !== 'mount'));
+  document.getElementById('fm-go').textContent = { mount: _('Mount'), extract: _('Restore'), export: _('Export') }[action];
+  syncFolderModal();
+  openModal('folder-modal');
+}
+
+function syncFolderModal() {
+  const orig = folderAction.action === 'extract' && document.getElementById('fm-original').checked;
+  document.getElementById('fm-folder-wrap').classList.toggle('hidden', orig);
+}
+
+async function folderGo() {
+  const f = folderAction, folder = document.getElementById('fm-folder').value.trim();
+  const original = f.action === 'extract' && document.getElementById('fm-original').checked;
+  if (!original && !folder) { showToast(_('Choose a folder'), 'error'); return; }
+  if (f.action === 'mount') {
+    try {
+      const r = await post(`${API}/repos/${f.repo}/mount`, { folder, versions: document.getElementById('fm-versions').checked });
+      closeModal('folder-modal'); showToast(_('Mounted at {path}', { path: r.mountpoint }), 'success'); load();
+    } catch (e) { showToast(e.message, 'error'); }
+    return;
+  }
+  const dry = document.getElementById('fm-dry').checked;
+  if (original && !dry && !confirmAction(_('Put the files back where they came from? Files there now are overwritten.'))) return;
+  closeModal('folder-modal');
+  if (f.action === 'export') return runTask(`${API}/repos/${f.repo}/contents/export`, { archive: f.archive, folder }, _('Export {name}', { name: f.archive }));
+  runTask(`${API}/repos/${f.repo}/contents/extract`, { archive: f.archive, target: folder, original, dry_run: dry,
+    list: document.getElementById('fm-list').checked, paths: document.getElementById('fm-paths').value }, _('Restore {name}', { name: f.archive }));
+}
+
+// ---- Serve ----
+function editServe(id) {
+  editing = id ? st.serves.find(s => s.id === id) : null;
+  fill('s', editing || { appendonly: 1, compact_threshold: 10, compact_email: 'onerror' });
+  document.getElementById('serve-title').textContent = editing ? _('Edit {name}', { name: editing.name }) : _('Add client');
+  openModal('serve-modal');
+}
+
+async function saveServe() {
+  const body = collect('s');
+  try {
+    if (editing) await put(`${API}/serves/${editing.id}`, body); else await post(`${API}/serves`, body);
+    closeModal('serve-modal');
+    await load();
+    if (!body.publickey.trim()) showToast(_('A key was made: download its private key with the key button'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteServe(id) {
+  const s = st.serves.find(x => x.id === id);
+  if (!confirmAction(_('Remove {name}? It can no longer back up here; its backups stay in {path}.', { name: s.name, path: s.path }))) return;
+  try { await del(`${API}/serves/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+function compactServe(id) {
+  const s = st.serves.find(x => x.id === id);
+  runTask(`${API}/serves/${id}/compact`, {}, _('Compact: {name}', { name: s.name }), load);
+}
+
+// ---- Logs ----
+async function loadLog() {
+  const name = document.getElementById('log-name').value, b = document.getElementById('log-box');
+  if (!name) { b.textContent = _('(no logs yet)'); return; }
+  try { await loadLogInto(`${API}/log?name=${encodeURIComponent(name)}`, b); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

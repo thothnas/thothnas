@@ -1,0 +1,2145 @@
+{
+ "_comment": "Findings looked at and accepted. Regenerate with tests/security/run.sh --update-baseline; add a reason in \"note\".",
+ "findings": {
+  "ansible-lint|command-instead-of-module|ansible/common/apt_update.yml|c9d118473e92|1": {
+   "where": "ansible/common/apt_update.yml:7",
+   "what": "command-instead-of-module: apt-get used in place of apt-get module",
+   "note": "apt-get on purpose: the apt module hides which repository failed / can't build+install the metapackage"
+  },
+  "ansible-lint|command-instead-of-module|ansible/features/install.yml|665474bbee4b|1": {
+   "where": "ansible/features/install.yml:131",
+   "what": "command-instead-of-module: apt-get used in place of apt-get module",
+   "note": "apt-get on purpose: the apt module hides which repository failed / can't build+install the metapackage"
+  },
+  "ansible-lint|command-instead-of-module|ansible/features/install.yml|71b3059c8d87|1": {
+   "where": "ansible/features/install.yml:87",
+   "what": "command-instead-of-module: apt-get used in place of apt-get module",
+   "note": "apt-get on purpose: the apt module hides which repository failed / can't build+install the metapackage"
+  },
+  "ansible-lint|command-instead-of-module|ansible/features/install.yml|8a0b44f8001d|1": {
+   "where": "ansible/features/install.yml:182",
+   "what": "command-instead-of-module: apt-get used in place of apt-get module",
+   "note": "apt-get on purpose: the apt module hides which repository failed / can't build+install the metapackage"
+  },
+  "ansible-lint|command-instead-of-module|ansible/features/install.yml|efa6fb37a4de|1": {
+   "where": "ansible/features/install.yml:99",
+   "what": "command-instead-of-module: apt-get used in place of apt-get module",
+   "note": "apt-get on purpose: the apt module hides which repository failed / can't build+install the metapackage"
+  },
+  "ansible-lint|risky-shell-pipe|ansible/features/install.yml|ed8125d9fdf6|1": {
+   "where": "ansible/features/install.yml:150",
+   "what": "risky-shell-pipe: Shells that use pipes should set the pipefail option.",
+   "note": "grep pipelines whose failure is handled (|| true); paths passed through | quote"
+  },
+  "ansible-lint|risky-shell-pipe|ansible/kernel/install_proxmox.yml|f2c459da040e|1": {
+   "where": "ansible/kernel/install_proxmox.yml:45",
+   "what": "risky-shell-pipe: Shells that use pipes should set the pipefail option.",
+   "note": "grep pipelines whose failure is handled (|| true); paths passed through | quote"
+  },
+  "bandit|B103 set_bad_file_permissions|bin/tn-writecache|3fb5d70cb42e|1": {
+   "where": "bin/tn-writecache:870",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o2755 on file (journal_dir).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|bin/tn-writecache|7d7f7c1bf118|1": {
+   "where": "bin/tn-writecache:882",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o2755 on file (mid_dir).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|bin/tn-writecache|c1dc1d41e8d2|1": {
+   "where": "bin/tn-writecache:653",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o755 on file (NOT PARSED).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/aptmirror.py|70e5b4bda59c|1": {
+   "where": "modules/aptmirror.py:309",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o750 on file (fd).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/compose.py|863b8dd10402|1": {
+   "where": "modules/compose.py:1652",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o755 on file (NOT PARSED).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/kvm.py|6df1b63298ec|1": {
+   "where": "modules/kvm.py:2042",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o660 on file (dest).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/notify.py|1b19d1fbd53f|1": {
+   "where": "modules/notify.py:637",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o1730 on file (SPOOL_DIR).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/sftp.py|26495756510b|1": {
+   "where": "modules/sftp.py:191",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o755 on file (d).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/sftp.py|709f5f262805|1": {
+   "where": "modules/sftp.py:185",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o755 on file (ROOT).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B103 set_bad_file_permissions|modules/ssh.py|c14eb5cac792|1": {
+   "where": "modules/ssh.py:232",
+   "what": "B103 set_bad_file_permissions: Chmod setting a permissive mask 0o755 on file (KEYS_DIR).",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|bin/tn-firstaid|1a4d9a8aee1a|1": {
+   "where": "bin/tn-firstaid:417",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|bin/tn-firstaid|a0f82b2784ed|1": {
+   "where": "bin/tn-firstaid:124",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|bin/tn-share-server|444363fc921e|1": {
+   "where": "bin/tn-share-server:1115",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|config.py|0f22947b22a8|1": {
+   "where": "config.py:46",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|config.py|25f1e135c7c6|1": {
+   "where": "config.py:24",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|config.py|4dcb924616ac|1": {
+   "where": "config.py:67",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|docs/user-guide/tools/demo-data.py|b68781dcbbc7|1": {
+   "where": "docs/user-guide/tools/demo-data.py:378",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/acme.py|19c5b9104aa5|1": {
+   "where": "modules/acme.py:141",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/compose.py|f39acb549785|1": {
+   "where": "modules/compose.py:962",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/kvm.py|a9ecd5f78c5c|1": {
+   "where": "modules/kvm.py:236",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/listen.py|23453044d2ad|1": {
+   "where": "modules/listen.py:123",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/network.py|8a4045865e9a|1": {
+   "where": "modules/network.py:461",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/nut.py|61f98d920a5e|1": {
+   "where": "modules/nut.py:105",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/nvmet.py|47061337135d|1": {
+   "where": "modules/nvmet.py:113",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/proxy.py|6a961e02c3f4|1": {
+   "where": "modules/proxy.py:239",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/proxy.py|73786758d363|1": {
+   "where": "modules/proxy.py:985",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B105 hardcoded_password_string|auth.py|0f4c874d4cf7|1": {
+   "where": "auth.py:368",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'tn_'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|auth.py|5181cb017ec6|1": {
+   "where": "auth.py:367",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'thothnas.api_token'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|config.py|7abe99f3edb1|1": {
+   "where": "config.py:13",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: '/etc/thothnas.secret'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|docs/user-guide/tools/demo-data.py|54463fbaaff8|1": {
+   "where": "docs/user-guide/tools/demo-data.py:23",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Garden-Lamp-42'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|docs/user-guide/tools/demo-data.py|cc3601ab162f|1": {
+   "where": "docs/user-guide/tools/demo-data.py:592",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: '8f1e2d3c-4b5a-6978-8f9e-0a1b2c3d4e5f'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|docs/user-guide/tools/demo-data.py|e811a770a608|1": {
+   "where": "docs/user-guide/tools/demo-data.py:394",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'cake-123456'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/configbackup.py|7abe99f3edb1|1": {
+   "where": "modules/configbackup.py:60",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: '/etc/thothnas.secret'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/configbackup.py|fd5e97b63b34|1": {
+   "where": "modules/configbackup.py:79",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/confighistory.py|b695f80aa2fa|1": {
+   "where": "modules/confighistory.py:90",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'password|passwd|pass|passphrase|secret|token|key|privatekey|private_key|private-key|presharedkey|preshared_key|preshared-key|psk|w",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|1bd2ae77ee7c|1": {
+   "where": "modules/ddns.py:63",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Password or IP update password'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|48283c2e2c9d|1": {
+   "where": "modules/ddns.py:57",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'API token'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|659677640af8|1": {
+   "where": "modules/ddns.py:75",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Update address'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|6dba24aee3d6|1": {
+   "where": "modules/ddns.py:72",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Password'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|8c9ae6a1c1f3|1": {
+   "where": "modules/ddns.py:55",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Token'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|93257cdee326|1": {
+   "where": "modules/ddns.py:64",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Token'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|aac4e49b9a10|1": {
+   "where": "modules/ddns.py:66",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Update token'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|caa90f4d5c01|1": {
+   "where": "modules/ddns.py:65",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Password'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|d83a7e91313b|1": {
+   "where": "modules/ddns.py:68",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Dynamic DNS password'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ddns.py|f50c9e2453c4|1": {
+   "where": "modules/ddns.py:61",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: 'Password or DDNS key'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/nut.py|113a35488c85|1": {
+   "where": "modules/nut.py:38",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/nut.py|113a35488c85|2": {
+   "where": "modules/nut.py:38",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/nut.py|43ca1b65e398|1": {
+   "where": "modules/nut.py:35",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/nut.py|be0af6c804e9|1": {
+   "where": "modules/nut.py:37",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/rsync.py|577e3464d375|1": {
+   "where": "modules/rsync.py:245",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/s3.py|f066f2d38627|1": {
+   "where": "modules/s3.py:56",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/sftp.py|1d378f9da527|1": {
+   "where": "modules/sftp.py:37",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: '1'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/ssh.py|f0414aae213a|1": {
+   "where": "modules/ssh.py:49",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: '1'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/sysbackup.py|1818349a578b|1": {
+   "where": "modules/sysbackup.py:39",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B105 hardcoded_password_string|modules/sysbackup.py|ceeb9d843db3|1": {
+   "where": "modules/sysbackup.py:179",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B106 hardcoded_password_funcarg|docs/user-guide/tools/demo-data.py|fd4156662b8a|1": {
+   "where": "docs/user-guide/tools/demo-data.py:659",
+   "what": "B106 hardcoded_password_funcarg: Possible hardcoded password: '/etc/thothnas.secret'",
+   "note": "setting names, empty defaults or form labels; demo-data values are fake"
+  },
+  "bandit|B108 hardcoded_tmp_directory|bin/tn-restore-vm|2adacccd0bab|1": {
+   "where": "bin/tn-restore-vm:109",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|bin/tn-writecache|5ff208ccf8a5|1": {
+   "where": "bin/tn-writecache:1143",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|bin/tn-writecache|5ff208ccf8a5|2": {
+   "where": "bin/tn-writecache:1143",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|11d0334c5417|1": {
+   "where": "modules/aptmirror.py:228",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|307856eaafab|1": {
+   "where": "modules/aptmirror.py:229",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|41d74ebb8572|1": {
+   "where": "modules/aptmirror.py:225",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|6b38ab89e7a9|1": {
+   "where": "modules/aptmirror.py:321",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|7242b0880f42|1": {
+   "where": "modules/aptmirror.py:227",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/aptmirror.py|b601470d11d5|1": {
+   "where": "modules/aptmirror.py:226",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/cleanup.py|9fdfd17a945a|1": {
+   "where": "modules/cleanup.py:178",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/cleanup.py|9fdfd17a945a|2": {
+   "where": "modules/cleanup.py:178",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/compose.py|e8682a21d11d|1": {
+   "where": "modules/compose.py:126",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/filesystems.py|c00560f03e94|1": {
+   "where": "modules/filesystems.py:167",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/filetools.py|7308f859d426|1": {
+   "where": "modules/filetools.py:29",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|11d0334c5417|1": {
+   "where": "modules/proxy.py:415",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|307856eaafab|1": {
+   "where": "modules/proxy.py:416",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|41d74ebb8572|1": {
+   "where": "modules/proxy.py:412",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|6b38ab89e7a9|1": {
+   "where": "modules/proxy.py:511",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|7242b0880f42|1": {
+   "where": "modules/proxy.py:414",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/proxy.py|b601470d11d5|1": {
+   "where": "modules/proxy.py:413",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/snapraid.py|35118e1a85c7|1": {
+   "where": "modules/snapraid.py:78",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B108 hardcoded_tmp_directory|modules/writecache.py|5f589a542524|1": {
+   "where": "modules/writecache.py:51",
+   "what": "B108 hardcoded_tmp_directory: Probable insecure usage of temp file/directory.",
+   "note": "skip lists or {STATE}/tmp; tn-restore-vm uses a uuid4 name"
+  },
+  "bandit|B310 blacklist|bin/tn-zfs-remote-unlock|33df6c8a6352|1": {
+   "where": "bin/tn-zfs-remote-unlock:73",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/aptrepos.py|3d171d313583|1": {
+   "where": "modules/aptrepos.py:587",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/compose.py|36f95d38f173|1": {
+   "where": "modules/compose.py:892",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/compose.py|759850115d59|1": {
+   "where": "modules/compose.py:882",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/ddns.py|5206c06fc71a|1": {
+   "where": "modules/ddns.py:106",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/imageupdates.py|67f6cd979d2a|1": {
+   "where": "modules/imageupdates.py:132",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/kvm.py|2f42890edbfc|1": {
+   "where": "modules/kvm.py:2151",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/kvm.py|973eef760ae7|1": {
+   "where": "modules/kvm.py:2319",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B310 blacklist|modules/notify.py|67f6cd979d2a|1": {
+   "where": "modules/notify.py:282",
+   "what": "B310 blacklist: Audit url open for permitted schemes. Allowing use of file:/ or custom schemes is often unexpected.",
+   "note": "URL set by an admin (root already); http(s) in practice"
+  },
+  "bandit|B314 blacklist|bin/tn-move-vm|090198d88be3|1": {
+   "where": "bin/tn-move-vm:121",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|bin/tn-move-vm|172bca932963|1": {
+   "where": "bin/tn-move-vm:94",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|bin/tn-move-vm|4561132ca3d2|1": {
+   "where": "bin/tn-move-vm:73",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|bin/tn-restore-vm|661f6070e68a|1": {
+   "where": "bin/tn-restore-vm:111",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|bin/tn-restore-vm|661f6070e68a|2": {
+   "where": "bin/tn-restore-vm:202",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|bin/tn-restore-vm|661f6070e68a|3": {
+   "where": "bin/tn-restore-vm:245",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-borgbackup.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-borgbackup.py:425",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-compose.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-compose.py:507",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-kvm-backups.py|0e5fc2f55f55|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:268",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-kvm-backups.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:86",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-kvm-backups.py|ff079c367396|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:282",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|migration/migrate-omv-wireguard.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-wireguard.py:547",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.parse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.parse with its defusedxml ",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|05f8316a86b9|1": {
+   "where": "modules/kvm.py:177",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|08fa55c8f138|1": {
+   "where": "modules/kvm.py:875",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|0b4b36592ad9|1": {
+   "where": "modules/kvm.py:211",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|c86d389f4ba4|1": {
+   "where": "modules/kvm.py:1592",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|c86d389f4ba4|2": {
+   "where": "modules/kvm.py:2077",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|d60ebfa11055|1": {
+   "where": "modules/kvm.py:222",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|e3b043f6797c|1": {
+   "where": "modules/kvm.py:172",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.iterparse to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.iterparse with its def",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|ff079c367396|1": {
+   "where": "modules/kvm.py:575",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B314 blacklist|modules/kvm.py|ff079c367396|2": {
+   "where": "modules/kvm.py:1689",
+   "what": "B314 blacklist: Using xml.etree.ElementTree.fromstring to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree.fromstring with its d",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B324 hashlib|app.py|daff138184cc|1": {
+   "where": "app.py:348",
+   "what": "B324 hashlib: Use of weak SHA1 hash for security. Consider usedforsecurity=False",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "bandit|B324 hashlib|features.py|a470ba25c13d|1": {
+   "where": "features.py:138",
+   "what": "B324 hashlib: Use of weak SHA1 hash for security. Consider usedforsecurity=False",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "bandit|B324 hashlib|modules/confighistory.py|c961251c2487|1": {
+   "where": "modules/confighistory.py:228",
+   "what": "B324 hashlib: Use of weak SHA1 hash for security. Consider usedforsecurity=False",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "bandit|B324 hashlib|modules/microvm.py|baf87282646e|1": {
+   "where": "modules/microvm.py:191",
+   "what": "B324 hashlib: Use of weak MD5 hash for security. Consider usedforsecurity=False",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "bandit|B405 blacklist|bin/tn-move-vm|925185a804f4|1": {
+   "where": "bin/tn-move-vm:23",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|bin/tn-restore-vm|925185a804f4|1": {
+   "where": "bin/tn-restore-vm:21",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|migration/migrate-omv-borgbackup.py|925185a804f4|1": {
+   "where": "migration/migrate-omv-borgbackup.py:38",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|migration/migrate-omv-compose.py|925185a804f4|1": {
+   "where": "migration/migrate-omv-compose.py:46",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|migration/migrate-omv-kvm-backups.py|925185a804f4|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:37",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|migration/migrate-omv-wireguard.py|925185a804f4|1": {
+   "where": "migration/migrate-omv-wireguard.py:42",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B405 blacklist|modules/kvm.py|925185a804f4|1": {
+   "where": "modules/kvm.py:22",
+   "what": "B405 blacklist: Using xml.etree.ElementTree to parse untrusted XML data is known to be vulnerable to XML attacks. Replace xml.etree.ElementTree with the equivalent defusedxml p",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B406 blacklist|modules/kvm.py|47062e4f5079|1": {
+   "where": "modules/kvm.py:23",
+   "what": "B406 blacklist: Using escape to parse untrusted XML data is known to be vulnerable to XML attacks. Replace escape with the equivalent defusedxml package, or make sure defusedxm",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "bandit|B602 subprocess_popen_with_shell_equals_true|docs/user-guide/tools/demo-data.py|38e091201404|1": {
+   "where": "docs/user-guide/tools/demo-data.py:34",
+   "what": "B602 subprocess_popen_with_shell_equals_true: subprocess call with shell=True identified, security issue.",
+   "note": "screenshot tool run by hand, fixed commands"
+  },
+  "bandit|B606 start_process_with_no_shell|modules/terminal.py|cbec3a4655fb|1": {
+   "where": "modules/terminal.py:576",
+   "what": "B606 start_process_with_no_shell: Starting a process without a shell.",
+   "note": "exec of the login shell, by design"
+  },
+  "bandit|B606 start_process_with_no_shell|modules/terminal.py|d1a73bbed784|1": {
+   "where": "modules/terminal.py:574",
+   "what": "B606 start_process_with_no_shell: Starting a process without a shell.",
+   "note": "exec of the login shell, by design"
+  },
+  "bandit|B608 hardcoded_sql_expressions|bin/tn-firstaid|987dc403df3b|1": {
+   "where": "bin/tn-firstaid:696",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|00546131a65a|1": {
+   "where": "db.py:1453",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|107b4fcc42ec|1": {
+   "where": "db.py:1488",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|68201db40d77|1": {
+   "where": "db.py:79",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|7e7716c022ed|1": {
+   "where": "db.py:71",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|897a00d90cfc|1": {
+   "where": "db.py:1454",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|a4073cb8f5a5|1": {
+   "where": "db.py:64",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|b0cd07ced4c6|1": {
+   "where": "db.py:1520",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|db.py|f62089bb5945|1": {
+   "where": "db.py:1508",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
+  },
+  "bandit|B608 hardcoded_sql_expressions|docs/user-guide/tools/demo-data.py|9656a4ca2702|1": {
+   "where": "docs/user-guide/tools/demo-data.py:620",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-borgbackup.py|089a60ab7c2f|1": {
+   "where": "migration/migrate-omv-borgbackup.py:276",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-borgbackup.py|53fad65f5052|1": {
+   "where": "migration/migrate-omv-borgbackup.py:362",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-borgbackup.py|9c2a39c7e181|1": {
+   "where": "migration/migrate-omv-borgbackup.py:324",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-kvm-backups.py|963079f09a6c|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:146",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-wireguard.py|9f363d3b592e|1": {
+   "where": "migration/migrate-omv-wireguard.py:321",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-wireguard.py|a4a616f9cf8d|1": {
+   "where": "migration/migrate-omv-wireguard.py:229",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|migration/migrate-omv-wireguard.py|e5f7ee021c8b|1": {
+   "where": "migration/migrate-omv-wireguard.py:428",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/bcachefs.py|b4c502b9adc6|1": {
+   "where": "modules/bcachefs.py:1231",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/bcachefs.py|e5ad8e971741|1": {
+   "where": "modules/bcachefs.py:1218",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/bcachefs.py|f2ffa64379be|1": {
+   "where": "modules/bcachefs.py:1267",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/bcachefs.py|fca5bb16599e|1": {
+   "where": "modules/bcachefs.py:1296",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|4540c182915a|1": {
+   "where": "modules/borgbackup.py:1360",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|668b2b3636a2|1": {
+   "where": "modules/borgbackup.py:1080",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|78e060750bcb|1": {
+   "where": "modules/borgbackup.py:688",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|851ad7958110|1": {
+   "where": "modules/borgbackup.py:718",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|9e1d5538fcf4|1": {
+   "where": "modules/borgbackup.py:1357",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/btrfs.py|bf3f3f83d63d|1": {
+   "where": "modules/btrfs.py:705",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/configbackup.py|ee2866359abb|1": {
+   "where": "modules/configbackup.py:308",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/configbackup.py|f900ec724892|1": {
+   "where": "modules/configbackup.py:274",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/ddns.py|043dd243d5ca|1": {
+   "where": "modules/ddns.py:295",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/ddns.py|597127f2adc0|1": {
+   "where": "modules/ddns.py:303",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/dedupe.py|6ed452a6b82b|1": {
+   "where": "modules/dedupe.py:428",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/dedupe.py|e6e946197c26|1": {
+   "where": "modules/dedupe.py:430",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/fail2ban.py|f1a0ea9671fc|1": {
+   "where": "modules/fail2ban.py:87",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/filesystems.py|39ede69186fe|1": {
+   "where": "modules/filesystems.py:1012",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/filesystems.py|93243e141f56|1": {
+   "where": "modules/filesystems.py:1007",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/filesystems.py|93243e141f56|2": {
+   "where": "modules/filesystems.py:1052",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/filetools.py|79a59e40bd90|1": {
+   "where": "modules/filetools.py:251",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/iscsi.py|9d622abddd75|1": {
+   "where": "modules/iscsi.py:278",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/mergerfs.py|567116dc4326|1": {
+   "where": "modules/mergerfs.py:455",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/mergerfs.py|9490af5e67b9|1": {
+   "where": "modules/mergerfs.py:458",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/metrics.py|18ce05f35600|1": {
+   "where": "modules/metrics.py:173",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/network.py|d103b3e90ca5|1": {
+   "where": "modules/network.py:1274",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/network.py|e1e93e7f7777|1": {
+   "where": "modules/network.py:1247",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/network.py|e1e93e7f7777|2": {
+   "where": "modules/network.py:1284",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/network.py|e1e93e7f7777|3": {
+   "where": "modules/network.py:1373",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notifications.py|0ac60f644d94|1": {
+   "where": "modules/notifications.py:780",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notifications.py|da0090948ea2|1": {
+   "where": "modules/notifications.py:650",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notify.py|16fffdc45455|1": {
+   "where": "modules/notify.py:505",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notify.py|98745d0e026c|1": {
+   "where": "modules/notify.py:503",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notify.py|cb0fad56c8c4|1": {
+   "where": "modules/notify.py:501",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notify.py|e380e8f838c4|1": {
+   "where": "modules/notify.py:487",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/notify.py|f0b9a2261371|1": {
+   "where": "modules/notify.py:251",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/proxy.py|54a1b1cdbacc|1": {
+   "where": "modules/proxy.py:116",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/remotemount.py|5a8c73afdcc0|1": {
+   "where": "modules/remotemount.py:419",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/remotemount.py|981bc54a79c1|1": {
+   "where": "modules/remotemount.py:529",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/remotemount.py|a96b91689ecd|1": {
+   "where": "modules/remotemount.py:416",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/restic.py|300aef104e36|1": {
+   "where": "modules/restic.py:535",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/restic.py|3ec46870ae88|1": {
+   "where": "modules/restic.py:772",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/restic.py|adf91e1a252e|1": {
+   "where": "modules/restic.py:516",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/roles.py|27b2aca58809|1": {
+   "where": "modules/roles.py:199",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/rsnapshot.py|05f1da6bd7fb|1": {
+   "where": "modules/rsnapshot.py:246",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/s3.py|0560bd37517a|1": {
+   "where": "modules/s3.py:410",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/s3.py|e028696439a1|1": {
+   "where": "modules/s3.py:412",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/sftp.py|7b474ee2ccdf|1": {
+   "where": "modules/sftp.py:350",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/snapshots.py|2520cbf47c98|1": {
+   "where": "modules/snapshots.py:272",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/snapshots.py|5daa06d311af|1": {
+   "where": "modules/snapshots.py:306",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/snapshots.py|67081504756e|1": {
+   "where": "modules/snapshots.py:325",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/snapshots.py|882371fb190c|1": {
+   "where": "modules/snapshots.py:257",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/snapshots.py|ddeb2386643f|1": {
+   "where": "modules/snapshots.py:288",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/svc.py|6b468bbde524|1": {
+   "where": "modules/svc.py:496",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/svc.py|c88300872175|1": {
+   "where": "modules/svc.py:237",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/svc.py|d9186d177028|1": {
+   "where": "modules/svc.py:491",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/terminal.py|5271044603a4|1": {
+   "where": "modules/terminal.py:295",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/wireguard.py|ab64cd4a1020|1": {
+   "where": "modules/wireguard.py:910",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/wireguard.py|c9b637300d18|1": {
+   "where": "modules/wireguard.py:929",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/wireguard.py|eeff03b59744|1": {
+   "where": "modules/wireguard.py:65",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|2d444471bcbc|1": {
+   "where": "modules/zfs.py:1629",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|9cb45f1fb811|1": {
+   "where": "modules/zfs.py:1619",
+   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "bandit|B704 markupsafe_markup_xss|features.py|6f064a64067c|1": {
+   "where": "features.py:633",
+   "what": "B704 markupsafe_markup_xss: Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data.",
+   "note": "attribute values escaped with escape() first"
+  },
+  "gitleaks|0495555be8c4135dbe3cccad203d240d42edc26a:tests/test_ddns.py:generic-api-key:23": {
+   "where": "tests/test_ddns.py:23",
+   "what": "generic-api-key: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. (commit 0495555be8)",
+   "note": "made-up test value (the WireGuard key is the example from WireGuard's docs)"
+  },
+  "gitleaks|060311bfa6499f0a3ff214cbd23efea1c6a500fe:tests/test_thothnas.py:generic-api-key:7689": {
+   "where": "tests/test_thothnas.py:7689",
+   "what": "generic-api-key: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. (commit 060311bfa6)",
+   "note": "made-up test value (the WireGuard key is the example from WireGuard's docs)"
+  },
+  "gitleaks|15d26add89c9a384288dfe59b5f26d3c4249a273:tests/test_thothnas.py:generic-api-key:1536": {
+   "where": "tests/test_thothnas.py:1536",
+   "what": "generic-api-key: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. (commit 15d26add89)",
+   "note": "made-up test value (the WireGuard key is the example from WireGuard's docs)"
+  },
+  "gitleaks|3d0fbac6cbce505e6afd4458d438935393397d6c:docs/user-guide/tools/demo-data.py:generic-api-key:592": {
+   "where": "docs/user-guide/tools/demo-data.py:592",
+   "what": "generic-api-key: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. (commit 3d0fbac6cb)",
+   "note": "made-up test value (the WireGuard key is the example from WireGuard's docs)"
+  },
+  "gitleaks|a89c22dc24d8fede863b4fa9619ba4dcf8206636:static/vendor/xterm/xterm.js:generic-api-key:1": {
+   "where": "static/vendor/xterm/xterm.js:1",
+   "what": "generic-api-key: Detected a Generic API Key, potentially exposing access to various services and sensitive operations. (commit a89c22dc24)",
+   "note": "minified identifier, not a key"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|0c8ad10e6539|1": {
+   "where": "modules/kvm.py:1093",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|118e4d72f477|1": {
+   "where": "modules/kvm.py:1650",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|3342169b9f0f|1": {
+   "where": "modules/kvm.py:1662",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|35fd63daa32c|1": {
+   "where": "modules/kvm.py:1114",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|36d008b4194e|1": {
+   "where": "modules/kvm.py:1651",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|3876d38cb3f1|1": {
+   "where": "modules/kvm.py:1796",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|3e54d347e5b7|1": {
+   "where": "modules/kvm.py:1812",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|465c595126d3|1": {
+   "where": "modules/kvm.py:1657",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|48d6f9ffa759|1": {
+   "where": "modules/kvm.py:1788",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|531ae3142861|1": {
+   "where": "modules/kvm.py:1782",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|531ae3142861|2": {
+   "where": "modules/kvm.py:1790",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|531ae3142861|3": {
+   "where": "modules/kvm.py:1805",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|531ae3142861|4": {
+   "where": "modules/kvm.py:1821",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|659b953aebd6|1": {
+   "where": "modules/kvm.py:1655",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|6f58fe530eb2|1": {
+   "where": "modules/kvm.py:1660",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|73707c583c01|1": {
+   "where": "modules/kvm.py:1644",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|77e9d20ba77e|1": {
+   "where": "modules/kvm.py:1099",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|88099e16ac8a|1": {
+   "where": "modules/kvm.py:1777",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|c7580bb73835|1": {
+   "where": "modules/kvm.py:1819",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|caeeaf0dc41b|1": {
+   "where": "modules/kvm.py:1803",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|f5482f491be5|1": {
+   "where": "modules/kvm.py:1659",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.raw-html-format.raw-html-format|modules/kvm.py|ff9d1e75859a|1": {
+   "where": "modules/kvm.py:1100",
+   "what": "python.django.security.injection.raw-html-format.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.django.security.injection.request-data-write.request-data-write|modules/luks.py|e1f04a04c971|1": {
+   "where": "modules/luks.py:406",
+   "what": "python.django.security.injection.request-data-write.request-data-write: Found user-controlled request data passed into '.write(...)'. This could be dangerous if a malicious actor is able to control data into sensitive files. For exa",
+   "note": "device checked by _container_or_404"
+  },
+  "semgrep|python.flask.security.audit.directly-returned-format-string.directly-returned-format-string|modules/aptrepos.py|e9dea340a4a5|1": {
+   "where": "modules/aptrepos.py:835",
+   "what": "python.flask.security.audit.directly-returned-format-string.directly-returned-format-string: Detected Flask route directly returning a formatted string. This is subject to cross-site scripting if user input can reach the string. Consider using the templ",
+   "note": "lambda in re.sub, not a response; URI_RE has no whitespace"
+  },
+  "semgrep|python.flask.security.injection.nan-injection.nan-injection|auth.py|6e2a5378d7ed|1": {
+   "where": "auth.py:613",
+   "what": "python.flask.security.injection.nan-injection.nan-injection: Found user input going directly into typecast for bool(), float(), or complex(). This allows an attacker to inject Python's not-a-number (NaN) into the typecast",
+   "note": "fixed: math.isfinite check on the next lines (test_websecurity)"
+  },
+  "semgrep|python.flask.security.injection.nan-injection.nan-injection|modules/proxy.py|7e8cad59047f|1": {
+   "where": "modules/proxy.py:229",
+   "what": "python.flask.security.injection.nan-injection.nan-injection: Found user input going directly into typecast for bool(), float(), or complex(). This allows an attacker to inject Python's not-a-number (NaN) into the typecast",
+   "note": "no float() there; matched bool()"
+  },
+  "semgrep|python.flask.security.injection.path-traversal-open.path-traversal-open|modules/mdadm.py|aa867784d59c|1": {
+   "where": "modules/mdadm.py:367",
+   "what": "python.flask.security.injection.path-traversal-open.path-traversal-open: Found request data in a call to 'open'. Ensure the request data is validated or sanitized, otherwise it could result in path traversal attacks.",
+   "note": "md checked by MD_RE and against real arrays (_get)"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|0c8ad10e6539|1": {
+   "where": "modules/kvm.py:1093",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|118e4d72f477|1": {
+   "where": "modules/kvm.py:1650",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|3342169b9f0f|1": {
+   "where": "modules/kvm.py:1662",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|35fd63daa32c|1": {
+   "where": "modules/kvm.py:1114",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|36d008b4194e|1": {
+   "where": "modules/kvm.py:1651",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|3876d38cb3f1|1": {
+   "where": "modules/kvm.py:1796",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|3e54d347e5b7|1": {
+   "where": "modules/kvm.py:1812",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|465c595126d3|1": {
+   "where": "modules/kvm.py:1657",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|48d6f9ffa759|1": {
+   "where": "modules/kvm.py:1788",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|531ae3142861|1": {
+   "where": "modules/kvm.py:1782",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|531ae3142861|2": {
+   "where": "modules/kvm.py:1790",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|531ae3142861|3": {
+   "where": "modules/kvm.py:1805",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|531ae3142861|4": {
+   "where": "modules/kvm.py:1821",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|659b953aebd6|1": {
+   "where": "modules/kvm.py:1655",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|6f58fe530eb2|1": {
+   "where": "modules/kvm.py:1660",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|73707c583c01|1": {
+   "where": "modules/kvm.py:1644",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|77e9d20ba77e|1": {
+   "where": "modules/kvm.py:1099",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|88099e16ac8a|1": {
+   "where": "modules/kvm.py:1777",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|c7580bb73835|1": {
+   "where": "modules/kvm.py:1819",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|caeeaf0dc41b|1": {
+   "where": "modules/kvm.py:1803",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|f5482f491be5|1": {
+   "where": "modules/kvm.py:1659",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.raw-html-concat.raw-html-format|modules/kvm.py|ff9d1e75859a|1": {
+   "where": "modules/kvm.py:1100",
+   "what": "python.flask.security.injection.raw-html-concat.raw-html-format: Detected user input flowing into a manually constructed HTML string. You may be accidentally bypassing secure methods of rendering HTML by manually constructing",
+   "note": "libvirt XML, values escaped with saxutils escape/quoteattr or regex-checked"
+  },
+  "semgrep|python.flask.security.injection.subprocess-injection.subprocess-injection|modules/microvm.py|1b9a5a904338|1": {
+   "where": "modules/microvm.py:493",
+   "what": "python.flask.security.injection.subprocess-injection.subprocess-injection: Detected user input entering a `subprocess` call unsafely. This could result in a command injection vulnerability. An attacker could use this vulnerability to e",
+   "note": "argument list, no shell; names validated or from the database"
+  },
+  "semgrep|python.flask.security.injection.subprocess-injection.subprocess-injection|modules/microvm.py|51d85086c6db|1": {
+   "where": "modules/microvm.py:510",
+   "what": "python.flask.security.injection.subprocess-injection.subprocess-injection: Detected user input entering a `subprocess` call unsafely. This could result in a command injection vulnerability. An attacker could use this vulnerability to e",
+   "note": "argument list, no shell; names validated or from the database"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|00546131a65a|1": {
+   "where": "db.py:1453",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|107b4fcc42ec|1": {
+   "where": "db.py:1488",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|897a00d90cfc|1": {
+   "where": "db.py:1454",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|b0cd07ced4c6|1": {
+   "where": "db.py:1520",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|f62089bb5945|1": {
+   "where": "db.py:1508",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/aptmirror.py|1ac09d3c8f05|1": {
+   "where": "modules/aptmirror.py:650",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/aptmirror.py|de83f67e07d9|1": {
+   "where": "modules/aptmirror.py:671",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/bcachefs.py|4c7244d99ea9|1": {
+   "where": "modules/bcachefs.py:1036",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/bcachefs.py|f17836af2b5f|1": {
+   "where": "modules/bcachefs.py:605",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/bcachefs.py|f2ffa64379be|1": {
+   "where": "modules/bcachefs.py:1267",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/bcachefs.py|fca5bb16599e|1": {
+   "where": "modules/bcachefs.py:1296",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|4540c182915a|1": {
+   "where": "modules/borgbackup.py:1360",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|668b2b3636a2|1": {
+   "where": "modules/borgbackup.py:1080",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|78e060750bcb|1": {
+   "where": "modules/borgbackup.py:688",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|851ad7958110|1": {
+   "where": "modules/borgbackup.py:718",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|8b5cc217eb50|1": {
+   "where": "modules/borgbackup.py:764",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|fa1d0adf4578|1": {
+   "where": "modules/borgbackup.py:1125",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/iscsi.py|9d622abddd75|1": {
+   "where": "modules/iscsi.py:278",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/kernel.py|d9ea882d02aa|1": {
+   "where": "modules/kernel.py:446",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/luks.py|7c78a9886630|1": {
+   "where": "modules/luks.py:497",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/mdadm.py|158046376dc2|1": {
+   "where": "modules/mdadm.py:289",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/mdadm.py|b03bde41a7e3|1": {
+   "where": "modules/mdadm.py:395",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/mergerfs.py|567116dc4326|1": {
+   "where": "modules/mergerfs.py:455",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/mergerfs.py|9490af5e67b9|1": {
+   "where": "modules/mergerfs.py:458",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/notifications.py|0ac60f644d94|1": {
+   "where": "modules/notifications.py:780",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/remotemount.py|5a8c73afdcc0|1": {
+   "where": "modules/remotemount.py:419",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/remotemount.py|a96b91689ecd|1": {
+   "where": "modules/remotemount.py:416",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/restic.py|300aef104e36|1": {
+   "where": "modules/restic.py:535",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/restic.py|3ec46870ae88|1": {
+   "where": "modules/restic.py:772",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/rsnapshot.py|05f1da6bd7fb|1": {
+   "where": "modules/rsnapshot.py:246",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/s3.py|e028696439a1|1": {
+   "where": "modules/s3.py:412",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/snapshots.py|2520cbf47c98|1": {
+   "where": "modules/snapshots.py:272",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/snapshots.py|882371fb190c|1": {
+   "where": "modules/snapshots.py:257",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/snapshots.py|ddeb2386643f|1": {
+   "where": "modules/snapshots.py:288",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/wireguard.py|ab64cd4a1020|1": {
+   "where": "modules/wireguard.py:910",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/wireguard.py|c9b637300d18|1": {
+   "where": "modules/wireguard.py:929",
+   "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
+   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+  },
+  "semgrep|python.flask.security.injection.tainted-url-host.tainted-url-host|modules/proxy.py|901a84eda8ec|1": {
+   "where": "modules/proxy.py:1014",
+   "what": "python.flask.security.injection.tainted-url-host.tainted-url-host: User data flows into the host portion of this manually-constructed URL. This could allow an attacker to send data to their own server, potentially exposing sens",
+   "note": "admin-only reachability test (roles grantable None)"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|bin/tn-writecache|3fb5d70cb42e|1": {
+   "where": "bin/tn-writecache:870",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o2755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acc",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|bin/tn-writecache|7d7f7c1bf118|1": {
+   "where": "bin/tn-writecache:882",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o2755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acc",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|bin/tn-writecache|c1dc1d41e8d2|1": {
+   "where": "bin/tn-writecache:653",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|migration/migrate-omv-compose.py|1160b41b56b5|1": {
+   "where": "migration/migrate-omv-compose.py:519",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|migration/migrate-omv-wireguard.py|e92e08f9b842|1": {
+   "where": "migration/migrate-omv-wireguard.py:552",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/aptmirror.py|70e5b4bda59c|1": {
+   "where": "modules/aptmirror.py:309",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o750` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/compose.py|863b8dd10402|1": {
+   "where": "modules/compose.py:1652",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/configbackup.py|4d8ce529653a|1": {
+   "where": "modules/configbackup.py:675",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/confighistory.py|2cf67c7e9d7d|1": {
+   "where": "modules/confighistory.py:175",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/kvm.py|6df1b63298ec|1": {
+   "where": "modules/kvm.py:2042",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o660` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/notify.py|1b19d1fbd53f|1": {
+   "where": "modules/notify.py:637",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o1730` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acc",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/notify.py|7dfdaf7a4c11|1": {
+   "where": "modules/notify.py:639",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/rsnapshot.py|e5bce99aaace|1": {
+   "where": "modules/rsnapshot.py:134",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `DIR_MODE` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write a",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/s3.py|3b9a4d5b3a53|1": {
+   "where": "modules/s3.py:244",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|77a998d9226a|1": {
+   "where": "modules/scripts.py:551",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|9fb20d1f1bfc|1": {
+   "where": "modules/scripts.py:51",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|9fb20d1f1bfc|2": {
+   "where": "modules/scripts.py:59",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|c4572239cff6|1": {
+   "where": "modules/scripts.py:63",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|c4572239cff6|2": {
+   "where": "modules/scripts.py:407",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/sftp.py|26495756510b|1": {
+   "where": "modules/sftp.py:191",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/sftp.py|709f5f262805|1": {
+   "where": "modules/sftp.py:185",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/ssh.py|c14eb5cac792|1": {
+   "where": "modules/ssh.py:232",
+   "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o755` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
+   "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
+  },
+  "semgrep|python.lang.security.audit.subprocess-shell-true.subprocess-shell-true|docs/user-guide/tools/demo-data.py|38e091201404|1": {
+   "where": "docs/user-guide/tools/demo-data.py:34",
+   "what": "python.lang.security.audit.subprocess-shell-true.subprocess-shell-true: Found 'subprocess' function 'run' with 'shell=True'. This is dangerous because this call will spawn the command using a shell process. Doing so propagates curre",
+   "note": "screenshot tool run by hand, fixed commands"
+  },
+  "semgrep|python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use|modules/microvm.py|1b9a5a904338|1": {
+   "where": "modules/microvm.py:493",
+   "what": "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use: Detected subprocess function 'save_network' with user controlled data. A malicious actor could leverage this to perform command injection. You may consider usin",
+   "note": "argument list, no shell; names validated or from the database"
+  },
+  "semgrep|python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use|modules/microvm.py|51d85086c6db|1": {
+   "where": "modules/microvm.py:510",
+   "what": "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use: Detected subprocess function 'delete_network' with user controlled data. A malicious actor could leverage this to perform command injection. You may consider us",
+   "note": "argument list, no shell; names validated or from the database"
+  },
+  "semgrep|python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use|modules/services.py|460abaf0b4ba|1": {
+   "where": "modules/services.py:264",
+   "what": "python.lang.security.dangerous-subprocess-use.dangerous-subprocess-use: Detected subprocess function 'run' with user controlled data. A malicious actor could leverage this to perform command injection. You may consider using 'shlex.",
+   "note": "argument list, no shell; names validated or from the database"
+  },
+  "semgrep|python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5|modules/microvm.py|baf87282646e|1": {
+   "where": "modules/microvm.py:191",
+   "what": "python.lang.security.insecure-hash-algorithms-md5.insecure-hash-algorithm-md5: Detected MD5 hash algorithm which is considered insecure. MD5 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA256 ",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "semgrep|python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1|app.py|daff138184cc|1": {
+   "where": "app.py:348",
+   "what": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1: Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA25",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "semgrep|python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1|features.py|a470ba25c13d|1": {
+   "where": "features.py:138",
+   "what": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1: Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA25",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "semgrep|python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1|modules/confighistory.py|c961251c2487|1": {
+   "where": "modules/confighistory.py:228",
+   "what": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1: Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA25",
+   "note": "cache keys, names and git object hashes, not security"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|bin/tn-restore-vm|661f6070e68a|1": {
+   "where": "bin/tn-restore-vm:111",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|bin/tn-restore-vm|661f6070e68a|2": {
+   "where": "bin/tn-restore-vm:202",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|bin/tn-restore-vm|661f6070e68a|3": {
+   "where": "bin/tn-restore-vm:245",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|migration/migrate-omv-borgbackup.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-borgbackup.py:425",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|migration/migrate-omv-compose.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-compose.py:507",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|migration/migrate-omv-kvm-backups.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-kvm-backups.py:86",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|python.lang.security.use-defused-xml-parse.use-defused-xml-parse|migration/migrate-omv-wireguard.py|9eb1f27fa5a9|1": {
+   "where": "migration/migrate-omv-wireguard.py:547",
+   "what": "python.lang.security.use-defused-xml-parse.use-defused-xml-parse: The native Python `xml` library is vulnerable to XML External Entity (XXE) attacks. These attacks can leak confidential data and \"XML bombs\" can cause denial of",
+   "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
+  },
+  "semgrep|typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method|static/js/main.js|acbe6400468c|1": {
+   "where": "static/js/main.js:888",
+   "what": "typescript.react.security.audit.react-unsanitized-method.react-unsanitized-method: Detection of insertAdjacentHTML from non-constant definition. This can inadvertently expose users to cross-site scripting (XSS) attacks if this comes from user-",
+   "note": "hlCode escapes (hlSpan/esc) before insertAdjacentHTML"
+  },
+  "shellcheck|SC2010|tests/container/run.sh|fa90c6d51ca4|1": {
+   "where": "tests/container/run.sh:105",
+   "what": "SC2010: Don't use ls | grep. Use a glob or a for loop with a condition to allow non-alphanumeric filenames.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2027|bin/tn-snapraid-aio|81b127e5c367|1": {
+   "where": "bin/tn-snapraid-aio:966",
+   "what": "SC2027: The surrounding quotes actually unquote this. Remove or escape them.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2027|bin/tn-snapraid-aio|b2f0e3cf3108|1": {
+   "where": "bin/tn-snapraid-aio:200",
+   "what": "SC2027: The surrounding quotes actually unquote this. Remove or escape them.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2027|bin/tn-snapraid-aio|eecfae4aed2e|1": {
+   "where": "bin/tn-snapraid-aio:199",
+   "what": "SC2027: The surrounding quotes actually unquote this. Remove or escape them.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2054|bin/tn-install-ipfire|16eff56c1712|1": {
+   "where": "bin/tn-install-ipfire:103",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|bin/tn-install-ipfire|16eff56c1712|2": {
+   "where": "bin/tn-install-ipfire:149",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|bin/tn-install-omv8|16eff56c1712|1": {
+   "where": "bin/tn-install-omv8:101",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|bin/tn-install-redox|16eff56c1712|1": {
+   "where": "bin/tn-install-redox:147",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|bin/tn-install-talos|16eff56c1712|1": {
+   "where": "bin/tn-install-talos:103",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/run.sh|7019d6b10712|1": {
+   "where": "tests/vm/run.sh:515",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/run.sh|e7c809a97da4|1": {
+   "where": "tests/vm/run.sh:366",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/test-install-script.sh|aac6b46ec752|1": {
+   "where": "tests/vm/test-install-script.sh:56",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/test-iso.sh|1a3a033e3154|1": {
+   "where": "tests/vm/test-iso.sh:388",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/test-iso.sh|28c42e803dd6|1": {
+   "where": "tests/vm/test-iso.sh:195",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/test-iso.sh|2cd852a372b9|1": {
+   "where": "tests/vm/test-iso.sh:449",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2054|tests/vm/test-iso.sh|39f9612123a1|1": {
+   "where": "tests/vm/test-iso.sh:451",
+   "what": "SC2054: Use spaces, not commas, to separate array elements.",
+   "note": "commas inside qemu/virt-install option values, intended"
+  },
+  "shellcheck|SC2064|tests/vm/run.sh|9722dcfb5e32|1": {
+   "where": "tests/vm/run.sh:177",
+   "what": "SC2064: Use single quotes, otherwise this expands now rather than when signalled.",
+   "note": "values printf %q-quoted on purpose, expanded when set"
+  },
+  "shellcheck|SC2064|tests/vm/run.sh|9722dcfb5e32|2": {
+   "where": "tests/vm/run.sh:177",
+   "what": "SC2064: Use single quotes, otherwise this expands now rather than when signalled.",
+   "note": "values printf %q-quoted on purpose, expanded when set"
+  },
+  "shellcheck|SC2064|tests/vm/test-iso.sh|9722dcfb5e32|1": {
+   "where": "tests/vm/test-iso.sh:126",
+   "what": "SC2064: Use single quotes, otherwise this expands now rather than when signalled.",
+   "note": "values printf %q-quoted on purpose, expanded when set"
+  },
+  "shellcheck|SC2064|tests/vm/test-iso.sh|9722dcfb5e32|2": {
+   "where": "tests/vm/test-iso.sh:126",
+   "what": "SC2064: Use single quotes, otherwise this expands now rather than when signalled.",
+   "note": "values printf %q-quoted on purpose, expanded when set"
+  },
+  "shellcheck|SC2164|tests/run-all.sh|0eaba1f2c35c|1": {
+   "where": "tests/run-all.sh:45",
+   "what": "SC2164: Use 'cd ... || exit' or 'cd ... || return' in case cd fails.",
+   "note": "cd to the script's own folder"
+  },
+  "shellcheck|SC2164|tests/run-unit.sh|0eaba1f2c35c|1": {
+   "where": "tests/run-unit.sh:15",
+   "what": "SC2164: Use 'cd ... || exit' or 'cd ... || return' in case cd fails.",
+   "note": "cd to the script's own folder"
+  },
+  "shellcheck|SC2207|bin/tn-snapraid-aio|61cd03f56ace|1": {
+   "where": "bin/tn-snapraid-aio:1319",
+   "what": "SC2207: Prefer mapfile or read -a to split command output (or quote to avoid splitting).",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2207|bin/tn-snapraid-aio|61cd03f56ace|2": {
+   "where": "bin/tn-snapraid-aio:1327",
+   "what": "SC2207: Prefer mapfile or read -a to split command output (or quote to avoid splitting).",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2261|bin/tn-snapraid-aio|d48af9ba6ba1|1": {
+   "where": "bin/tn-snapraid-aio:553",
+   "what": "SC2261: Multiple redirections compete for stderr. Use cat, tee, or pass filenames instead.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2261|bin/tn-snapraid-aio|d48af9ba6ba1|2": {
+   "where": "bin/tn-snapraid-aio:553",
+   "what": "SC2261: Multiple redirections compete for stderr. Use cat, tee, or pass filenames instead.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2261|bin/tn-snapraid-aio|d48af9ba6ba1|3": {
+   "where": "bin/tn-snapraid-aio:1164",
+   "what": "SC2261: Multiple redirections compete for stderr. Use cat, tee, or pass filenames instead.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "shellcheck|SC2261|bin/tn-snapraid-aio|d48af9ba6ba1|4": {
+   "where": "bin/tn-snapraid-aio:1164",
+   "what": "SC2261: Multiple redirections compete for stderr. Use cat, tee, or pass filenames instead.",
+   "note": "upstream snapraid-aio / test style; no security effect"
+  },
+  "trivy|ansible-core|CVE-2026-105929": {
+   "where": "ansible-core 2.19.11-0+deb13u1",
+   "what": "CVE-2026-105929: ansible-core: ansible-galaxy role install path traversal via unvalidated role name allows file writes and directory deletion outside the roles directory (fixed ",
+   "note": "ansible-galaxy only; ThothNAS never runs ansible-galaxy"
+  },
+  "trivy|ansible-core|CVE-2026-16493": {
+   "where": "ansible-core 2.19.11-0+deb13u1",
+   "what": "CVE-2026-16493: ansible-core: argument injection in ansible-galaxy collection install via git clone (incomplete fix for CVE-2026-11332) (fixed in: no fix yet; affected)",
+   "note": "ansible-galaxy only; ThothNAS never runs ansible-galaxy"
+  },
+  "trivy|ansible-core|CVE-2026-89091": {
+   "where": "ansible-core 2.19.11-0+deb13u1",
+   "what": "CVE-2026-89091: ansible-core: ansible-core: ansible-galaxy collection install symlink path escape allows arbitrary file write / code execution (fixed in: no fix yet; affected)",
+   "note": "ansible-galaxy only; ThothNAS never runs ansible-galaxy"
+  },
+  "trivy|git-man|CVE-2026-105437": {
+   "where": "git-man 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-105437: git: git: Heap corruption via integer overflow in merge size calculations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|git-man|CVE-2026-111760": {
+   "where": "git-man 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-111760: git: Git: Arbitrary code execution via unsafe submodule metadata during recursive clones (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|git-man|CVE-2026-114466": {
+   "where": "git-man 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-114466: git: git: Arbitrary file system access via fast-import features (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|git|CVE-2026-105437": {
+   "where": "git 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-105437: git: git: Heap corruption via integer overflow in merge size calculations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|git|CVE-2026-111760": {
+   "where": "git 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-111760: git: Git: Arbitrary code execution via unsafe submodule metadata during recursive clones (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|git|CVE-2026-114466": {
+   "where": "git 1:2.47.3-0+deb13u1",
+   "what": "CVE-2026-114466: git: git: Arbitrary file system access via fast-import features (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libcurl3t64-gnutls|CVE-2026-12064": {
+   "where": "libcurl3t64-gnutls 8.14.1-2+deb13u7",
+   "what": "CVE-2026-12064: curl: curl: SSH host verification bypass when using schemeless URLs with SFTP/SCP (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libcurl3t64-gnutls|CVE-2026-8458": {
+   "where": "libcurl3t64-gnutls 8.14.1-2+deb13u7",
+   "what": "CVE-2026-8458: curl: libcurl: Unauthorized connection reuse due to a logical error (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libexpat1|CVE-2026-113351": {
+   "where": "libexpat1 2.9.0-1~deb13u1",
+   "what": "CVE-2026-113351: expat: expat: Denial of Service via improper memory tracking in XML_ParserReset (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libexpat1|CVE-2026-115506": {
+   "where": "libexpat1 2.9.0-1~deb13u1",
+   "what": "CVE-2026-115506: expat: expat: Denial of Service via delayed entity amplification detection (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libexpat1|CVE-2026-117610": {
+   "where": "libexpat1 2.9.0-1~deb13u1",
+   "what": "CVE-2026-117610: expat: expat: Denial of Service via NULL pointer dereference in external entity parsing (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libexpat1|CVE-2026-118370": {
+   "where": "libexpat1 2.9.0-1~deb13u1",
+   "what": "CVE-2026-118370: expat: expat: Denial of Service via integer overflow during XML attribute parsing (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libncursesw6|CVE-2025-69720": {
+   "where": "libncursesw6 6.5+20250216-2",
+   "what": "CVE-2025-69720: ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution. (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libperl5.40|CVE-2026-9538": {
+   "where": "libperl5.40 5.40.1-6+deb13u1",
+   "what": "CVE-2026-9538: perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-minimal|CVE-2026-15308": {
+   "where": "libpython3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-15308: python: Python: CPU Denial of Service in HTML parser via repeated unterminated markup declarations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-minimal|CVE-2026-19445": {
+   "where": "libpython3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19445: python: Use-after-free of a server-side SSLContext when sni_callback switches contexts (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-minimal|CVE-2026-19553": {
+   "where": "libpython3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19553: python: python: Certificate verification bypass via missing server_hostname validation in SSLContext.wrap_bio() (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-minimal|CVE-2026-7210": {
+   "where": "libpython3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-7210: python: Python/Expat: Denial of Service via crafted XML document (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-minimal|CVE-2026-82049": {
+   "where": "libpython3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-82049: python: Python tarfile module: File modification and content disclosure via crafted archives (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-stdlib|CVE-2026-15308": {
+   "where": "libpython3.13-stdlib 3.13.5-2+deb13u5",
+   "what": "CVE-2026-15308: python: Python: CPU Denial of Service in HTML parser via repeated unterminated markup declarations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-stdlib|CVE-2026-19445": {
+   "where": "libpython3.13-stdlib 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19445: python: Use-after-free of a server-side SSLContext when sni_callback switches contexts (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-stdlib|CVE-2026-19553": {
+   "where": "libpython3.13-stdlib 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19553: python: python: Certificate verification bypass via missing server_hostname validation in SSLContext.wrap_bio() (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-stdlib|CVE-2026-7210": {
+   "where": "libpython3.13-stdlib 3.13.5-2+deb13u5",
+   "what": "CVE-2026-7210: python: Python/Expat: Denial of Service via crafted XML document (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libpython3.13-stdlib|CVE-2026-82049": {
+   "where": "libpython3.13-stdlib 3.13.5-2+deb13u5",
+   "what": "CVE-2026-82049: python: Python tarfile module: File modification and content disclosure via crafted archives (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|libsystemd-shared|CVE-2026-16742": {
+   "where": "libsystemd-shared 257.13-1~deb13u1",
+   "what": "CVE-2026-16742: systemd: systemd-homed: Local privilege escalation via missing home-record signature verification (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-106553": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-106553: openssh: OpenSSH: Credential disclosure via failed GSSAPI authentication (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-106555": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-106555: openssh: OpenSSH: Information disclosure via GSSAPI authentication state persistence (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-106583": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-106583: openssh: openssh: Command injection via unvalidated command-line username (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-59999": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-59999: openssh: OpenSSH sshd: Security bypass due to incorrect handling of forwarding and tunneling options (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-60000": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-60000: openssh: OpenSSH: Denial of Service via excessive GSSAPI authentication attempts (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssh-client|CVE-2026-60002": {
+   "where": "openssh-client 1:10.0p1-7+deb13u4",
+   "what": "CVE-2026-60002: openssh: OpenSSH: Use-after-free vulnerability during host key re-exchange on the client side (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssl|CVE-2026-107494": {
+   "where": "openssl 3.5.9-1~deb13u1",
+   "what": "CVE-2026-107494: openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|openssl|CVE-2026-124709": {
+   "where": "openssl 3.5.9-1~deb13u1",
+   "what": "CVE-2026-124709: openssl: openssl: Denial of Service via memory leak in QUIC stream handling (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|perl-modules-5.40|CVE-2026-9538": {
+   "where": "perl-modules-5.40 5.40.1-6+deb13u1",
+   "what": "CVE-2026-9538: perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|perl|CVE-2026-9538": {
+   "where": "perl 5.40.1-6+deb13u1",
+   "what": "CVE-2026-9538: perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3-click|CVE-2026-7246": {
+   "where": "python3-click 8.2.0+0.really.8.1.8-1",
+   "what": "CVE-2026-7246: github.com/pallets/click: Pallets Click: Arbitrary command execution via command injection in click.edit() (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3-cryptography|CVE-2026-69249": {
+   "where": "python3-cryptography 43.0.0-3+deb13u1",
+   "what": "CVE-2026-69249: python-cryptography: python-cryptography: Duplicate self-signed intermediates can cause exponential path-building (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3-dnspython|CVE-2026-128089": {
+   "where": "python3-dnspython 2.7.0-1+deb13u1",
+   "what": "CVE-2026-128089: dnspython is a DNS toolkit for Python. Prior to version 2.9.2, the fro ... (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3-engineio|CVE-2026-48802": {
+   "where": "python3-engineio 4.11.2-1",
+   "what": "CVE-2026-48802: engineio: python-engineio: Denial of Service via unbound thread allocation in heartbeat mechanism. (fixed in: no fix yet; affected)",
+   "note": "DoS; Socket.IO needs a login. Watch for a Debian fix"
+  },
+  "trivy|python3-engineio|CVE-2026-48809": {
+   "where": "python3-engineio 4.11.2-1",
+   "what": "CVE-2026-48809: engineio: python-engineio: Denial of Service due to uncontrolled memory allocation (fixed in: no fix yet; affected)",
+   "note": "DoS; Socket.IO needs a login. Watch for a Debian fix"
+  },
+  "trivy|python3-markdown|CVE-2019-25781": {
+   "where": "python3-markdown 3.7-2+deb13u1",
+   "what": "CVE-2019-25781: markdown: python-markdown: Denial of Service via inefficient inline link parsing (fixed in: no fix yet; fix_deferred)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3-socketio|CVE-2026-48804": {
+   "where": "python3-socketio 5.12.1-1",
+   "what": "CVE-2026-48804: socketio: python-socketio: Denial of Service via binary attachment accumulation (fixed in: no fix yet; affected)",
+   "note": "DoS; Socket.IO needs a login. Watch for a Debian fix"
+  },
+  "trivy|python3.13-minimal|CVE-2026-15308": {
+   "where": "python3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-15308: python: Python: CPU Denial of Service in HTML parser via repeated unterminated markup declarations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13-minimal|CVE-2026-19445": {
+   "where": "python3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19445: python: Use-after-free of a server-side SSLContext when sni_callback switches contexts (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13-minimal|CVE-2026-19553": {
+   "where": "python3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19553: python: python: Certificate verification bypass via missing server_hostname validation in SSLContext.wrap_bio() (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13-minimal|CVE-2026-7210": {
+   "where": "python3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-7210: python: Python/Expat: Denial of Service via crafted XML document (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13-minimal|CVE-2026-82049": {
+   "where": "python3.13-minimal 3.13.5-2+deb13u5",
+   "what": "CVE-2026-82049: python: Python tarfile module: File modification and content disclosure via crafted archives (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13|CVE-2026-15308": {
+   "where": "python3.13 3.13.5-2+deb13u5",
+   "what": "CVE-2026-15308: python: Python: CPU Denial of Service in HTML parser via repeated unterminated markup declarations (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13|CVE-2026-19445": {
+   "where": "python3.13 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19445: python: Use-after-free of a server-side SSLContext when sni_callback switches contexts (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13|CVE-2026-19553": {
+   "where": "python3.13 3.13.5-2+deb13u5",
+   "what": "CVE-2026-19553: python: python: Certificate verification bypass via missing server_hostname validation in SSLContext.wrap_bio() (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13|CVE-2026-7210": {
+   "where": "python3.13 3.13.5-2+deb13u5",
+   "what": "CVE-2026-7210: python: Python/Expat: Denial of Service via crafted XML document (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|python3.13|CVE-2026-82049": {
+   "where": "python3.13 3.13.5-2+deb13u5",
+   "what": "CVE-2026-82049: python: Python tarfile module: File modification and content disclosure via crafted archives (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|systemd|CVE-2026-16742": {
+   "where": "systemd 257.13-1~deb13u1",
+   "what": "CVE-2026-16742: systemd: systemd-homed: Local privilege escalation via missing home-record signature verification (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|wget|CVE-2026-58471": {
+   "where": "wget 1.25.0-2",
+   "what": "CVE-2026-58471: wget: GNU Wget: Heap buffer overflow via server-supplied filename leads to memory corruption (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|wget|CVE-2026-58472": {
+   "where": "wget 1.25.0-2",
+   "what": "CVE-2026-58472: wget: GNU Wget: Arbitrary code execution or denial of service via crafted HTML attribute (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  },
+  "trivy|xfsprogs|CVE-2026-108472": {
+   "where": "xfsprogs 6.13.0-2+deb13u1",
+   "what": "CVE-2026-108472: xfsprogs: xfsprogs: Local privilege escalation via command injection in xfs_admin (fixed in: no fix yet; affected)",
+   "note": "no Debian fix yet (reviewed 2026-12-02); a new CVE shows up as new"
+  }
+ }
+}

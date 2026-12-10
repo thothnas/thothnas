@@ -1,0 +1,17 @@
+[Unit]
+Description=ThothNAS
+After=network.target
+Wants=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/thothnas
+ExecStart=/usr/bin/python3 /opt/thothnas/app.py
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

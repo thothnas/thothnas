@@ -1,0 +1,60 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# NVIDIA driver feature post-uninstall tasks: give the card back to nouveau,
+# and drop NVIDIA's repository once its keyring is gone. The keyring's
+# sources file is a conffile, which a remove leaves behind; without the key
+# apt would refuse that repository. When the keyring stays (CUDA installed
+# separately, say), so does the repository.
+#
+# Vars: nvidia_modprobe
+
+- name: Let nouveau take the card again
+  file:
+    path: "{{ nvidia_modprobe }}"
+    state: absent
+  register: nvidia_blacklist
+
+- name: Rebuild the initramfs
+  command: update-initramfs -u -k all
+  when: nvidia_blacklist.changed
+
+# The kernel itself keeps following its release; only its headers were pinned
+- name: Remove the headers pin
+  file:
+    path: /etc/apt/preferences.d/thothnas-nvidia
+    state: absent
+
+- name: Check whether cuda-keyring is still installed
+  command: dpkg-query -W -f=${db:Status-Abbrev} cuda-keyring
+  register: nvidia_keyring
+  changed_when: false
+  failed_when: false
+
+- name: Remove NVIDIA's repository
+  when: not nvidia_keyring.stdout.startswith('ii')
+  block:
+    - name: Purge the keyring's leftover files
+      command: dpkg --purge cuda-keyring
+      when: nvidia_keyring.stdout.startswith('rc')
+
+    - name: Find leftover NVIDIA repository files
+      find:
+        paths: /etc/apt/sources.list.d
+        patterns: "cuda-*.list,cuda-*.sources"
+      register: nvidia_lists
+
+    - name: Remove them
+      file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ nvidia_lists.files }}"
+
+    - name: Update package lists
+      include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+- name: Report what's next
+  debug:
+    msg: Restart to give the card back to the open-source nouveau driver.

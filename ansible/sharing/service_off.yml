@@ -1,0 +1,13 @@
+---
+# Feature post-install tasks: the package starts its service with a default
+# configuration; keep it off until it's set up and turned on in ThothNAS.
+# Only on a first install: an update or repair keeps a service the user
+# turned on running.
+# Vars: feature_service (a unit name, or a list of them), fresh_install
+- name: Stop the service until it's turned on
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ [feature_service] if feature_service is string else feature_service }}"
+  when: fresh_install | default(true)

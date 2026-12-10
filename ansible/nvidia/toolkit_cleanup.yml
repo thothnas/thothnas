@@ -1,0 +1,66 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# NVIDIA for containers post-uninstall tasks: take the nvidia runtime out of
+# daemon.json (Docker refuses to start with a runtime whose program is
+# gone), restart Docker, and drop the repository once the toolkit is gone.
+#
+# Vars: docker_daemon_json
+
+- name: Check whether the toolkit is still installed
+  command: dpkg-query -W -f=${db:Status-Abbrev} nvidia-container-toolkit
+  register: nvidia_ctk_pkg
+  changed_when: false
+  failed_when: false
+
+- name: Remove the NVIDIA runtime from Docker
+  when: not nvidia_ctk_pkg.stdout.startswith('ii')
+  block:
+    - name: Edit daemon.json
+      command:
+        argv: [python3, -I, -c, "{{ script }}", "{{ docker_daemon_json }}"]
+      vars:
+        script: |
+          import json, sys
+          path = sys.argv[1]
+          try:
+              cfg = json.load(open(path))
+          except FileNotFoundError:
+              sys.exit(0)
+          runtimes = cfg.get('runtimes') or {}
+          if 'nvidia' not in runtimes and cfg.get('default-runtime') != 'nvidia':
+              sys.exit(0)
+          runtimes.pop('nvidia', None)
+          if not runtimes:
+              cfg.pop('runtimes', None)
+          if cfg.get('default-runtime') == 'nvidia':
+              cfg.pop('default-runtime')
+          json.dump(cfg, open(path, 'w'), indent=2)
+          print('changed')
+      register: nvidia_daemon
+      changed_when: "'changed' in nvidia_daemon.stdout"
+
+    - name: Check whether Docker is running
+      command: systemctl is-active docker
+      register: nvidia_docker_active
+      changed_when: false
+      failed_when: false
+
+    - name: Restart Docker
+      systemd:
+        name: docker
+        state: restarted
+      when: nvidia_daemon.changed and nvidia_docker_active.stdout == 'active'
+
+    - name: Remove the container toolkit repository
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/apt/sources.list.d/nvidia-container-toolkit.sources
+        - /etc/apt/keyrings/nvidia-container-toolkit.asc
+
+    - name: Update package lists
+      include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"

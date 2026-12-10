@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Disk speed") }}{% endblock %}
+{% block page_title %}{{ _("Disk speed") }}{% endblock %}
+
+{% block content %}
+<section class="card needs-manage">
+  <div class="card-header"><span class="card-title">{{ _("New test") }}</span></div>
+  <div class="card-body">
+    <div class="flex gap-4 mb-3">
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="radio" name="kind" value="folder" checked onchange="showKind()"> {{ _("A folder (reads and writes)") }}</label>
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="radio" name="kind" value="disk" onchange="showKind()"> {{ _("A whole disk (only reads)") }}</label>
+    </div>
+    <div class="grid-2">
+      <div class="form-group" id="g-folder"><label class="form-label">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" id="t-folder" data-pick="dir" placeholder="/srv/disk1" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("Measures the disks under this folder with their filesystem, RAID or pool, as your files see them. A test file is written there and removed afterwards.") }}</div></div>
+      <div class="form-group" id="g-disk" style="display:none"><label class="form-label">{{ _("Disk") }}</label>
+        <select class="form-control" id="t-disk"></select>
+        <div class="text-muted text-sm mt-1">{% trans %}Measures the disk itself. Nothing is written, so it's safe on a disk with data.{% endtrans %}</div></div>
+      <div class="grid-2">
+        <div class="form-group" id="g-size"><label class="form-label">{{ _("Test file size") }}</label><select class="form-control" id="t-size"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Seconds per test") }}</label><select class="form-control" id="t-seconds"></select></div>
+      </div>
+    </div>
+    <p class="text-muted text-sm">{{ _("Four tests run in turn: large files read and written in order (like copying videos), and small 4 KB pieces in random places (like apps, databases and many small files). Other work on the NAS slows the results.") }}</p>
+    <button class="btn btn-primary" onclick="runTest()"><i class="fa fa-play"></i> {{ _("Run test") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Results") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead id="hist-head"></thead>
+    <tbody id="history"><tr><td class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null;
+
+const kind = () => document.querySelector('input[name="kind"]:checked').value;
+
+function showKind() {
+  const folder = kind() === 'folder';
+  document.getElementById('g-folder').style.display = folder ? '' : 'none';
+  document.getElementById('g-size').style.display = folder ? '' : 'none';
+  document.getElementById('g-disk').style.display = folder ? 'none' : '';
+}
+
+function fmtResult(r, mode) {
+  if (!r) return '<span class="text-muted">—</span>';
+  return mode === 'iops' ? `${r.iops.toLocaleString()} <span class="text-muted text-sm">IOPS</span>`
+    : `${r.mbps.toLocaleString()} <span class="text-muted text-sm">MB/s</span>`;
+}
+
+async function load() {
+  try { st = await get('/diskbench/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const sel = (id, list, fmt, value) => {
+    const el = document.getElementById(id), keep = el.value;
+    el.innerHTML = '';
+    list.forEach(v => el.add(new Option(fmt(v), v.path ?? v)));
+    if (keep || value) el.value = keep || value;
+  };
+  sel('t-size', st.sizes, v => v >= 1024 ? `${v / 1024} GB` : `${v} MB`, 1024);
+  sel('t-seconds', st.durations, v => _n('{n} second', '{n} seconds', v), 15);
+  sel('t-disk', st.disks, d => [d.path, d.model, fmtBytes(d.size), d.rotational ? _('hard disk') : 'SSD', d.usb ? 'USB' : '']
+    .filter(Boolean).join(' · '), '');
+  document.getElementById('hist-head').innerHTML = `<tr><th>${esc(_('When'))}</th><th>${esc(_('Tested'))}</th>${
+    st.patterns.map(p => `<th>${esc(p.label)}</th>`).join('')}<th></th></tr>`;
+  const tb = document.getElementById('history');
+  tb.innerHTML = st.history.length ? '' : `<tr><td colspan="${st.patterns.length + 3}" class="text-muted">${esc(_('No tests yet.'))}</td></tr>`;
+  st.history.forEach(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="text-sm"></td><td><div class="font-mono t" translate="no"></div><div class="text-muted text-sm d"></div></td>${
+      st.patterns.map(p => `<td>${fmtResult(h.results[p.key], p.key.startsWith('rand') ? 'iops' : 'mbps')}</td>`).join('')}
+      <td><button class="btn btn-sm btn-danger needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+    tr.children[0].textContent = h.created;
+    tr.querySelector('.t').textContent = h.target;
+    tr.querySelector('.d').textContent = [h.kind === 'disk' ? _('disk, read only')
+        : _('folder, {size} file', { size: h.size_mb >= 1024 ? h.size_mb / 1024 + ' GB' : h.size_mb + ' MB' }),
+      h.description, _('{n} s each', { n: h.seconds }), h.cached ? _('includes memory cache') : ''].filter(Boolean).join(' · ');
+    tr.querySelector('button').onclick = async () => {
+      try { await del(`/diskbench/api/results/${h.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function runTest() {
+  const k = kind();
+  const body = { kind: k, target: document.getElementById(k === 'folder' ? 't-folder' : 't-disk').value,
+                 size_mb: document.getElementById('t-size').value, seconds: document.getElementById('t-seconds').value };
+  runTask('/diskbench/api/run', body, _('Speed test'), load);
+}
+
+load();
+</script>
+{% endblock %}

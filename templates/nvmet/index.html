@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+{% block title %}{{ _("NVMe over TCP") }}{% endblock %}
+{% block page_title %}{{ _("NVMe over TCP") }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center gap-3 mb-3" style="flex-wrap:wrap">
+  <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-enabled" onchange="saveSettings()"> {{ _("Serve NVMe targets") }}</label>
+  <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Ports without links of their own offer every subsystem') }}">
+    <input type="checkbox" id="s-auto" onchange="saveSettings()"> {{ _("Ports offer every subsystem unless linked") }}</label>
+  <span id="status"></span>
+  <span style="flex:1"></span>
+  <button class="btn btn-sm btn-secondary" onclick="showConfig()"><i class="fa fa-file-code"></i> <span translate="no">config.json</span></button>
+</div>
+<section class="card mb-4">
+  <div class="card-header"><span class="card-title">{{ _("Subsystems") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editSub(null)"><i class="fa fa-plus"></i> {{ _("Add subsystem") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("NQN") }}</th><th>{{ _("Namespaces") }}</th><th>{{ _("Hosts") }}</th><th>{{ _("Ports") }}</th><th></th></tr></thead>
+    <tbody id="subs"></tbody></table></div>
+</section>
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Ports") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="editPort(null)"><i class="fa fa-plus"></i> {{ _("Add port") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>{{ _("Address") }}</th><th>{{ _("Port") }}</th><th>{{ _("Family") }}</th><th></th></tr></thead>
+    <tbody id="ports"></tbody></table></div>
+</section>
+<p class="text-muted text-sm mt-3">{% trans %}Connect from a client with <span class="font-mono">nvme connect -t tcp -a &lt;this NAS&gt; -s 4420 -n &lt;NQN&gt;</span>.{% endtrans %}</p>
+
+<div class="modal-backdrop" id="sub-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="sub-title">{{ _("Subsystem") }}</span>
+      <button class="modal-close" onclick="closeModal('sub-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="u-name" oninput="syncNqn()"></div>
+        <div class="form-group"><label class="form-label">{{ _("Description") }}</label><input class="form-control" id="u-description"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("NQN") }}</label><input class="form-control font-mono" id="u-nqn"></div>
+      <div class="form-group"><label class="form-label">{{ _("Namespaces") }}</label>
+        <div id="u-ns"></div>
+        <div class="flex gap-2 mt-1" style="flex-wrap:wrap">
+          <select class="form-control" id="u-ns-pick" style="flex:1;min-width:200px"></select>
+          <button class="btn btn-sm btn-secondary" type="button" onclick="addNs()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+        </div>
+        <input class="form-control font-mono mt-1" id="u-ns-path" placeholder="{{ _('or a path, e.g. /srv/images/disk.img') }}" data-pick="file"></div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="u-allow_any" onchange="syncHosts()"> {{ _("Allow any host") }}</label>
+      <div class="form-group" id="hosts-group"><label class="form-label">{{ _("Allowed host NQNs (one per line)") }}</label>
+        <textarea class="form-control font-mono" id="u-hosts" rows="2" placeholder="nqn.2014-08.org.nvmexpress:uuid:…" translate="no"></textarea>
+        <div class="text-muted text-sm mt-1">{% trans %}A client's NQN is in its /etc/nvme/hostnqn{% endtrans %}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Offered on ports") }}</label><div id="u-ports" class="flex gap-3" style="flex-wrap:wrap"></div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Model") }}</label><input class="form-control" id="u-model"></div>
+        <div class="form-group"><label class="form-label">{{ _("Serial") }}</label><input class="form-control font-mono" id="u-serial" placeholder="{{ _('random') }}"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="u-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('sub-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveSub()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="port-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title">{{ _("Port") }}</span>
+      <button class="modal-close" onclick="closeModal('port-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Address") }}</label><select class="form-control" id="p-addr"></select></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="p-port" type="number" min="1" max="65535"></div>
+        <div class="form-group"><label class="form-label">{{ _("Family") }}</label>
+          <select class="form-control" id="p-adrfam"><option value="ipv4" translate="no">IPv4</option><option value="ipv6" translate="no">IPv6</option></select></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('port-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="savePort()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="config-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" translate="no">/etc/nvmet/config.json</span>
+      <button class="modal-close" onclick="closeModal('config-modal')">&times;</button></div>
+    <div class="modal-body"><pre class="output-box" id="config-text" style="max-height:60vh;overflow:auto"></pre></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null, editingPort = null, ns = [];
+const portLabel = p => `${p.addr || (p.adrfam === 'ipv6' ? '[::]' : '0.0.0.0')}:${p.port}`;
+
+async function load() {
+  try { st = await get('/nvmet/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('s-enabled').checked = st.settings.enabled === '1';
+  document.getElementById('s-auto').checked = st.settings.auto_associate === '1';
+  document.getElementById('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const sb = document.getElementById('subs');
+  sb.innerHTML = st.subsystems.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No subsystems yet.'))}</td></tr>`;
+  st.subsystems.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="text-sm"></td><td class="text-sm"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">${s.enabled ? '' : `<span class="badge badge-muted">${esc(_('disabled'))}</span>`}
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button><button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = s.nqn + (s.description ? `\n${s.description}` : '');
+    tr.children[1].textContent = s.namespaces.map(n => `${n.nsid || '·'}: ${n.path}`).join('\n');
+    tr.children[2].textContent = s.allow_any ? _('any host') : _n('{n} host', '{n} hosts', s.hosts.length);
+    tr.children[3].textContent = s.ports.length ? s.ports.map(id => portLabel(st.ports.find(p => p.id === id) || {})).join(', ')
+      : (st.settings.auto_associate === '1' ? _('all ports') : _('none'));
+    tr.querySelector('.e').onclick = () => editSub(s.id);
+    tr.querySelector('.d').onclick = () => delSub(s);
+    sb.appendChild(tr);
+  });
+  const pb = document.getElementById('ports');
+  pb.innerHTML = st.ports.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No ports yet: add one for clients to connect to.'))}</td></tr>`;
+  st.ports.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i + 1}</td><td class="font-mono"></td><td class="font-mono">${p.port}</td><td translate="no">${esc(p.adrfam)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end"><button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[1].textContent = p.addr || _('all addresses');
+    tr.querySelector('.e').onclick = () => editPort(p.id);
+    tr.querySelector('.d').onclick = () => delPort(p.id);
+    pb.appendChild(tr);
+  });
+}
+
+async function saveSettings() {
+  try {
+    const r = await put('/nvmet/api/settings', { enabled: document.getElementById('s-enabled').checked, auto_associate: document.getElementById('s-auto').checked });
+    followTask(r.task, _('NVMe over TCP'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Subsystems ----
+function syncNqn() { if (!editing) document.getElementById('u-nqn').value = `${st.nqn_prefix}:${document.getElementById('u-name').value.toLowerCase()}`; }
+function syncHosts() { document.getElementById('hosts-group').classList.toggle('hidden', document.getElementById('u-allow_any').checked); }
+
+function renderNs() {
+  const box = document.getElementById('u-ns');
+  box.innerHTML = ns.length ? '' : `<span class="text-muted text-sm">${esc(_('None yet'))}</span>`;
+  ns.forEach((n, i) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-1';
+    row.innerHTML = `<input class="form-control" type="number" min="1" placeholder="${esc(_('ID'))}" style="width:80px" title="${esc(_('Namespace ID (empty assigns the next free one)'))}">
+      <span class="font-mono text-sm" style="flex:1" translate="no"></span><button class="btn btn-sm btn-secondary" type="button" title="${esc(_('Remove'))}">&times;</button>`;
+    row.querySelector('input').value = n.nsid || '';
+    row.querySelector('input').oninput = ev => { n.nsid = +ev.target.value || null; };
+    row.querySelector('span').textContent = n.path;
+    row.querySelector('button').onclick = () => { ns.splice(i, 1); renderNs(); };
+    box.appendChild(row);
+  });
+}
+
+function addNs() {
+  const path = document.getElementById('u-ns-path').value.trim() || document.getElementById('u-ns-pick').value;
+  if (!path || ns.some(n => n.path === path)) return;
+  ns.push({ path, nsid: null, enabled: true });
+  document.getElementById('u-ns-path').value = '';
+  renderNs();
+}
+
+function editSub(id) {
+  editing = id ? st.subsystems.find(s => s.id === id) : null;
+  const s = editing || { nqn: '', description: '', model: 'ThothNAS NVMe Target', serial: '', allow_any: 0, enabled: 1, hosts: [], namespaces: [], ports: [] };
+  document.getElementById('sub-title').textContent = editing ? _('Edit subsystem') : _('Add subsystem');
+  document.getElementById('u-name').value = editing ? s.nqn.split(':').pop() : '';
+  document.getElementById('u-name').disabled = !!editing;
+  ['nqn', 'description', 'model', 'serial'].forEach(k => { document.getElementById(`u-${k}`).value = s[k] || ''; });
+  document.getElementById('u-hosts').value = s.hosts.join('\n');
+  document.getElementById('u-allow_any').checked = !!s.allow_any;
+  document.getElementById('u-enabled').checked = !!s.enabled;
+  ns = s.namespaces.map(n => ({ ...n }));
+  document.getElementById('u-ns-pick').innerHTML = `<option value="">${esc(_('Choose a device…'))}</option>` +
+    st.blocks.map(b => `<option value="${esc(b.device)}" translate="no">${esc(b.description)}</option>`).join('');
+  document.getElementById('u-ports').innerHTML = st.ports.map(p => `<label class="flex items-center gap-2 text-sm">
+    <input type="checkbox" value="${p.id}"${s.ports.includes(p.id) ? ' checked' : ''}> ${esc(portLabel(p))}</label>`).join('') ||
+    `<span class="text-muted text-sm">${esc(_('No ports yet'))}</span>`;
+  renderNs(); syncHosts();
+  if (!editing) syncNqn();
+  openModal('sub-modal');
+}
+
+async function saveSub() {
+  const body = { nqn: document.getElementById('u-nqn').value, description: document.getElementById('u-description').value,
+                 model: document.getElementById('u-model').value, serial: document.getElementById('u-serial').value,
+                 allow_any: document.getElementById('u-allow_any').checked, enabled: document.getElementById('u-enabled').checked,
+                 hosts: document.getElementById('u-hosts').value, namespaces: ns,
+                 ports: [...document.querySelectorAll('#u-ports input:checked')].map(c => +c.value) };
+  try {
+    const r = editing ? await put(`/nvmet/api/subsystems/${editing.id}`, body) : await post('/nvmet/api/subsystems', body);
+    closeModal('sub-modal'); followTask(r.task, _('NVMe over TCP'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delSub(s) {
+  if (!confirmAction(_('Delete {name}? Connected hosts lose its namespaces. The devices themselves are not touched.', { name: s.nqn }))) return;
+  try { const r = await del(`/nvmet/api/subsystems/${s.id}`); followTask(r.task, _('NVMe over TCP'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Ports ----
+function editPort(id) {
+  editingPort = id ? st.ports.find(p => p.id === id) : null;
+  const p = editingPort || { addr: '', port: 4420, adrfam: 'ipv4' };
+  const addrs = st.interfaces.flatMap(i => i.ips.map(ip => ({ ip, label: `${ip} (${i.name})` })));
+  document.getElementById('p-addr').innerHTML = `<option value="">${esc(_('All addresses'))}</option>` +
+    addrs.map(a => `<option value="${esc(a.ip)}" translate="no">${esc(a.label)}</option>`).join('');
+  document.getElementById('p-addr').value = p.addr || '';
+  document.getElementById('p-port').value = p.port;
+  document.getElementById('p-adrfam').value = p.adrfam;
+  openModal('port-modal');
+}
+
+async function savePort() {
+  const body = { addr: document.getElementById('p-addr').value, port: document.getElementById('p-port').value, adrfam: document.getElementById('p-adrfam').value };
+  try {
+    const r = editingPort ? await put(`/nvmet/api/ports/${editingPort.id}`, body) : await post('/nvmet/api/ports', body);
+    closeModal('port-modal'); followTask(r.task, _('NVMe over TCP'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delPort(id) {
+  if (!confirmAction(_('Delete this port? Hosts connected through it are disconnected.'))) return;
+  try { const r = await del(`/nvmet/api/ports/${id}`); followTask(r.task, _('NVMe over TCP'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function showConfig() {
+  try { setCode('config-text', JSON.stringify(await get('/nvmet/api/config'), null, 2), 'json'); openModal('config-modal'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

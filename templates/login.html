@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="{{ locale() }}" dir="{{ locale_direction() }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ _("Login")|tab_title }}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/thothnas_32.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  {% include "_appearance_head.html" %}
+  {% set i18n_js = js_catalog_url() %}{% if i18n_js %}<script src="{{ i18n_js }}"></script>{% endif %}
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% set look = login_look() %}
+  <style>
+    body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); padding: 16px; }
+    {% if look.background %}
+    body.has-bg {
+      background: var(--bg) url("{{ look.background }}") center / cover no-repeat fixed;
+    }
+    /* Frosted glass: the photo shows through, blurred so the form stays readable */
+    body.has-bg .login-wrap {
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    {% endif %}
+    .login-wrap {
+      width: 100%; max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-lg);
+      padding: 36px 32px 28px;
+    }
+    .login-logo {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .login-logo img {
+      width: 96px; height: 96px;
+      object-fit: contain;
+    }
+    .login-logo h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 8px;
+      color: var(--text);
+    }
+    .login-logo .login-host {
+      font-family: var(--font-mono);
+      font-size: .9rem;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .login-wrap .form-control {
+      padding: 9px 12px;
+      font-size: .9rem;
+    }
+    .login-wrap .btn-primary {
+      width: 100%;
+      padding: 10px;
+      font-size: .9rem;
+      justify-content: center;
+      margin-top: 6px;
+    }
+    .theme-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+  </style>
+</head>
+<body{% if look.background %} class="has-bg"{% endif %}>
+  <div class="login-wrap">
+    <div class="theme-row">
+      <button class="theme-toggle" onclick="toggleTheme()" title="{{ _("Toggle light/dark") }}">
+        <i class="theme-icon fa fa-moon"></i>
+      </button>
+    </div>
+
+    <div class="login-logo">
+      <img src="{{ url_for('static', filename='img/thothnas_logo.png') }}" alt="ThothNAS" translate="no">
+      <h1 translate="no">{{ hostname if look.title == 'host' else 'ThothNAS' }}</h1>
+      {% if look.title == 'both' %}<div class="login-host" translate="no">{{ hostname }}</div>{% endif %}
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger mb-3">
+      <i class="fa fa-circle-exclamation"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    {% if code_user %}
+    <form method="post" action="{{ url_for('auth.login_page') }}">
+      <p class="text-sm text-muted mb-3">{% trans trimmed user=code_user %}Signing in as <strong translate="no">{{ user }}</strong>. Open your authenticator app
+        and enter the code it shows for this NAS, or one of your recovery codes.{% endtrans %}</p>
+      <div class="form-group">
+        <label class="form-label" for="code">{{ _("Code") }}</label>
+        <input
+          class="form-control font-mono"
+          type="text"
+          id="code"
+          name="code"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="9"
+          autofocus
+          required
+        >
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa fa-right-to-bracket"></i> {{ _("Sign In") }}
+      </button>
+    </form>
+    <form method="post" action="{{ url_for('auth.login_page') }}" class="mt-3" style="text-align:center">
+      <button type="submit" name="cancel" value="1" class="btn btn-sm btn-secondary">{{ _("Back") }}</button>
+    </form>
+    {% else %}
+    <form method="post" action="{{ url_for('auth.login_page') }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="form-group">
+        <label class="form-label" for="username">{{ _("Username") }}</label>
+        <input
+          class="form-control"
+          type="text"
+          id="username"
+          name="username"
+          autocomplete="username"
+          autofocus
+          required
+        >
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">{{ _("Password") }}</label>
+        <input
+          class="form-control"
+          type="password"
+          id="password"
+          name="password"
+          autocomplete="current-password"
+          required
+        >
+      </div>
+      <button type="submit" class="btn btn-primary">
+        <i class="fa fa-right-to-bracket"></i> {{ _("Sign In") }}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+<script>
+  (function(){
+    const t = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    setThemeIcons(t);
+  })();
+</script>
+</body>
+</html>

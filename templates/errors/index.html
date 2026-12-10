@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Errors") }}{% endblock %}
+{% block page_title %}{{ _("Errors") }}{% endblock %}
+
+{% block head %}
+<style>
+  .err-list { display: flex; flex-direction: column; }
+  .err-row { padding: 12px 16px; border-top: 1px solid var(--border); }
+  .err-row:first-child { border-top: none; }
+  .err-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .err-title { font-weight: 600; overflow-wrap: anywhere; }
+  .err-meta { color: var(--text-muted); font-size: .82rem; }
+  .err-actions { margin-left: auto; display: flex; gap: 4px; }
+  .err-msg { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .9rem; }
+  .err-detail { margin-top: 8px; max-height: 360px; }
+  .err-new { box-shadow: inset 3px 0 0 var(--danger); }
+</style>
+{% endblock %}
+
+{% block content %}
+<p class="text-muted" style="max-width:820px"> {% trans keep=keep %}Everything that went wrong recently, in one place: failed tasks and scheduled jobs, and error messages ThothNAS showed. Copy an entry to ask for help or report a bug, or ask an AI chat about it. The newest {{ keep }} are kept; repeats of the same error within 10 minutes are counted on one entry.{% endtrans %} </p>
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Recent errors") }}</span>
+    <div class="flex gap-2 items-center">
+      <select class="form-control" id="err-source" onchange="loadErrors()" style="width:auto" aria-label="{{ _('Show') }}">
+        <option value="">{{ _("Everything") }}</option>
+        <option value="task">{{ _("Tasks") }}</option>
+        <option value="job">{{ _("Scheduled jobs") }}</option>
+        <option value="request">{{ _("Messages") }}</option>
+        <option value="crash">{{ _("Crashes") }}</option>
+        <option value="notify">{{ _("Notifications") }}</option>
+      </select>
+      <button class="btn btn-sm btn-secondary" onclick="copyAll()"><i class="fa fa-copy"></i> {{ _("Copy all") }}</button>
+      <button class="btn btn-sm btn-danger needs-manage" onclick="clearAll()"><i class="fa fa-trash"></i> {{ _("Clear") }}</button>
+    </div>
+  </div>
+  <div class="err-list" id="err-list"><div class="err-row text-muted">{{ _("Loading…") }}</div></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let errors = [];
+const SOURCE = { task: _('Task'), job: _('Scheduled job'), request: _('Message'), crash: _('Crash'), notify: _('Notification') };
+// Copied text stays in English, like the error log itself: it goes into bug reports and searches
+const SOURCE_EN = { task: 'Task', job: 'Scheduled job', request: 'Message', crash: 'Crash', notify: 'Notification' };
+
+function when(e) {
+  return e.count > 1 ? _n('{n} time, {first} to {last} UTC', '{n} times, {first} to {last} UTC', e.count, { first: e.first_seen, last: e.last_seen })
+    : _('{time} UTC', { time: e.last_seen });
+}
+
+function asText(e) {
+  const at = e.count > 1 ? `${e.count} times, ${e.first_seen} to ${e.last_seen} UTC` : `${e.last_seen} UTC`;
+  return `[${SOURCE_EN[e.source] || e.source}] ${e.title}\n${at}${e.username ? `, ${e.username}` : ''}\n` +
+    `${e.message}\n${e.detail ? `\n${e.detail}\n` : ''}`;
+}
+
+function render() {
+  const el = document.getElementById('err-list');
+  if (!errors.length) {
+    el.innerHTML = `<div class="err-row text-muted">${esc(_('No errors recorded.'))}</div>`;
+    return;
+  }
+  el.innerHTML = errors.map((e, i) => `
+    <div class="err-row ${e.new ? 'err-new' : ''}">
+      <div class="err-head">
+        <span class="badge ${e.source === 'crash' ? 'badge-danger' : 'badge-muted'}">${esc(SOURCE[e.source] || e.source)}</span>
+        <span class="err-title">${esc(e.title)}</span>
+        ${e.new ? `<span class="badge badge-danger">${esc(_('new'))}</span>` : ''}
+        <span class="err-actions">
+          ${e.detail ? `<button class="btn btn-sm btn-secondary" onclick="toggleDetail(${i})" title="${esc(_('Show the full output'))}"><i class="fa fa-align-left"></i></button>` : ''}
+          <button class="btn btn-sm btn-secondary" onclick="askAboutOne(${i})" title="${esc(_('Ask an AI chat about this error'))}"><i class="fa fa-wand-magic-sparkles"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="copyOne(${i})" title="${esc(_('Copy'))}"><i class="fa fa-copy"></i></button>
+          <button class="btn btn-sm btn-secondary needs-manage" onclick="removeOne(${i})" title="${esc(_('Remove'))}"><i class="fa fa-xmark"></i></button>
+        </span>
+      </div>
+      <div class="err-meta">${esc(when(e))}${e.username ? ` · ${esc(e.username)}` : ''}</div>
+      <div class="err-msg">${esc(e.message)}</div>
+      <div class="output-box err-detail" id="err-detail-${i}" hidden></div>
+    </div>`).join('');
+}
+
+async function loadErrors() {
+  try {
+    const source = document.getElementById('err-source').value;
+    errors = await get(`/errors/api/errors${source ? `?source=${source}` : ''}`);
+    render();
+    // Opening the list marked them seen
+    document.querySelector('.nav-item[data-item="errors"] .nav-count')?.remove();
+  } catch (e) {
+    document.getElementById('err-list').innerHTML = `<div class="err-row"><div class="alert alert-danger">${esc(e.message)}</div></div>`;
+  }
+}
+
+function toggleDetail(i) {
+  const box = document.getElementById(`err-detail-${i}`);
+  if (box.hidden && !box.textContent) setCode(box, errors[i].detail, 'log');
+  box.hidden = !box.hidden;
+}
+
+async function copy(text) {
+  try {
+    await copyText(text);
+    showToast(_('Copied to clipboard'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+const copyOne = i => copy(asText(errors[i]));
+const askAboutOne = i => askAi(asText(errors[i]), { about: _('This is an error its web interface reported.'), tail: true });
+const copyAll = () => copy(errors.map(asText).join('\n---\n\n'));
+
+async function removeOne(i) {
+  try {
+    await del(`/errors/api/errors/${errors[i].id}`);
+    errors.splice(i, 1);
+    render();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function clearAll() {
+  if (!confirmAction(_('Remove every recorded error?'))) return;
+  try {
+    await del('/errors/api/errors');
+    loadErrors();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+document.addEventListener('DOMContentLoaded', loadErrors);
+</script>
+{% endblock %}

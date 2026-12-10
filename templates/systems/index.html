@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Systems") }}{% endblock %}
+{% block page_title %}{{ _("Systems") }}{% endblock %}
+
+{% block content %}
+<section class="card mb-4">
+  <div class="card-body">
+    <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="run-others" onchange="setRunOthers(this)">
+      <strong>{{ _("Run other systems from this one") }}</strong></label>
+    <p class="text-sm text-muted mt-2">{% trans %}Only for systems you look after yourself. Their pages open inside this ThothNAS with your login here, so if one were ever taken over, it could make changes on this system too. Turned off, systems already added stay listed but can't be opened until it's on again. Other systems can still run this one either way (below).{% endtrans %}</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Other systems run from here") }}</span>
+    <button class="btn btn-sm btn-primary" id="add-btn" onclick="openAdd()"><i class="fa fa-plus"></i> {{ _("Add a system") }}</button>
+  </div>
+  <div class="card-body text-sm text-muted"> {% trans %}Open another ThothNAS server's pages from this one, with the switcher next to the host name at the top. You stay logged in here; the other system lets you in as the same user, so that user needs to exist there and be allowed to log in to ThothNAS. Your browser only talks to this system.{% endtrans %} </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Address") }}</th><th>{{ _("Status") }}</th><th>{{ _("Version") }}</th><th></th></tr></thead>
+    <tbody id="systems"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Systems that can run this one") }}</span></div>
+  <div class="card-body text-sm text-muted"> {% trans %}These systems were given a key to open this system's pages. Remove one to take its access away straight away.{% endtrans %} {% if own_cert %}<div class="mt-2">{{ _("When you add this system on another one, check that it shows this certificate (SHA-256):") }} <span class="font-mono" id="own-cert" style="word-break:break-all"></span></div>{% endif %}
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Last address") }}</th><th>{{ _("Added") }}</th><th>{{ _("Last used") }}</th><th></th></tr></thead>
+    <tbody id="peers"></tbody></table></div>
+</section>
+
+<div class="modal-backdrop" id="add-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Add a system") }}</span>
+      <button class="modal-close" onclick="closeModal('add-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted mb-3">{% trans %}The other system needs this ThothNAS version or newer. Its password is used once, to get a key for this system, and isn't kept.{% endtrans %}</p>
+      <p class="text-sm text-muted mb-3">{{ _("Only add systems you look after yourself: their pages open inside this ThothNAS with your login here.") }}</p>
+      <div class="form-group"><label class="form-label" for="a-url">{{ _("Address") }}</label>
+        <input class="form-control font-mono" id="a-url" placeholder="{{ _('https://192.168.1.20:5000') }}"></div>
+      <div id="a-http" class="alert alert-danger hidden" role="note"><i class="fa fa-triangle-exclamation" aria-hidden="true"></i>
+        <span>{{ _("Without https, anyone on the network between the two systems could read the password, the key and everything you do there, and change the pages it sends back, which run with your login to this ThothNAS too. Use https unless the two are on a network you trust.") }}</span></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="a-user">{{ _("User there") }}</label>
+          <input class="form-control" id="a-user" autocomplete="off" value="{{ session.get('username', '') }}"></div>
+        <div class="form-group"><label class="form-label" for="a-pass">{{ _("Password") }}</label>
+          <input class="form-control" id="a-pass" type="password" autocomplete="off"></div>
+      </div>
+      <div class="form-group" style="max-width:240px"><label class="form-label" for="a-code">{{ _("Two-factor code") }}</label>
+        <input class="form-control font-mono" id="a-code" inputmode="numeric" autocomplete="off" placeholder="{{ _('only if that user has one') }}"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('add-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" id="a-save" onclick="addSystem()">{{ _("Add") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Edit system") }}</span>
+      <button class="modal-close" onclick="closeModal('edit-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="e-name">{{ _("Name") }}</label>
+        <input class="form-control" id="e-name"></div>
+      <div class="form-group"><label class="form-label" for="e-url">{{ _("Address") }}</label>
+        <input class="form-control font-mono" id="e-url"></div>
+      <div class="form-group" id="e-cert-row">
+        <div class="text-sm text-muted mb-2">{{ _("HTTPS certificate (SHA-256):") }} <span class="font-mono" id="e-cert" style="word-break:break-all"></span></div>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="e-trust"> {{ _("Trust the certificate it has now (after you changed it there)") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('edit-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveEdit()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let systems = [], editing = null;
+
+// Four characters at a time, the same on both systems, to compare by eye
+const groups = hex => hex.match(/.{1,4}/g).join(' ');
+{% if own_cert %}document.getElementById('own-cert').textContent = groups({{ own_cert|tojson }});{% endif %}
+
+const when = t => t ? esc(t.replace('T', ' ').slice(0, 16)) : `<span class="text-muted">${esc(_('never'))}</span>`;
+
+async function setRunOthers(box) {
+  if (box.checked && !confirmAction(_("Other systems' pages will open inside this ThothNAS with your login here. " +
+      'Turn this on only if you look after every system you add yourself. Turn it on?'))) {
+    box.checked = false;
+    return;
+  }
+  try { await post('/systems/api/settings', { run_others: box.checked }); } catch (e) { showToast(e.message, 'error'); }
+  load();
+}
+
+async function load() {
+  let st;
+  try { st = await get('/systems/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  systems = st.systems;
+  const on = st.run_others;
+  document.getElementById('run-others').checked = on;
+  document.getElementById('add-btn').disabled = !on;
+  const tb = document.getElementById('systems');
+  tb.innerHTML = systems.length ? '' : `<tr><td colspan="5" class="text-muted">${on ? esc(_('No other systems yet.'))
+    : esc(_('Turn on {setting} above to add one.')).replace('{setting}', `<strong>${esc(_('Run other systems from this one'))}</strong>`)}</td></tr>`;
+  systems.forEach(s => {
+    const tr = document.createElement('tr');
+    const name = on ? `<a href="/systems/${s.id}/"><i class="fa fa-server"></i> ${esc(s.name)}</a>`
+      : `<i class="fa fa-server"></i> ${esc(s.name)}`;
+    tr.innerHTML = `<td>${name}</td>
+      <td class="font-mono text-sm">${esc(s.url)}${s.url.startsWith('http:') ? ` <span class="badge badge-warning" title="${esc(_('Not encrypted'))}">http</span>` : ''}</td>
+      <td class="status"><span class="text-muted">${esc(on ? _('checking…') : _('off'))}</span></td><td class="version text-sm">${esc(s.version || '')}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        ${on ? `<a class="btn btn-sm btn-secondary" href="/systems/${s.id}/" title="${esc(_('Open'))}"><i class="fa fa-arrow-right"></i></a>` : ''}
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('.e').onclick = () => openEdit(s);
+    tr.querySelector('.d').onclick = () => removeSystem(s);
+    tb.appendChild(tr);
+    if (!on) return;
+    // Through the same path as its pages, so this checks the key and certificate too
+    get(`/systems/${s.id}/systems/api/info`).then(i => {
+      tr.querySelector('.status').innerHTML = `<span class="badge badge-dot badge-success">${esc(_('online'))}</span>
+        <span class="text-sm text-muted">${esc(_('up {uptime}, load {load}, memory {memory}%', { uptime: fmtUptime(i.uptime_seconds), load: Number(i.load_1).toFixed(2), memory: Math.round(i.mem_percent) }))}</span>`;
+      tr.querySelector('.version').textContent = i.version;
+    }).catch(e => {
+      const cell = tr.querySelector('.status');
+      cell.innerHTML = `<span class="badge badge-dot badge-danger">${esc(_('problem'))}</span> <span class="text-sm"></span>`;
+      cell.querySelector('span.text-sm').textContent = e.message;
+    });
+  });
+
+  const pb = document.getElementById('peers');
+  pb.innerHTML = st.peers.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No other system can run this one.'))}</td></tr>`;
+  st.peers.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${esc(p.name)}</td><td class="font-mono text-sm">${esc(p.address || '')}</td>
+      <td class="text-sm">${p.added_by ? esc(_('{time} by {user}')).replace('{time}', when(p.created_at)).replace('{user}', esc(p.added_by)) : when(p.created_at)}</td><td class="text-sm">${when(p.last_used)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-danger" title="${esc(_('Remove its access'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('button').onclick = async () => {
+      if (!confirmAction(_("Take away {name}'s access to this system? It can be added again with a password.", { name: p.name }))) return;
+      try { await del(`/systems/api/peers/${p.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    pb.appendChild(tr);
+  });
+}
+
+function openAdd() {
+  ['a-url', 'a-pass'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('a-http').classList.add('hidden');
+  openModal('add-modal');
+  document.getElementById('a-url').focus();
+}
+
+document.getElementById('a-url').addEventListener('input', e => {
+  document.getElementById('a-http').classList.toggle('hidden', !/^\s*http:/i.test(e.target.value));
+});
+
+async function addSystem() {
+  const btn = document.getElementById('a-save');
+  btn.disabled = true;
+  const body = { url: document.getElementById('a-url').value, username: document.getElementById('a-user').value,
+    password: document.getElementById('a-pass').value, code: document.getElementById('a-code').value };
+  try {
+    let r;
+    try {
+      r = await post('/systems/api/systems', body);
+    } catch (e) {
+      // https: the password is sent only after the certificate is checked
+      const cert = e.data && e.data.confirm_cert;
+      if (!cert) throw e;
+      if (!confirmAction(_("The other system's certificate (SHA-256) is:\n\n{cert}\n\n" +
+          'Check that it matches the one shown on its Systems page, under "Systems that can run this one". ' +
+          "If it doesn't, someone may be in between: cancel. Send the password to this system?", { cert: groups(cert) }))) return;
+      r = await post('/systems/api/systems', { ...body, cert_sha256: cert });
+    }
+    closeModal('add-modal');
+    showToast(r.cert_sha256 ? _('Added {name}. Its certificate is pinned: {cert}…', { name: r.name, cert: r.cert_sha256.slice(0, 16) })
+      : _('Added {name}', { name: r.name }), 'success');
+    load();
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+    document.getElementById('a-pass').value = '';
+    document.getElementById('a-code').value = '';
+  }
+}
+
+function openEdit(s) {
+  editing = s;
+  document.getElementById('e-name').value = s.name;
+  document.getElementById('e-url').value = s.url;
+  document.getElementById('e-cert').textContent = s.cert_sha256 || _('not pinned yet');
+  document.getElementById('e-cert-row').classList.toggle('hidden', !s.url.startsWith('https:'));
+  document.getElementById('e-trust').checked = false;
+  openModal('edit-modal');
+}
+
+async function saveEdit() {
+  try {
+    await put(`/systems/api/systems/${editing.id}`, { name: document.getElementById('e-name').value,
+      url: document.getElementById('e-url').value, trust_new_cert: document.getElementById('e-trust').checked });
+    closeModal('edit-modal');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function removeSystem(s) {
+  if (!confirmAction(_("Remove {name}? Its pages can't be opened from here until it's added again.", { name: s.name }))) return;
+  try {
+    const r = await del(`/systems/api/systems/${s.id}`);
+    showToast(r.note || _('Removed {name}', { name: s.name }), r.note ? 'warning' : 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

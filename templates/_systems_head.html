@@ -1,0 +1,3 @@
+{# Run from another system (modules/systems.py): where this system's pages are
+   served, and its own address for things the browser reaches directly #}
+{% if managed_via %}<script>window.TN_BASE = {{ managed_via.prefix|tojson }}; window.TN_NODE = {{ managed_via.node|tojson }};</script>{% endif %}

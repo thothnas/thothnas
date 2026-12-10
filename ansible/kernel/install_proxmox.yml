@@ -1,0 +1,157 @@
+---
+# Install a Proxmox kernel series and boot it by default.
+#
+# Adds the Proxmox no-subscription repository (unless one is configured
+# already), removes Debian firmware packages that conflict with pve-firmware,
+# installs proxmox-kernel-<series> and its headers, and selects the series as
+# the boot kernel family (bin/tn-kernelfamily). A pin makes the ZFS packages
+# follow Proxmox, whose builds match its kernel's zfs module.
+#
+# Vars: kernel_series (e.g. "6.17"), thothnas_bin
+- name: Install a Proxmox kernel
+  hosts: localhost
+  become: true
+  vars:
+    proxmox_repo_url: http://download.proxmox.com/debian/pve
+    proxmox_key: /usr/share/keyrings/proxmox-archive-keyring.gpg
+    proxmox_sources: /etc/apt/sources.list.d/thothnas-proxmox.sources
+    # pve-firmware replaces these
+    firmware_conflicts:
+      - firmware-linux-free
+      - firmware-amd-graphics
+      - firmware-ath9k-htc
+      - firmware-cavium
+      - firmware-siano
+      - firmware-netronome
+
+  tasks:
+    - name: Check architecture
+      fail:
+        msg: "Proxmox kernels are only available for amd64, not {{ ansible_facts.architecture }}"
+      when: ansible_facts.architecture != "x86_64"
+
+    - name: Check distribution
+      fail:
+        msg: "Proxmox kernels need Debian, not {{ ansible_facts.distribution }}"
+      when: ansible_facts.distribution != "Debian"
+
+    - name: Check the kernel series
+      fail:
+        msg: "Invalid kernel series: {{ kernel_series }}"
+      when: kernel_series is not match('^[0-9]+\.[0-9]+$')
+
+    # A second entry for the same repository with other options makes apt
+    # refuse to run, so an existing one is used as it is
+    - name: Look for an existing Proxmox repository
+      shell: >-
+        grep -lsE 'download\.proxmox\.com/debian/pve' /etc/apt/sources.list /etc/apt/sources.list.d/*
+        | grep -vxF '{{ proxmox_sources }}' || true
+      register: proxmox_other_repo
+      changed_when: false
+
+    - name: Keep the existing Proxmox repository
+      debug:
+        msg: "Using the Proxmox repository already configured in {{ proxmox_other_repo.stdout_lines | join(', ') }}"
+      when: proxmox_other_repo.stdout != ""
+
+    - name: Add the Proxmox repository
+      when: proxmox_other_repo.stdout == ""
+      block:
+        - name: Download the Proxmox repository key
+          get_url:
+            url: "https://enterprise.proxmox.com/debian/proxmox-archive-keyring-{{ ansible_facts.distribution_release }}.gpg"
+            dest: "{{ proxmox_key }}"
+            mode: '0644'
+            force: true
+
+        - name: Add the Proxmox no-subscription repository
+          copy:
+            dest: "{{ proxmox_sources }}"
+            mode: '0644'
+            content: |
+              Types: deb
+              URIs: {{ proxmox_repo_url }}
+              Suites: {{ ansible_facts.distribution_release }}
+              Components: pve-no-subscription
+              Signed-By: {{ proxmox_key }}
+
+    # Above a backports pin (990) left by a DKMS ZFS install, so ZFS moves
+    # to the Proxmox builds; the ZFS feature then offers an update that
+    # removes zfs-dkms
+    - name: Pin ZFS packages to Proxmox
+      copy:
+        dest: /etc/apt/preferences.d/thothnas-proxmox-zfs
+        mode: '0644'
+        content: |
+          # Added by ThothNAS: ZFS follows the Proxmox kernel's repository
+          Package: zfsutils-linux zfs-dkms zfs-zed zfs-initramfs zfs-dracut zfs-test pam-zfs-key python3-pyzfs libzfs*linux* libzpool*linux* libnvpair*linux* libuutil*linux*
+          Pin: origin download.proxmox.com
+          Pin-Priority: 995
+
+    - name: Update package lists
+      include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+    - name: Check the kernel series is available
+      command: apt-cache policy proxmox-kernel-{{ kernel_series }}
+      environment:
+        LC_ALL: C
+      register: kernel_policy
+      changed_when: false
+      failed_when: "'Candidate:' not in kernel_policy.stdout or 'Candidate: (none)' in kernel_policy.stdout"
+
+    - name: Remove conflicting firmware packages
+      apt:
+        name: "{{ firmware_conflicts }}"
+        state: absent
+        purge: true
+
+    # DKMS modules (zfs-dkms, say) would otherwise be built for the new
+    # kernel during the install, slowly and often unsuccessfully
+    - name: Install the kernel without building DKMS modules
+      block:
+        - name: Pause DKMS autoinstall
+          file:
+            path: /etc/dkms/no-autoinstall
+            state: touch
+            mode: '0644'
+
+        - name: Install proxmox-kernel-{{ kernel_series }}
+          apt:
+            name:
+              - "proxmox-kernel-{{ kernel_series }}"
+              - "proxmox-headers-{{ kernel_series }}"
+            state: present
+          environment:
+            DEBIAN_FRONTEND: noninteractive
+
+      always:
+        - name: Resume DKMS autoinstall
+          file:
+            path: /etc/dkms/no-autoinstall
+            state: absent
+
+    # Debian's AppArmor userspace doesn't match newer Proxmox kernels: every
+    # confined service (libvirtd, cupsd...) is refused unix sockets. Proxmox
+    # ships a matching build; only upgraded, as AppArmor may be left out
+    - name: Upgrade AppArmor to the Proxmox build
+      apt:
+        name: [apparmor, libapparmor1]
+        state: latest
+        only_upgrade: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+
+    - name: Boot the newest Proxmox {{ kernel_series }} kernel by default
+      command: "{{ thothnas_bin }}/tn-kernelfamily set pve-{{ kernel_series }}"
+      register: family
+
+    - name: Show boot kernel
+      debug:
+        msg: "{{ family.stdout }}"
+
+    - name: Update GRUB
+      command: update-grub
+
+    - name: Reboot reminder
+      debug:
+        msg: Reboot to use the new kernel.

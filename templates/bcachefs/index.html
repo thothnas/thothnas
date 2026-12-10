@@ -1,0 +1,687 @@
+{% extends "base.html" %}
+{% block title %}{{ _("bcachefs") }}{% endblock %}
+{% block page_title %}{{ _("bcachefs") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .fs-pick { max-width: 420px; }
+  .report { max-height: 60vh; overflow: auto; white-space: pre; font-size: .8rem; }
+  .dev-list { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+  .group-box { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="module-warn" class="card mb-4 hidden"><div class="card-body text-sm" id="module-warn-text"></div></div>
+
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-fs">{{ _("Filesystems") }}</button>
+    <button class="tab" data-tab="tab-devices" onclick="loadDevices()">{{ _("Devices") }}</button>
+    <button class="tab" data-tab="tab-subvols" onclick="loadSubvols()">{{ _("Subvolumes") }}</button>
+    <button class="tab" data-tab="tab-jobs" onclick="loadJobs()">{{ _("Scheduled jobs") }}</button>
+    <button class="tab" data-tab="tab-damage" onclick="loadDamage()">{{ _("Damage") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-fs">
+    <div class="flex gap-2 mb-3"><button class="needs-manage btn btn-primary" onclick="openCreate()"><i class="fa fa-plus"></i> {{ _("Create filesystem") }}</button></div>
+    <section class="card mb-4"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Mounted at") }}</th><th>{{ _("Devices") }}</th><th>{{ _("Copies") }}</th><th style="width:180px">{{ _("Used") }}</th><th></th></tr></thead>
+      <tbody id="fs-rows"><tr><td colspan="6" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div></section>
+    <section class="card hidden" id="unmounted-card">
+      <div class="card-header"><span class="card-title">{{ _("Not mounted") }}</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Devices") }}</th><th></th></tr></thead>
+        <tbody id="unmounted-rows"></tbody></table></div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-devices">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control fs-pick" data-fs onchange="loadDevices()"></select>
+      <button class="needs-manage btn btn-primary" onclick="openAddDevice()"><i class="fa fa-plus"></i> {{ _("Add device") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="growFs()" title="{{ _('After a disk was enlarged (an LVM volume, a virtual disk, a partition): use its new space') }}"><i class="fa fa-up-right-and-down-left-from-center"></i> {{ _("Grow") }}</button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>{{ _("Device") }}</th><th>{{ _("Group") }}</th><th>{{ _("Failure domain") }}</th><th>{{ _("State") }}</th><th>{{ _("Size") }}</th><th></th></tr></thead>
+      <tbody id="dev-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{% trans %}Evacuate moves a device's data to the others (e.g. before removing it). A device that is <b>ro</b> keeps its data but takes no new writes; <b>spare</b> holds nothing until needed. Devices in the same failure domain (say, one enclosure) never hold two copies of the same data. Grow uses the new space of a device whose disk was enlarged (an LVM volume, a virtual disk, a partition); to add space with a new disk, use Add device.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-subvols">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control fs-pick" data-fs onchange="loadSubvols()"></select>
+      <button class="needs-manage btn btn-primary" onclick="openSubvol()"><i class="fa fa-plus"></i> {{ _("Create subvolume") }}</button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Subvolume") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Size") }}</th><th></th></tr></thead>
+      <tbody id="sv-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{% trans %}A subvolume is a folder that can be snapshotted on its own. Snapshots are kept in <span class="font-mono">.snapshots/&lt;subvolume&gt;/</span> at the top of the filesystem; copy files out of one to get them back.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-jobs">
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Snapshots") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('snapshot', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Subvolume") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Keep") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-snapshot-rows"></tbody></table></div>
+    </section>
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Scrubs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('scrub', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-scrub-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{% trans %}A scrub reads everything and repairs bad data from the other copies. What it can't repair shows on the Damage tab (bcachefs-tools 1.39.5 or newer), and makes the job count as failed.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-damage">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control fs-pick" data-fs onchange="loadDamage()"></select>
+      <button class="needs-manage btn btn-secondary" onclick="clearAllDamage()"><i class="fa fa-broom"></i> {{ _("Clear all records") }}</button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("File") }}</th><th>{{ _("Errors") }}</th><th></th></tr></thead>
+      <tbody id="damage-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{% trans %}Files whose data couldn't be read or repaired. Restore them from a backup, then clear the record.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <section class="card mb-4" style="max-width:760px"><div class="card-header"><span class="card-title">{{ _("Kernel module") }}</span></div>
+      <div class="card-body"><table><tbody id="module-rows"></tbody></table></div></section>
+    <section class="card" style="max-width:760px"><div class="card-header"><span class="card-title">{{ _("Packages") }}</span></div>
+      <div class="card-body">
+        <div class="form-group"><label class="form-label">{{ _("bcachefs-tools from") }}</label>
+          <select class="form-control" id="suite">
+            <option value="bcachefs-tools-release">{{ _("Releases") }}</option>
+            <option value="bcachefs-tools-snapshot">{{ _("Snapshots (latest development builds)") }}</option></select>
+          <div class="text-muted text-sm mt-1" id="repo-note"></div></div>
+        <button class="needs-manage btn btn-primary" onclick="saveSuite()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2"><button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm" translate="no">/var/log/thothnas-bcachefs.log</span></div>
+    <div class="output-box report" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Create -->
+<div class="modal-backdrop" id="create-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title">{{ _("Create a bcachefs filesystem") }}</span>
+      <button class="modal-close" onclick="closeModal('create-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:75vh;overflow:auto">
+      <p class="text-sm" style="color:var(--danger)"><i class="fa fa-triangle-exclamation"></i> {{ _("Everything on the chosen devices is erased.") }}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Label") }}</label><input class="form-control" id="c-label" maxlength="32"></div>
+        <div class="form-group"><label class="form-label">{{ _("Copies of data (replicas)") }}</label>
+          <select class="form-control" id="c-replicas"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+      </div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="c-groups-on" onchange="groupsMode()"> {{ _("Use device groups (fast and slow tiers, or failure domains)") }}</label>
+      <div id="c-simple"><label class="form-label">{{ _("Devices") }}</label><div class="dev-list mb-3" id="c-devices"></div></div>
+      <div id="c-groups" class="hidden">
+        <div id="c-group-boxes"></div>
+        <button class="needs-manage btn btn-sm btn-secondary mb-3" id="c-add-group" onclick="addGroup()"><i class="fa fa-plus"></i> {{ _("Add group") }}</button>
+        <div class="grid-2" style="grid-template-columns:repeat(3,1fr)">
+          <div class="form-group"><label class="form-label">{{ _("Write to (foreground)") }}</label><select class="form-control c-target" id="c-foreground_target"></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Cache reads on (promote)") }}</label><select class="form-control c-target" id="c-promote_target"></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Move data to (background)") }}</label><select class="form-control c-target" id="c-background_target"></select></div>
+        </div>
+        <div class="text-muted text-sm mb-3">{{ _("Example: write to and cache on an SSD group, move data to an HDD group.") }}</div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+          <select class="form-control" id="c-compression">{% for c in compression %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Checksum") }}</label>
+          <select class="form-control" id="c-checksum">{% for c in checksums %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Parity instead of full copies; experimental') }}"><input type="checkbox" id="c-erasure_code"> {{ _("Erasure coding") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('For VM disks and databases; turns off checksums, compression and encryption') }}"><input type="checkbox" id="c-nocow" onchange="encFields()"> {{ _("No copy-on-write") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="c-encrypted" onchange="encFields()"> {{ _("Encrypted") }}</label>
+      </div>
+      <div id="c-enc" class="hidden">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Passphrase") }}</label><input class="form-control" id="c-passphrase" type="password" autocomplete="new-password"></div>
+          <div class="form-group"><label class="form-label">{{ _("Again") }}</label><input class="form-control" id="c-passphrase2" type="password" autocomplete="new-password"></div>
+        </div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="c-autounlock"> {{ _("Unlock at boot (keeps the passphrase in /etc/bcachefs/keys)") }}</label>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Wait for missing devices at mount (seconds, 0 = default)") }}</label>
+        <input class="form-control" id="c-missing_dev_timeout" type="number" min="0" max="3600" value="0" style="max-width:160px"></div>
+      <div class="flex gap-4 mb-3">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="c-mount" checked> {{ _("Mount it now") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="c-boot" checked> {{ _("and at boot") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('create-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-danger" onclick="doCreate()"><i class="fa fa-plus"></i> {{ _("Erase and create") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Report (usage) -->
+<div class="modal-backdrop" id="report-modal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header"><span class="modal-title" id="report-title"></span>
+      <button class="modal-close" onclick="closeModal('report-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box report" id="report-box"></div></div>
+  </div>
+</div>
+
+<!-- Options -->
+<div class="modal-backdrop" id="opts-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="opts-title">{{ _("Options") }}</span>
+      <button class="modal-close" onclick="closeModal('opts-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+          <select class="form-control" id="o-compression">{% for c in compression %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Background compression") }}</label>
+          <select class="form-control" id="o-background_compression">{% for c in compression %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Copies of data") }}</label>
+          <select class="form-control" id="o-data_replicas"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("When devices are missing") }}</label>
+          <select class="form-control" id="o-write_degraded"><option value="degraded">{{ _("keep writing (degraded)") }}</option><option value="very_degraded">{{ _("keep writing even with data lost") }}</option><option value="never">{{ _("stop writing") }}</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Write to") }}</label><select class="form-control o-target" id="o-foreground_target"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Cache reads on") }}</label><select class="form-control o-target" id="o-promote_target"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Move data to") }}</label><select class="form-control o-target" id="o-background_target"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Wait for missing devices (s)") }}</label><input class="form-control" id="o-missing_dev_timeout" type="number" min="0"></div>
+      </div>
+      <p class="text-muted text-sm">{{ _("Changes apply straight away; existing data is moved to match in the background.") }}</p>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('opts-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveOptions()">{{ _("Apply") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add device -->
+<div class="modal-backdrop" id="adddev-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Add a device") }}</span>
+      <button class="modal-close" onclick="closeModal('adddev-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm" style="color:var(--danger)"><i class="fa fa-triangle-exclamation"></i> {{ _("Everything on the device is erased.") }}</p>
+      <div class="form-group"><label class="form-label">{{ _("Device") }}</label><select class="form-control" id="ad-device"></select></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Group (optional)") }}</label><input class="form-control" id="ad-group" placeholder="hdd.hdd3" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Failure domain (optional)") }}</label><input class="form-control" id="ad-domain"></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('adddev-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-danger" onclick="doAddDevice()">{{ _("Erase and add") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Subvolume -->
+<div class="modal-backdrop" id="sv-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Create a subvolume") }}</span>
+      <button class="modal-close" onclick="closeModal('sv-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("In folder") }}</label><input class="form-control font-mono" id="sv-parent" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="sv-name"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('sv-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="doSubvol()">{{ _("Create") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Job -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="j-snapshot-fields">
+        <div class="form-group"><label class="form-label">{{ _("Subvolume") }}</label><select class="form-control font-mono" id="j-subvolume"></select></div>
+        <div class="grid-2" style="grid-template-columns:1fr 1fr 1fr">
+          <div class="form-group"><label class="form-label" title="{{ _('Letters, numbers, dots and underscores') }}">{{ _("Name prefix") }}</label><input class="form-control font-mono" id="j-prefix" value="auto"></div>
+          <div class="form-group"><label class="form-label">{{ _("Keep") }}</label><input class="form-control" id="j-retention" type="number" min="1" value="7"></div>
+          <div class="form-group"><label class="form-label">&nbsp;</label>
+            <select class="form-control" id="j-retention_unit"><option value="count">{{ _("snapshots") }}</option><option>{{ _("days") }}</option><option>{{ _("weeks") }}</option><option>{{ _("months") }}</option><option>{{ _("years") }}</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ _("Keep at least this much free (%%)") }}</label>
+          <input class="form-control" id="j-min_free" type="number" min="0" max="90" value="0" style="max-width:120px">
+          <div class="text-muted text-sm mt-1">{{ _("When the filesystem is fuller than this, older snapshots of this job go first (the newest is always kept). 0 = off.") }}</div></div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-readonly" checked> {{ _("Read-only snapshots") }}</label>
+      </div>
+      <div id="j-scrub-fields"><div class="form-group"><label class="form-label">{{ _("Filesystem") }}</label><select class="form-control" id="j-fs_uuid"></select></div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron)") }}</label><input class="form-control font-mono" id="j-cron" placeholder="0 3 * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="never">{{ _("never") }}</option><option value="onerror">{{ _("when it fails") }}</option><option value="always">{{ _("always") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled" checked> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const STATES = {{ states|tojson }};
+let st = null;
+
+function fsName(f) { return f.label || f.uuid.slice(0, 8); }
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function currentFs() { return document.querySelector('.tab-panel.active [data-fs]')?.value || st?.filesystems[0]?.uuid; }
+
+async function load() {
+  try { st = await get('/bcachefs/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const m = st.module;
+  const features = `<a href="/features/">${esc(_('Features'))}</a>`;
+  const warn = !m.built ? _('No bcachefs kernel module for the running kernel {kernel}. Update bcachefs on the {features} page.', { kernel: esc(m.kernel), features })
+    : !m.loaded ? _('The bcachefs module is not loaded. It loads when a filesystem is mounted, or run {command}.', { command: '<span class="font-mono" translate="no">modprobe bcachefs</span>' })
+    : m.newer_kernel_missing ? _("Kernel {kernel} has no bcachefs module yet, so its filesystems won't mount if you boot it. Update bcachefs on the {features} page first.", { kernel: esc(m.newer_kernel_missing), features }) : '';
+  document.getElementById('module-warn').classList.toggle('hidden', !warn);
+  document.getElementById('module-warn-text').innerHTML = warn ? `<i class="fa fa-triangle-exclamation"></i> ${warn}` : '';
+  const source = m.provider === 'prebuilt' ? _('prebuilt from module.bcachefs.org') : m.provider === 'dkms' ? _('built with DKMS') : _('unknown source');
+  const mod = m.built ? (m.loaded ? _('{version} ({source}), loaded', { version: m.module_version || '?', source })
+                                  : _('{version} ({source})', { version: m.module_version || '?', source })) : _('missing');
+  document.getElementById('module-rows').innerHTML = [[_('Kernel'), m.kernel], [_('Module'), mod],
+    ['bcachefs-tools', m.tools || '?']].map(([k, v]) => `<tr><td class="text-muted" style="width:140px">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  document.getElementById('suite').value = st.repo?.managed ? st.repo.suite || st.suite : st.suite;
+  document.getElementById('suite').disabled = !!(st.repo && !st.repo.managed);
+  document.getElementById('repo-note').textContent = !st.repo ? _('No apt source for apt.bcachefs.org was found.')
+    : st.repo.managed ? _('Newer packages from the chosen channel arrive through the Updates page.')
+    : _("The apt source in {file} wasn't added by ThothNAS ({suite}); change it there.", { file: st.repo.file, suite: st.repo.suite || _('unknown suite') });
+
+  const tb = document.getElementById('fs-rows');
+  tb.innerHTML = st.filesystems.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No bcachefs filesystem is mounted.'))}</td></tr>`;
+  st.filesystems.forEach(f => {
+    const pct = f.total ? Math.round(f.used / f.total * 100) : 0;
+    const tr = el(`<tr><td><b class="nm" translate="no"></b>${f.encrypted ? ` <i class="fa fa-lock text-muted" title="${esc(f.autounlock ? _('Encrypted, unlocked at boot') : _('Encrypted'))}"></i>` : ''}
+        <div class="text-muted text-sm font-mono" translate="no">${esc(f.uuid)}</div></td>
+      <td class="font-mono text-sm"><span class="mp" translate="no"></span>${f.boot ? '' : ` <span class="badge badge-muted" title="${esc(_('Not in /etc/fstab'))}">${esc(_('not at boot'))}</span>`}</td>
+      <td>${f.devices.length}</td><td>${f.replicas}</td>
+      <td><div class="progress" style="height:6px"><div class="progress-bar" style="width:${pct}%"></div></div>
+        <div class="text-sm text-muted">${esc(_('{used} of {size}', { used: fmtBytes(f.used), size: fmtBytes(f.total) }))}</div></td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary u" title="${esc(_('Usage'))}"><i class="fa fa-chart-simple"></i></button>
+        <button class="btn btn-sm btn-secondary o" title="${esc(_('Options'))}"><i class="fa fa-sliders"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary s" title="${esc(_('Snapshot the whole filesystem now'))}"><i class="fa fa-camera"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary b" title="${esc(f.boot ? _("Don't mount at boot") : _('Mount at boot'))}"><i class="fa fa-power-off"></i></button>
+        ${f.encrypted ? `<button class="needs-manage btn btn-sm btn-secondary k" title="${esc(f.autounlock ? _('Stop unlocking at boot') : _('Unlock at boot'))}"><i class="fa fa-key"></i></button>` : ''}
+        <button class="needs-manage btn btn-sm btn-secondary um" title="${esc(_('Unmount'))}"><i class="fa fa-eject"></i></button></div></td></tr>`);
+    tr.querySelector('.nm').textContent = fsName(f);
+    tr.querySelector('.mp').textContent = f.mountpoint;
+    tr.querySelector('.u').onclick = () => showUsage(f);
+    tr.querySelector('.o').onclick = () => openOptions(f);
+    tr.querySelector('.s').onclick = () => runTask(`/bcachefs/api/fs/${f.uuid}/snapshot`, { readonly: true }, _('Snapshot {name}', { name: fsName(f) }));
+    tr.querySelector('.b').onclick = () => setBoot(f.uuid, !f.boot);
+    tr.querySelector('.k')?.addEventListener('click', () => setAutounlock(f.uuid, !f.autounlock));
+    tr.querySelector('.um').onclick = () => {
+      if (!confirmAction(_("Unmount {path}? Shares and jobs using it stop working until it's mounted again.", { path: f.mountpoint }))) return;
+      runTask('/bcachefs/api/unmount', { uuid: f.uuid }, _('Unmount {name}', { name: fsName(f) }), load);
+    };
+    tb.appendChild(tr);
+  });
+
+  document.getElementById('unmounted-card').classList.toggle('hidden', !st.unmounted.length);
+  const ub = document.getElementById('unmounted-rows');
+  ub.innerHTML = '';
+  st.unmounted.forEach(f => {
+    const tr = el(`<tr><td><b class="nm" translate="no"></b>${f.encrypted ? ' <i class="fa fa-lock text-muted"></i>' : ''}<div class="text-muted text-sm font-mono" translate="no">${esc(f.uuid)}</div></td>
+      <td class="font-mono text-sm dv" translate="no"></td><td><div class="row-actions"><button class="needs-manage btn btn-sm btn-primary m"><i class="fa fa-plug"></i> ${esc(_('Mount'))}</button></div></td></tr>`);
+    tr.querySelector('.nm').textContent = fsName(f);
+    tr.querySelector('.dv').textContent = f.devices.join(', ');
+    tr.querySelector('.m').onclick = () => {
+      let passphrase = '';
+      if (f.encrypted && !f.autounlock) { passphrase = prompt(_('Passphrase for {name}', { name: fsName(f) })); if (passphrase === null) return; }
+      runTask('/bcachefs/api/mount', { uuid: f.uuid, passphrase, boot: true }, _('Mount {name}', { name: fsName(f) }), load);
+    };
+    ub.appendChild(tr);
+  });
+
+  document.querySelectorAll('[data-fs]').forEach(sel => {
+    const v = sel.value;
+    sel.innerHTML = st.filesystems.map(f => `<option value="${esc(f.uuid)}" translate="no">${esc(fsName(f))} (${esc(f.mountpoint)})</option>`).join('') || `<option value="">${esc(_('No mounted filesystem'))}</option>`;
+    if (v && st.filesystems.some(f => f.uuid === v)) sel.value = v;
+  });
+}
+
+async function setBoot(uuid, enabled) {
+  try { await post('/bcachefs/api/boot', { uuid, enabled }); showToast(enabled ? _('Mounts at boot') : _("Won't mount at boot"), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function setAutounlock(uuid, enabled) {
+  let passphrase = '';
+  if (enabled) { passphrase = prompt(_('Passphrase (kept in /etc/bcachefs/keys, readable only by root)')); if (!passphrase) return; }
+  else if (!confirmAction(_('Stop unlocking this filesystem at boot? Its key file is deleted.'))) return;
+  try { await post('/bcachefs/api/autounlock', { uuid, enabled, passphrase }); showToast(_('Saved'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function showUsage(f) {
+  document.getElementById('report-title').textContent = _('Usage of {name}', { name: fsName(f) });
+  const box = document.getElementById('report-box');
+  box.textContent = _('Loading…');
+  openModal('report-modal');
+  try { const r = await get(`/bcachefs/api/fs/${f.uuid}/usage`); box.textContent = `${r.report}\n\n=== ${_('If a failure domain is lost')} ===\n${r.failure_domains}`; }
+  catch (e) { box.textContent = e.message; }
+}
+
+// ---- Options ----
+let optsFs = null;
+async function openOptions(f) {
+  optsFs = f;
+  let o;
+  try { o = await get(`/bcachefs/api/fs/${f.uuid}/options`); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('opts-title').textContent = _('Options of {name}', { name: fsName(f) });
+  document.querySelectorAll('.o-target').forEach(s => {
+    s.innerHTML = `<option value="none">${esc(_('any device'))}</option>` + o.groups.flatMap(g => [g.split('.')[0], g]).filter((v, i, a) => a.indexOf(v) === i)
+      .map(g => `<option translate="no">${esc(g)}</option>`).join('');
+  });
+  ['compression', 'background_compression', 'data_replicas', 'write_degraded', 'foreground_target', 'promote_target', 'background_target', 'missing_dev_timeout']
+    .forEach(k => { const e = document.getElementById(`o-${k}`); e.value = o[k]; if (e.classList.contains('o-target') && !e.value) e.value = 'none'; });
+  openModal('opts-modal');
+}
+async function saveOptions() {
+  const body = {};
+  ['compression', 'background_compression', 'data_replicas', 'write_degraded', 'foreground_target', 'promote_target', 'background_target', 'missing_dev_timeout']
+    .forEach(k => { body[k] = document.getElementById(`o-${k}`).value; });
+  try { await put(`/bcachefs/api/fs/${optsFs.uuid}/options`, body); closeModal('opts-modal'); showToast(_('Applied'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Create ----
+let cands = [];
+async function openCreate() {
+  try { cands = await get('/bcachefs/api/candidates'); } catch (e) { showToast(e.message, 'error'); return; }
+  if (!cands.length) { showToast(_('No empty, unused devices found'), 'error'); return; }
+  document.getElementById('c-devices').innerHTML = devChecks('c-dev');
+  document.getElementById('c-group-boxes').innerHTML = '';
+  document.getElementById('c-groups-on').checked = false;
+  ['label', 'passphrase', 'passphrase2'].forEach(k => { document.getElementById(`c-${k}`).value = ''; });
+  groupsMode(); encFields();
+  openModal('create-modal');
+}
+function devChecks(cls) {
+  return cands.map(c => `<label class="flex items-center gap-2" style="cursor:pointer;padding:2px 0"><input type="checkbox" class="${cls}" value="${esc(c.device)}">
+    <span class="font-mono text-sm" translate="no">${esc(c.path)}</span> <span class="text-muted text-sm">${fmtBytes(c.size)} · <span translate="no">${esc(c.description)}</span></span></label>`).join('');
+}
+function groupsMode() {
+  const on = document.getElementById('c-groups-on').checked;
+  document.getElementById('c-simple').classList.toggle('hidden', on);
+  document.getElementById('c-groups').classList.toggle('hidden', !on);
+  if (on && !document.querySelectorAll('.group-box').length) { addGroup('ssd'); addGroup('hdd'); }
+}
+function addGroup(name = '') {
+  const n = document.querySelectorAll('.group-box').length;
+  if (n >= 4) return;
+  const box = el(`<div class="group-box"><div class="grid-2 mb-2"><input class="form-control g-name" placeholder="${esc(_('Group name, e.g. ssd'))}" value="${esc(name)}">
+    <input class="form-control g-domain" placeholder="${esc(_('Failure domain (optional)'))}"></div><div class="dev-list">${devChecks('g-dev')}</div></div>`);
+  box.querySelector('.g-name').oninput = targetOptions;
+  document.getElementById('c-group-boxes').appendChild(box);
+  targetOptions();
+}
+function targetOptions() {
+  const names = [...document.querySelectorAll('.g-name')].map(i => i.value.trim()).filter(Boolean);
+  document.querySelectorAll('.c-target').forEach((s, i) => {
+    const v = s.value;
+    s.innerHTML = `<option value="">${esc(_('any device'))}</option>` + names.map(n => `<option translate="no">${esc(n)}</option>`).join('');
+    s.value = names.includes(v) ? v : (i < 2 ? names[0] || '' : names[1] || '');
+  });
+}
+function encFields() {
+  const nocow = document.getElementById('c-nocow').checked;
+  document.getElementById('c-encrypted').disabled = nocow;
+  if (nocow) document.getElementById('c-encrypted').checked = false;
+  document.getElementById('c-enc').classList.toggle('hidden', !document.getElementById('c-encrypted').checked);
+}
+function doCreate() {
+  const v = id => document.getElementById(`c-${id}`), body = {
+    label: v('label').value, replicas: v('replicas').value, compression: v('compression').value, checksum: v('checksum').value,
+    erasure_code: v('erasure_code').checked, nocow: v('nocow').checked, encrypted: v('encrypted').checked,
+    passphrase: v('passphrase').value, autounlock: v('autounlock').checked, missing_dev_timeout: v('missing_dev_timeout').value,
+    mount: v('mount').checked, boot: v('boot').checked };
+  if (body.encrypted && body.passphrase !== v('passphrase2').value) { showToast(_("The passphrases don't match"), 'error'); return; }
+  let devs;
+  if (v('groups-on').checked) {
+    body.groups = [...document.querySelectorAll('.group-box')].map(b => ({ name: b.querySelector('.g-name').value.trim(),
+      failure_domain: b.querySelector('.g-domain').value.trim(), devices: [...b.querySelectorAll('.g-dev:checked')].map(c => c.value) }))
+      .filter(g => g.devices.length);
+    ['foreground_target', 'promote_target', 'background_target'].forEach(t => { body[t] = v(t).value; });
+    devs = body.groups.flatMap(g => g.devices);
+  } else {
+    body.devices = [...document.querySelectorAll('.c-dev:checked')].map(c => c.value);
+    devs = body.devices;
+  }
+  if (!devs.length) { showToast(_('Choose at least one device'), 'error'); return; }
+  if (!confirmAction(_n('Erase this device and create the filesystem?', 'Erase these {n} devices and create the filesystem?', devs.length) + `\n\n${devs.join('\n')}`)) return;
+  closeModal('create-modal');
+  runTask('/bcachefs/api/create', body, _('Create bcachefs {name}', { name: body.label }), load);
+}
+
+// ---- Devices ----
+let devRows = [];
+function growFs() {
+  const uuid = currentFs(); if (!uuid) return;
+  runTask(`/bcachefs/api/fs/${uuid}/grow`, {}, _('Grow the filesystem'), () => { load(); loadDevices(); });
+}
+async function loadDevices() {
+  if (!st) await load();
+  const uuid = currentFs(), tb = document.getElementById('dev-rows');
+  if (!uuid) { tb.innerHTML = `<tr><td colspan="7" class="text-muted">${esc(_('No mounted filesystem.'))}</td></tr>`; return; }
+  try { devRows = await get(`/bcachefs/api/fs/${uuid}/devices`); } catch (e) { showToast(e.message, 'error'); return; }
+  tb.innerHTML = '';
+  devRows.forEach(d => {
+    const badge = { rw: 'badge-success', ro: 'badge-info', offline: 'badge-danger', spare: 'badge-muted' }[d.state] || 'badge-warning';
+    const tr = el(`<tr><td>${d.slot}</td><td class="font-mono text-sm dv" translate="no"></td><td class="grp" translate="no"></td><td class="dom" translate="no"></td>
+      <td><span class="badge ${badge}" translate="no">${esc(d.state)}</span></td><td class="text-sm">${d.size ? fmtBytes(d.size) : ''}</td>
+      <td><div class="row-actions">${d.online ? `
+        <select class="form-control st" style="width:auto;padding:2px 6px;font-size:.8rem" title="${esc(_('State'))}" translate="no">${STATES.map(s => `<option${s === d.state ? ' selected' : ''}>${s}</option>`).join('')}</select>
+        <button class="needs-manage btn btn-sm btn-secondary fd" title="${esc(_('Failure domain'))}"><i class="fa fa-shield"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary ev" title="${esc(_('Evacuate: move its data to the other devices'))}"><i class="fa fa-truck-moving"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary off" title="${esc(_('Take offline'))}"><i class="fa fa-plug-circle-xmark"></i></button>` :
+        `<button class="needs-manage btn btn-sm btn-secondary on" title="${esc(_('Bring online'))}"><i class="fa fa-plug"></i></button>`}
+        <button class="needs-manage btn btn-sm btn-danger rm" title="${esc(_('Remove from the filesystem'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+    tr.querySelector('.dv').textContent = d.device;
+    tr.querySelector('.grp').textContent = d.group;
+    tr.querySelector('.dom').textContent = d.failure_domain;
+    const act = (action, body, title) => runTask(`/bcachefs/api/fs/${uuid}/devices/${d.slot}/${action}`, body || {}, title, loadDevices);
+    tr.querySelector('.st')?.addEventListener('change', ev => {
+      if (!confirmAction(_('Set {device} to {state}?', { device: d.device, state: ev.target.value }))) { ev.target.value = d.state; return; }
+      act('state', { state: ev.target.value }, _('Set {device} to {state}', { device: d.device, state: ev.target.value }));
+    });
+    tr.querySelector('.fd')?.addEventListener('click', () => {
+      const v = prompt(_('Failure domain (empty: the device is its own)'), d.failure_domain); if (v === null) return;
+      act('domain', { failure_domain: v.trim() }, _('Failure domain of {device}', { device: d.device }));
+    });
+    tr.querySelector('.ev')?.addEventListener('click', () => { if (confirmAction(_('Move all data off {device}? This can take a long time.', { device: d.device }))) act('evacuate', {}, _('Evacuate {device}', { device: d.device })); });
+    tr.querySelector('.off')?.addEventListener('click', () => { if (confirmAction(_("Take {device} offline? The filesystem runs degraded until it's back.", { device: d.device }))) act('offline', {}, _('Take {device} offline', { device: d.device })); });
+    tr.querySelector('.on')?.addEventListener('click', () => act('online', {}, _('Bring {device} online', { device: d.device })));
+    tr.querySelector('.rm').onclick = () => {
+      if (!confirmAction(_('Remove {device} from the filesystem? Evacuate it first, or data with only one copy there is lost.', { device: d.device }))) return;
+      act('remove', {}, _('Remove {device}', { device: d.device }));
+    };
+    tb.appendChild(tr);
+  });
+}
+async function openAddDevice() {
+  if (!currentFs()) return;
+  try { cands = await get('/bcachefs/api/candidates'); } catch (e) { showToast(e.message, 'error'); return; }
+  if (!cands.length) { showToast(_('No empty, unused devices found'), 'error'); return; }
+  document.getElementById('ad-device').innerHTML = cands.map(c => `<option value="${esc(c.device)}" translate="no">${esc(c.path)} · ${fmtBytes(c.size)} · ${esc(c.description)}</option>`).join('');
+  openModal('adddev-modal');
+}
+function doAddDevice() {
+  const body = { device: document.getElementById('ad-device').value, group: document.getElementById('ad-group').value, failure_domain: document.getElementById('ad-domain').value };
+  if (!confirmAction(_('Erase {device} and add it?', { device: body.device }))) return;
+  closeModal('adddev-modal');
+  runTask(`/bcachefs/api/fs/${currentFs()}/devices`, body, _('Add {device}', { device: body.device }), () => { load(); loadDevices(); });
+}
+
+// ---- Subvolumes ----
+async function loadSubvols() {
+  if (!st) await load();
+  const uuid = currentFs(), tb = document.getElementById('sv-rows');
+  if (!uuid) { tb.innerHTML = `<tr><td colspan="4" class="text-muted">${esc(_('No mounted filesystem.'))}</td></tr>`; return; }
+  let rows;
+  try { rows = await get(`/bcachefs/api/fs/${uuid}/subvolumes`); } catch (e) { showToast(e.message, 'error'); return; }
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No subvolumes yet.'))}</td></tr>`;
+  rows.forEach(r => {
+    const tr = el(`<tr><td class="font-mono text-sm p" translate="no"></td><td>${r.snapshot ? `<span class="badge badge-info">${esc(_('snapshot'))}</span>` : esc(_('subvolume'))}${r.readonly ? ` <span class="badge badge-muted">${esc(_('read-only'))}</span>` : ''}</td>
+      <td class="text-sm">${r.usage !== null ? fmtBytes(r.usage) : ''}</td><td><div class="row-actions">
+      ${r.snapshot ? '' : `<button class="needs-manage btn btn-sm btn-secondary s" title="${esc(_('Snapshot now'))}"><i class="fa fa-camera"></i></button>`}
+      <a class="btn btn-sm btn-secondary" title="${esc(_('Open in Files'))}" href="/filebrowser/?path=${encodeURIComponent(r.path)}"><i class="fa fa-folder-open"></i></a>
+      <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+    tr.querySelector('.p').textContent = r.relpath;
+    tr.querySelector('.s')?.addEventListener('click', () => runTask(`/bcachefs/api/fs/${uuid}/snapshot`, { path: r.path, readonly: true }, _('Snapshot {name}', { name: r.relpath }), loadSubvols));
+    tr.querySelector('.d').onclick = () => {
+      if (!confirmAction(r.snapshot ? _('Delete the snapshot: {name}?', { name: r.relpath }) : _('Delete the subvolume and everything in it: {name}?', { name: r.relpath }))) return;
+      runTask(`/bcachefs/api/fs/${uuid}/subvolumes/delete`, { path: r.path }, _('Delete {name}', { name: r.relpath }), loadSubvols);
+    };
+    tb.appendChild(tr);
+  });
+}
+function openSubvol() {
+  const f = st?.filesystems.find(x => x.uuid === currentFs());
+  if (!f) return;
+  document.getElementById('sv-parent').value = f.mountpoint;
+  document.getElementById('sv-name').value = '';
+  openModal('sv-modal');
+}
+async function doSubvol() {
+  try { await post(`/bcachefs/api/fs/${currentFs()}/subvolumes`, { parent: document.getElementById('sv-parent').value, name: document.getElementById('sv-name').value });
+        closeModal('sv-modal'); loadSubvols(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Jobs ----
+let jobs = { snapshot: [], scrub: [] }, jobKind = null, jobEditing = null;
+const EMAIL_LABEL = { never: '—', onerror: _('on failure'), always: _('always') };
+const KEPT = {
+  count: n => _n('{n} snapshot', '{n} snapshots', n), days: n => _n('{n} day', '{n} days', n),
+  weeks: n => _n('{n} week', '{n} weeks', n), months: n => _n('{n} month', '{n} months', n), years: n => _n('{n} year', '{n} years', n),
+};
+const NO_JOBS = { snapshot: _('No snapshot jobs.'), scrub: _('No scrub jobs.') };
+async function loadJobs() {
+  if (!st) await load();
+  for (const kind of ['snapshot', 'scrub']) {
+    try { jobs[kind] = await get(`/bcachefs/api/jobs/${kind}`); } catch (e) { showToast(e.message, 'error'); return; }
+    const tb = document.getElementById(`job-${kind}-rows`);
+    tb.innerHTML = jobs[kind].length ? '' : `<tr><td colspan="5" class="text-muted">${esc(NO_JOBS[kind])}</td></tr>`;
+    jobs[kind].forEach(j => {
+      const fs = st.filesystems.find(f => f.uuid === j.fs_uuid);
+      const tr = el(`<tr><td><span class="font-mono text-sm w"></span><div class="text-muted text-sm c" translate="no"></div></td>
+        <td class="font-mono text-sm">${esc(j.cron)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+        ${kind === 'snapshot' ? `<td>${esc((KEPT[j.retention_unit] || (n => `${n} ${j.retention_unit}`))(j.retention))}</td>` : ''}
+        <td class="text-sm">${esc(EMAIL_LABEL[j.email])}</td>
+        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+      tr.querySelector('.w').textContent = kind === 'snapshot' ? j.subvolume : (fs ? `${fsName(fs)} (${fs.mountpoint})` : _('{name} (not mounted)', { name: j.fs_uuid }));
+      tr.querySelector('.c').textContent = j.comment || '';
+      tr.querySelector('.r').onclick = () => runTask(`/bcachefs/api/jobs/${kind}/${j.id}/run`, {}, kind === 'snapshot' ? _('bcachefs snapshot') : _('bcachefs scrub'));
+      tr.querySelector('.e').onclick = () => editJob(kind, j);
+      tr.querySelector('.d').onclick = async () => {
+        if (!confirmAction(_('Delete this job? Snapshots it made are kept.'))) return;
+        try { await del(`/bcachefs/api/jobs/${kind}/${j.id}`); loadJobs(); } catch (e) { showToast(e.message, 'error'); }
+      };
+      tb.appendChild(tr);
+    });
+  }
+}
+async function editJob(kind, j) {
+  jobKind = kind; jobEditing = j;
+  document.getElementById('job-title').textContent = kind === 'snapshot' ? (j ? _('Edit snapshot job') : _('New snapshot job')) : (j ? _('Edit scrub job') : _('New scrub job'));
+  document.getElementById('j-snapshot-fields').classList.toggle('hidden', kind !== 'snapshot');
+  document.getElementById('j-scrub-fields').classList.toggle('hidden', kind !== 'scrub');
+  document.getElementById('j-fs_uuid').innerHTML = st.filesystems.map(f => `<option value="${esc(f.uuid)}" translate="no">${esc(fsName(f))} (${esc(f.mountpoint)})</option>`).join('');
+  if (kind === 'snapshot') {
+    const opts = [];
+    for (const f of st.filesystems) {
+      opts.push(f.mountpoint);
+      try { (await get(`/bcachefs/api/fs/${f.uuid}/subvolumes`)).filter(r => !r.snapshot).forEach(r => opts.push(r.path)); } catch {}
+    }
+    if (j && !opts.includes(j.subvolume)) opts.push(j.subvolume);
+    document.getElementById('j-subvolume').innerHTML = opts.map(p => `<option translate="no">${esc(p)}</option>`).join('');
+  }
+  const v = j || { prefix: 'auto', retention: 7, retention_unit: 'count', min_free: 0, readonly: 1, cron: kind === 'scrub' ? '0 3 1 * *' : '0 * * * *', email: kind === 'scrub' ? 'onerror' : 'never', comment: '', enabled: 1 };
+  ['subvolume', 'prefix', 'retention', 'retention_unit', 'min_free', 'fs_uuid', 'cron', 'email', 'comment'].forEach(k => { if (v[k] !== undefined) document.getElementById(`j-${k}`).value = v[k]; });
+  document.getElementById('j-readonly').checked = !!v.readonly;
+  document.getElementById('j-enabled').checked = !!v.enabled;
+  openModal('job-modal');
+}
+async function saveJob() {
+  const body = { readonly: document.getElementById('j-readonly').checked, enabled: document.getElementById('j-enabled').checked };
+  Object.assign(body, readForm('j-', ['subvolume', 'prefix', 'retention', 'retention_unit', 'min_free', 'fs_uuid', 'cron', 'email', 'comment']));
+  try {
+    if (jobEditing) await put(`/bcachefs/api/jobs/${jobKind}/${jobEditing.id}`, body); else await post(`/bcachefs/api/jobs/${jobKind}`, body);
+    closeModal('job-modal'); loadJobs();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Damage ----
+async function loadDamage() {
+  if (!st) await load();
+  const uuid = currentFs(), tb = document.getElementById('damage-rows');
+  if (!uuid) { tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('No mounted filesystem.'))}</td></tr>`; return; }
+  tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('Loading…'))}</td></tr>`;
+  let r;
+  try { r = await get(`/bcachefs/api/fs/${uuid}/damage`); } catch (e) { tb.innerHTML = '<tr><td colspan="3" class="text-muted"></td></tr>'; tb.querySelector('td').textContent = e.message; return; }
+  if (!r.supported) { tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('Damage tracking needs bcachefs-tools 1.39.5 or newer.'))}</td></tr>`; return; }
+  tb.innerHTML = r.entries.length ? '' : `<tr><td colspan="3" class="text-muted">${esc(_('No damaged files recorded.'))}</td></tr>`;
+  r.entries.forEach(d => {
+    const tr = el(`<tr><td class="font-mono text-sm p" translate="no"></td><td class="text-sm er" translate="no"></td><td><div class="row-actions">
+      <button class="btn btn-sm btn-secondary i" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary c" title="${esc(_('Clear the record'))}"><i class="fa fa-check"></i></button></div></td></tr>`);
+    tr.querySelector('.p').textContent = d.path;
+    tr.querySelector('.er').textContent = d.errors;
+    tr.querySelector('.i').onclick = () => runTask(`/bcachefs/api/fs/${uuid}/damage/details`, { path: d.path }, _('Damage of {path}', { path: d.path }));
+    tr.querySelector('.c').onclick = async () => {
+      try { await post(`/bcachefs/api/fs/${uuid}/damage/clear`, { path: d.path }); loadDamage(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+async function clearAllDamage() {
+  const uuid = currentFs();
+  if (!uuid || !confirmAction(_('Clear every damage record on this filesystem? The files themselves are not changed.'))) return;
+  try { await post(`/bcachefs/api/fs/${uuid}/damage/clear-all`, {}); loadDamage(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Settings, log ----
+async function saveSuite() {
+  try {
+    const r = await put('/bcachefs/api/suite', { suite: document.getElementById('suite').value });
+    if (r.task) followTask(r.task, _('bcachefs packages'), load); else showToast(r.note || _('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function loadLog() {
+  try { await loadLogInto('/bcachefs/api/log'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

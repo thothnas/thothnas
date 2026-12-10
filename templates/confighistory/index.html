@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Config changes") }}{% endblock %}
+{% block page_title %}{{ _("Config changes") }}{% endblock %}
+
+{% block head %}
+<style>
+  .ch-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ch-toolbar .grow { flex: 1; min-width: 200px; }
+  .ch-toolbar select { width: auto; }
+  .ch-settings { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; padding: 12px 16px; }
+  .ch-settings .grow { flex: 1; }
+  .ch-list { display: flex; flex-direction: column; }
+  .ch-row { border-top: 1px solid var(--border); }
+  .ch-row:first-child { border-top: none; }
+  .ch-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 16px; cursor: pointer; }
+  .ch-head:hover { background: var(--surface2); }
+  .ch-chev { width: 12px; color: var(--text-muted); transition: transform var(--transition); }
+  .ch-row.open .ch-chev { transform: rotate(90deg); }
+  .ch-label { font-weight: 600; overflow-wrap: anywhere; }
+  .ch-meta { color: var(--text-muted); font-size: .82rem; }
+  .ch-stat { margin-left: auto; font-family: var(--font-mono); font-size: .82rem; white-space: nowrap; }
+  .ch-add { color: var(--success); }
+  .ch-del { color: var(--danger); }
+  .ch-body { padding: 0 16px 14px 36px; display: flex; flex-direction: column; gap: 10px; }
+  .ch-detail { color: var(--text-muted); font-size: .85rem; white-space: pre-wrap; font-family: var(--font-mono); }
+
+  /* One file's diff */
+  .df { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); }
+  .df-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 6px 10px;
+             background: var(--surface2); border-bottom: 1px solid var(--border); cursor: pointer; }
+  .df.closed .df-head { border-bottom: none; }
+  .df-path { font-family: var(--font-mono); font-size: .87rem; overflow-wrap: anywhere; }
+  .df-actions { margin-left: auto; display: flex; gap: 4px; align-items: center; }
+  .df-status { font-family: var(--font-mono); font-size: .75rem; min-width: 64px; justify-content: center; }
+  .df-body { overflow-x: auto; }
+  .df.closed .df-body { display: none; }
+  .df-note { padding: 8px 12px; color: var(--text-muted); font-size: .85rem; }
+  table.diff { border-collapse: collapse; width: 100%; font-family: var(--font-mono); font-size: .82rem; line-height: 1.5; }
+  table.diff td { padding: 0 8px; vertical-align: top; }
+  table.diff td.n { width: 1%; min-width: 44px; text-align: right; color: var(--text-muted); user-select: none;
+                    opacity: .75; border-right: 1px solid var(--border); }
+  table.diff td.s { width: 1%; padding: 0 2px 0 8px; user-select: none; }
+  table.diff td.c { white-space: pre; }
+  tr.d-add { background: color-mix(in srgb, var(--success) 13%, transparent); }
+  tr.d-add td.s { color: var(--success); }
+  tr.d-del { background: color-mix(in srgb, var(--danger) 13%, transparent); }
+  tr.d-del td.s { color: var(--danger); }
+  tr.d-add .w { background: color-mix(in srgb, var(--success) 38%, transparent); border-radius: 2px; }
+  tr.d-del .w { background: color-mix(in srgb, var(--danger) 38%, transparent); border-radius: 2px; }
+  tr.d-hunk td { background: color-mix(in srgb, var(--info) 10%, transparent); color: var(--info); padding: 2px 8px; }
+  tr.d-hunk td.n { border-right: none; }
+  tr.d-eof td.c { color: var(--text-muted); font-style: italic; }
+  .d-com { color: var(--text-muted); }
+  .ch-more { padding: 12px 16px; text-align: center; border-top: 1px solid var(--border); }
+  #view-box { max-height: 70vh; white-space: pre; word-break: normal; }
+</style>
+{% endblock %}
+
+{% block content %}
+<p class="text-muted" style="max-width:820px"> {% trans root=root %}Every change to the system's settings files in {{ root }}, with what was added and removed. ThothNAS writes these files when you save something on a page, install a feature or run a task, and puts each change down to what caused it. Changes made another way (the terminal, apt, another program) are listed as made outside ThothNAS. Passwords and keys are never copied: key files are kept only as a fingerprint, and passwords inside settings files show as <code>••••••</code>.{% endtrans %} </p>
+
+{% if not has_git %}
+<div class="alert alert-danger">{% trans %}The history needs git, which isn't installed. Install it with <code>apt install git</code>.{% endtrans %}</div>
+{% endif %}
+
+<section class="card">
+  <div class="ch-settings">
+    <label class="flex items-center gap-2" style="cursor:pointer">
+      <input type="checkbox" id="ch-enabled" onchange="toggleEnabled()"> {{ _("Record changes to settings files") }} </label>
+    <span class="text-muted grow" id="ch-size"></span>
+    <button class="btn btn-sm btn-danger" onclick="clearHistory()"><i class="fa fa-trash"></i> {{ _("Delete history") }}</button>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Changes") }}</span>
+    <div class="ch-toolbar">
+      <input class="form-control grow" id="ch-path" placeholder="{{ _("File, e.g. %(name)s or %(path)s", name="smb.conf", path=root ~ "/fstab") }}" aria-label="{{ _('File') }}"
+             onkeydown="if (event.key === 'Enter') loadChanges(true)">
+      <select class="form-control" id="ch-source" onchange="loadChanges(true)" aria-label="{{ _('Show') }}">
+        <option value="">{{ _("Everything") }}</option>
+        <option value="thothnas">{{ _("Made by ThothNAS") }}</option>
+        <option value="outside">{{ _("Made outside ThothNAS") }}</option>
+      </select>
+      <button class="btn btn-sm btn-secondary" onclick="loadChanges(true)"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+    </div>
+  </div>
+  <div class="ch-list" id="ch-list"><div class="ch-head text-muted">{{ _("Loading…") }}</div></div>
+  <div class="ch-more" id="ch-more" hidden><button class="btn btn-sm btn-secondary" onclick="loadChanges(false)">{{ _("Show older changes") }}</button></div>
+</section>
+
+<div class="modal-backdrop" id="off-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Stop recording changes?") }}</span>
+      <button class="modal-close" onclick="closeOff()">&times;</button></div>
+    <div class="modal-body">
+      <p>{{ _("ThothNAS stops keeping a history of its settings files. You can keep what has been recorded so far, or delete it to free the space it takes.") }}</p>
+      <p class="text-muted">{{ _("If you turn it back on later, everything that changed while it was off shows up as one change made outside ThothNAS.") }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeOff()">{{ _("Cancel") }}</button>
+      <button class="btn btn-danger" onclick="turnOff(true)">{{ _("Turn off and delete") }}</button>
+      <button class="btn btn-primary" onclick="turnOff(false)">{{ _("Turn off, keep history") }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="view-modal">
+  <div class="modal" style="max-width:960px">
+    <div class="modal-header"><span class="modal-title" id="view-title">{{ _("File") }}</span>
+      <button class="modal-close" onclick="closeModal('view-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="view-box"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ROOT = {{ root|tojson }};
+const LIMIT = 50;
+const SOURCE = {
+  page: [_('Page'), 'badge-info'], task: [_('Task'), 'badge-info'], job: [_('Scheduled job'), 'badge-info'],
+  startup: [_('ThothNAS start'), 'badge-muted'], background: [_('Background'), 'badge-muted'],
+  outside: [_('Outside ThothNAS'), 'badge-warning'], overlap: [_('During other work'), 'badge-warning'],
+  start: [_('Starting point'), 'badge-muted'],
+};
+const STATUS = { A: [_('added'), 'badge-success'], M: [_('changed'), 'badge-info'], D: [_('removed'), 'badge-danger'],
+                 T: [_('type changed'), 'badge-warning'], R: [_('renamed'), 'badge-info'] };
+// Diffs opened on their own when a change is opened, if it's this small
+const AUTO_FILES = 8, AUTO_LINES = 1500;
+let changes = [], skip = 0;
+
+const abs = rel => `${ROOT}/${rel}`;
+const counts = (a, d) => a == null ? `<span class="text-muted">${esc(_('binary'))}</span>`
+  : `<span class="ch-add">+${a}</span> <span class="ch-del">−${d}</span>`;
+
+// ---- Settings ----
+async function loadStatus() {
+  try {
+    const s = await get('/confighistory/api/status');
+    document.getElementById('ch-enabled').checked = s.enabled && s.available;
+    document.getElementById('ch-enabled').disabled = !s.available;
+    document.getElementById('ch-size').textContent = s.size ? _('The history takes {size}.', { size: fmtBytes(s.size) }) : '';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function toggleEnabled() {
+  const box = document.getElementById('ch-enabled');
+  if (!box.checked) {
+    box.checked = true;  // until the dialog says otherwise
+    openModal('off-modal');
+    return;
+  }
+  try {
+    await post('/confighistory/api/settings', { enabled: true });
+    showToast(_('Changes to settings files are recorded'), 'success');
+  } catch (e) { box.checked = false; showToast(e.message, 'error'); }
+  loadStatus(); loadChanges(true);
+}
+
+const closeOff = () => closeModal('off-modal');
+async function turnOff(remove) {
+  closeOff();
+  try {
+    await post('/confighistory/api/settings', { enabled: false, delete: remove });
+    showToast(remove ? _('Recording stopped and the history deleted') : _('Recording stopped'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  loadStatus(); loadChanges(true);
+}
+
+async function clearHistory() {
+  if (!confirmAction(_('Delete every recorded change? If recording is on, a new history starts from the files as they are now.'))) return;
+  try {
+    await post('/confighistory/api/clear');
+    showToast(_('History deleted'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  loadStatus(); loadChanges(true);
+}
+
+// ---- The list ----
+async function loadChanges(reset) {
+  if (reset) { skip = 0; changes = []; }
+  const q = new URLSearchParams({ skip, limit: LIMIT, path: document.getElementById('ch-path').value.trim(),
+                                  source: document.getElementById('ch-source').value });
+  const list = document.getElementById('ch-list');
+  try {
+    const res = await get(`/confighistory/api/changes?${q}`);
+    const start = changes.length;
+    changes.push(...res.changes);
+    skip = changes.length;
+    if (reset) list.innerHTML = '';
+    list.insertAdjacentHTML('beforeend', res.changes.map((c, i) => changeRow(c, start + i)).join(''));
+    if (!changes.length) {
+      list.innerHTML = `<div class="ch-head text-muted">${esc(document.getElementById('ch-enabled').checked || q.get('path')
+        ? _('No changes recorded.') : _('Nothing recorded: recording is turned off.'))}</div>`;
+    }
+    document.getElementById('ch-more').hidden = !res.more;
+  } catch (e) {
+    list.innerHTML = `<div class="ch-head"><div class="alert alert-danger">${esc(e.message)}</div></div>`;
+  }
+}
+
+function changeRow(c, i) {
+  const [src, cls] = SOURCE[c.source] || [c.source || _('Change'), 'badge-muted'];
+  const when = new Date(c.time * 1000).toLocaleString();
+  const files = c.file_count === 1 ? esc(abs(c.files[0].path)) : esc(_n('{n} file', '{n} files', c.file_count));
+  return `
+    <div class="ch-row" id="ch-${i}">
+      <div class="ch-head" onclick="toggleChange(${i})">
+        <i class="fa fa-chevron-right ch-chev"></i>
+        <span class="badge ${cls}">${esc(src)}</span>
+        <span class="ch-label">${esc(c.label)}</span>
+        <span class="ch-meta">${esc(when)}${c.user ? ` · ${esc(c.user)}` : ''} · ${files}</span>
+        <span class="ch-stat">${c.source === 'start' ? '' : counts(c.add, c.del)}</span>
+      </div>
+      <div class="ch-body" hidden></div>
+    </div>`;
+}
+
+async function toggleChange(i) {
+  const row = document.getElementById(`ch-${i}`), body = row.querySelector('.ch-body');
+  row.classList.toggle('open');
+  body.hidden = !row.classList.contains('open');
+  if (body.hidden || body.dataset.filled) return;
+  body.dataset.filled = '1';
+  const c = changes[i];
+  const detail = c.detail ? `<div class="ch-detail">${esc(c.detail)}</div>` : '';
+  const rest = c.file_count > c.files.length
+    ? `<div><button class="btn btn-sm btn-secondary" onclick="allFiles(${i})">${esc(_('Show all {n} files', { n: c.file_count }))}</button></div>` : '';
+  body.innerHTML = detail + `<div class="flex flex-col gap-2" id="ch-files-${i}">${c.files.map((f, j) => fileBox(i, j, f)).join('')}</div>` + rest;
+  // The starting point holds every file: open them one at a time
+  const small = c.source !== 'start' && c.file_count <= AUTO_FILES && c.add + c.del <= AUTO_LINES;
+  if (small) c.files.forEach((f, j) => toggleFile(i, j));
+}
+
+async function allFiles(i) {
+  try {
+    const full = await get(`/confighistory/api/changes/${changes[i].id}`);
+    changes[i].files = full.files;
+    const box = document.getElementById(`ch-files-${i}`);
+    box.innerHTML = full.files.map((f, j) => fileBox(i, j, f)).join('');
+    box.nextElementSibling?.remove();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function fileBox(i, j, f) {
+  const [st, cls] = STATUS[f.status] || [f.status, 'badge-muted'];
+  return `
+    <div class="df closed" id="df-${i}-${j}">
+      <div class="df-head" onclick="toggleFile(${i}, ${j})">
+        <span class="badge df-status ${cls}">${esc(st)}</span>
+        <span class="df-path">${esc(abs(f.path))}${f.old ? ` <span class="text-muted">${esc(_('(was {path})', { path: abs(f.old) }))}</span>` : ''}</span>
+        <span class="ch-stat" style="margin-left:0">${changes[i].source === 'start' ? '' : counts(f.add, f.del)}</span>
+        <span class="df-actions" onclick="event.stopPropagation()">
+          ${f.status !== 'A' && f.status !== 'D' && changes[i].source !== 'start' ? `<button class="btn btn-sm btn-secondary" onclick="wholeFile(${i}, ${j})" title="${esc(_('Show the whole file around the changes'))}"><i class="fa fa-up-down"></i></button>` : ''}
+          ${f.status !== 'D' ? `<button class="btn btn-sm btn-secondary" onclick="viewFile(${i}, ${j})" title="${esc(_('The file as it was after this change'))}"><i class="fa fa-file-lines"></i></button>` : ''}
+          <button class="btn btn-sm btn-secondary" onclick="fileHistory(${i}, ${j})" title="${esc(_('Every change to this file'))}"><i class="fa fa-clock-rotate-left"></i></button>
+        </span>
+      </div>
+      <div class="df-body"></div>
+    </div>`;
+}
+
+async function toggleFile(i, j, context) {
+  const box = document.getElementById(`df-${i}-${j}`), body = box.querySelector('.df-body');
+  if (context === undefined) {
+    box.classList.toggle('closed');
+    if (box.classList.contains('closed') || body.dataset.filled) return;
+  }
+  body.dataset.filled = '1';
+  body.innerHTML = `<div class="df-note">${esc(_('Loading…'))}</div>`;
+  const f = changes[i].files[j];
+  try {
+    const q = new URLSearchParams({ path: f.path, context: context || 3, ...(f.old ? { old: f.old } : {}) });
+    body.innerHTML = renderDiff(await get(`/confighistory/api/changes/${changes[i].id}/diff?${q}`));
+  } catch (e) {
+    body.innerHTML = `<div class="df-note ch-del">${esc(e.message)}</div>`;
+  }
+}
+
+function wholeFile(i, j) {
+  document.getElementById(`df-${i}-${j}`).classList.remove('closed');
+  toggleFile(i, j, 100000);
+}
+
+async function viewFile(i, j) {
+  const f = changes[i].files[j];
+  document.getElementById('view-title').textContent = _('{path}, after: {change}', { path: abs(f.path), change: changes[i].label });
+  const box = document.getElementById('view-box');
+  box.textContent = _('Loading…');
+  openModal('view-modal');
+  try {
+    const res = await get(`/confighistory/api/changes/${changes[i].id}/file?${new URLSearchParams({ path: f.path })}`);
+    box.textContent = res.binary ? _('(a binary file, {size})', { size: fmtBytes(res.size) })
+      : res.text + (res.truncated ? _('\n[... the rest of the {size} is left out ...]', { size: fmtBytes(res.size) }) : '');
+  } catch (e) { box.textContent = e.message; }
+}
+
+function fileHistory(i, j) {
+  document.getElementById('ch-path').value = abs(changes[i].files[j].path);
+  document.getElementById('ch-source').value = '';
+  loadChanges(true);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---- Diff rendering ----
+// Lines removed and then added in one run are paired, and the part between
+// their common start and end is marked, so a changed value stands out.
+function wordMarks(a, b) {
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let s = 0;
+  while (s < a.length - p && s < b.length - p && a[a.length - 1 - s] === b[b.length - 1 - s]) s++;
+  // Whole words: HOME → OFFICE marks both words, not "HOM" and "OFFIC"
+  const w = c => c !== undefined && /\w/.test(c);
+  while (p > 0 && w(a[p - 1]) && (w(a[p]) || w(b[p]))) p--;
+  while (s > 0 && w(a[a.length - s]) && (w(a[a.length - 1 - s]) || w(b[b.length - 1 - s]))) s--;
+  const mark = (t) => {
+    const mid = t.slice(p, t.length - s);
+    return esc(t.slice(0, p)) + (mid ? `<span class="w">${esc(mid)}</span>` : '') + esc(t.slice(t.length - s));
+  };
+  return [mark(a), mark(b)];
+}
+
+const code = t => /^\s*[#;]/.test(t) ? `<span class="d-com">${esc(t)}</span>` : esc(t);
+
+function renderHunk(h) {
+  const html = new Array(h.lines.length);
+  const lines = h.lines;
+  for (let k = 0; k < lines.length;) {
+    if (lines[k][0] !== '-') { k++; continue; }
+    let d = k; while (d < lines.length && lines[d][0] === '-') d++;
+    let a = d; while (a < lines.length && lines[a][0] === '+') a++;
+    for (let x = 0; x < Math.min(d - k, a - d); x++) {
+      [html[k + x], html[d + x]] = wordMarks(lines[k + x][3], lines[d + x][3]);
+    }
+    k = a;
+  }
+  const rows = lines.map(([kind, o, n, t], k) => {
+    if (kind === '\\') return `<tr class="d-eof"><td class="n"></td><td class="n"></td><td class="s"></td><td class="c">${esc(t)}</td></tr>`;
+    const cls = kind === '+' ? 'd-add' : kind === '-' ? 'd-del' : '';
+    return `<tr class="${cls}"><td class="n">${o ?? ''}</td><td class="n">${n ?? ''}</td><td class="s">${kind === ' ' ? '' : kind === '-' ? '−' : '+'}</td><td class="c">${html[k] ?? code(t)}</td></tr>`;
+  }).join('');
+  return `<tr class="d-hunk"><td class="n">…</td><td class="n">…</td><td colspan="2">${esc(h.header)}</td></tr>` + rows;
+}
+
+function renderDiff(d) {
+  const note = n => {
+    const m = n.match(/^(new file mode|deleted file mode|old mode|new mode) (.*)$/);
+    if (!m) return n;
+    return { 'new file mode': _('New file, mode {mode}', { mode: m[2] }), 'deleted file mode': _('Removed file, mode {mode}', { mode: m[2] }),
+             'old mode': _('Permissions were {mode}', { mode: m[2] }), 'new mode': _('Permissions now {mode}', { mode: m[2] }) }[m[1]];
+  };
+  const notes = d.notes.map(n => `<div class="df-note">${esc(note(n))}</div>`).join('');
+  if (d.binary) return notes + `<div class="df-note">${esc(_("A binary file: its contents can't be shown as text."))}</div>`;
+  if (!d.hunks.length) return notes || `<div class="df-note">${esc(_('No change to the contents.'))}</div>`;
+  return notes + `<table class="diff">${d.hunks.map(renderHunk).join('')}</table>` +
+    (d.truncated ? `<div class="df-note">${esc(_('The rest of this diff is too long to show.'))}</div>` : '');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const path = new URLSearchParams(location.search).get('path');
+  if (path) document.getElementById('ch-path').value = path;
+  loadStatus().then(() => loadChanges(true));
+});
+</script>
+{% endblock %}

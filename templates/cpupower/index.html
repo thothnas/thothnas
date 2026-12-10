@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ _("CPU power") }}{% endblock %}
+{% block page_title %}{{ _("CPU power") }}{% endblock %}
+
+{% block content %}
+<div id="no-cpufreq" class="card mb-4" style="display:none">
+  <div class="card-body text-muted">{% trans %}This machine doesn't let the system change the processor's speed. That's usual in a virtual machine, where the host decides, and on some older processors.{% endtrans %}</div>
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{{ _("Leave a setting on <em>as it is</em> to keep what the system chose.") }}</p>
+      <div class="form-group" id="g-governor"><label class="form-label">{{ _("Power profile (governor)") }}</label>
+        <select class="form-control" id="s-governor"></select>
+        <div class="text-muted text-sm mt-1" id="governor-hint"></div></div>
+      <div class="grid-2">
+        <div class="form-group" id="g-min"><label class="form-label">{{ _("Lowest speed (MHz)") }}</label>
+          <input class="form-control" id="s-min_mhz" type="number" placeholder="{{ _('as it is') }}"></div>
+        <div class="form-group" id="g-max"><label class="form-label">{{ _("Highest speed (MHz)") }}</label>
+          <input class="form-control" id="s-max_mhz" type="number" placeholder="{{ _('as it is') }}"></div>
+      </div>
+      <div class="form-group" id="g-epp"><label class="form-label">{{ _("Energy preference") }}</label>
+        <select class="form-control" id="s-epp"></select>
+        <div class="text-muted text-sm mt-1">{{ _("A hint to the processor: from <em>performance</em> (fastest) to <em>power</em> (most saving).") }}</div></div>
+      <div class="form-group" id="g-boost"><label class="form-label">{{ _("Boost (turbo)") }}</label>
+        <select class="form-control" id="s-boost"><option value="">{{ _("as it is") }}</option><option value="1">{{ _("On: run faster than the base speed when busy") }}</option><option value="0">{{ _("Off: cooler and quieter") }}</option></select></div>
+      <div class="form-group" id="g-perf_bias"><label class="form-label">{{ _("Intel performance bias (0 fastest to 15 most saving)") }}</label>
+        <input class="form-control" id="s-perf_bias" type="number" min="0" max="15" placeholder="{{ _('as it is') }}"></div>
+      <div class="form-group" id="g-amd_mode"><label class="form-label">{{ _("AMD P-State mode") }}</label>
+        <select class="form-control" id="s-amd_mode"><option value="">{{ _("as it is") }}</option><option value="active">{{ _("active: the processor picks its speed") }}</option><option value="guided">{{ _("guided: the processor picks within the limits") }}</option><option value="passive">{{ _("passive: the power profile picks") }}</option></select></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Use these settings, now and after every restart") }}</label>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-check"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Now") }}</span>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-rotate"></i></button></div>
+    <div class="card-body" id="now"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("CPUs") }}</th><th>{{ _("Profile") }}</th><th>{{ _("Speed") }}</th><th>{{ _("Limits") }}</th></tr></thead>
+      <tbody id="policies"></tbody></table></div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Details from cpupower") }}</span></div>
+  <div class="card-body"><div class="output-box" id="info" style="max-height:320px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const GOVERNORS = {
+  performance: _('always at full speed'), powersave: _('saves power (with intel_pstate and amd-pstate it still speeds up when busy)'),
+  schedutil: _('follows how busy the system is (a good default)'), ondemand: _('speeds up quickly when busy'),
+  conservative: _('speeds up gradually when busy'), userspace: _('a fixed speed set by a program'),
+};
+const mhz = khz => khz ? `${Math.round(khz / 1000)} MHz` : '';
+
+function fill(id, values, current, label) {
+  const sel = document.getElementById(id);
+  sel.innerHTML = `<option value="">${esc(_('as it is'))}</option>`;
+  values.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = label ? label(v) : v; sel.appendChild(o); });
+  // A saved value this processor no longer offers stays visible, so saving doesn't drop it silently
+  if (current && !values.includes(current)) { const o = document.createElement('option'); o.value = current; o.textContent = _('{current} (not offered now)', { current }); sel.appendChild(o); }
+  sel.value = current || '';
+}
+
+const show = (id, on) => { document.getElementById(id).style.display = on ? '' : 'none'; };
+
+async function load() {
+  let st;
+  try { st = await get('/cpupower/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings, hw = st.hw;
+  show('no-cpufreq', !hw.driver);
+  fill('s-governor', hw.governors, s.governor, g => GOVERNORS[g] ? `${g}: ${GOVERNORS[g]}` : g);
+  fill('s-epp', hw.epps, s.epp);
+  ['min_mhz', 'max_mhz', 'perf_bias'].forEach(k => { document.getElementById(`s-${k}`).value = s[k]; });
+  ['boost', 'amd_mode'].forEach(k => { document.getElementById(`s-${k}`).value = s[k]; });
+  document.getElementById('s-enabled').checked = s.enabled === '1';
+  ['s-min_mhz', 's-max_mhz'].forEach(id => {
+    const el = document.getElementById(id);
+    el.min = hw.hw_min ? Math.round(hw.hw_min / 1000) : ''; el.max = hw.hw_max ? Math.round(hw.hw_max / 1000) : '';
+  });
+  show('g-governor', hw.governors.length || s.governor);
+  show('g-min', hw.hw_max || s.min_mhz); show('g-max', hw.hw_max || s.max_mhz);
+  show('g-epp', hw.epps.length || s.epp);
+  show('g-boost', hw.boost !== null || s.boost);
+  show('g-perf_bias', hw.perf_bias !== null || s.perf_bias);
+  show('g-amd_mode', hw.amd_mode !== null || s.amd_mode);
+  document.getElementById('governor-hint').textContent = hw.hw_max
+    ? _('This processor runs from {min} to {max}.', { min: mhz(hw.hw_min), max: mhz(hw.hw_max) }) : '';
+  document.getElementById('status').innerHTML = !st.at_boot ? `<span class="badge badge-muted">${esc(_('not in use'))}</span>`
+    : st.active ? `<span class="badge badge-dot badge-success">${esc(_('in use'))}</span>` : `<span class="badge badge-danger">${esc(_('failed'))}</span>`;
+
+  const rows = [[_('Driver'), hw.driver || _('none')], [_('Boost'), hw.boost === null ? '' : hw.boost ? _('on') : _('off')],
+                [_('Energy preference'), hw.policies[0]?.epp || ''], [_('Intel performance bias'), hw.perf_bias ?? ''],
+                [_('AMD P-State mode'), hw.amd_mode || '']].filter(r => r[1] !== '');
+  document.getElementById('now').innerHTML = rows.map(r => `<div class="flex gap-2 text-sm"><span class="text-muted" style="min-width:160px">${esc(r[0])}</span><span>${esc(String(r[1]))}</span></div>`).join('');
+  const tb = document.getElementById('policies');
+  tb.innerHTML = hw.policies.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No speed information.'))}</td></tr>`;
+  hw.policies.forEach(p => {
+    const tr = document.createElement('tr');
+    [p.cpus, p.governor, mhz(p.cur), p.min || p.max ? `${mhz(p.min)} – ${mhz(p.max)}` : ''].forEach(v => {
+      const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  document.getElementById('info').textContent = st.info || _('cpupower printed nothing.');
+}
+
+async function save() {
+  const body = { enabled: document.getElementById('s-enabled').checked };
+  Object.assign(body, readForm('s-', ['governor', 'min_mhz', 'max_mhz', 'epp', 'boost', 'perf_bias', 'amd_mode']));
+  try { const r = await put('/cpupower/api/settings', body); followTask(r.task, _('CPU power'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

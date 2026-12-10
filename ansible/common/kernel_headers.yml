@@ -1,0 +1,89 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# The headers DKMS needs to build a module for the running kernel, worked
+# out by bin/tn-kernel-headers (which also finds them for Armbian and other
+# kernels whose headers aren't named after the kernel). Include after the
+# package lists are updated.
+#
+# Sets:
+#   kernel_headers      what tn-kernel-headers printed
+#   kernel_header_pkgs  the headers package to add to the feature, [] when
+#                       none was found but the headers are already there
+#   kernel_header_versions  {package: ">= version"} for package_versions
+#
+# A package not named after the kernel (Armbian's linux-headers-current-
+# rockchip64) follows kernel updates itself, so it's installed at exactly
+# the kernel's version: apt's candidate can already be a newer one, for a
+# kernel that isn't installed yet. Missing headers are installed here,
+# before the feature's packages (see below). When the kernel package is held (as
+# Armbian's "freeze kernel updates" does), the headers are held too, or the
+# next update would replace them with ones for another kernel.
+#
+# Vars: kernel_headers_for (what needs them, for the messages)
+- name: Find the kernel headers
+  command: "{{ thothnas_bin }}/tn-kernel-headers {{ ansible_facts.kernel | quote }}"
+  register: kernel_headers_out
+  changed_when: false
+  check_mode: false
+
+- name: Read what was found
+  set_fact:
+    kernel_headers: "{{ kernel_headers_out.stdout | from_json }}"
+
+- name: Stop if there are no headers for this kernel
+  fail:
+    msg: >-
+      {{ kernel_headers.error }} Without its headers, {{ kernel_headers_for }} cannot be built for kernel
+      {{ ansible_facts.kernel }}. Install them by hand, or boot a distribution kernel
+      (on Armbian, armbian-config can switch to its current kernel), then install again.
+  when: kernel_headers.package == "" and not kernel_headers.build
+
+- name: Use the headers already there
+  debug:
+    msg: >-
+      {{ kernel_headers.error }} Its headers are already in /lib/modules/{{ ansible_facts.kernel }}/build,
+      so DKMS builds with those; after a kernel update it needs them again.
+  when: kernel_headers.package == "" and kernel_headers.build
+
+- name: Report the kernel headers
+  debug:
+    msg: >-
+      Kernel headers: {{ kernel_headers.package }}
+      {{ ('(' + kernel_headers.version + ', the version of ' + kernel_headers.image + ', which they follow)')
+         if kernel_headers.follows else '' }}
+  when: kernel_headers.package != ""
+
+# Installed on their own, before the feature's packages. DKMS packages don't
+# depend on a particular headers package, so in one install dpkg may set up
+# the DKMS package first, and Armbian's headers only build their tools
+# (scripts/mod/modpost...) when they are set up: the module build then
+# fails. Installed by name, a package is marked manual; auto lets
+# uninstalling the feature remove it with the rest.
+- name: Install the headers first
+  when: kernel_headers.package != "" and (kernel_headers.exact or not kernel_headers.build)
+  block:
+    - name: Install {{ kernel_headers.package }} {{ kernel_headers.version }}
+      command: >-
+        apt-get install -y -o Dpkg::Use-Pty=0 -o DPkg::Lock::Timeout=600 --no-install-recommends
+        {{ (kernel_headers.package + ('=' + kernel_headers.version if kernel_headers.version else '')) | quote }}
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+
+    - name: Let the feature own the headers
+      command: apt-mark auto {{ kernel_headers.package | quote }}
+
+- name: Hold the headers with the held kernel
+  command: apt-mark hold {{ kernel_headers.package | quote }}
+  register: kernel_headers_hold
+  changed_when: kernel_headers_hold.stdout is not search('already set on hold')
+  when: kernel_headers.hold and kernel_headers.follows
+
+- name: Pick the kernel headers
+  set_fact:
+    kernel_header_pkgs: "{{ [kernel_headers.package] if kernel_headers.package else [] }}"
+    kernel_header_versions: >-
+      {{ {kernel_headers.package: '>= ' + kernel_headers.version}
+         if kernel_headers.package and kernel_headers.follows and kernel_headers.version else {} }}

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+{#- The login in front of a host of the reverse proxy (modules/proxy.py). It is
+    served at the app's own name, where ThothNAS's static files aren't, so
+    everything it needs is in this file. -#}
+<html lang="{{ locale() }}" dir="{{ locale_direction() }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>{% trans host=host %}Sign in · {{ host }}{% endtrans %}</title>
+  <style>
+    :root { --bg: #f3f4f6; --surface: #fff; --text: #111827; --muted: #6b7280; --border: #d1d5db;
+            --accent: #2563eb; --accent-text: #fff; --error-bg: #fee2e2; --error: #991b1b; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #0f172a; --surface: #1e293b; --text: #e5e7eb; --muted: #94a3b8; --border: #334155;
+              --accent: #3b82f6; --error-bg: #450a0a; --error: #fecaca; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+           padding: 16px; background: var(--bg); color: var(--text);
+           font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    .box { width: 100%; max-width: 360px; background: var(--surface); border: 1px solid var(--border);
+           border-radius: 10px; padding: 28px 28px 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, .12); }
+    h1 { font-size: 1.15rem; margin: 0 0 2px; }
+    .host { font-family: ui-monospace, monospace; color: var(--muted); font-size: .9rem; margin-bottom: 20px;
+            overflow-wrap: anywhere; }
+    label { display: block; font-size: .85rem; margin: 12px 0 4px; }
+    input { width: 100%; padding: 9px 11px; font: inherit; color: inherit; background: transparent;
+            border: 1px solid var(--border); border-radius: 6px; }
+    input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    button { width: 100%; margin-top: 20px; padding: 10px; font: inherit; font-weight: 600; cursor: pointer;
+             color: var(--accent-text); background: var(--accent); border: 0; border-radius: 6px; }
+    .error { background: var(--error-bg); color: var(--error); padding: 8px 11px; border-radius: 6px;
+             font-size: .9rem; }
+    .note { color: var(--muted); font-size: .8rem; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <form class="box" method="post" action="{{ gate }}/login">
+    <h1>{{ _("Sign in") }}</h1>
+    <div class="host" translate="no">{{ host }}</div>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if code %}
+      <label for="code">{{ _("Code from your authenticator app, or a recovery code") }}</label>
+      <input id="code" name="code" autocomplete="one-time-code" inputmode="numeric" autofocus required>
+      <button type="submit">{{ _("Continue") }}</button>
+    {% else %}
+      <label for="username">{{ _("User name") }}</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" autofocus required>
+      <label for="password">{{ _("Password") }}</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">{{ _("Sign in") }}</button>
+    {% endif %}
+    <div class="note">{{ _("With your ThothNAS account.") }}</div>
+  </form>
+</body>
+</html>

@@ -1,0 +1,29 @@
+---
+# Uninstall a ThothNAS feature: remove its metapackage and the packages apt
+# would autoremove because of it. features.py works that list out with an
+# apt simulation, so packages orphaned earlier or still needed elsewhere stay.
+# Packages are removed, not purged: config files and data are kept.
+#
+# Vars: feature_id, metapackage, remove_packages, optional post_uninstall
+- name: Uninstall a ThothNAS feature
+  hosts: localhost
+  become: true
+  vars:
+    remove_packages: []
+
+  tasks:
+    - name: Packages to remove
+      debug:
+        msg: "{{ [metapackage] + remove_packages }}"
+
+    - name: Remove packages
+      apt:
+        name: "{{ [metapackage] + remove_packages }}"
+        state: absent
+        purge: false
+        autoremove: false
+        lock_timeout: 600
+
+    - name: Run post-uninstall tasks
+      include_tasks: "{{ post_uninstall }}"
+      when: post_uninstall is defined

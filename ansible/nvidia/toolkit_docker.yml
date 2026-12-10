@@ -1,0 +1,31 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# NVIDIA for containers post-install tasks: add the nvidia runtime to
+# Docker's daemon.json (nvidia-ctk keeps the other settings, as the Compose
+# page does with this one) and restart Docker so it's used.
+#
+# Vars: docker_daemon_json
+
+- name: Add the NVIDIA runtime to Docker
+  command: nvidia-ctk runtime configure --runtime=docker --config={{ docker_daemon_json | quote }}
+  register: nvidia_ctk
+  changed_when: true
+
+- name: Show the change
+  debug:
+    msg: "{{ nvidia_ctk.stderr_lines + nvidia_ctk.stdout_lines }}"
+
+- name: Check whether Docker is running
+  command: systemctl is-active docker
+  register: nvidia_docker_active
+  changed_when: false
+  failed_when: false
+
+- name: Restart Docker
+  systemd:
+    name: docker
+    state: restarted
+  when: nvidia_docker_active.stdout == 'active'

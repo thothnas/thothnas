@@ -1,0 +1,351 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Services &amp; Logs") }}{% endblock %}
+{% block page_title %}{{ _("Services &amp; Logs") }}{% endblock %}
+
+{% block head %}
+<style>
+  .svc-toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .svc-toolbar select, .svc-toolbar input:not([type=checkbox]) { width: auto; }
+  .svc-toolbar .grow { flex: 1; min-width: 180px; }
+  .svc-desc { color: var(--text-muted); font-size: .85rem; }
+  td.nowrap { white-space: nowrap; }
+  .log-box { max-height: 70vh; min-height: 240px; word-break: normal; overflow-wrap: anywhere; }
+  .log-line { display: block; cursor: pointer; border-radius: 2px; }
+  .log-line:hover { background: rgba(255,255,255,.05); }
+  .log-line.picked { background: rgba(201,162,39,.28); }
+  .log-time { opacity: .6; }
+  .log-src { opacity: .8; }
+  .log-p0, .log-p1, .log-p2, .log-p3 { color: var(--danger); }
+  .log-p4 { color: var(--warning); }
+  .log-p7 { opacity: .6; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-services">{{ _("Services") }}</button>
+    <button class="tab" data-tab="tab-logs">{{ _("Logs") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-services">
+    <section class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Services") }}</span>
+        <div class="svc-toolbar">
+          <select class="form-control" id="svc-show" onchange="renderServices()" aria-label="{{ _('Show') }}">
+            <option value="running">{{ _("Running") }}</option>
+            <option value="failed">{{ _("Failed") }}</option>
+            <option value="dashboard">{{ _("On the dashboard") }}</option>
+            <option value="all">{{ _("All") }}</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" onclick="loadServices()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+        </div>
+      </div>
+      <div class="card-body hidden" id="dash-info" style="padding-bottom:0"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Service") }}</th><th>{{ _("State") }}</th><th>{{ _("Starts at boot") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+        <tbody id="svc-body"><tr><td colspan="4" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-logs">
+    <section class="card">
+      <div class="card-header">
+        <div class="svc-toolbar" style="width:100%">
+          <input class="form-control" id="log-unit" list="log-units" placeholder="{{ _('All services') }}" aria-label="{{ _('Service') }}"
+                 onchange="loadLogs()" style="min-width:200px">
+          <datalist id="log-units"></datalist>
+          <select class="form-control" id="log-priority" onchange="loadLogs()" aria-label="{{ _('Level') }}">
+            <option value="">{{ _("All levels") }}</option>
+            <option value="3">{{ _("Errors") }}</option>
+            <option value="4">{{ _("Warnings and errors") }}</option>
+            <option value="6">{{ _("Info and above") }}</option>
+          </select>
+          <select class="form-control" id="log-since" onchange="loadLogs()" aria-label="{{ _('Time') }}">
+            <option value="">{{ _("Any time") }}</option>
+            <option value="10m">{{ _("Last 10 minutes") }}</option>
+            <option value="1h">{{ _("Last hour") }}</option>
+            <option value="24h">{{ _("Last 24 hours") }}</option>
+            <option value="7d">{{ _("Last 7 days") }}</option>
+            <option value="boot">{{ _("Since the last boot") }}</option>
+          </select>
+          <input type="search" class="form-control grow" id="log-grep" placeholder="{{ _('Search messages') }}"
+                 aria-label="{{ _('Search messages') }}" onkeydown="if (event.key === 'Enter') loadLogs()">
+          <label class="flex items-center gap-2" style="cursor:pointer;white-space:nowrap">
+            <input type="checkbox" id="log-follow" onchange="setFollow(this.checked)"> {{ _("Follow") }}</label>
+          <button class="btn btn-sm btn-secondary" onclick="loadLogs()" title="{{ _('Reload') }}"><i class="fa fa-refresh"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="copyLogs()" title="{{ _("Copy what's shown") }}"><i class="fa fa-copy"></i></button>
+          <button class="btn btn-sm btn-primary" onclick="openAskAi()" title="{{ _('Ask an AI chat what the lines you picked mean') }}">
+            <i class="fa fa-wand-magic-sparkles"></i> {{ _("Ask AI") }}</button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="text-muted text-sm mb-3"><span id="log-info"></span> <span id="log-picked"></span></div>
+        <div class="output-box log-box" id="log-box"></div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let services = [];
+// The services the dashboard's System services card shows; auto: picked by
+// ThothNAS from the installed features until one is pinned or unpinned here
+let dash = { auto: true, units: [] };
+
+function serviceState(s) {
+  const cls = s.active === 'active' ? 'badge-live' : s.active === 'failed' ? 'badge-danger'
+    : s.active === 'activating' || s.active === 'deactivating' ? 'badge-warning' : 'badge-muted';
+  return `<span class="badge badge-dot ${cls}">${esc(s.active)}${s.sub && s.sub !== s.active ? ` (${esc(s.sub)})` : ''}</span>`;
+}
+
+const STARTUP = { enabled: _('Yes'), 'enabled-runtime': _('Yes'), disabled: _('No'), static: _('When needed'),
+                  indirect: _('When needed'), generated: _('Yes'), masked: _('Blocked (masked)'), alias: _('Alias') };
+
+function renderServices() {
+  const show = document.getElementById('svc-show').value;
+  const pinned = new Set(dash.units);
+  const list = services.filter(s => show === 'all' || (show === 'dashboard' ? pinned.has(s.name)
+    : show === 'failed' ? s.active === 'failed'
+    : s.active === 'active' || s.active === 'activating' || s.active === 'reloading'));
+  const info = document.getElementById('dash-info');
+  info.classList.toggle('hidden', show !== 'dashboard');
+  info.innerHTML = dash.auto
+    ? `<p class="text-sm text-muted">${esc(_("These are picked automatically: the services of the features you've installed " +
+      'that are turned on. Pin {pin} or unpin a service in any list to choose them yourself.')).replace('{pin}', '<i class="fa fa-thumbtack"></i>')}</p>`
+    : `<p class="text-sm text-muted">${esc(_('You chose these.'))} <button class="btn btn-sm btn-secondary" ` +
+      `onclick="setDashboard(null)">${esc(_('Pick them automatically again'))}</button></p>`;
+  const failed = services.filter(s => s.active === 'failed').length;
+  const opt = document.querySelector('#svc-show option[value="failed"]');
+  opt.textContent = failed ? _('Failed ({n})', { n: failed }) : _('Failed');
+  const body = document.getElementById('svc-body');
+  if (!list.length) {
+    body.innerHTML = `<tr><td colspan="4" class="text-muted">${esc(show === 'failed' ? _('No failed services.')
+      : show === 'dashboard' ? _('The dashboard shows no services.') : _('No services.'))}</td></tr>`;
+    return;
+  }
+  body.innerHTML = list.map(s => {
+    const u = jsq(s.name);
+    const running = s.active === 'active' || s.active === 'activating' || s.active === 'reloading';
+    // A disabled button's title says why
+    const btn = (action, icon, title, cls, disabled) => `<button class="btn btn-sm ${cls}"
+        title="${esc(disabled || title)}" ${disabled ? 'disabled' : `onclick="serviceAction(${u}, '${action}')"`}>
+        <i class="fa ${icon}"></i></button>`;
+    return `<tr>
+      <td><strong>${esc(s.name.replace(/\.service$/, ''))}</strong>
+        ${s.description ? `<div class="svc-desc">${esc(s.description)}</div>` : ''}</td>
+      <td class="nowrap">${serviceState(s)}</td>
+      <td>${esc(STARTUP[s.startup] || s.startup || '—')}</td>
+      <td class="nowrap">
+        ${running
+          ? btn('stop', 'fa-stop', _('Stop'), 'btn-danger', s.no_stop && _('Needed to reach or run this system; restart it instead'))
+          : btn('start', 'fa-play', _('Start'), 'btn-success', s.startup === 'masked' && _('Masked services cannot be started'))}
+        ${btn('restart', 'fa-rotate-right', _('Restart'), 'btn-secondary', s.no_restart && _('Restarting it takes many other services down with it'))}
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Show its log'))}" onclick="showLog(${u})"><i class="fa fa-file-lines"></i></button>
+        <button class="btn btn-sm ${pinned.has(s.name) ? 'btn-primary' : 'btn-secondary'}"
+          title="${esc(pinned.has(s.name) ? _('Shown on the dashboard; click to remove it') : _('Show on the dashboard'))}"
+          aria-pressed="${pinned.has(s.name)}" onclick="togglePin(${u})"><i class="fa fa-thumbtack"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+async function setDashboard(units) {
+  try {
+    await put('/services/api/dashboard', { units });
+    dash = await get('/services/api/dashboard');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+  renderServices();
+}
+
+function togglePin(unit) {
+  const units = dash.units.includes(unit) ? dash.units.filter(u => u !== unit) : [...dash.units, unit];
+  setDashboard(units);
+}
+
+async function loadServices() {
+  try {
+    [services, dash] = await Promise.all([get('/services/api/services'), get('/services/api/dashboard')]);
+    renderServices();
+    document.getElementById('log-units').innerHTML =
+      `<option value="kernel">` + services.map(s => `<option value="${esc(s.name)}">`).join('');
+  } catch (e) {
+    document.getElementById('svc-body').innerHTML =
+      `<tr><td colspan="4"><div class="alert alert-danger">${esc(e.message)}</div></td></tr>`;
+  }
+}
+
+async function serviceAction(unit, action) {
+  const name = unit.replace(/\.service$/, '');
+  if (action !== 'start' && !confirmAction((action === 'stop' ? _('Stop {name}?', { name }) : _('Restart {name}?', { name })) +
+      (unit === 'thothnas.service' ? '\n\n' + _('This page will reconnect once ThothNAS is back.') : ''))) return;
+  try {
+    const r = await post(`/services/api/services/${encodeURIComponent(unit)}/${action}`);
+    if (r.self) {
+      showToast(_('ThothNAS is restarting…'));
+      setTimeout(() => location.reload(), 5000);
+      return;
+    }
+    showToast(`${name}: ${action} done`, 'success');
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+  loadServices();
+}
+
+function showLog(unit) {
+  document.getElementById('log-unit').value = unit;
+  document.querySelector('.tab[data-tab="tab-logs"]').click();
+  loadLogs();
+}
+
+// ---- Logs ----
+let logCursor = null, followTimer = null, logSeq = 0, lastPicked = null;
+const LEVELS = ['emerg', 'alert', 'crit', 'error', 'warning', 'notice', 'info', 'debug'];
+
+function logParams() {
+  const p = new URLSearchParams();
+  for (const [key, id] of [['unit', 'log-unit'], ['priority', 'log-priority'], ['grep', 'log-grep']]) {
+    const v = document.getElementById(id).value.trim();
+    if (v) p.set(key, v);
+  }
+  return p;
+}
+
+function appendEntries(entries) {
+  const box = document.getElementById('log-box');
+  const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.insertAdjacentHTML('beforeend', entries.map(e =>
+    `<span class="log-line log-p${e.priority}" title="${LEVELS[e.priority] || ''}"><span class="log-time">${esc(e.time)}</span> ` +
+    `<span class="log-src">${esc(e.source)}${e.pid ? `[${esc(e.pid)}]` : ''}:</span> ${esc(e.message)}</span>`).join(''));
+  // Keep the page responsive while following a busy journal
+  while (box.childElementCount > 5000) box.firstElementChild.remove();
+  if (atBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function loadLogs() {
+  const seq = ++logSeq;
+  const p = logParams();
+  const since = document.getElementById('log-since').value;
+  if (since) p.set('since', since);
+  p.set('lines', '1000');
+  const info = document.getElementById('log-info');
+  info.textContent = _('Loading…');
+  try {
+    const r = await get(`/services/api/logs?${p}`);
+    if (seq !== logSeq) return;
+    document.getElementById('log-box').innerHTML = '';
+    lastPicked = null;
+    appendEntries(r.entries);
+    updatePicked();
+    logCursor = r.cursor;
+    const box = document.getElementById('log-box');
+    box.scrollTop = box.scrollHeight;
+    info.textContent = r.entries.length
+      ? (r.entries.length >= 1000 ? _('{n} entries (the newest 1000)', { n: r.entries.length })
+        : _n('{n} entry', '{n} entries', r.entries.length))
+      : _('Nothing matches these filters.');
+  } catch (e) {
+    if (seq === logSeq) info.textContent = '';
+    showToast(e.message, 'error');
+  }
+}
+
+async function followLogs() {
+  if (!logCursor || document.hidden) return;
+  const seq = logSeq;
+  const p = logParams();
+  p.set('after', logCursor);
+  try {
+    const r = await get(`/services/api/logs?${p}`);
+    if (seq !== logSeq) return;
+    if (r.entries.length) appendEntries(r.entries);
+    logCursor = r.cursor || logCursor;
+  } catch (e) {
+    setFollow(false);
+    showToast(e.message, 'error');
+  }
+}
+
+function setFollow(on) {
+  document.getElementById('log-follow').checked = on;
+  clearInterval(followTimer);
+  followTimer = on ? setInterval(followLogs, 2000) : null;
+}
+
+async function copyLogs() {
+  try {
+    await copyText(Array.from(document.querySelectorAll('#log-box .log-line')).map(l => l.textContent).join('\n'));
+    showToast(_('Copied to clipboard'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Ask AI ----
+// Lines are picked by clicking them (Shift-click picks a range) for askAi()
+
+document.getElementById('log-box').addEventListener('click', e => {
+  const line = e.target.closest('.log-line');
+  // Dragging to select text for copying doesn't pick lines
+  if (!line || !window.getSelection().isCollapsed) return;
+  const lines = Array.from(document.querySelectorAll('#log-box .log-line'));
+  if (e.shiftKey && lastPicked && lastPicked.isConnected) {
+    const [a, b] = [lines.indexOf(lastPicked), lines.indexOf(line)].sort((x, y) => x - y);
+    const on = lastPicked.classList.contains('picked');
+    lines.slice(a, b + 1).forEach(l => l.classList.toggle('picked', on));
+  } else {
+    line.classList.toggle('picked');
+  }
+  lastPicked = line;
+  updatePicked();
+});
+
+const pickedLines = () => Array.from(document.querySelectorAll('#log-box .log-line.picked'));
+
+function updatePicked() {
+  const n = pickedLines().length;
+  document.getElementById('log-picked').innerHTML = n
+    ? `· ${esc(_n('{n} line picked for Ask AI', '{n} lines picked for Ask AI', n))} <a href="#" onclick="clearPicked(); return false">${esc(_('Clear'))}</a>`
+    : document.querySelector('#log-box .log-line') ? '· ' + esc(_('Click lines to pick them for Ask AI (Shift-click picks a range).')) : '';
+}
+
+function clearPicked() {
+  pickedLines().forEach(l => l.classList.remove('picked'));
+  lastPicked = null;
+  updatePicked();
+}
+
+function openAskAi() {
+  const picked = pickedLines();
+  const lines = picked.length ? picked : Array.from(document.querySelectorAll('#log-box .log-line'));
+  if (!lines.length) { showToast(_('No log lines are shown.'), 'error'); return; }
+  const unit = document.getElementById('log-unit').value.trim();
+  const about = unit === 'kernel' ? _('These are messages from the kernel in its system journal (systemd).')
+    : unit ? _('These are messages from the {service} service in its system journal (systemd).', { service: unit.replace(/\.service$/, '') })
+    : _('These are messages in its system journal (systemd).');
+  askAi(lines.map(l => l.textContent).join('\n'), {
+    about,
+    note: picked.length ? '' : _('You picked no lines, so this has the newest shown. Click lines in the log to pick the ones that matter.'),
+    tail: true,
+  });
+}
+
+document.getElementById('tab-logs').addEventListener('tabshow', () => {
+  if (!document.getElementById('log-box').childElementCount) loadLogs();
+});
+
+// ?unit=foo.service opens that service's log straight away
+document.addEventListener('DOMContentLoaded', () => {
+  // The dashboard's Choose button lands on its list
+  if (location.hash === '#dashboard') document.getElementById('svc-show').value = 'dashboard';
+  loadServices();
+  const unit = new URLSearchParams(location.search).get('unit');
+  if (unit) showLog(unit);
+});
+</script>
+{% endblock %}

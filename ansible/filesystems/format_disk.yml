@@ -1,0 +1,75 @@
+---
+- name: Format disk with specified filesystem
+  hosts: localhost
+  become: true
+  gather_facts: false
+
+  vars:
+    device: ""
+    fstype: "ext4"
+    label: ""
+    force: false
+
+  tasks:
+    - name: Validate device is set
+      fail:
+        msg: "Variable 'device' must be specified"
+      when: device == ""
+
+    - name: Validate fstype is supported
+      fail:
+        msg: "Unsupported filesystem type: {{ fstype }}"
+      when: fstype not in ['ext4', 'xfs', 'btrfs', 'bcachefs']
+
+    # mkfs.btrfs 6.17 leaves an XFS superblock at offset 0 in place; blkid then
+    # sees two filesystems, reports none, and mounting by UUID fails
+    - name: Clear old filesystem signatures
+      command: wipefs -a {{ device }}
+      when: force | bool
+
+    - name: Format as ext4
+      command: >
+        mkfs.ext4
+        {{ '-F' if force else '' }}
+        {{ '-L ' + label if label else '' }}
+        {{ device }}
+      when: fstype == 'ext4'
+      register: format_result
+
+    - name: Format as XFS
+      command: >
+        mkfs.xfs
+        {{ '-f' if force else '' }}
+        {{ '-L ' + label if label else '' }}
+        {{ device }}
+      when: fstype == 'xfs'
+      register: format_result
+
+    - name: Format as Btrfs
+      command: >
+        mkfs.btrfs
+        {{ '-f' if force else '' }}
+        {{ '-L ' + label if label else '' }}
+        {{ device }}
+      when: fstype == 'btrfs'
+      register: format_result
+
+    - name: Format as bcachefs
+      command: >
+        bcachefs format
+        {{ '--force' if force else '' }}
+        {{ '--label=' + label if label else '' }}
+        {{ device }}
+      when: fstype == 'bcachefs'
+      register: format_result
+
+    # lsblk reads udev's database, which can still hold the old filesystem
+    # for a moment after mkfs; the page reloads the device list right away
+    - name: Let udev see the new filesystem
+      command: udevadm trigger --action=change --settle {{ device }}
+      changed_when: false
+
+    - name: Show format output
+      debug:
+        msg: "{{ format_result.stdout | default('') }}"
+      when: format_result is defined and format_result.stdout is defined

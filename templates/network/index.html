@@ -1,0 +1,776 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Network") }}{% endblock %}
+{% block page_title %}{{ _("Network") }}{% endblock %}
+
+{% block head %}
+<style>
+  .addr { display: block; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .9rem; margin-bottom: 14px; }
+  .facts dt { color: var(--text-muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .member { color: var(--text-muted); font-size: .8rem; }
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px 16px; }
+  .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  #pending-bar { position: sticky; top: 0; z-index: 5; }
+  #netplan-box { max-height: 480px; overflow: auto; white-space: pre; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="pending-bar" hidden></div>
+
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-ifaces">{{ _("Interfaces") }}</button>
+    <button class="tab" data-tab="tab-names">{{ _("Names and DNS") }}</button>
+    <button class="tab" data-tab="tab-time">{{ _("Time") }}</button>
+    <button class="tab" data-tab="tab-listen">{{ _("Where services listen") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-ifaces">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Interfaces") }}</span>
+        <label class="flex items-center gap-2 text-sm" style="cursor:pointer;margin-left:auto">
+          <input type="checkbox" id="show-virtual" onchange="renderInterfaces()"> {{ _("Show virtual interfaces") }} <span id="virtual-count" class="text-muted"></span></label>
+        <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Kind") }}</th><th>{{ _("State") }}</th><th>{{ _("Addresses") }}</th><th>{{ _("MAC") }}</th><th>{{ _("MTU") }}</th></tr></thead>
+        <tbody id="ifaces"></tbody></table></div>
+      <div style="padding:0 16px 14px" class="text-sm">
+        <span class="text-muted">{% trans %}Set up by <span id="manager"></span>.{% endtrans %}</span>
+        <span id="manage-start"></span>
+      </div>
+    </section>
+
+    <section class="card mt-4" id="setup-card" hidden>
+      <div class="card-header"><span class="card-title" id="setup-title">{{ _("Interface settings") }}</span>
+        <div class="row-actions" style="margin-left:auto">
+          <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'bridge')"><i class="fa fa-plus"></i> {{ _("Bridge") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'bond')"><i class="fa fa-plus"></i> {{ _("Bond") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'vlan')"><i class="fa fa-plus"></i> {{ _("VLAN") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="showNetplan()" title="{{ _('The netplan file these settings make') }}"><i class="fa fa-file-code"></i></button>
+        </div></div>
+      <div class="card-body" id="setup-intro"></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Kind") }}</th><th>{{ _("IPv4") }}</th><th>{{ _("IPv6") }}</th><th>{{ _("Options") }}</th><th></th></tr></thead>
+        <tbody id="rows"></tbody></table></div>
+      <div class="card-body">
+        <div class="alert alert-danger" id="setup-problem" hidden></div>
+        <p class="text-sm text-muted mb-3" id="setup-hint"></p>
+        <div class="flex gap-2" style="justify-content:flex-end">
+          <button class="btn btn-secondary" id="hand-back-btn" onclick="handBack()" style="margin-right:auto"
+                  title="{{ _('Put back the network settings from before ThothNAS took over') }}">{{ _("Hand the network back…") }}</button>
+          <button class="btn btn-secondary" id="discard-btn" onclick="discardChanges()">{{ _("Discard changes") }}</button>
+          <button class="btn btn-primary" id="apply-btn" onclick="applyChanges()"><i class="fa fa-check"></i> {{ _("Apply") }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-names">
+    <div class="grid-2" style="align-items:start">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Host name") }}</span></div>
+        <div class="card-body">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label" for="h-hostname">{{ _("Host name") }}</label>
+              <input class="form-control" id="h-hostname" autocomplete="off" spellcheck="false"></div>
+            <div class="form-group"><label class="form-label" for="h-domain">{{ _("Domain (optional)") }}</label>
+              <input class="form-control" id="h-domain" placeholder="{{ _('home.arpa') }}" autocomplete="off" spellcheck="false"></div>
+          </div>
+          <p class="text-sm text-muted mb-3" id="h-hint"></p>
+          <button class="btn btn-primary" onclick="saveHost()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("DNS") }}</span></div>
+        <div class="card-body">
+          <dl class="facts" id="in-use"></dl>
+          <div class="form-group"><label class="form-label" for="d-servers">{{ _("Servers") }}</label>
+            <input class="form-control font-mono" id="d-servers" placeholder="{{ _('those from DHCP or the network settings') }}" spellcheck="false">
+            <div class="text-sm text-muted mt-1">{{ _("IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9") }}</div></div>
+          <div class="form-group"><label class="form-label" for="d-search">{{ _("Search domains") }}</label>
+            <input class="form-control font-mono" id="d-search" placeholder="{{ _('home.arpa') }}" spellcheck="false"></div>
+          <p class="text-sm text-muted mb-3" id="d-note"></p>
+          <button class="btn btn-primary" id="d-save" onclick="saveDns()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        </div>
+      </section>
+    </div>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("Hosts file") }}</span>
+        <div class="row-actions" style="margin-left:auto">
+          <button class="btn btn-sm btn-secondary" onclick="editHost(null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="loadHosts()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div></div>
+      <div class="card-body text-sm text-muted" style="padding-bottom:0">{% trans %}Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself.{% endtrans %}</div>
+      <div class="alert alert-warning" id="hosts-note" style="margin:12px 16px 0" hidden></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Address") }}</th><th>{{ _("Names") }}</th><th>{{ _("Note") }}</th><th></th></tr></thead>
+        <tbody id="hosts-rows"></tbody></table></div>
+      <div style="padding:0 16px 14px" class="text-sm" id="hosts-others-wrap" hidden>
+        <details><summary class="text-muted" style="cursor:pointer">{% trans %}Other entries in /etc/hosts (<span id="hosts-others-count"></span>), left as they are{% endtrans %}</summary>
+          <div class="table-wrap mt-2"><table><tbody id="hosts-others"></tbody></table></div></details></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-time">
+    <div style="max-width:720px">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Time") }}</span><span id="t-status"></span></div>
+        <div class="card-body">
+          <dl class="facts"><dt>{{ _("Now") }}</dt><dd id="t-now"></dd><dt>{{ _("Kept by") }}</dt><dd id="t-client"></dd></dl>
+          <div class="form-group"><label class="form-label" for="t-timezone">{{ _("Time zone") }}</label>
+            <input class="form-control" id="t-timezone" list="tz-list" autocomplete="off" spellcheck="false">
+            <datalist id="tz-list"></datalist></div>
+          <label class="flex items-center gap-2 mb-3" style="cursor:pointer" id="t-sync-wrap"><input type="checkbox" id="t-sync"> {{ _("Set the clock from time servers") }}</label>
+          <div class="form-group" id="t-servers-wrap"><label class="form-label" for="t-servers">{{ _("Time servers") }}</label>
+            <input class="form-control font-mono" id="t-servers" placeholder="{{ _('the defaults, or those from DHCP') }}" spellcheck="false">
+            <div class="text-sm text-muted mt-1">{{ _("host names or addresses, separated by spaces. These are used first, with the defaults as a fallback.") }}</div></div>
+          <label class="flex items-center gap-2" style="cursor:pointer" id="t-serve-wrap"><input type="checkbox" id="t-serve"> {{ _("Let other machines on the network set their clocks from this NAS") }}</label>
+          <div class="text-sm text-muted mb-3" id="t-serve-hint">{% trans %}Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab.{% endtrans %}</div>
+          <p class="text-sm text-muted mb-3" id="t-note"></p>
+          <button class="btn btn-primary" onclick="saveTime()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="btn btn-secondary" id="t-install" onclick="installTimeSync()" hidden><i class="fa fa-download"></i> {{ _("Install time sync") }}</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-listen">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Where services listen") }}</span>
+        <button class="btn btn-sm btn-secondary" style="margin-left:auto" onclick="loadListen()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+      <div class="card-body text-sm text-muted" style="padding-bottom:0">{% trans %}Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change.{% endtrans %}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Service") }}</th><th>{{ _("Listens on") }}</th><th></th></tr></thead>
+        <tbody id="listen-rows"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="host-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="host-title">{{ _("Hosts entry") }}</span>
+      <button class="modal-close" onclick="closeModal('host-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="he-address">{{ _("Address") }}</label>
+        <input class="form-control font-mono" id="he-address" placeholder="192.168.1.20" autocomplete="off" spellcheck="false"></div>
+      <div class="form-group"><label class="form-label" for="he-names">{{ _("Names") }}</label>
+        <input class="form-control font-mono" id="he-names" placeholder="{{ _('printer printer.home.arpa') }}" autocomplete="off" spellcheck="false">
+        <div class="text-sm text-muted mt-1">{{ _("one or more names for this address, separated by spaces") }}</div></div>
+      <div class="form-group"><label class="form-label" for="he-comment">{{ _("Note (optional)") }}</label>
+        <input class="form-control" id="he-comment" autocomplete="off"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('host-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveHostEntry()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="listen-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="listen-title">{{ _("Interfaces") }}</span>
+      <button class="modal-close" onclick="closeModal('listen-modal')">&times;</button></div>
+    <div class="modal-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="l-all" onchange="listenAll()"> {{ _("All interfaces") }}</label>
+      <div class="checks mb-3" id="l-ifaces"></div>
+      <p class="text-sm text-muted mb-3" id="l-note"></p>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('listen-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveListen()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="iface-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="iface-title">{{ _("Interface") }}</span>
+      <button class="modal-close" onclick="closeModal('iface-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="f-name">{{ _("Name") }}</label>
+          <input class="form-control font-mono" id="f-name" autocomplete="off" spellcheck="false"></div>
+        <div class="form-group" id="g-bond_mode"><label class="form-label" for="f-bond_mode">{{ _("Bond mode") }}</label>
+          <select class="form-control" id="f-bond_mode"></select></div>
+        <div class="form-group" id="g-vlan_id"><label class="form-label" for="f-vlan_id">{{ _("VLAN ID") }}</label>
+          <input class="form-control" id="f-vlan_id" type="number" min="1" max="4094"></div>
+        <div class="form-group" id="g-vlan_link"><label class="form-label" for="f-vlan_link">{{ _("Runs on") }}</label>
+          <select class="form-control" id="f-vlan_link"></select></div>
+      </div>
+      <div class="form-group" id="g-members"><label class="form-label" id="members-label">{{ _("Network cards in it") }}</label>
+        <div class="checks" id="f-members"></div>
+        <div class="text-sm text-muted mt-1" id="members-hint"></div></div>
+      <p class="text-sm text-muted mb-3" id="member-note"></p>
+      <div id="g-addresses">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="f-ipv4">{{ _("IPv4") }}</label>
+            <select class="form-control" id="f-ipv4" onchange="addressFields()">
+              <option value="dhcp">{{ _("Automatic (DHCP)") }}</option><option value="static">{{ _("Fixed address") }}</option><option value="none">{{ _("None") }}</option></select></div>
+          <div class="form-group"><label class="form-label" for="f-ipv6">{{ _("IPv6") }}</label>
+            <select class="form-control" id="f-ipv6" onchange="addressFields()">
+              <option value="auto">{{ _("Automatic (router advertisements)") }}</option><option value="dhcp">{{ _("DHCPv6") }}</option>
+              <option value="static">{{ _("Fixed address") }}</option><option value="off">{{ _("Off") }}</option></select></div>
+          <div class="form-group" id="g-addresses4"><label class="form-label" for="f-addresses4">{{ _("IPv4 address") }}</label>
+            <input class="form-control font-mono" id="f-addresses4" placeholder="192.168.1.10/24" spellcheck="false"></div>
+          <div class="form-group" id="g-gateway4"><label class="form-label" for="f-gateway4">{{ _("IPv4 gateway (optional)") }}</label>
+            <input class="form-control font-mono" id="f-gateway4" placeholder="192.168.1.1" spellcheck="false"></div>
+          <div class="form-group" id="g-addresses6"><label class="form-label" for="f-addresses6">{{ _("IPv6 address") }}</label>
+            <input class="form-control font-mono" id="f-addresses6" placeholder="{{ _('fd00::10/64') }}" spellcheck="false"></div>
+          <div class="form-group" id="g-gateway6"><label class="form-label" for="f-gateway6">{{ _("IPv6 gateway (optional)") }}</label>
+            <input class="form-control font-mono" id="f-gateway6" spellcheck="false"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="f-mtu">{{ _("MTU (empty = 1500)") }}</label>
+          <input class="form-control" id="f-mtu" type="number" min="576" max="9216" placeholder="{{ _('1500, or 9000 for jumbo frames') }}"></div>
+      </div>
+      <div class="checks mb-3">
+        <label id="g-stp" title="{{ _('Needed only when the bridge connects to the network in more than one place') }}"><input type="checkbox" id="f-stp"> {{ _("Spanning tree (STP)") }}</label>
+        <label id="g-wol" title="{{ _('Lets another machine switch this NAS on over the network') }}"><input type="checkbox" id="f-wol"> {{ _("Wake-on-LAN") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('iface-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveIface()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+      <p class="text-sm text-muted mt-2">{{ _("Nothing changes until you apply.") }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="netplan-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title">{{ _("netplan file (/etc/netplan/10-thothnas.yaml)") }}</span>
+      <button class="modal-close" onclick="closeModal('netplan-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box font-mono" id="netplan-box"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+let st = null, tzLoaded = false;
+
+try { $('show-virtual').checked = localStorage.getItem('network-show-virtual') === '1'; } catch (e) { /* no storage */ }
+
+async function load() {
+  try { st = await get('/network/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  renderInterfaces();
+  renderInUse();
+  renderForms();
+  renderSetup();
+}
+
+function speed(i) {
+  if (!i.up) return '';
+  if (!i.speed) return '';
+  const s = i.speed >= 1000 ? `${i.speed / 1000} Gb/s` : `${i.speed} Mb/s`;
+  return i.duplex && i.duplex !== 'full' ? _('{speed}, {duplex} duplex', { speed: s, duplex: i.duplex }) : s;
+}
+
+// What the server calls each kind of interface; names of protocols stay as they are
+const IFACE_KIND_TEXT = { Ethernet: _('Ethernet'), Bridge: _('Bridge'), Bond: _('Bond'), Virtual: _('Virtual'), Tunnel: _('Tunnel') };
+
+function renderInterfaces() {
+  const all = $('show-virtual').checked;
+  try { localStorage.setItem('network-show-virtual', all ? '1' : '0'); } catch (e) { /* no storage */ }
+  // Physical NICs, and what they belong to (bridges, bonds, VLANs), unless asked for all
+  const main = new Set(st.interfaces.filter(i => i.physical).flatMap(i => [i.name, i.master]).filter(Boolean));
+  const shown = st.interfaces.filter(i => all || i.physical || main.has(i.name) || ['Bond', 'VLAN', 'Wi-Fi'].includes(i.kind));
+  const hidden = st.interfaces.length - st.interfaces.filter(i => i.physical || main.has(i.name) || ['Bond', 'VLAN', 'Wi-Fi'].includes(i.kind)).length;
+  $('virtual-count').textContent = hidden ? `(${hidden})` : '';
+  const tb = $('ifaces');
+  tb.innerHTML = shown.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No interfaces.'))}</td></tr>`;
+  shown.forEach(i => {
+    const tr = document.createElement('tr');
+    const addrs = i.addresses.map(a => `<span class="addr font-mono">${esc(a.address)}/${esc(a.prefix)}${a.dynamic ? ' <span class="text-muted text-sm">DHCP</span>' : ''}</span>`).join('');
+    tr.innerHTML = `<td><strong class="font-mono" translate="no">${esc(i.name)}</strong>${i.master ? `<div class="member">${esc(_('in {name}', { name: i.master }))}</div>` : ''}</td>
+      <td>${esc(IFACE_KIND_TEXT[i.kind] || i.kind)}${i.driver ? `<div class="member" translate="no">${esc(i.driver)}</div>` : ''}</td>
+      <td class="nowrap">${i.up ? `<span class="badge badge-dot badge-success">${esc(_('up'))}</span>` : `<span class="badge badge-muted">${esc(_('down'))}</span>`}
+        <div class="member">${esc(speed(i))}</div></td>
+      <td>${addrs || '<span class="text-muted">—</span>'}</td>
+      <td class="font-mono text-sm">${esc(i.mac || '—')}</td>
+      <td>${esc(i.mtu ?? '')}</td>`;
+    tb.appendChild(tr);
+  });
+  $('manager').textContent = st.manager;
+}
+
+function renderInUse() {
+  const none = `<span class="text-muted">${esc(_('none'))}</span>`;
+  const gw = st.gateways.map(g => `<span class="addr font-mono">${esc(g.gateway)} <span class="text-muted">${esc(_('via {name}', { name: g.dev }))}</span></span>`).join('');
+  const dns = st.dns.servers.map(s => `<span class="addr font-mono">${esc(s.server)}${s.from ? ` <span class="text-muted">${esc(_('from {name}', { name: s.from }))}</span>` : ''}</span>`).join('');
+  $('in-use').innerHTML = `<dt>${esc(_('Gateway'))}</dt><dd>${gw || none}</dd>
+    <dt>${esc(_('DNS servers'))}</dt><dd>${dns || none}</dd>
+    <dt>${esc(_('Search domains'))}</dt><dd class="font-mono">${esc(st.dns.search.join(' ')) || none}</dd>`;
+}
+
+function renderForms() {
+  const h = st.host;
+  $('h-hostname').value = h.hostname;
+  $('h-domain').value = h.domain;
+  $('h-hint').textContent = [h.mdns && _('Other machines on the network also find it as {name}.', { name: h.mdns }),
+    st.container && _('In {container}, the host may set the name again when the container restarts.', { container: st.container })].filter(Boolean).join(' ');
+
+  const t = st.time;
+  $('t-now').textContent = new Date(t.now).toLocaleString(TN_I18N.lang || undefined);
+  $('t-timezone').value = t.timezone;
+  $('t-client').textContent = st.container ? _('the host ({container})', { container: st.container }) : (t.client || _("nothing: the clock isn't set from time servers"));
+  $('t-status').innerHTML = t.synchronized ? `<span class="badge badge-dot badge-success">${esc(_('synchronized'))}</span>`
+    : `<span class="badge badge-warning">${esc(_('not synchronized'))}</span>`;
+  $('t-sync').checked = t.ntp;
+  $('t-servers').value = st.settings.ntp;
+  $('t-serve').checked = t.serve;
+  const chrony = t.chrony && !st.container;
+  // chrony replaces systemd-timesyncd; another time program was chosen on purpose
+  const installable = !st.container && !t.chrony && (!t.client || t.client === 'systemd-timesyncd');
+  $('t-sync-wrap').hidden = !!st.container || !t.client;
+  $('t-servers').disabled = !chrony;
+  $('t-serve-wrap').hidden = $('t-serve-hint').hidden = !chrony;
+  $('t-install').hidden = !installable;
+  $('t-note').textContent = st.container ? _("A container uses the host's clock; only the time zone can be changed here.")
+    : t.stopped ? _("chrony is installed but not running, so the clock isn't set from time servers. Start it on the Services page.")
+    : installable ? (t.client
+        ? _('{name} keeps the time here. Install time sync (chrony) to choose the time servers; it replaces systemd-timesyncd.', { name: t.client })
+        : _('Nothing sets the clock from time servers here. Install time sync (chrony) to choose the time servers and keep the clock right.'))
+    : !chrony ? _("{name} keeps the time here, so ThothNAS can't set its servers.", { name: t.client })
+    : t.server ? _('Getting the time from {server}.', { server: t.server }) : '';
+
+  $('d-servers').value = st.settings.dns;
+  $('d-search').value = st.settings.search;
+  ['d-servers', 'd-search', 'd-save'].forEach(id => { $(id).disabled = !st.resolved; });
+  $('d-note').textContent = st.resolved
+    ? _('Empty uses the servers from DHCP or the network settings.')
+    : _("DNS servers are set by {name} here, not systemd-resolved, so they can't be changed from this page yet.", { name: st.manager });
+}
+
+async function loadTimezones() {
+  if (tzLoaded) return;
+  try {
+    const zones = await get('/network/api/timezones');
+    $('tz-list').innerHTML = zones.map(z => `<option value="${esc(z)}">`).join('');
+    tzLoaded = true;
+  } catch (e) { /* typing a zone still works */ }
+}
+$('t-timezone').addEventListener('focus', loadTimezones);
+
+async function saveHost() {
+  const name = $('h-hostname').value.trim();
+  if (name !== st.host.hostname && !confirmAction(_('Rename this NAS to {name}? Machines that know it by its old name will need the new one.', { name }))) return;
+  try {
+    await put('/network/api/host', { hostname: name, domain: $('h-domain').value });
+    showToast(_('Host name saved'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveTime() {
+  const body = { timezone: $('t-timezone').value.trim() };
+  if (!$('t-sync-wrap').hidden) body.sync = $('t-sync').checked;
+  if (!$('t-servers').disabled) body.servers = $('t-servers').value;
+  if (!$('t-serve-wrap').hidden) body.serve = $('t-serve').checked;
+  try {
+    await put('/network/api/time', body);
+    showToast(_('Time settings saved'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function installTimeSync() {
+  const q = _('Install chrony to set the clock from time servers?');
+  if (!confirmAction(st.time.client === 'systemd-timesyncd' ? q + ' ' + _('It replaces systemd-timesyncd.') : q)) return;
+  runTask('/features/api/features/chrony/install', {}, _('Install {name}', { name: _('Time sync (chrony)') }), () => { load(); loadListen(); });
+}
+
+async function saveDns() {
+  try {
+    await put('/network/api/dns', { servers: $('d-servers').value, search: $('d-search').value });
+    showToast(_('DNS servers saved'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Interface settings ----
+
+const KIND_NAMES = { ethernet: _('Network card'), bridge: _('Bridge'), bond: _('Bond'), vlan: 'VLAN' };
+const NEW_KIND = { ethernet: _('New network card'), bridge: _('New bridge'), bond: _('New bond'), vlan: _('New VLAN') };
+const IFACE_TEXT = ['name', 'vlan_id', 'addresses4', 'gateway4', 'addresses6', 'gateway6', 'mtu'];
+let editingIface = null, editingKind = null, pendingTimer = null, setupOpen = false;
+
+function memberOf(name) {
+  return st.manage.rows.find(r => (r.members || '').split(' ').includes(name));
+}
+
+function v4Text(r) {
+  const parent = memberOf(r.name);
+  if (parent) return _('in {name}', { name: parent.name });
+  return r.ipv4 === 'dhcp' ? 'DHCP' : r.ipv4 === 'static' ? (r.gateway4 ? _('{addresses} via {gateway}', { addresses: r.addresses4, gateway: r.gateway4 }) : r.addresses4) : _('none');
+}
+
+function v6Text(r) {
+  if (memberOf(r.name)) return '';
+  return { auto: _('automatic'), dhcp: 'DHCPv6', off: _('off') }[r.ipv6]
+    || (r.gateway6 ? _('{addresses} via {gateway}', { addresses: r.addresses6, gateway: r.gateway6 }) : r.addresses6);
+}
+
+function renderSetup() {
+  const m = st.manage;
+  // The way in: before taking over, or when there's nothing to edit yet
+  const start = $('manage-start');
+  if (m.managed || m.rows.length || setupOpen) {
+    start.innerHTML = '';
+  } else if (m.reason) {
+    start.textContent = _('Interfaces can be set up here once ThothNAS manages the network: {reason}.', { reason: m.reason });
+  } else {
+    start.innerHTML = `<button class="btn btn-sm btn-secondary" onclick="startSetup()"><i class="fa fa-sliders"></i> ${esc(_('Set up interfaces here…'))}</button>`;
+  }
+  const show = m.managed || m.rows.length > 0;
+  $('setup-card').hidden = !show;
+  renderPending();
+  if (!show) return;
+
+  $('setup-title').textContent = m.managed ? _('Interface settings') : _('Interface settings: taking over');
+  $('setup-intro').hidden = m.managed;
+  $('setup-intro').innerHTML = m.managed ? '' : `<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(_(
+    'This is how the network is set up now (by {name}). Check it, change what you want, then switch over: ' +
+    'ThothNAS installs systemd-resolved, hands the network to systemd-networkd with these settings, and keeps the old files. ' +
+    'The switch is undone by itself unless you keep it within {n} minutes.', { name: st.manager, n: Math.round(300 / 60) }))}</span></div>`;
+  const tb = $('rows');
+  tb.innerHTML = '';
+  m.rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const opts = [r.kind === 'bond' && r.bond_mode, r.kind === 'vlan' && _('ID {id} on {name}', { id: r.vlan_id, name: r.vlan_link }),
+                  (r.kind === 'bridge' || r.kind === 'bond') && r.members && _('with {names}', { names: r.members }),
+                  r.mtu && `MTU ${r.mtu}`, r.wol && 'Wake-on-LAN', r.kind === 'bridge' && r.stp && 'STP'].filter(Boolean).join(', ');
+    tr.innerHTML = `<td><strong class="font-mono" translate="no"></strong></td><td></td><td class="font-mono text-sm"></td>
+      <td class="font-mono text-sm"></td><td class="text-sm"></td><td></td>`;
+    tr.children[0].firstChild.textContent = r.name;
+    tr.children[1].textContent = KIND_NAMES[r.kind];
+    tr.children[2].textContent = v4Text(r);
+    tr.children[3].textContent = v6Text(r);
+    tr.children[4].textContent = opts;
+    const acts = document.createElement('div');
+    acts.className = 'row-actions';
+    const ed = esc(_('Edit')), dl = esc(_('Delete'));
+    acts.innerHTML = `<button class="btn btn-sm btn-secondary e" title="${ed}" aria-label="${ed}"><i class="fa fa-pencil"></i></button>`
+      + (r.kind !== 'ethernet' ? `<button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"><i class="fa fa-trash"></i></button>` : '');
+    acts.querySelector('.e').onclick = () => editIface(r, r.kind);
+    acts.querySelector('.d')?.addEventListener('click', () => deleteIface(r));
+    tr.children[5].appendChild(acts);
+    tb.appendChild(tr);
+  });
+  const busy = !!m.pending;
+  $('setup-problem').hidden = !m.problem;
+  $('setup-problem').textContent = m.problem ? _("Can't apply yet: {reason}.", { reason: m.problem }) : '';
+  $('apply-btn').innerHTML = m.managed ? `<i class="fa fa-check"></i> ${esc(_('Apply'))}` : `<i class="fa fa-right-left"></i> ${esc(_('Switch over'))}`;
+  $('apply-btn').disabled = busy || !!m.problem || (m.managed && !m.dirty);
+  $('discard-btn').disabled = busy || (m.managed && !m.dirty);
+  $('hand-back-btn').hidden = !m.managed;
+  $('hand-back-btn').disabled = busy;
+  $('discard-btn').textContent = m.managed ? _('Discard changes') : _('Cancel');
+  $('setup-hint').textContent = m.managed && !m.dirty ? _('These settings are in use.')
+    : m.managed ? _("Changed settings aren't used until you apply them.") : '';
+}
+
+async function startSetup() {
+  setupOpen = true;
+  try { await post('/network/api/ifaces/import', {}); } catch (e) { showToast(e.message, 'error'); }
+  load();
+}
+
+async function discardChanges() {
+  if (!st.manage.managed && !confirmAction(_('Forget these settings? The network stays as it is.'))) return;
+  setupOpen = false;
+  try { await post('/network/api/ifaces/discard', {}); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Addresses the NAS will have after the change, to find it again
+function newUrls() {
+  const port = location.port ? `:${location.port}` : '';
+  return st.manage.rows.filter(r => r.ipv4 === 'static' && !memberOf(r.name))
+    .flatMap(r => r.addresses4.split(' ').filter(Boolean).map(a => `${location.protocol}//${a.split('/')[0]}${port}/network`));
+}
+
+async function applyChanges() {
+  const takeover = !st.manage.managed;
+  const urls = newUrls().filter(u => !u.includes(`//${location.hostname}:`) && !u.includes(`//${location.hostname}/`));
+  const n = takeover ? 5 : 2;
+  const msg = (takeover ? _('Switch the network over to these settings?') : _('Apply these network settings?')) + '\n\n'
+    + (urls.length
+      ? _("The connection may drop for a moment. If it doesn't come back, open {addresses} and keep the settings there; otherwise they're undone after {n} minutes.",
+          { addresses: urls.join(' ' + _('or') + ' '), n })
+      : _("The connection may drop for a moment. If it doesn't come back, keep the settings there; otherwise they're undone after {n} minutes.", { n }));
+  if (!confirmAction(msg)) return;
+  try {
+    const r = await post('/network/api/ifaces/apply', {});
+    followTask(r.task, takeover ? _('Network: taking over') : _('Network settings'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function renderPending() {
+  const bar = $('pending-bar');
+  const p = st.manage.pending;
+  clearInterval(pendingTimer);
+  if (!p) { bar.hidden = true; return; }
+  bar.hidden = false;
+  // The deadline in this browser's clock
+  const deadline = Date.now() + (p.deadline - st.manage.now) * 1000;
+  const draw = () => {
+    const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+    if (!p.applied) {
+      bar.innerHTML = `<div class="alert alert-info"><i class="fa fa-spinner fa-spin"></i><span>${esc(_('Applying the network settings…'))}</span></div>`;
+      return;
+    }
+    bar.innerHTML = `<div class="alert alert-info"><i class="fa fa-triangle-exclamation"></i><span style="flex:1">${
+      _("The network settings changed. Keep them? Otherwise they're undone in {time}.",
+        { time: `<strong>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</strong>` })}</span>
+      <button class="btn btn-sm btn-primary" onclick="keepChange()">${esc(_('Keep'))}</button>
+      <button class="btn btn-sm btn-secondary" onclick="undoChange()">${esc(_('Undo now'))}</button></div>`;
+    if (left === 0) { clearInterval(pendingTimer); setTimeout(load, 5000); }
+  };
+  draw();
+  pendingTimer = setInterval(draw, 1000);
+  if (!p.applied) setTimeout(load, 2000);
+}
+
+async function handBack() {
+  if (!confirmAction(_('Put back the network settings from before ThothNAS took over?') + '\n\n'
+      + _('The settings made here are dropped and the old program sets up the network again. The connection may drop '
+      + "for a moment, and the address can change; keep the change from the address the NAS has afterwards, or it's "
+      + 'undone after 5 minutes.'))) return;
+  try {
+    const r = await post('/network/api/ifaces/hand-back', {});
+    followTask(r.task, _('Network: handing back'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function keepChange() {
+  try { await post('/network/api/ifaces/confirm', {}); showToast(_('Network settings kept'), 'success'); setupOpen = false; load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function undoChange() {
+  try { await post('/network/api/ifaces/revert', {}); showToast(_('Putting the previous settings back…'), 'info'); setTimeout(load, 8000); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function showNetplan() {
+  try {
+    const r = await get('/network/api/ifaces/preview');
+    $('netplan-box').textContent = r.netplan;
+    openModal('netplan-modal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function addressFields() {
+  $('g-addresses4').hidden = $('g-gateway4').hidden = $('f-ipv4').value !== 'static';
+  $('g-addresses6').hidden = $('g-gateway6').hidden = $('f-ipv6').value !== 'static';
+}
+
+function editIface(r, kind) {
+  editingIface = r;
+  editingKind = kind;
+  const rows = st.manage.rows;
+  const v = r || { kind, name: '', bond_mode: 'active-backup', ipv4: 'dhcp', ipv6: 'auto', stp: 0, wol: 0, members: '' };
+  $('iface-title').textContent = r ? `${KIND_NAMES[kind]} ${r.name}` : NEW_KIND[kind];
+  IFACE_TEXT.forEach(k => { $(`f-${k}`).value = v[k] ?? ''; });
+  $('f-name').readOnly = kind === 'ethernet';
+  $('f-name').placeholder = { bridge: 'br0', bond: 'bond0', vlan: 'vlan10' }[kind] || '';
+  $('f-ipv4').value = v.ipv4; $('f-ipv6').value = v.ipv6;
+  $('f-stp').checked = !!v.stp; $('f-wol').checked = !!v.wol;
+  $('f-bond_mode').innerHTML = st.manage.bond_modes.map(b => `<option>${esc(b)}</option>`).join('');
+  $('f-bond_mode').value = v.bond_mode || 'active-backup';
+  $('f-vlan_link').innerHTML = rows.filter(x => x.kind !== 'vlan' && x.name !== v.name)
+    .map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
+  $('f-vlan_link').value = v.vlan_link || '';
+  // Members: network cards for a bond; cards, bonds and VLANs for a bridge, not already in something else
+  const mine = (v.members || '').split(' ').filter(Boolean);
+  const choices = rows.filter(x => x.name !== v.name && (kind === 'bond' ? x.kind === 'ethernet' : x.kind !== 'bridge')
+    && (mine.includes(x.name) || !memberOf(x.name)));
+  $('f-members').innerHTML = choices.length ? choices.map(x => `<label><input type="checkbox" value="${esc(x.name)}"${mine.includes(x.name) ? ' checked' : ''}> ${esc(x.name)}</label>`).join('')
+    : `<span class="text-muted text-sm">${esc(_('Nothing free to add.'))}</span>`;
+  $('members-label').textContent = kind === 'bond' ? _('Network cards in it') : _('Interfaces in it');
+  $('members-hint').textContent = kind === 'bridge'
+    ? _('Virtual machines on this bridge are on the same network as these. A card in a bridge gets its address from the bridge.') : '';
+  // A new bridge or bond takes over the addresses of the first card put in it
+  $('f-members').onchange = e => {
+    if (editingIface || !e.target.checked) return;
+    const src = rows.find(x => x.name === e.target.value);
+    if (src && src.ipv4 !== 'none' && !memberOf(src.name)) {
+      ['ipv4', 'ipv6'].forEach(k => { $(`f-${k}`).value = src[k]; });
+      ['addresses4', 'gateway4', 'addresses6', 'gateway6'].forEach(k => { $(`f-${k}`).value = src[k] || ''; });
+      addressFields();
+      showToast(kind === 'bond' ? _("The bond takes over {name}'s address settings", { name: src.name })
+        : _("The bridge takes over {name}'s address settings", { name: src.name }), 'info');
+    }
+  };
+  const parent = r && memberOf(r.name);
+  $('member-note').textContent = parent ? _("{name} is in {parent}, so its addresses are {parent}'s.", { name: r.name, parent: parent.name }) : '';
+  $('g-addresses').hidden = !!parent;
+  $('g-members').hidden = kind !== 'bridge' && kind !== 'bond';
+  $('g-bond_mode').hidden = kind !== 'bond';
+  $('g-vlan_id').hidden = $('g-vlan_link').hidden = kind !== 'vlan';
+  $('g-stp').hidden = kind !== 'bridge';
+  $('g-wol').hidden = kind !== 'ethernet';
+  addressFields();
+  openModal('iface-modal');
+}
+
+async function saveIface() {
+  const body = { kind: editingKind, ipv4: $('f-ipv4').value, ipv6: $('f-ipv6').value, stp: $('f-stp').checked,
+                 wol: $('f-wol').checked, bond_mode: $('f-bond_mode').value, vlan_link: $('f-vlan_link').value,
+                 members: [...$('f-members').querySelectorAll('input:checked')].map(i => i.value).join(' ') };
+  IFACE_TEXT.forEach(k => { body[k] = $(`f-${k}`).value; });
+  const parent = editingIface && memberOf(editingIface.name);
+  if (parent) Object.assign(body, { ipv4: 'none', ipv6: 'off' });
+  try {
+    if (editingIface) await put(`/network/api/ifaces/${editingIface.id}`, body);
+    else await post('/network/api/ifaces', body);
+    // A card just put in the new bridge or bond hands over its addresses
+    if (!editingIface && (editingKind === 'bridge' || editingKind === 'bond')) {
+      for (const name of body.members.split(' ').filter(Boolean)) {
+        const m = st.manage.rows.find(x => x.name === name);
+        if (m && (m.ipv4 !== 'none' || m.ipv6 !== 'off')) {
+          await put(`/network/api/ifaces/${m.id}`, { ...m, ipv4: 'none', ipv6: 'off', addresses4: '', gateway4: '', addresses6: '', gateway6: '' });
+        }
+      }
+    }
+    closeModal('iface-modal');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteIface(r) {
+  if (!confirmAction(_('Remove {name} from the settings? Nothing changes until you apply.', { name: r.name }))) return;
+  try { await del(`/network/api/ifaces/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Hosts file ----
+let hostId = null;
+
+async function loadHosts() {
+  let h;
+  try { h = await get('/network/api/hosts'); } catch (e) { showToast(e.message, 'error'); return; }
+  const tb = $('hosts-rows');
+  tb.innerHTML = h.rows.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No entries yet.'))}</td></tr>`;
+  h.rows.forEach(r => {
+    const tr = document.createElement('tr');
+    const ed = esc(_('Edit')), rm = esc(_('Remove'));
+    tr.innerHTML = `<td class="font-mono" translate="no">${esc(r.address)}</td><td class="font-mono" translate="no">${esc(r.names)}</td>
+      <td class="text-sm" translate="no">${esc(r.comment)}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" title="${ed}" aria-label="${ed}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger" title="${rm}" aria-label="${rm}"><i class="fa fa-trash"></i></button></div></td>`;
+    const [edit, remove] = tr.querySelectorAll('button');
+    edit.onclick = () => editHost(r);
+    remove.onclick = () => deleteHostEntry(r);
+    tb.appendChild(tr);
+  });
+  $('hosts-others-wrap').hidden = !h.others.length;
+  $('hosts-others-count').textContent = h.others.length;
+  $('hosts-others').innerHTML = h.others.map(o =>
+    `<tr><td class="font-mono text-muted" translate="no">${esc(o.address)}</td><td class="font-mono text-muted" translate="no">${esc(o.names)}</td></tr>`).join('');
+  $('hosts-note').hidden = !h.overwritten;
+  $('hosts-note').textContent = h.overwritten
+    ? _('{name} writes /etc/hosts again when the NAS starts, so these entries may be lost after a restart.', { name: h.overwritten }) : '';
+}
+
+function editHost(r) {
+  hostId = r ? r.id : null;
+  $('host-title').textContent = r ? _('Edit hosts entry') : _('Add hosts entry');
+  $('he-address').value = r ? r.address : '';
+  $('he-names').value = r ? r.names : '';
+  $('he-comment').value = r ? r.comment : '';
+  openModal('host-modal');
+  $('he-address').focus();
+}
+
+async function saveHostEntry() {
+  const d = { address: $('he-address').value, names: $('he-names').value, comment: $('he-comment').value };
+  try {
+    if (hostId === null) await post('/network/api/hosts', d);
+    else await put(`/network/api/hosts/${hostId}`, d);
+    closeModal('host-modal');
+    showToast(_('Hosts file saved'), 'success');
+    loadHosts();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteHostEntry(r) {
+  if (!confirmAction(_('Remove {names} ({address}) from the hosts file?', { names: r.names, address: r.address }))) return;
+  try { await del(`/network/api/hosts/${r.id}`); loadHosts(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Where services listen ----
+let listen = null, listenId = null;
+
+function listenText(names) {
+  if (!names.length) return `<span class="text-muted">${esc(_('All interfaces'))}</span>`;
+  const ips = Object.fromEntries(listen.interfaces.map(i => [i.name, i.ips]));
+  return names.map(n => `<span class="font-mono" translate="no">${esc(n)}</span>` +
+    (ips[n]?.length ? '' : ` <span class="badge badge-warning" title="${esc(_('Without an address the service is only reachable from this machine'))}">${esc(_('no address'))}</span>`)).join(', ');
+}
+
+async function loadListen() {
+  try { listen = await get('/network/api/listen'); } catch (e) { showToast(e.message, 'error'); return; }
+  const rows = [`<tr><td>${esc(_('Web interface (ThothNAS)'))}</td><td>${listenText(listen.web)}</td>
+    <td class="text-right"><a class="btn btn-sm btn-secondary" href="/settings" title="${esc(_('Set on Settings › Server, which can undo a change that locks you out'))}">
+      <i class="fa fa-arrow-right"></i> ${esc(_('Settings'))}</a></td></tr>`];
+  listen.services.forEach(s => rows.push(`<tr><td><span translate="no">${esc(s.name)}</span> ${s.active ? '' : `<span class="text-muted text-sm">${esc(_('(off)'))}</span>`}</td>
+    <td>${listenText(s.listen)}</td>
+    <td class="text-right"><button class="btn btn-sm btn-secondary" onclick="editListen(${jsq(s.id)})" title="${esc(_('Change'))}"><i class="fa fa-pen"></i></button></td></tr>`));
+  if (!listen.services.length) rows.push(`<tr><td colspan="3" class="text-muted">${esc(_('No sharing services installed yet (Samba, SFTP, DLNA...).'))}</td></tr>`);
+  $('listen-rows').innerHTML = rows.join('');
+}
+
+function listenAll() {
+  if ($('l-all').checked) document.querySelectorAll('#l-ifaces input').forEach(c => { c.checked = false; });
+}
+
+function listenPick(input) {
+  const s = listen.services.find(x => x.id === listenId);
+  if (input.checked && s.single) document.querySelectorAll('#l-ifaces input').forEach(c => { if (c !== input) c.checked = false; });
+  $('l-all').checked = !document.querySelector('#l-ifaces input:checked');
+}
+
+function editListen(id) {
+  const s = listen.services.find(x => x.id === id);
+  listenId = id;
+  $('listen-title').textContent = _('{name}: listen on', { name: s.name });
+  $('l-all').checked = !s.listen.length;
+  $('l-ifaces').innerHTML = listen.interfaces.map(i => `<label>
+    <input type="checkbox" value="${esc(i.name)}" onchange="listenPick(this)" ${s.listen.includes(i.name) ? 'checked' : ''}>
+    <span><span class="font-mono" translate="no">${esc(i.name)}</span> <span class="text-muted text-sm">${esc(i.ips.join(', ') || _('no address'))}</span></span></label>`).join('');
+  $('l-note').textContent = [s.single ? _('This service can only listen on one interface (its first address).') : '', s.note].filter(Boolean).join(' ');
+  openModal('listen-modal');
+}
+
+async function saveListen() {
+  const names = [...document.querySelectorAll('#l-ifaces input:checked')].map(c => c.value);
+  closeModal('listen-modal');
+  const s = listen.services.find(x => x.id === listenId);
+  try {
+    const r = await put(`/network/api/listen/${encodeURIComponent(listenId)}`, { interfaces: names });
+    followTask(r.task, _('{name}: network interfaces', { name: s.name }), loadListen);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+loadListen();
+loadHosts();
+// Services come and go as features are installed, so look again on opening the tab
+$('tab-listen').addEventListener('tabshow', loadListen);
+</script>
+{% endblock %}

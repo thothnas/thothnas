@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ _("DLNA") }}{% endblock %}
+{% block page_title %}{{ _("DLNA") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="form-group"><label class="form-label">{{ _("Name shown on TVs and players") }}</label><input class="form-control" id="s-name"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+        <div class="form-group"><label class="form-label">{{ _("Top level shows") }}</label>
+          <select class="form-control" id="s-rootcontainer">{% for k, v in roots.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Log level") }}</label>
+          <select class="form-control" id="s-loglevel">{% for l in levels %}<option translate="no">{{ l }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-strict"> {{ _("Strict DLNA") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-tivo"> {{ _("TiVo support") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Follow symlinks that point outside the shared folders') }}">
+          <input type="checkbox" id="s-widelinks"> {{ _("Follow outside symlinks") }}</label>
+      </div>
+      <p class="text-sm text-muted mb-3" id="s-listen"></p>
+      <div class="form-group"><label class="form-label">{{ _("Extra minidlna.conf lines") }}</label>
+        <textarea class="form-control font-mono" id="s-extra" rows="2"></textarea></div>
+      <div class="flex gap-2">
+        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-secondary" onclick="runTask('/minidlna/api/rescan', {}, _('Rescan media'))"><i class="fa fa-arrows-rotate"></i> {{ _("Rescan media") }}</button>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Folders") }}</span></div>
+    <div class="card-body">
+      <div id="shares" class="mb-3"></div>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <input class="form-control font-mono" id="sh-path" data-pick="dir" placeholder="/srv/media" translate="no" style="flex:1;min-width:200px">
+        <select class="form-control" id="sh-mtype" style="width:auto">{% for k, v in mtypes.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select>
+        <button class="btn btn-secondary" onclick="addShare()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MTYPES = { {% for k, v in mtypes.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+const KEYS = ['name', 'port', 'rootcontainer', 'loglevel', 'extra'];
+const CHECKS = ['enabled', 'strict', 'tivo', 'widelinks'];
+
+async function load() {
+  let st;
+  try { st = await get('/minidlna/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('s-listen').innerHTML = listenHint(st.settings.listen);
+  KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  CHECKS.forEach(k => { document.getElementById(`s-${k}`).checked = st.settings[k] === '1'; });
+  document.getElementById('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span> <a class="text-sm" href="http://${location.hostname}:${st.settings.port}/" target="_blank">${esc(_('status'))}</a>`
+    : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const box = document.getElementById('shares');
+  box.innerHTML = st.shares.length ? '' : `<span class="text-muted text-sm">${esc(_('No folders yet.'))}</span>`;
+  st.shares.forEach(sh => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-2';
+    row.innerHTML = `<span class="font-mono text-sm" style="flex:1" translate="no"></span><span class="badge badge-info">${esc(MTYPES[sh.mtype])}</span>
+      <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`;
+    row.querySelector('span').textContent = sh.path;
+    row.querySelector('button').onclick = () => delShare(sh.id);
+    box.appendChild(row);
+  });
+}
+
+async function save() {
+  const body = {};
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
+  try { const r = await put('/minidlna/api/settings', body); followTask(r.task, _('DLNA server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function addShare() {
+  const body = { path: document.getElementById('sh-path').value, mtype: document.getElementById('sh-mtype').value };
+  try { const r = await post('/minidlna/api/shares', body); document.getElementById('sh-path').value = ''; followTask(r.task, _('DLNA server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delShare(id) {
+  try { const r = await del(`/minidlna/api/shares/${id}`); followTask(r.task, _('DLNA server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

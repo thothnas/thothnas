@@ -1,0 +1,10 @@
+---
+# Docker feature post-install tasks: show what got installed
+- name: Get installed versions
+  shell: docker version --format 'Docker {{ "{{" }}.Server.Version{{ "}}" }}' && docker compose version
+  register: docker_version
+  changed_when: false
+
+- name: Show installed versions
+  debug:
+    msg: "{{ docker_version.stdout_lines }}"

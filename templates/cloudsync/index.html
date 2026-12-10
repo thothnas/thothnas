@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Cloud Sync") }}{% endblock %}
+{% block page_title %}{{ _("Cloud Sync") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-jobs">{{ _("Jobs") }}</button>
+    <button class="tab" data-tab="tab-remotes">{{ _("Remotes") }}</button>
+    <button class="tab" data-tab="tab-log">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-jobs">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Jobs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Copies") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+        <tbody id="jobs"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-remotes">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Remotes") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editRemote(null)"><i class="fa fa-plus"></i> {{ _("Add remote") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Where") }}</th><th>{{ _("Encrypted") }}</th><th></th></tr></thead>
+        <tbody id="remotes"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Log") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+      <div class="card-body"><div class="output-box" id="log-box"></div></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="remote-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="r-title">{{ _("Remote") }}</span>
+      <button class="modal-close" onclick="closeModal('remote-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="r-name">{{ _("Name") }}</label><input class="form-control" id="r-name"></div>
+        <div class="form-group"><label class="form-label" for="r-type">{{ _("Kind") }}</label>
+          <select class="form-control" id="r-type" onchange="syncType()">
+            {% for k, v in types.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group" id="g-host"><label class="form-label" for="r-host" id="l-host">{{ _("Server") }}</label>
+        <input class="form-control font-mono" id="r-host"><div class="text-muted text-sm mt-1" id="h-host"></div></div>
+      <div class="grid-2" id="g-login">
+        <div class="form-group" id="g-username"><label class="form-label" for="r-username" id="l-username">{{ _("User") }}</label>
+          <input class="form-control" id="r-username" autocomplete="off"></div>
+        <div class="form-group" id="g-password"><label class="form-label" for="r-password" id="l-password">{{ _("Password") }}</label>
+          <input class="form-control" id="r-password" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="form-group" id="g-region"><label class="form-label" for="r-region">{{ _("Region (if the service wants one)") }}</label>
+        <input class="form-control font-mono" id="r-region" placeholder="{{ _('us-east-1') }}"></div>
+      <div class="form-group" id="g-token"><label class="form-label" for="r-token">{{ _("Token") }}</label>
+        <textarea class="form-control font-mono" id="r-token" rows="3" translate="no" placeholder='{"access_token":"...","token_type":"Bearer",...}'></textarea>
+        <div class="text-muted text-sm mt-1" id="h-token"></div></div>
+      <div class="form-group" id="g-custom"><label class="form-label" for="r-custom">{{ _("rclone settings") }}</label>
+        <textarea class="form-control font-mono" id="r-custom" rows="5" placeholder="{{ _('type = onedrive&#10;token = {...}&#10;drive_id = ...&#10;drive_type = personal') }}"></textarea>
+        <div class="text-muted text-sm mt-1">{% trans %}The lines under the remote's name in the rclone.conf that <span class="font-mono">rclone config</span> makes on a computer. rclone knows over 50 kinds of storage.{% endtrans %}</div></div>
+      <div class="form-group"><label class="form-label" for="r-root" id="l-root">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" id="r-root"><div class="text-muted text-sm mt-1" id="h-root"></div></div>
+      <details class="mb-3" id="crypt-box"><summary style="cursor:pointer">{{ _("Encrypt before it leaves the NAS") }}</summary>
+        <p class="text-sm text-muted mt-2 mb-2">{% trans %}Files and their names are encrypted, so the service can't read them. Keep the password somewhere safe: without it nothing can be got back. It can't be changed later.{% endtrans %}</p>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="r-crypt_password">{{ _("Encryption password") }}</label>
+            <input class="form-control" id="r-crypt_password" type="password" autocomplete="new-password" data-genpass></div>
+          <div class="form-group"><label class="form-label" for="r-crypt_salt">{{ _("Second password (optional)") }}</label>
+            <input class="form-control" id="r-crypt_salt" type="password" autocomplete="new-password"></div>
+        </div>
+      </details>
+      <div class="form-group"><label class="form-label" for="r-comment">{{ _("Comment") }}</label><input class="form-control" id="r-comment"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('remote-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveRemote()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:660px">
+    <div class="modal-header"><span class="modal-title" id="j-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="j-name">{{ _("Name") }}</label><input class="form-control" id="j-name"></div>
+        <div class="form-group"><label class="form-label" for="j-remote_id">{{ _("Remote") }}</label><select class="form-control" id="j-remote_id"></select></div>
+        <div class="form-group"><label class="form-label" for="j-direction">{{ _("Copy") }}</label>
+          <select class="form-control" id="j-direction">{% for k, v in directions.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="j-mode">{{ _("How") }}</label>
+          <select class="form-control" id="j-mode">{% for k, v in modes.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="j-local_path">{{ _("Folder on the NAS") }}</label>
+        <input class="form-control font-mono" id="j-local_path" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label" for="j-remote_path">{{ _("Folder on the remote") }}</label>
+        <input class="form-control font-mono" id="j-remote_path" placeholder="{{ _("Photos (empty: the remote's own folder)") }}"></div>
+      <div class="form-group"><label class="form-label" for="j-excludes">{{ _("Leave out (one pattern per line)") }}</label>
+        <textarea class="form-control font-mono" id="j-excludes" rows="2" placeholder="{{ _('*.tmp&#10;Thumbs.db') }}"></textarea></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="j-bwlimit">{{ _("Speed limit") }}</label>
+          <input class="form-control font-mono" id="j-bwlimit" placeholder="{{ _('5M = 5 MB/s, empty = none') }}"></div>
+        <div class="form-group"><label class="form-label" for="j-cron">{{ _("Schedule (cron, empty = only by hand)") }}</label>
+          <input class="form-control font-mono" id="j-cron" placeholder="0 2 * * *"></div>
+        <div class="form-group"><label class="form-label" for="j-email">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="never">{{ _("Never") }}</option>
+            <option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
+        <div class="form-group"><label class="form-label" for="j-extra">{{ _("Extra rclone options") }}</label>
+          <input class="form-control font-mono" id="j-extra" placeholder="{{ _('--transfers=8') }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="j-comment">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const TYPES = { {% for k, v in types.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+const REMOTE_FIELDS = ['name', 'type', 'host', 'username', 'region', 'root', 'custom', 'comment'];
+const SECRET_FIELDS = ['password', 'token', 'crypt_password', 'crypt_salt'];
+const JOB_FIELDS = ['name', 'remote_id', 'direction', 'mode', 'local_path', 'remote_path', 'excludes', 'bwlimit', 'cron', 'email', 'extra', 'comment'];
+// What each kind asks for: [shown fields, labels and hints]
+const KINDS = {
+  s3: { show: ['host', 'login', 'region'], host: [_('Endpoint (empty for Amazon)'), _('Such as https://s3.wasabisys.com or https://<account>.r2.cloudflarestorage.com')],
+        username: _('Access key'), password: _('Secret key'), root: [_('Bucket'), _('bucket, or bucket/folder')] },
+  b2: { show: ['login'], username: _('Key ID'), password: _('Application key'), root: [_('Bucket'), _('bucket, or bucket/folder')] },
+  drive: { show: ['token'], root: [_('Folder'), _('A folder in your Drive, such as Backups/NAS (empty: the whole Drive)')] },
+  dropbox: { show: ['token'], root: [_('Folder'), _('A folder in your Dropbox (empty: the whole Dropbox)')] },
+  webdav: { show: ['host', 'login'], host: [_('Address'), _('Nextcloud: https://cloud.example.com/remote.php/dav/files/<user>/')],
+            username: _('User'), password: _('Password (for Nextcloud, an app password)'), root: [_('Folder'), _('A folder there (empty: the top)')] },
+  sftp: { show: ['host', 'login'], host: [_('Server'), _('name or address, with :port if not {port}', { port: 22 })], username: _('User'), password: _('Password'), root: [_('Folder'), _('Such as /home/me/backup')] },
+  ftp: { show: ['host', 'login'], host: [_('Server'), _('name or address, with :port if not {port}', { port: 21 })], username: _('User'), password: _('Password'), root: [_('Folder'), _('A folder there (empty: the top)')] },
+  custom: { show: ['custom'], root: [_('Folder'), _('A folder or bucket there')] },
+};
+const PLACEHOLDERS = { token: document.getElementById('r-token').placeholder };
+let st = null, editingRemote = null, editingJob = null;
+
+async function load() {
+  try { st = await get('/cloudsync/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const rb = document.getElementById('remotes');
+  rb.innerHTML = st.remotes.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No remotes yet. Add the cloud storage to copy to first.'))}</td></tr>`;
+  st.remotes.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td></td><td class="font-mono text-sm" translate="no"></td>
+      <td>${r.has_crypt_password ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : `<span class="text-muted">${esc(_('no'))}</span>`}</td>
+      <td><div class="row-actions">
+        <button class="needs-manage btn btn-sm btn-secondary t" title="${esc(_('Test'))}"><i class="fa fa-plug-circle-check"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].children[0].textContent = r.name;
+    tr.children[0].children[1].textContent = r.comment || '';
+    tr.children[1].textContent = TYPES[r.type] || r.type;
+    tr.children[2].textContent = [r.host, r.root].filter(Boolean).join(' · ');
+    tr.querySelector('.t').onclick = () => runTask(`/cloudsync/api/remotes/${r.id}/test`, {}, _('Test {name}', { name: r.name }));
+    tr.querySelector('.e').onclick = () => editRemote(r);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the remote {name}? Nothing stored there is deleted.', { name: r.name }))) return;
+      try { await del(`/cloudsync/api/remotes/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    rb.appendChild(tr);
+  });
+  const jb = document.getElementById('jobs');
+  jb.innerHTML = st.jobs.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No jobs yet.'))}</td></tr>`;
+  st.jobs.forEach(j => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td class="text-sm"></td>
+      <td class="font-mono text-sm">${j.cron ? esc(j.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+      <td class="text-sm"></td><td><div class="row-actions">
+        <button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+        <button class="needs-operate btn btn-sm btn-secondary y" title="${esc(_('Trial run: show what would change'))}"><i class="fa fa-flask"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].children[0].textContent = j.name;
+    tr.children[0].children[1].textContent = j.comment || '';
+    tr.children[0].title = j.command;
+    const here = `<span class="font-mono" translate="no">${esc(j.local_path)}</span>`;
+    const there = `<span class="font-mono" translate="no">${esc(j.remote_name || '?')}:/${esc(j.remote_path)}</span>`;
+    tr.children[1].innerHTML = (j.direction === 'push' ? `${here} → ${there}` : `${there} → ${here}`)
+      + (j.mode === 'sync' ? ` <span class="badge badge-warning" title="${esc(_("Deletes from the copy what's gone from the source"))}">${esc(_('mirror'))}</span>` : '');
+    tr.children[3].textContent = j.last_run ? `${jobResultText(j.last_result)} (${j.last_run})` : '';
+    tr.querySelector('.r').onclick = () => runTask(`/cloudsync/api/jobs/${j.id}/run`, {}, _('Cloud sync: {name}', { name: j.name }), load);
+    tr.querySelector('.y').onclick = () => runTask(`/cloudsync/api/jobs/${j.id}/run`, { dryrun: true }, _('Trial run: {name}', { name: j.name }));
+    tr.querySelector('.e').onclick = () => editJob(j);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the job {name}? Nothing already copied is deleted.', { name: j.name }))) return;
+      try { await del(`/cloudsync/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    jb.appendChild(tr);
+  });
+  const log = document.getElementById('log-box');
+  setCode(log, st.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+function syncType() {
+  const t = document.getElementById('r-type').value, k = KINDS[t];
+  const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+  show('g-host', k.show.includes('host'));
+  show('g-login', k.show.includes('login'));
+  show('g-region', k.show.includes('region'));
+  show('g-token', k.show.includes('token'));
+  show('g-custom', k.show.includes('custom'));
+  if (k.host) { document.getElementById('l-host').textContent = k.host[0]; document.getElementById('h-host').textContent = k.host[1]; }
+  if (k.username) document.getElementById('l-username').textContent = k.username;
+  if (k.password) document.getElementById('l-password').textContent = k.password;
+  document.getElementById('l-root').textContent = k.root[0];
+  document.getElementById('h-root').textContent = k.root[1];
+  document.getElementById('h-token').innerHTML = _('{name} needs you to sign in from a browser. On a computer with rclone, run {command}, sign in, and paste the token it prints here.',
+    { name: esc(TYPES[t]), command: `<span class="font-mono" translate="no">rclone authorize "${esc(t)}"</span>` });
+}
+
+function editRemote(r) {
+  editingRemote = r;
+  document.getElementById('r-title').textContent = r ? _('Edit remote') : _('Add remote');
+  REMOTE_FIELDS.forEach(k => { document.getElementById(`r-${k}`).value = r ? (r[k] || '') : (k === 'type' ? 's3' : ''); });
+  SECRET_FIELDS.forEach(k => {
+    const el = document.getElementById(`r-${k}`);
+    el.value = '';
+    el.placeholder = r && r[`has_${k}`] ? _('unchanged') : (PLACEHOLDERS[k] || '');
+  });
+  // Encryption is set once, when the remote is made
+  const crypt = document.getElementById('crypt-box');
+  crypt.classList.toggle('hidden', !!r);
+  crypt.open = false;
+  document.getElementById('r-type').disabled = !!r;
+  syncType();
+  openModal('remote-modal');
+}
+
+async function saveRemote() {
+  const body = {};
+  REMOTE_FIELDS.forEach(k => { body[k] = document.getElementById(`r-${k}`).value; });
+  SECRET_FIELDS.forEach(k => { const v = document.getElementById(`r-${k}`).value; if (v || !editingRemote) body[k] = v; });
+  if (editingRemote) { delete body.crypt_password; delete body.crypt_salt; }
+  try {
+    if (editingRemote) await put(`/cloudsync/api/remotes/${editingRemote.id}`, body); else await post('/cloudsync/api/remotes', body);
+    closeModal('remote-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editJob(j) {
+  if (!st.remotes.length) { showToast(_('Add a remote first (Remotes tab)'), 'error'); return; }
+  editingJob = j;
+  document.getElementById('j-title').textContent = j ? _('Edit job') : _('Add job');
+  document.getElementById('j-remote_id').innerHTML = st.remotes.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  const v = j || { direction: 'push', mode: 'copy', email: 'onerror', remote_id: st.remotes[0].id, enabled: 1 };
+  JOB_FIELDS.forEach(k => { document.getElementById(`j-${k}`).value = v[k] ?? ''; });
+  document.getElementById('j-enabled').checked = !!v.enabled;
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const body = { enabled: document.getElementById('j-enabled').checked };
+  JOB_FIELDS.forEach(k => { body[k] = document.getElementById(`j-${k}`).value; });
+  try {
+    if (editingJob) await put(`/cloudsync/api/jobs/${editingJob.id}`, body); else await post('/cloudsync/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

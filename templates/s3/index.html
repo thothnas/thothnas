@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ _("S3 storage") }}{% endblock %}
+{% block page_title %}{{ _("S3 storage") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Run the S3 server") }}</label>
+      <div class="form-group"><label class="form-label">{{ _("Buckets folder") }}</label>
+        <input class="form-control font-mono" id="s-folder" data-pick="dir" placeholder="/srv/disk1/s3" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("Each folder in it is a bucket, and each object a normal file, so you can also reach them over the network shares.") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="s-port" type="number" min="1024" max="65534"></div>
+        <div class="form-group"><label class="form-label">{{ _("Region") }}</label><input class="form-control font-mono" id="s-region"></div>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-floppy-disk"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Connecting") }}</span></div>
+    <div class="card-body text-sm">
+      <div class="form-group"><span class="form-label">{{ _("Address") }}</span><div class="font-mono" id="endpoint"></div></div>
+      <div class="form-group"><span class="form-label">{{ _("Main access key") }}</span><div class="font-mono" id="root-access">—</div></div>
+      <div class="form-group"><span class="form-label">{{ _("Main secret key") }}</span>
+        <div class="flex gap-2 items-center"><span class="font-mono" id="root-secret">••••••••</span>
+          <button class="btn btn-sm btn-secondary" onclick="reveal(st.settings.access, 'root-secret')">{{ _("Show") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="newRootKey()" title="{{ _('For when it may have leaked') }}">{{ _("New key") }}</button></div></div>
+      <p class="text-muted">{% trans link=url_for('proxy.index') %}The main keys reach every bucket. Give each program a user of its own below instead. Use path-style addresses (most programs do by themselves). For HTTPS or access from outside, add a host on <a href="{{ link }}">Network › Reverse proxy</a> pointing at <span class="font-mono" id="proxy-target"></span>.{% endtrans %}</p>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Users") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editUser(null)"><i class="fa fa-plus"></i> {{ _("Add user") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Access key") }}</th><th>{{ _("May reach") }}</th><th>{{ _("Files belong to") }}</th><th></th></tr></thead>
+    <tbody id="users"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Buckets") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="newBucket()"><i class="fa fa-plus"></i> {{ _("Add bucket") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Bucket (folder)") }}</th><th>{{ _("Owner") }}</th></tr></thead>
+    <tbody id="buckets"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span></div>
+  <div class="card-body"><div class="output-box" id="log" style="max-height:280px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+
+<div class="modal-backdrop" id="user-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="user-title">{{ _("User") }}</span>
+      <button class="modal-close" onclick="closeModal('user-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Access key") }}</label><input class="form-control font-mono" id="u-access_key" placeholder="backups" translate="no"></div>
+      <div class="form-group"><label class="form-label">{{ _("Secret key") }}</label><input class="form-control font-mono" id="u-secret" data-genpass>
+        <div class="text-muted text-sm mt-1" id="u-secret-hint"></div></div>
+      <div class="form-group"><label class="form-label">{{ _("May reach") }}</label><select class="form-control" id="u-role"></select></div>
+      <div class="form-group"><label class="form-label">{{ _("Files it uploads belong to") }}</label><input class="form-control" id="u-account" data-account placeholder="root" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("An account on this NAS, so its files can be opened over the network shares with that account.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="u-comment"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('user-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveUser()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+
+function followOrLoad(r, title) { if (r && r.task) followTask(r.task, title, load); else load(); }
+
+async function reveal(access, id) {
+  try { const r = await post('/s3/api/secret', { access }); document.getElementById(id).textContent = r.secret; }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function load() {
+  try { st = await get('/s3/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  document.getElementById('s-enabled').checked = s.enabled === '1';
+  ['folder', 'port', 'region'].forEach(k => { document.getElementById(`s-${k}`).value = s[k]; });
+  document.getElementById('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  document.getElementById('endpoint').textContent = `http://${location.hostname}:${s.port}`;
+  document.getElementById('proxy-target').textContent = `http://127.0.0.1:${s.port}`;
+  document.getElementById('root-access').textContent = s.access || _('— (made when you first save)');
+  document.getElementById('root-secret').textContent = '••••••••';
+  const ub = document.getElementById('users');
+  ub.innerHTML = st.users.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No users yet: only the main keys work.'))}</td></tr>`;
+  st.users.forEach(u => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div class="font-mono k" translate="no"></div><div class="text-muted text-sm c" translate="no"></div><div class="font-mono text-sm s" translate="no"></div></td>
+      <td class="text-sm r"></td><td class="a" translate="no"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary v" title="${esc(_('Show the secret key'))}"><i class="fa fa-eye"></i></button>
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('.k').textContent = u.access_key;
+    tr.querySelector('.c').textContent = u.comment || '';
+    tr.querySelector('.r').textContent = st.roles[u.role] || u.role;
+    tr.querySelector('.a').textContent = u.account || 'root';
+    const sec = tr.querySelector('.s');
+    sec.id = `sec-${u.id}`;
+    tr.querySelector('.v').onclick = () => reveal(u.access_key, sec.id);
+    tr.querySelector('.e').onclick = () => editUser(u);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the S3 user {name}? Its buckets go back to the main keys; the files stay.', { name: u.access_key }))) return;
+      try { followOrLoad(await del(`/s3/api/users/${u.id}`), _('S3 users')); } catch (e) { showToast(e.message, 'error'); }
+    };
+    ub.appendChild(tr);
+  });
+  const bb = document.getElementById('buckets');
+  bb.innerHTML = st.buckets.length ? '' : `<tr><td colspan="2" class="text-muted">${esc(s.folder ? _('No folders in the buckets folder yet.') : _('Choose the buckets folder first.'))}</td></tr>`;
+  st.buckets.forEach(b => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="font-mono n" translate="no"></span>${b.valid ? '' : ` <span class="badge badge-warning" title="${esc(_('S3 names are 3 to 63 lower-case letters, digits, dots and dashes'))}">${esc(_('not a valid bucket name'))}</span>`}</td>
+      <td><select class="form-control" style="max-width:260px"></select></td>`;
+    tr.querySelector('.n').textContent = b.name;
+    const sel = tr.querySelector('select');
+    sel.add(new Option(_('Main keys'), ''));
+    st.users.forEach(u => sel.add(new Option(u.access_key, u.access_key)));
+    sel.value = b.owner;
+    sel.onchange = async () => {
+      try { followOrLoad(await put(`/s3/api/buckets/${encodeURIComponent(b.name)}`, { owner: sel.value }), _('S3 bucket owner')); }
+      catch (e) { showToast(e.message, 'error'); load(); }
+    };
+    bb.appendChild(tr);
+  });
+  const log = document.getElementById('log');
+  setCode(log, st.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function saveSettings() {
+  const body = { enabled: document.getElementById('s-enabled').checked, ...readForm('s-', ['folder', 'port', 'region']) };
+  try { followTask((await put('/s3/api/settings', body)).task, _('S3 storage'), load); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function newRootKey() {
+  if (!confirmAction(_('Make a new main secret key? Programs using the old one stop working until you give them the new one.'))) return;
+  try { followTask((await post('/s3/api/rootkey', {})).task, _('S3 storage'), load); } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editUser(u) {
+  editing = u;
+  const role = document.getElementById('u-role');
+  if (!role.options.length) Object.entries(st.roles).forEach(([k, v]) => role.add(new Option(v, k)));
+  document.getElementById('user-title').textContent = u ? u.access_key : _('New S3 user');
+  ['access_key', 'account', 'comment'].forEach(k => { document.getElementById(`u-${k}`).value = (u && u[k]) || ''; });
+  role.value = u ? u.role : 'user';
+  document.getElementById('u-secret').value = '';
+  document.getElementById('u-secret-hint').textContent = u ? _('Leave empty to keep the current one.') : _('Leave empty for a random one.');
+  openModal('user-modal');
+}
+
+async function saveUser() {
+  const body = readForm('u-', ['access_key', 'secret', 'role', 'account', 'comment']);
+  try {
+    const r = editing ? await put(`/s3/api/users/${editing.id}`, body) : await post('/s3/api/users', body);
+    closeModal('user-modal');
+    followOrLoad(r, _('S3 users'));
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function newBucket() {
+  const name = prompt(_('Name of the new bucket (lower-case letters, digits, dots and dashes):'));
+  if (!name) return;
+  try { followOrLoad(await post('/s3/api/buckets', { name, owner: '' }), _('S3 bucket')); } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

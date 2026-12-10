@@ -1,0 +1,64 @@
+---
+# bcachefs feature post-uninstall tasks: remove what bcachefs_prepare.yml and
+# bcachefs_loaded.yml added. The repository stays while bcachefs-tools is
+# still installed (installed separately, so not removed), or it would stop
+# getting updates. Auto-unlock key files in /etc/bcachefs/keys are kept.
+- name: Disable the auto-unlock service
+  systemd:
+    name: thothnas-bcachefs-autounlock.service
+    enabled: false
+  failed_when: false
+
+- name: Remove files added for bcachefs
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/thothnas-bcachefs-autounlock.service
+    - /etc/kernel/postinst.d/zz-thothnas-bcachefs
+    - /etc/modules-load.d/thothnas-bcachefs.conf
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+
+# Only modules tn-bcachefs-module installed: they carry its marker file
+- name: Find prebuilt bcachefs modules
+  shell: ls -d /lib/modules/*/updates/.bcachefs-prebuilt-version 2>/dev/null | cut -d/ -f4 || true
+  register: bcachefs_prebuilt_kernels
+  changed_when: false
+
+- name: Unload the bcachefs module
+  command: modprobe -r bcachefs
+  changed_when: false
+  failed_when: false
+  when: bcachefs_prebuilt_kernels.stdout_lines | length > 0
+
+- name: Remove prebuilt bcachefs modules
+  file:
+    path: "/lib/modules/{{ item.0 }}/updates/{{ item.1 }}"
+    state: absent
+  loop: "{{ bcachefs_prebuilt_kernels.stdout_lines | product(['bcachefs.ko', '.bcachefs-prebuilt-version']) | list }}"
+
+- name: Update module dependencies
+  command: depmod -a {{ item }}
+  loop: "{{ bcachefs_prebuilt_kernels.stdout_lines }}"
+
+- name: Check whether bcachefs-tools is still installed
+  command: dpkg-query -W -f=${db:Status-Abbrev} bcachefs-tools
+  register: bcachefs_tools
+  changed_when: false
+  failed_when: false
+
+- name: Remove the bcachefs repository
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/sources.list.d/thothnas-bcachefs.sources
+    - /etc/apt/keyrings/thothnas-bcachefs.asc
+  when: not bcachefs_tools.stdout.startswith('ii')
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+  when: not bcachefs_tools.stdout.startswith('ii')

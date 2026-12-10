@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+# The watch loop is based on spindownd, Copyright (c) 2026 Nader Eloshaiker,
+# GPL-3.0-or-later.
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+"""tn-spindown: hard disk power settings and spin-down (Storage › Disk power).
+
+Gives each disk in CONFIG_FILE its power settings (APM, noise level, write
+cache and its own standby timer) with smartctl, and then does the waiting
+itself: some disks (notably WD Red) ignore their standby timer but still go
+to sleep at once when told to. After a disk's spindown time without a read
+or write it sends that immediate standby.
+
+It never wakes a disk to check on it:
+  - activity comes from /sys/block/<disk>/stat, kernel counters read without
+    touching the disk (S.M.A.R.T. queries don't show up there);
+  - the standby command is `smartctl -n standby -s standby,now`, which does
+    nothing to a disk that is already asleep.
+
+The settings are given again when a disk appears (plugged in, or back with
+another name) and after the system wakes from suspend, because disks forget
+them when they lose power. SIGHUP reads CONFIG_FILE again and gives only the
+disks whose settings changed their new ones, so saving one disk on the page
+doesn't wake the others.
+
+    tn-spindown run                 the watch loop (thothnas-spindown.service)
+    tn-spindown apply [DEVICE...]   give disks their settings now
+    tn-spindown status [--json]     what the loop last saw
+"""
+
+import argparse
+import json
+import os
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+CONFIG_FILE = "/etc/thothnas/spindown.json"
+STATUS_FILE = "/run/thothnas-spindown/status.json"
+SYS_BLOCK = "/sys/block"
+POLL_SECONDS = 30
+
+# Fields of /sys/block/<disk>/stat that count completed requests: reads,
+# writes, discards, flushes (older kernels have only the first 11 fields).
+STAT_COUNTERS = (0, 4, 11, 15)
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def standby_seconds(value):
+    """Seconds of an ATA standby timer value, or None when it's off or has
+    no fixed length. 1-240: multiples of 5 seconds; 241-251: multiples of
+    30 minutes; 252: 21 minutes; 253: vendor specific; 255: 21 min 15 s."""
+    try:
+        value = int(value)
+    except (TypeError, ValueError):
+        return None
+    if 1 <= value <= 240:
+        return value * 5
+    if 241 <= value <= 251:
+        return (value - 240) * 1800
+    if value == 252:
+        return 21 * 60
+    if value == 255:
+        return 21 * 60 + 15
+    return None
+
+
+def set_commands(disk):
+    """The smartctl calls that give one disk its settings. One setting per
+    call, so a disk that lacks one (APM on most SAS disks) still gets the
+    others. 0 / "" means leave it as the disk has it."""
+    dev, cmds = disk["devicefile"], []
+    apm = int(disk.get("apm") or 0)
+    if apm:
+        cmds.append(["smartctl", f"--set=apm,{'off' if apm == 255 else apm}", dev])
+    aam = int(disk.get("aam") or 0)
+    if aam:
+        cmds.append(["smartctl", f"--set=aam,{aam}", dev])
+    if disk.get("wcache") in ("on", "off"):
+        cmds.append(["smartctl", f"--set=wcache,{disk['wcache']}", dev])
+    standby = int(disk.get("standby") or 0)
+    cmds.append(["smartctl", f"--set=standby,{standby if standby else 'off'}", dev])
+    return cmds
+
+
+def run_quiet(cmd, timeout=60):
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError) as e:
+        return 1, str(e)
+    return p.returncode, p.stdout + p.stderr
+
+
+def apply_disk(disk, run=run_quiet):
+    """Give one disk its settings; returns how many smartctl calls failed."""
+    failed = 0
+    for cmd in set_commands(disk):
+        rc, out = run(cmd)
+        # Bit 0 and 1 of smartctl's status: the command line or the device
+        # open failed; bit 2: a command to the disk failed (unsupported).
+        if rc & 0b111:
+            failed += 1
+            lines = [l for l in out.strip().splitlines() if l and not l.startswith(("smartctl ", "Copyright"))]
+            log(f"{disk['devicefile']}: {cmd[1]} failed: {lines[-1] if lines else f'exit code {rc}'}")
+    return failed
+
+
+def kernel_name(devicefile):
+    """sda for /dev/disk/by-id/ata-..., or None when it isn't there."""
+    path = os.path.realpath(devicefile)
+    if not path.startswith("/dev/") or not os.path.exists(path):
+        return None
+    return os.path.basename(path)
+
+
+def read_text(path):
+    try:
+        with open(path) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def io_count(name, sys_block=SYS_BLOCK):
+    """Completed requests of a disk so far, or None if it's gone."""
+    text = read_text(os.path.join(sys_block, name, "stat"))
+    if text is None:
+        return None
+    fields = text.split()
+    try:
+        return sum(int(fields[i]) for i in STAT_COUNTERS if i < len(fields))
+    except ValueError:
+        return None
+
+
+def disk_model(name, sys_block=SYS_BLOCK):
+    return read_text(os.path.join(sys_block, name, "device", "model")) or ""
+
+
+def send_standby(devicefile):
+    """Put a disk to sleep unless it already is: "spun_down", "asleep" or
+    "failed"."""
+    rc, out = run_quiet(["smartctl", "-n", "standby", "-s", "standby,now", devicefile])
+    # -n standby: exit status 2 and nothing sent while the disk sleeps
+    if rc == 2:
+        return "asleep"
+    if "STANDBY mode" in out:
+        return "spun_down"
+    return "failed"
+
+
+def suspended_seconds():
+    """How long the system has spent suspended since boot: the boot-time
+    clock counts it and the monotonic one doesn't."""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.monotonic()
+
+
+class Disk:
+    """What the loop knows about one disk."""
+
+    def __init__(self, conf, now):
+        self.conf = conf
+        self.devicefile = conf["devicefile"]
+        self.seconds = standby_seconds(conf.get("standby"))
+        self.name = None
+        self.model = ""
+        self.io = None
+        # A whole spindown time from the start: what the disk did before is unknown
+        self.changed_at = now
+        self.sent_at = None
+        # active: I/O since the last standby; standby: asleep as far as known;
+        # unknown: not seen yet; missing; failed
+        self.state = "unknown"
+        self.last_standby = None
+        self.spindowns = 0
+        self.applied = False
+        self.apply_failed = 0
+
+    def as_dict(self, now):
+        return {
+            "devicefile": self.devicefile,
+            "device": self.name,
+            "model": self.model,
+            "timeout": self.seconds,
+            "idle": int(now - self.changed_at) if self.name else None,
+            "state": self.state,
+            "last_standby": self.last_standby,
+            "spindowns": self.spindowns,
+            "apply_failed": self.apply_failed,
+        }
+
+
+class Watcher:
+    """The watch loop, with the clock and the disk access injectable."""
+
+    def __init__(self, disks, monotonic=time.monotonic, wall=time.time, io_count=io_count,
+                 disk_model=disk_model, kernel_name=kernel_name, send_standby=send_standby,
+                 apply_disk=apply_disk, suspended=suspended_seconds):
+        self.monotonic = monotonic
+        self.wall = wall
+        self.io_count = io_count
+        self.disk_model = disk_model
+        self.kernel_name = kernel_name
+        self.send_standby = send_standby
+        self.apply_disk = apply_disk
+        self.suspended = suspended
+        self.slept = suspended()
+        now = monotonic()
+        self.disks = [Disk(d, now) for d in disks]
+
+    def reload(self, disks):
+        """New settings: disks whose settings are the same keep what the loop
+        knows about them (and aren't woken); the others get theirs again."""
+        old = {d.devicefile: d for d in self.disks}
+        now = self.monotonic()
+        self.disks = []
+        for conf in disks:
+            d = old.get(conf["devicefile"])
+            if d is None or d.conf != conf:
+                d = Disk(conf, now)
+            self.disks.append(d)
+
+    def poll(self):
+        now = self.monotonic()
+        slept = self.suspended()
+        if slept - self.slept > 5:
+            # Back from suspend: the disks lost power and forgot their settings
+            log(f"woke from suspend after {int(slept - self.slept)} s; giving the disks their settings again")
+            for d in self.disks:
+                d.applied = False
+                d.changed_at, d.sent_at = now, None
+        self.slept = slept
+        for disk in self.disks:
+            self.check(disk, now)
+
+    def check(self, disk, now):
+        name = self.kernel_name(disk.devicefile)
+        io = self.io_count(name) if name else None
+        if io is None:
+            if disk.state != "missing":
+                log(f"{disk.devicefile}: not found")
+            disk.name, disk.io, disk.state, disk.applied = None, None, "missing", False
+            disk.changed_at, disk.sent_at = now, None
+            return
+        if name != disk.name or not disk.applied:
+            if name != disk.name:
+                disk.name = name
+                disk.model = self.disk_model(name)
+                if disk.state == "missing":
+                    disk.state = "unknown"
+            disk.applied = True
+            disk.apply_failed = self.apply_disk(disk.conf)
+            # Giving the settings is I/O of its own; count from here
+            disk.io, disk.changed_at, disk.sent_at = self.io_count(name), now, None
+            return
+        if io != disk.io:
+            disk.io, disk.changed_at, disk.sent_at = io, now, None
+            disk.state = "active"
+            return
+        if disk.seconds is None or now - disk.changed_at < disk.seconds:
+            return
+        # Idle long enough. Ask again every spindown time while it stays idle:
+        # a S.M.A.R.T. query can wake a disk without touching the counters.
+        # A sleeping disk only gets the power check, which doesn't wake it.
+        if disk.sent_at is not None and now - disk.sent_at < disk.seconds:
+            return
+        disk.sent_at = now
+        result = self.send_standby(disk.devicefile)
+        if result == "spun_down":
+            disk.state = "standby"
+            disk.last_standby = int(self.wall())
+            disk.spindowns += 1
+            log(f"{disk.name} ({disk.model or disk.devicefile}): idle {int(now - disk.changed_at) // 60} min, "
+                "spun down")
+        elif result == "asleep":
+            disk.state = "standby"
+        else:
+            if disk.state != "failed":
+                log(f"{disk.name} ({disk.model or disk.devicefile}): spin down failed")
+            disk.state = "failed"
+
+    def status(self):
+        now = self.monotonic()
+        return {"timestamp": int(self.wall()), "poll": POLL_SECONDS, "disks": [d.as_dict(now) for d in self.disks]}
+
+
+def load_config(path=CONFIG_FILE):
+    """The disks of the config file, each once."""
+    with open(path) as f:
+        config = json.load(f)
+    disks, seen = [], set()
+    for entry in config.get("disks", []):
+        devicefile = entry.get("devicefile") or ""
+        if not devicefile.startswith("/dev/") or devicefile in seen:
+            continue
+        seen.add(devicefile)
+        disks.append({"devicefile": devicefile, "standby": int(entry.get("standby") or 0),
+                      "apm": int(entry.get("apm") or 0), "aam": int(entry.get("aam") or 0),
+                      "wcache": entry.get("wcache") if entry.get("wcache") in ("on", "off") else ""})
+    return disks
+
+
+def write_status(status, path=STATUS_FILE):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(status, f)
+    os.replace(tmp, path)
+
+
+def cmd_run(args):
+    try:
+        disks = load_config(args.config)
+    except (OSError, ValueError) as e:
+        log(f"can't read {args.config}: {e}")
+        return 1
+    for d in disks:
+        s = standby_seconds(d["standby"])
+        log(f"{d['devicefile']}: " + (f"sleeps after {s // 60} min idle" if s else "no spindown time"))
+    watcher = Watcher(disks)
+    stop, hup = threading.Event(), threading.Event()
+
+    def on_hup(*_):
+        hup.set()
+        stop.set()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, lambda *_: stop.set())
+    signal.signal(signal.SIGHUP, on_hup)
+    while True:
+        if hup.is_set():
+            hup.clear()
+            stop.clear()
+            try:
+                watcher.reload(load_config(args.config))
+                log("settings read again")
+            except (OSError, ValueError) as e:
+                log(f"can't read {args.config}: {e}; keeping the old settings")
+        watcher.poll()
+        try:
+            write_status(watcher.status(), args.status_file)
+        except OSError as e:
+            log(f"can't write {args.status_file}: {e}")
+        stop.wait(POLL_SECONDS)
+        if stop.is_set() and not hup.is_set():
+            return 0
+
+
+def cmd_apply(args):
+    try:
+        disks = load_config(args.config)
+    except (OSError, ValueError) as e:
+        log(f"can't read {args.config}: {e}")
+        return 1
+    if args.devices:
+        disks = [d for d in disks if d["devicefile"] in args.devices]
+    failed = 0
+    for d in disks:
+        if kernel_name(d["devicefile"]) is None:
+            log(f"{d['devicefile']}: not connected, skipped")
+            continue
+        n = apply_disk(d)
+        failed += n
+        log(f"{d['devicefile']}: " + ("settings given" if not n else f"{n} setting(s) not supported by this disk"))
+    return 1 if failed else 0
+
+
+def cmd_status(args):
+    try:
+        with open(args.status_file) as f:
+            status = json.load(f)
+    except (OSError, ValueError):
+        status = {}
+    if args.json:
+        print(json.dumps(status))
+        return 0
+    if not status:
+        print("tn-spindown is not running")
+        return 1
+    for d in status.get("disks", []):
+        after = "-" if not d.get("timeout") else f"{d['timeout'] // 60} min"
+        idle = "-" if d.get("idle") is None else f"{d['idle'] // 60}m"
+        print(f"{d.get('device') or '-':<8} {d.get('model') or d['devicefile']:<28} after {after:>8}  "
+              f"idle {idle:>5}  {d['state']}")
+    return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="tn-spindown", description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--config", default=CONFIG_FILE)
+    parser.add_argument("--status-file", default=STATUS_FILE)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("run", help="run the watch loop")
+    a = sub.add_parser("apply", help="give disks their settings now")
+    a.add_argument("devices", nargs="*")
+    s = sub.add_parser("status", help="print what the loop last saw")
+    s.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    return {"run": cmd_run, "apply": cmd_apply, "status": cmd_status}[args.command](args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

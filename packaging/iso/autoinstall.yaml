@@ -1,0 +1,22 @@
+# Copyright (c) 2026 Aaron Murray
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Answers for Ubuntu Server's installer on the ThothNAS install ISO
+# (build-iso.sh puts it at the ISO's root, where the installer looks). The
+# sections listed in interactive-sections are still asked: the language,
+# keyboard, network (a NAS often wants a fixed address), the account and which
+# disk to install on and how, as a NAS has data disks that a wrong guess would
+# wipe. Everything else is answered here.
+#
+# Keep each top-level setting on one line: tests/vm/test-iso.sh replaces some
+# of them by name.
+autoinstall:
+  version: 1
+  interactive-sections: [locale, keyboard, network, storage, identity]
+  locale: en_US.UTF-8
+  keyboard: {layout: us}
+  ssh: {install-server: true, allow-pw: true}
+  drivers: {install: false}
+  updates: security
+  late-commands:
+    - sh /cdrom/thothnas/late.sh

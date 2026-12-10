@@ -1,0 +1,8 @@
+---
+# Reverse proxy feature pre-install tasks: note whether nginx was already
+# installed, so the post-install tasks leave a web server the owner runs alone.
+- name: Check whether nginx is already installed
+  command: dpkg-query -W -f=${db:Status-Abbrev} nginx
+  register: proxy_nginx_before
+  changed_when: false
+  failed_when: false

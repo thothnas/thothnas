@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ _("TFTP") }}{% endblock %}
+{% block page_title %}{{ _("TFTP") }}{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:760px">
+  <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+  <div class="card-body">
+    <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+    <div class="form-group"><label class="form-label">{{ _("Folder to serve") }}</label>
+      <input class="form-control font-mono" id="s-folder" data-pick="dir">
+      <div class="text-sm text-muted mt-1" id="files"></div></div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+      <div class="form-group"><label class="form-label">{{ _("Block size") }}</label><input class="form-control" id="s-blocksize" type="number" min="512" max="65464"></div>
+      <div class="form-group"><label class="form-label">{{ _("Retransmit timeout (microseconds)") }}</label><input class="form-control" id="s-retransmit" type="number"></div>
+      <div class="form-group"><label class="form-label">{{ _("Extra options") }}</label><input class="form-control font-mono" id="s-extra" placeholder="--verbose" translate="no"></div>
+    </div>
+    <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+      <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('The tftp user needs write permission on the folder') }}">
+        <input type="checkbox" id="s-create"> {{ _("Allow uploading new files") }}</label>
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-ipv4"> {{ _("IPv4 only") }}</label>
+    </div>
+    <p class="text-sm text-muted mb-3" id="s-listen"></p>
+    <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+  </div>
+</section>
+<p class="text-muted text-sm mt-3" style="max-width:760px"> {{ _("TFTP has no passwords: anyone on the network can read the files in the folder, so keep only boot and device files there. Devices ask for paths relative to the folder. A block size of 1468 suits most networks and is much faster than the default for large boot images.") }} </p>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const KEYS = ['folder', 'port', 'blocksize', 'retransmit', 'extra'];
+const CHECKS = ['enabled', 'create', 'ipv4'];
+
+async function load() {
+  let st;
+  try { st = await get('/tftp/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  document.getElementById('s-listen').innerHTML = listenHint(st.listen);
+  CHECKS.forEach(k => { document.getElementById(`s-${k}`).checked = st.settings[k] === '1'; });
+  document.getElementById('status').innerHTML = statusBadge(st.active);
+  document.getElementById('files').textContent = st.files === null ? _('The folder does not exist.') : _n('{n} item in the folder.', '{n} items in the folder.', st.files);
+}
+
+async function save() {
+  const body = {};
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
+  try { const r = await put('/tftp/api/settings', body); followTask(r.task, _('TFTP server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

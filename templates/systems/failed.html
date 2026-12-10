@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ node.name }}{% endblock %}
+{% block page_title %}<span translate="no">{{ node.name }}</span>{% endblock %}
+
+{% block content %}
+<div class="alert alert-danger" role="alert">
+  <i class="fa fa-triangle-exclamation" aria-hidden="true"></i><span>{{ error }}</span>
+</div>
+<p class="mt-3"><a class="btn btn-secondary" href="{{ url_for('systems.index') }}"><i class="fa fa-sitemap"></i> {{ _("Systems") }}</a>
+  {% if node.url %}<a class="btn btn-secondary" href="{{ node.url }}/" target="_blank" rel="noopener">{% trans name=node.name %}Open {{ name }} directly{% endtrans %}</a>{% endif %}</p>
+{% endblock %}

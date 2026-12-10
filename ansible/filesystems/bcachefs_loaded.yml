@@ -1,0 +1,89 @@
+---
+# bcachefs feature post-install tasks: load the module and keep it working:
+# loaded at boot, encrypted filesystems unlocked before they are mounted, and
+# a prebuilt module fetched for each newly installed kernel (DKMS rebuilds
+# with its own kernel hook).
+- name: Check a bcachefs module exists for {{ ansible_facts.kernel }}
+  command: modinfo -k {{ ansible_facts.kernel }} bcachefs
+  register: bcachefs_modinfo
+  changed_when: false
+  failed_when: false
+
+- name: Stop if there is no module
+  fail:
+    msg: >-
+      No bcachefs kernel module is available for {{ ansible_facts.kernel }}.
+      If DKMS was used, its build log is in /var/lib/dkms/bcachefs/*/build/make.log.
+  when: bcachefs_modinfo.rc != 0
+
+- name: Load the bcachefs module
+  command: modprobe bcachefs
+  changed_when: false
+
+- name: Load the bcachefs module at boot
+  copy:
+    dest: /etc/modules-load.d/thothnas-bcachefs.conf
+    mode: '0644'
+    content: |
+      # Added by ThothNAS (bcachefs feature)
+      bcachefs
+
+- name: Add the auto-unlock service
+  copy:
+    dest: /etc/systemd/system/thothnas-bcachefs-autounlock.service
+    mode: '0644'
+    content: |
+      # Added by ThothNAS (bcachefs feature): unlocks encrypted bcachefs
+      # filesystems that have a key file in /etc/bcachefs/keys
+      [Unit]
+      Description=Unlock encrypted bcachefs filesystems
+      Documentation=https://bcachefs.org
+      DefaultDependencies=no
+      Before=local-fs.target
+      After=systemd-udev-settle.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart={{ thothnas_bin }}/tn-bcachefs-autounlock
+
+      [Install]
+      WantedBy=local-fs.target
+
+- name: Enable the auto-unlock service
+  systemd:
+    name: thothnas-bcachefs-autounlock.service
+    enabled: true
+    daemon_reload: true
+
+# A prebuilt module is built for one kernel; DKMS has its own hook. When the
+# mirror has nothing for a new kernel yet, the Features page offers to
+# update bcachefs, which switches to DKMS.
+- name: Fetch a prebuilt module for new kernels
+  copy:
+    dest: /etc/kernel/postinst.d/zz-thothnas-bcachefs
+    mode: '0755'
+    content: |
+      #!/bin/sh
+      # Added by ThothNAS (bcachefs feature): fetch the prebuilt bcachefs
+      # module for a newly installed kernel. Args: kernel version, image path.
+      [ -n "$1" ] && [ -d "/lib/modules/$1" ] || exit 0
+      [ -x {{ thothnas_bin }}/tn-bcachefs-module ] || exit 0
+      # The same channel as the bcachefs-tools packages
+      channel=release
+      grep -qrs 'bcachefs-tools-snapshot' /etc/apt/sources.list /etc/apt/sources.list.d/ && channel=snapshot
+      BCACHEFS_MODULE_CHANNEL=$channel {{ thothnas_bin }}/tn-bcachefs-module install "$1" ||
+        echo "zz-thothnas-bcachefs: no prebuilt bcachefs module for $1 yet; update bcachefs on the ThothNAS Features page to build it with DKMS" >&2
+      exit 0
+
+- name: Get bcachefs-tools version
+  command: bcachefs version
+  register: bcachefs_version
+  changed_when: false
+  failed_when: false
+
+- name: Show versions
+  debug:
+    msg:
+      - "bcachefs-tools {{ bcachefs_version.stdout | trim }}"
+      - "module: {{ (bcachefs_modinfo.stdout_lines | select('match', '^version:') | first | default('version: ?')) }} ({{ 'DKMS' if bcachefs_dkms else 'prebuilt' }})"

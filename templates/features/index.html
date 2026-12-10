@@ -1,0 +1,282 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Features") }}{% endblock %}
+{% block page_title %}{{ _("Features") }}{% endblock %}
+
+{% block head %}
+<style>
+  .features { max-width: 960px; display: flex; flex-direction: column; gap: 18px; }
+  .feature-row { display: grid; grid-template-columns: 28px 1fr auto; gap: 4px 14px; align-items: start;
+                 padding: 14px 16px; border-top: 1px solid var(--border); }
+  .feature-row:first-child { border-top: none; }
+  .feature-row > i { font-size: 1.1rem; color: var(--text-muted); text-align: center; padding-top: 3px; }
+  .feature-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+  .feature-desc { color: var(--text-muted); font-size: .9rem; margin-top: 2px; }
+  .feature-reason { color: var(--warning); font-size: .86rem; margin-top: 4px; }
+  .feature-pkgs { font-family: var(--font-mono); font-size: .8rem; color: var(--text-muted); margin-top: 6px; }
+  .feature-pkgs .missing { color: var(--warning); }
+  .feature-side { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; color: var(--text-muted);
+                  margin-top: 6px; cursor: pointer; }
+  .feature-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .feature-filter { display: flex; gap: 8px; flex-wrap: wrap; }
+  .feature-filter input { flex: 1; min-width: 200px; }
+  .feature-filter select { width: auto; }
+  .removal-list { font-family: var(--font-mono); font-size: .85rem; max-height: 260px; overflow: auto;
+                  margin: 8px 0 0; padding-left: 20px; }
+  @media (max-width: 640px) {
+    .feature-row { grid-template-columns: 28px 1fr; }
+    .feature-actions { grid-column: 2; justify-content: flex-start; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="features">
+  <p class="text-muted">
+    {% trans %}Install only the parts of ThothNAS you use. Installing pulls in the packages a feature needs;
+    uninstalling removes them again, unless something else still needs them. Configuration and data are always kept.{% endtrans %}
+  </p>
+  <div class="feature-filter">
+    <input type="search" class="form-control" id="feature-search" placeholder="{{ _('Search features and packages…') }}"
+           oninput="saveFeatureFilter(); renderFeatures()" aria-label="{{ _('Search features') }}">
+    <select class="form-control" id="feature-state" onchange="saveFeatureFilter(); renderFeatures()" aria-label="{{ _('Show') }}">
+      <option value="">{{ _("All features") }}</option>
+      <option value="installed">{{ _("Installed") }}</option>
+      <option value="missing">{{ _("Not installed") }}</option>
+      <option value="outdated">{{ _("Updates available") }}</option>
+    </select>
+    <button class="btn btn-secondary" type="button" id="feature-clear" onclick="clearFeatureFilter()" hidden>{{ _("Clear") }}</button>
+  </div>
+  <div id="feature-list"><div class="text-muted">{{ _("Loading…") }}</div></div>
+</div>
+
+<div class="modal-backdrop" id="uninstall-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="uninstall-title">{{ _("Uninstall") }}</span>
+      <button class="modal-close" onclick="closeModal('uninstall-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="removal-body" class="text-muted">{{ _("Working out what would be removed…") }}</div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('uninstall-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-danger" id="uninstall-go" disabled><i class="fa fa-trash"></i> {{ _("Uninstall") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeOutput()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let features = [];
+
+const STATE_BADGE = {
+  installed: ['badge-success', _('Installed')],
+  outdated:  ['badge-warning', _('Update available')],
+  external:  ['badge-info',    _('Installed outside ThothNAS')],
+  missing:   ['badge-muted',   _('Not installed')],
+};
+
+function featureActions(f) {
+  const id = jsq(f.id);
+  const install = label => `<button class="btn btn-sm btn-primary" onclick="installFeature(${id})">
+      <i class="fa fa-download"></i> ${esc(label)}</button>`;
+  const uninstall = `<button class="btn btn-sm btn-danger" onclick="uninstallFeature(${id})">
+      <i class="fa fa-trash"></i> ${esc(_('Uninstall'))}</button>`;
+  const repair = `<button class="btn btn-sm btn-secondary" onclick="repairFeature(${id})"
+      title="${esc(_('Put back missing packages and start the services it needs'))}">
+      <i class="fa fa-wrench"></i> ${esc(_('Repair'))}</button>`;
+  switch (f.state) {
+    case 'installed': return repair + uninstall;
+    case 'outdated':  return install(_('Update')) + uninstall;
+    // Installing adopts the existing packages: they stay installed on
+    // uninstall, but later updates to the package list are applied
+    case 'external':  return `<button class="btn btn-sm btn-secondary" onclick="installFeature(${id})"
+      title="${esc(_('Track this feature in ThothNAS so it gets updates to its package list'))}">
+      <i class="fa fa-hand-holding"></i> ${esc(_('Manage'))}</button>`;
+    default:          return f.unavailable
+      ? `<span class="text-muted text-sm">${esc(_('Not available here'))}</span>` : install(_('Install'));
+  }
+}
+
+function renderFeatures() {
+  const el = document.getElementById('feature-list');
+  document.getElementById('feature-clear').hidden =
+    !document.getElementById('feature-search').value && !document.getElementById('feature-state').value;
+  if (!features.length) {
+    el.innerHTML = `<div class="text-muted">${esc(_('No optional features are available.'))}</div>`;
+    return;
+  }
+  const shown = filteredFeatures();
+  if (!shown.length) {
+    el.innerHTML = `<div class="text-muted">${esc(_('No features match.'))}</div>`;
+    return;
+  }
+  const sections = {};
+  shown.forEach(f => (sections[f.section] ||= []).push(f));
+  el.innerHTML = Object.entries(sections).map(([section, list]) => `
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">${esc(section)}</span></div>
+      <div>${list.map(f => {
+        const [cls, label] = STATE_BADGE[f.state] || STATE_BADGE.missing;
+        const pkgs = f.packages.map(p =>
+          f.missing.includes(p) && f.state !== 'missing'
+            ? `<span class="missing" title="${esc(_('not installed'))}">${esc(p)}</span>` : esc(p)).join(' ');
+        return `<div class="feature-row">
+          <i class="${esc(f.icon)}"></i>
+          <div>
+            <div class="feature-name">${esc(f.name)}
+              <span class="badge badge-dot ${cls}">${esc(label)}</span>
+              ${f.needs_reboot ? `<span class="badge badge-muted" title="${esc(_('Installing may need a reboot'))}">${esc(_('reboot'))}</span>` : ''}
+            </div>
+            <div class="feature-desc">${esc(f.description)}</div>
+            ${f.reason ? `<div class="feature-reason">${esc(_('Update: {reason}', { reason: f.reason }))}</div>` : ''}
+            ${f.unavailable ? `<div class="feature-desc text-muted">${esc(_("Can't be installed on this system: {reason}.", { reason: f.unavailable }))}</div>` : ''}
+            <div class="feature-pkgs" translate="no">${pkgs}</div>
+            ${sidebarToggle(f)}
+          </div>
+          <div class="feature-actions">${featureActions(f)}</div>
+        </div>`;
+      }).join('')}</div>
+    </section>`).join('');
+}
+
+// Every word must appear somewhere in the feature's name, description,
+// section or packages. "Installed" includes ones with an update or
+// installed outside ThothNAS, since all of those are on the system.
+function filteredFeatures() {
+  const words = document.getElementById('feature-search').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const state = document.getElementById('feature-state').value;
+  return features.filter(f => {
+    if (state === 'installed' ? f.state === 'missing' : state && f.state !== state) return false;
+    const text = [f.id, f.name, f.description, f.section, ...f.packages].join(' ').toLowerCase();
+    return words.every(w => text.includes(w));
+  });
+}
+
+// Features with a page get a sidebar toggle; it writes the same per-user
+// setting as the sidebar's edit mode
+function sidebarToggle(f) {
+  const el = document.querySelector(`.sidebar .nav-item[data-feature="${f.id}"]`);
+  if (!el) return f.lives_on ? `<div class="feature-side">${esc(_('Used on {page}', { page: f.lives_on }))}</div>` : '';
+  return `<label class="feature-side"><input type="checkbox" ${itemVisible(el) ? 'checked' : ''}
+    onchange="setItemVisible(${jsq(el.dataset.item)}, this.checked)"> ${esc(_('Show in sidebar'))}</label>`;
+}
+
+async function loadFeatures() {
+  try {
+    features = await get('/features/api/features');
+    renderFeatures();
+  } catch (e) {
+    document.getElementById('feature-list').innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+// The sidebar only lists installed features and is drawn by the server, so
+// reload once the output is closed after a successful change
+let sidebarStale = false;
+function afterChange(ok) {
+  if (ok) sidebarStale = true;
+  loadFeatures();
+}
+function closeOutput() {
+  closeModal('output-modal');
+  if (sidebarStale) location.reload();
+}
+
+function featureById(id) { return features.find(f => f.id === id); }
+
+function installFeature(id) {
+  const f = featureById(id);
+  const name = f.name, packages = f.packages.join(', ');
+  const [title, ask] = f.state === 'outdated'
+    ? [_('Update {name}', { name }), _('Update {name}? This installs: {packages}', { name, packages })]
+    : f.state === 'external'
+      ? [_('Manage {name}', { name }), _('Let ThothNAS manage {name}? Nothing is reinstalled. Packages you ' +
+          'installed yourself stay installed even if you uninstall {name} here later.', { name })]
+      : [_('Install {name}', { name }), _('Install {name}? This installs: {packages}', { name, packages })];
+  const msg = ask + (f.state === 'external' ? '' : (f.install_note ? `\n\n${f.install_note}` : '') +
+      (f.needs_reboot ? '\n\n' + _('A reboot may be needed afterwards.') : ''));
+  if (!confirmAction(msg)) return;
+  runTask(`/features/api/features/${encodeURIComponent(id)}/install`, {}, title, afterChange);
+}
+
+function repairFeature(id) {
+  const f = featureById(id);
+  if (!confirmAction(_('Repair {name}? This puts back any missing packages and starts the ' +
+      'services it needs. Your settings and data are kept.', { name: f.name }))) return;
+  runTask(`/features/api/features/${encodeURIComponent(id)}/repair`, {}, _('Repair {name}', { name: f.name }), afterChange);
+}
+
+async function uninstallFeature(id) {
+  const f = featureById(id);
+  const body = document.getElementById('removal-body');
+  const go = document.getElementById('uninstall-go');
+  const title = _('Uninstall {name}', { name: f.name });
+  document.getElementById('uninstall-title').textContent = title;
+  body.className = 'text-muted';
+  body.textContent = _('Working out what would be removed…');
+  go.disabled = true;
+  openModal('uninstall-modal');
+  try {
+    const r = await get(`/features/api/features/${encodeURIComponent(id)}/removal-plan`);
+    body.className = '';
+    const list = pkgs => `<ul class="removal-list" translate="no">${pkgs.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
+    body.innerHTML = (r.packages.length
+      ? esc(_('These packages are removed. Configuration and data are kept.')) + list(r.packages)
+      : esc(_('No packages are removed. ThothNAS just stops managing {name}.', { name: f.name }))) +
+      (r.kept.length
+        ? `<div class="mt-3">${esc(_('These stay installed, because they were installed separately or another ' +
+           'installed package depends on or recommends them:'))}${list(r.kept)}</div>`
+        : '');
+    go.disabled = false;
+    go.onclick = () => {
+      closeModal('uninstall-modal');
+      runTask(`/features/api/features/${encodeURIComponent(id)}/uninstall`, {}, title, afterChange);
+    };
+  } catch (e) {
+    body.className = '';
+    body.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+// base.html defines the sidebar helpers after this script
+// The filter is kept, since a change reloads the page to redraw the sidebar.
+// The search lasts only for this tab, so a forgotten one doesn't hide
+// features on a later visit.
+function saveFeatureFilter() {
+  try {
+    localStorage.setItem('features-state', document.getElementById('feature-state').value);
+    sessionStorage.setItem('features-search', document.getElementById('feature-search').value);
+  } catch (e) { /* not remembered */ }
+}
+function clearFeatureFilter() {
+  document.getElementById('feature-search').value = '';
+  document.getElementById('feature-state').value = '';
+  saveFeatureFilter();
+  renderFeatures();
+  document.getElementById('feature-search').focus();
+}
+document.addEventListener('DOMContentLoaded', () => {
+  const sel = document.getElementById('feature-state');
+  try {
+    const saved = localStorage.getItem('features-state');
+    if (saved !== null && [...sel.options].some(o => o.value === saved)) sel.value = saved;
+    document.getElementById('feature-search').value = sessionStorage.getItem('features-search') || '';
+  } catch (e) { /* the default */ }
+  loadFeatures();
+});
+</script>
+{% endblock %}

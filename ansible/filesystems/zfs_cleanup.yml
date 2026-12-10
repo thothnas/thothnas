@@ -1,0 +1,24 @@
+---
+# ZFS feature post-uninstall tasks: once zfsutils-linux is gone, drop the pin
+# and the backports entry ThothNAS added. Sources the user had are not
+# touched, and contrib stays enabled. Kept when zfsutils-linux was installed
+# separately and so not removed, or it would stop following backports.
+- name: Check whether zfsutils-linux is still installed
+  command: dpkg-query -W -f=${db:Status-Abbrev} zfsutils-linux
+  register: zfsutils
+  changed_when: false
+  failed_when: false
+
+- name: Remove the ZFS pin and ThothNAS backports entry
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/preferences.d/thothnas-zfs
+    - /etc/apt/sources.list.d/thothnas-backports.sources
+  register: zfs_apt_cleanup
+  when: not zfsutils.stdout.startswith('ii')
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+  when: zfs_apt_cleanup is changed

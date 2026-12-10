@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}{{ _("System Backup") }}{% endblock %}
+{% block page_title %}{{ _("System Backup") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .method-help { font-size: .86rem; color: var(--text-muted); margin-top: 4px; }
+  #log-box, #readme-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  {% set disk = installed('sysbackup') %}
+  <div class="tabs">
+    {% if disk %}
+    <button class="tab active" data-tab="tab-backups">{{ _("Backups") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+    <button class="tab" data-tab="tab-restore" onclick="loadReadme()">{{ _("Restoring") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+    {% else %}
+    <button class="tab active" data-tab="tab-nodisk">{{ _("Disk images") }}</button>
+    {% endif %}
+    <button class="tab" data-tab="tab-snapshots" onclick="loadSnapshots()">{{ _("Snapshots (Timeshift)") }}</button>
+  </div>
+
+  {% if not disk %}
+  <div class="tab-panel active" id="tab-nodisk">
+    <p class="text-muted">{% trans link=url_for('features.index') %}Full images of the system disk, to restore it after a failure, need the System Backup feature. <a href="{{ link }}">Install it from Features</a>.{% endtrans %}</p>
+  </div>
+  {% endif %}
+
+  <div class="tab-panel" id="tab-snapshots">
+    <div id="ts-missing" class="hidden"><p class="text-muted">{% trans link=url_for('features.index') %}Snapshots need the Timeshift feature. <a href="{{ link }}">Install it from Features</a>.{% endtrans %}</p></div>
+    <div id="ts-body" class="hidden">
+      <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+        <button class="needs-manage btn btn-primary" id="ts-create" onclick="tsCreate()"><i class="fa fa-camera"></i> {{ _("Snapshot now") }}</button>
+        <span class="text-muted text-sm" id="ts-summary"></span>
+      </div>
+      <section class="card mb-4"><div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Snapshot") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Comment") }}</th><th></th></tr></thead>
+        <tbody id="ts-rows"></tbody></table></div></section>
+      <section class="card" style="max-width:760px"><div class="card-header"><span class="card-title">{{ _("Snapshot settings") }}</span></div><div class="card-body">
+        <div class="form-group"><label class="form-label">{{ _("Type") }}</label>
+          <select class="form-control" id="ts-type" onchange="tsType()">
+            <option value="rsync">{{ _("rsync: copies to another drive") }}</option><option value="btrfs">{{ _("btrfs: snapshots on the system drive") }}</option></select></div>
+        <div class="form-group" id="ts-device-group"><label class="form-label">{{ _("Keep snapshots on") }}</label><select class="form-control" id="ts-device"></select>
+          <div class="text-muted text-sm mt-1">{{ _("Snapshots go in a timeshift folder on this drive. A drive other than the system drive also survives a system-disk failure.") }}</div></div>
+        <label class="flex items-center gap-2 mb-3 hidden" id="ts-home-wrap" style="cursor:pointer"><input type="checkbox" id="ts-btrfs_home"> {{ _("Include the @home subvolume") }}</label>
+        <label class="form-label">{{ _("Keep") }}</label>
+        <div class="grid-2" style="grid-template-columns:repeat(5,1fr)">
+          {% for l in ('monthly', 'weekly', 'daily', 'hourly', 'boot') %}
+          <div class="form-group"><label class="form-label text-sm">{{ {'monthly': _('Monthly'), 'weekly': _('Weekly'), 'daily': _('Daily'), 'hourly': _('Hourly'), 'boot': _('At boot')}[l] }}</label>
+            <input class="form-control" id="ts-{{ l }}" type="number" min="0" max="100"></div>
+          {% endfor %}
+        </div>
+        <div class="text-muted text-sm mb-3">{{ _("0 turns that kind off. On-demand snapshots are kept until deleted.") }}</div>
+        <div class="form-group" id="ts-exclude-group"><label class="form-label">{{ _("Leave out (one per line)") }}</label>
+          <textarea class="form-control font-mono" id="ts-exclude" rows="4"></textarea>
+          <div class="text-muted text-sm mt-1">{{ _("Data drives and home folders are better backed up with the other Backup features.") }}</div></div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="ts-stop_emails"> {% trans %}Don't email scheduled-run output{% endtrans %}</label>
+        <button class="needs-manage btn btn-primary" onclick="tsSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div></section>
+    </div>
+  </div>
+
+  {% if disk %}
+  <div class="tab-panel active" id="tab-backups">
+    <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+      <button class="needs-operate btn btn-primary" onclick="runBackup()"><i class="fa fa-play"></i> {{ _("Back up now") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="purge()"><i class="fa fa-broom"></i> {{ _("Keep only the newest…") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="openUsb()"><i class="fab fa-usb"></i> {{ _("Make a recovery drive") }}</button>
+      <span class="text-muted text-sm" id="summary"></span>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Method") }}</th><th>{{ _("Size") }}</th><th></th></tr></thead>
+      <tbody id="rows"></tbody></table></div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <section class="card" style="max-width:760px"><div class="card-body">
+      <div class="form-group"><label class="form-label">{{ _("Keep backups in") }}</label>
+        <input class="form-control font-mono" id="s-dest" data-pick="dir">
+        <div class="text-muted text-sm mt-1">{{ _("A folder on another drive; backups go in its thothnas-backup subfolder") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Method") }}</label>
+          <select class="form-control" id="s-method" onchange="methodHelp()">
+            <option value="dd">{{ _("dd: system partition and boot pieces") }}</option>
+            <option value="ddfull">{{ _("ddfull: the whole system disk") }}</option>
+            <option value="fsarchiver">{{ _("fsarchiver: filesystem archive") }}</option>
+            <option value="borg">{{ _("borg: deduplicated file backup") }}</option>
+            <option value="rsync">{{ _("rsync: plain file copy") }}</option>
+          </select>
+          <div class="method-help" id="method-help"></div></div>
+        <div class="form-group"><label class="form-label">{{ _("System disk") }}</label>
+          <input class="form-control font-mono" id="s-root" placeholder="">
+          <div class="text-muted text-sm mt-1">{% trans %}Empty detects it (<span class="font-mono" id="root-detected"></span>){% endtrans %}</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Keep") }}</label>
+          <div class="flex gap-2"><input class="form-control" id="s-keep" type="number" min="0" style="max-width:110px">
+            <select class="form-control" id="s-keepmode"><option value="days">{{ _("days") }}</option><option value="count">{{ _("backups") }}</option></select></div>
+          <div class="text-muted text-sm mt-1">{{ _("0 keeps everything") }}</div></div>
+        <div class="form-group" id="passwd-group"><label class="form-label">{{ _("Encryption password") }}</label>
+          <input class="form-control" id="s-passwd" type="password" autocomplete="new-password">
+          <div class="text-muted text-sm mt-1" id="passwd-hint">{{ _("fsarchiver and borg only") }}</div></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Extra options for fsarchiver, borg or rsync") }}</label>
+        <input class="form-control font-mono" id="s-extraoptions"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron)") }}</label><input class="form-control font-mono" id="s-cron">
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label></div>
+        <div class="form-group"><label class="flex items-center gap-2" style="cursor:pointer;margin-top:28px"><input type="checkbox" id="s-verbose"> {{ _("Verbose output") }}</label></div>
+      </div>
+      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-restore">
+    <p class="text-muted">{% trans %}A restore overwrites the system disk, so it runs from a live or rescue system (such as SystemRescue from the Kernel page's boot tools, or a recovery drive made here), not from ThothNAS itself. Each backup folder has a <span class="font-mono">tn-restore-helper</span> and these instructions, written for this machine.{% endtrans %}</p>
+    <div class="output-box" id="readme-box">{{ _("Loading…") }}</div>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2"><button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm">{{ _("/var/log/thothnas-backup.log") }}</span></div>
+    <div class="output-box" id="log-box"></div>
+  </div>
+  {% endif %}
+</div>
+
+<div class="modal-backdrop" id="usb-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title">{{ _("Make a recovery drive") }}</span>
+      <button class="modal-close" onclick="closeModal('usb-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted">{{ _("Copies a backup and the restore helper onto a USB drive, so it can be restored from a live system. Everything on the drive is erased.") }}</p>
+      <div class="form-group"><label class="form-label">{{ _("Backup") }}</label><select class="form-control" id="u-date"></select></div>
+      <div class="form-group"><label class="form-label">{{ _("Drive") }}</label><select class="form-control" id="u-device"></select></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Filesystem") }}</label>
+          <select class="form-control" id="u-fs"><option value="ext4">{{ _("ext4") }}</option><option value="exfat">{{ _("exFAT (readable on Windows/macOS)") }}</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Label") }}</label><input class="form-control" id="u-label" value="TNRECOVERY" maxlength="16"></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('usb-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-danger" onclick="makeUsb()"><i class="fab fa-usb"></i> {{ _("Write") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const METHOD_HELP = {
+  dd: _('Images the system partition (and a separate /boot or EFI partition) with zstd compression, plus the partition table and boot loader. Restores to an identical or larger disk.'),
+  ddfull: _('Images the whole system disk with zstd compression. Simplest to restore, largest to keep.'),
+  fsarchiver: _('Archives the system filesystems; restores to a different disk size. Can be encrypted.'),
+  borg: _('Deduplicated, optionally encrypted file backup of / without the data drives; each run only adds what changed.'),
+  rsync: _('A plain copy of the system files; handy for getting single files back, but no point-in-time history.'),
+};
+let st = null;
+
+async function load() {
+  try { st = await get('/sysbackup/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  ['dest', 'method', 'root', 'keep', 'keepmode', 'extraoptions', 'cron'].forEach(k => { document.getElementById(`s-${k}`).value = s[k]; });
+  document.getElementById('s-enabled').checked = s.enabled === '1';
+  document.getElementById('s-verbose').checked = s.verbose === '1';
+  document.getElementById('s-passwd').value = '';
+  document.getElementById('passwd-hint').textContent = s.has_passwd ? _('Set; leave empty to keep it. fsarchiver and borg only') : _('fsarchiver and borg only');
+  document.getElementById('root-detected').textContent = st.root_device || _('not found');
+  methodHelp();
+  document.getElementById('summary').textContent = st.backup_dir
+    ? _n('{n} backup in {path}', '{n} backups in {path}', st.backups.length, { path: st.backup_dir })
+      + (s.enabled === '1' ? ' · ' + _('scheduled {cron}', { cron: s.cron }) : '')
+    : _('Choose where to keep backups on the Settings tab');
+  document.getElementById('rows').innerHTML = st.backups.map(b => `<tr>
+    <td class="font-mono">${esc(b.date)}</td><td translate="no">${esc(b.method)}</td><td>${esc(b.size)}</td>
+    <td><div class="row-actions">
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="backupAction('info', ${jsq(b.date)})" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="backupAction('delete', ${jsq(b.date)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="4" class="text-muted">${esc(_('No backups yet.'))}</td></tr>`;
+}
+
+function methodHelp() {
+  const m = document.getElementById('s-method').value;
+  document.getElementById('method-help').textContent = METHOD_HELP[m];
+  document.getElementById('passwd-group').classList.toggle('hidden', !['fsarchiver', 'borg'].includes(m));
+}
+
+async function saveSettings() {
+  const body = {};
+  Object.assign(body, readForm('s-', ['dest', 'method', 'root', 'keep', 'keepmode', 'extraoptions', 'cron', 'passwd']));
+  body.enabled = document.getElementById('s-enabled').checked;
+  body.verbose = document.getElementById('s-verbose').checked;
+  try { await put('/sysbackup/api/settings', body); showToast(_('Saved'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function runBackup() {
+  if (!st?.settings.dest) { showToast(_('Choose where to keep backups first'), 'error'); return; }
+  runTask('/sysbackup/api/run', {}, _('System backup'), load);
+}
+
+function purge() {
+  const keep = prompt(_('Keep how many of the newest backups?'), '3');
+  if (keep === null) return;
+  runTask('/sysbackup/api/purge', { keep: +keep }, _('Keep the newest {n}', { n: keep }), load);
+}
+
+function backupAction(action, date) {
+  if (action === 'delete' && !confirmAction(_('Delete the backup from {date}?', { date }))) return;
+  runTask(`/sysbackup/api/backups/${action}`, { date }, action === 'delete' ? _('Delete {name}', { name: date }) : _('Backup {date}', { date }), load);
+}
+
+async function openUsb() {
+  if (!st?.backups.length) { showToast(_('Make a backup first'), 'error'); return; }
+  let devs = [];
+  try { devs = await get('/sysbackup/api/usb/devices'); } catch (e) { showToast(e.message, 'error'); return; }
+  if (!devs.length) { showToast(_('No removable drives found'), 'error'); return; }
+  document.getElementById('u-date').innerHTML = st.backups.map(b => `<option value="${esc(b.date)}">${esc(b.date)} (${esc(b.method)}, ${esc(b.size)})</option>`).join('');
+  document.getElementById('u-device').innerHTML = devs.map(d => `<option value="${esc(d.devicefile)}">${esc(d.description)}</option>`).join('');
+  openModal('usb-modal');
+}
+
+function makeUsb() {
+  const body = { date: document.getElementById('u-date').value, device: document.getElementById('u-device').value,
+                 filesystem: document.getElementById('u-fs').value, label: document.getElementById('u-label').value };
+  if (!confirmAction(_('Erase {device} and write the recovery drive?', { device: body.device }))) return;
+  closeModal('usb-modal');
+  runTask('/sysbackup/api/usb', body, _('Recovery drive on {device}', { device: body.device }));
+}
+
+async function loadReadme() {
+  const box = document.getElementById('readme-box');
+  try { const r = await get('/sysbackup/api/readme'); box.textContent = r.text ?? r.message; }
+  catch (e) { box.textContent = e.message; }
+}
+
+async function loadLog() {
+  try { await loadLogInto('/sysbackup/api/log'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Timeshift (its own feature) ----
+const TS_LEVELS = ['monthly', 'weekly', 'daily', 'hourly', 'boot'];
+let ts = null;
+
+function tsType() {
+  const btrfs = document.getElementById('ts-type').value === 'btrfs';
+  document.getElementById('ts-device-group').classList.toggle('hidden', btrfs);
+  document.getElementById('ts-home-wrap').classList.toggle('hidden', !btrfs);
+  document.getElementById('ts-exclude-group').classList.toggle('hidden', btrfs);
+}
+
+async function loadSnapshots() {
+  try { ts = await get('/timeshift/api/state'); }
+  catch (e) {
+    const missing = !!e.data?.feature;
+    document.getElementById('ts-missing').classList.toggle('hidden', !missing);
+    document.getElementById('ts-body').classList.add('hidden');
+    if (!missing) showToast(e.message, 'error');
+    return;
+  }
+  document.getElementById('ts-missing').classList.add('hidden');
+  document.getElementById('ts-body').classList.remove('hidden');
+  const s = ts.settings;
+  const typeSel = document.getElementById('ts-type');
+  typeSel.querySelector('option[value="btrfs"]').disabled = ts.root_fs !== 'btrfs';
+  typeSel.value = s.btrfs === '1' ? 'btrfs' : 'rsync';
+  document.getElementById('ts-device').innerHTML = `<option value="">${esc(_('Choose a drive…'))}</option>` +
+    ts.devices.map(d => `<option value="${esc(d.uuid)}">${esc(d.description)}</option>`).join('');
+  document.getElementById('ts-device').value = s.device;
+  TS_LEVELS.forEach(l => { document.getElementById(`ts-${l}`).value = s[l]; });
+  document.getElementById('ts-exclude').value = s.exclude;
+  document.getElementById('ts-btrfs_home').checked = s.btrfs_home === '1';
+  document.getElementById('ts-stop_emails').checked = s.stop_emails === '1';
+  tsType();
+  document.getElementById('ts-create').disabled = !ts.configured;
+  const KEPT = {
+    monthly: n => _n('{n} monthly', '{n} monthly', n), weekly: n => _n('{n} weekly', '{n} weekly', n),
+    daily: n => _n('{n} daily', '{n} daily', n), hourly: n => _n('{n} hourly', '{n} hourly', n),
+    boot: n => _n('{n} at boot', '{n} at boot', n),
+  };
+  const kept = TS_LEVELS.filter(l => +s[l] > 0).map(l => KEPT[l](+s[l]));
+  document.getElementById('ts-summary').textContent = !ts.configured ? _('Choose where to keep snapshots below')
+    : ts.error ? ts.error : _n('{n} snapshot', '{n} snapshots', ts.snapshots.length)
+      + ' · ' + (kept.length ? _('keeping {levels}', { levels: kept.join(', ') }) : _('no schedule'));
+  document.getElementById('ts-rows').innerHTML = ts.snapshots.slice().reverse().map(sn => `<tr>
+    <td class="font-mono" translate="no">${esc(sn.name)}</td><td translate="no">${esc(sn.tags.join(', '))}</td><td class="text-sm" translate="no">${esc(sn.comment)}</td>
+    <td><div class="row-actions">
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="tsAction(${jsq(sn.name)}, 'restore')"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="tsAction(${jsq(sn.name)}, 'delete')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="4" class="text-muted">${esc(_('No snapshots yet.'))}</td></tr>`;
+}
+
+async function tsSave() {
+  const body = { btrfs: document.getElementById('ts-type').value === 'btrfs', device: document.getElementById('ts-device').value,
+                 btrfs_home: document.getElementById('ts-btrfs_home').checked, stop_emails: document.getElementById('ts-stop_emails').checked,
+                 exclude: document.getElementById('ts-exclude').value };
+  TS_LEVELS.forEach(l => { body[l] = document.getElementById(`ts-${l}`).value; });
+  try { await put('/timeshift/api/settings', body); showToast(_('Saved'), 'success'); loadSnapshots(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function tsCreate() {
+  const comment = prompt(_('Comment for this snapshot'), _('made in ThothNAS'));
+  if (comment === null) return;
+  runTask('/timeshift/api/create', { comment }, _('Timeshift snapshot'), loadSnapshots);
+}
+
+function tsAction(name, action) {
+  if (action === 'delete' && !confirmAction(_('Delete the snapshot {name}?', { name }))) return;
+  if (action === 'restore' && !confirmAction(_('Restore the system to {name}?', { name }) + '\n\n'
+      + _('System files are put back as they were then, and the machine restarts straight away. Data drives and anything left out of snapshots are not touched.'))) return;
+  runTask(`/timeshift/api/snapshots/${name}/${action}`, {}, action === 'delete' ? _('Delete {name}', { name }) : _('Restore {name}', { name }), loadSnapshots);
+}
+
+{% if disk %}load();{% else %}document.addEventListener('DOMContentLoaded', () => document.querySelector('[data-tab="tab-snapshots"]').click());{% endif %}
+</script>
+{% endblock %}

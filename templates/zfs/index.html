@@ -1,0 +1,926 @@
+{% extends "base.html" %}
+{% block title %}{{ _("ZFS") }}{% endblock %}
+{% block page_title %}{{ _("ZFS") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .report { max-height: 60vh; overflow: auto; white-space: pre; font-size: .8rem; }
+  .disk-list { max-height: 240px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+  .disk-list label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+  .vdev { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; }
+  .indent { display: inline-block; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .props td input { width: 100%; }
+  .stat-line { display: flex; gap: 24px; flex-wrap: wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-pools" onclick="loadPools()">{{ _("Pools") }}</button>
+    <button class="tab" data-tab="tab-datasets" onclick="loadDatasets()">{{ _("Datasets") }}</button>
+    <button class="tab" data-tab="tab-snapshots" onclick="loadSnapshots()">{{ _("Snapshots") }}</button>
+    <button class="tab" data-tab="tab-jobs" onclick="loadJobs()">{{ _("Scheduled jobs") }}</button>
+    <button class="tab" data-tab="tab-arc" onclick="loadArc()" translate="no">ARC</button>
+    <button class="tab" data-tab="tab-settings" onclick="loadSettings()">{{ _("Settings") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Logs") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-pools">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <button class="needs-manage btn btn-primary" onclick="openCreatePool()"><i class="fa fa-plus"></i> {{ _("Create pool") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import pool") }}</button>
+      <button class="btn btn-secondary" onclick="loadPools()"><i class="fa fa-refresh"></i></button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Pool") }}</th><th>{{ _("Health") }}</th><th style="width:180px">{{ _("Used") }}</th><th>{{ _("Disks") }}</th><th>{{ _("Last scrub") }}</th><th></th></tr></thead>
+      <tbody id="pool-rows"><tr><td colspan="6" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{{ _("A pool is made of disks; filesystems and volumes live inside it and share its space. A scrub reads everything and repairs bad data from the other copies. Pools imported here come back at every boot.") }}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-datasets">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <button class="needs-manage btn btn-primary" onclick="openCreateDataset('filesystem')"><i class="fa fa-folder-plus"></i> {{ _("Create filesystem") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="openCreateDataset('volume')"><i class="fa fa-hard-drive"></i> {{ _("Create volume") }}</button>
+      <button class="btn btn-secondary" onclick="loadDatasets()"><i class="fa fa-refresh"></i></button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Used") }}</th><th>{{ _("Free") }}</th><th>{{ _("Compression") }}</th><th>{{ _("Mounted at") }}</th><th></th></tr></thead>
+      <tbody id="ds-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{% trans %}A filesystem is a folder with its own settings and snapshots; a volume is a virtual disk (for VMs or iSCSI). <i class="fa fa-lock"></i> marks an encrypted dataset; a locked one can't be read until it's unlocked with its passphrase.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-snapshots">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control" id="snap-filter" style="max-width:360px" onchange="loadSnapshots()"></select>
+      <button class="needs-manage btn btn-primary" onclick="openSnapshot(document.getElementById('snap-filter').value)"><i class="fa fa-camera"></i> {{ _("Snapshot now") }}</button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Snapshot") }}</th><th>{{ _("Taken") }}</th><th>{{ _("Holds") }}</th><th>{{ _("Refers to") }}</th><th></th></tr></thead>
+      <tbody id="snap-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm mt-3">{% trans %}A snapshot keeps a filesystem as it was; it takes up only what has changed since. Files can be copied out of <span class="font-mono">&lt;mount point&gt;/.zfs/snapshot/&lt;name&gt;</span>, or Windows can show them under Previous Versions (turn that on for the share on the Samba page).{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-jobs">
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Snapshots") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('zfs-snapshot', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Dataset") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Keep") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-zfs-snapshot-rows"></tbody></table></div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Scrubs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('zfs-scrub', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Pool") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-zfs-scrub-rows"></tbody></table></div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Replication") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('zfs-replicate', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Sends") }}</th><th>{{ _("To") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-zfs-replicate-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm">{% trans %}Replication copies a dataset's snapshots to another pool, here or on another machine, sending only what changed since the last run. For another machine, add this NAS's key to that machine's <span class="font-mono">~/.ssh/authorized_keys</span> (the user needs to be allowed to run <span class="font-mono">zfs receive</span>):{% endtrans %} <button class="needs-manage btn btn-sm btn-secondary" onclick="showKey()"><i class="fa fa-key"></i> {{ _("Show key") }}</button></p>
+  </div>
+
+  <div class="tab-panel" id="tab-arc">
+    <section class="card mb-4"><div class="card-body stat-line" id="arc-stats"></div></section>
+    <div class="output-box report" id="arc-summary"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <section class="card" style="max-width:760px"><div class="card-body">
+      <p class="text-muted text-sm">{% trans %}The ARC is ZFS's read cache in memory. It gives memory back when programs need it, so a limit is only worth setting when something else (VMs, say) wants a fixed share.{% endtrans %}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Largest ARC (MiB, 0 = ZFS decides)") }}</label>
+          <input class="form-control" id="set-arcmax" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Smallest ARC (MiB, 0 = ZFS decides)") }}</label>
+          <input class="form-control" id="set-arcmin" type="number" min="0"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Other module options") }}</label>
+        <textarea class="form-control font-mono" id="set-extra" rows="3" placeholder="options zfs zfs_txg_timeout=10" translate="no"></textarea></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="set-zed_notify"> {% trans %}Send ZFS's own warnings (a disk faulted, a resilver or scrub found errors) to Notifications{% endtrans %}</label>
+      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2">
+      <select class="form-control" id="log-which" style="max-width:260px" onchange="loadLog()">
+        <option value="jobs">{{ _("Scheduled jobs") }}</option><option value="events">{{ _("Pool events") }}</option><option value="unlock">{{ _("Remote unlock at boot") }}</option></select>
+      <button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm" id="log-file"></span></div>
+    <div class="output-box report" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Create pool -->
+<div class="modal-backdrop" id="pool-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title">{{ _("Create a pool") }}</span>
+      <button class="modal-close" onclick="closeModal('pool-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="p-name" placeholder="tank" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Layout") }}</label>
+          <select class="form-control" id="p-topology">
+            <option value="basic">{{ _("Basic: disks side by side, no copies") }}</option>
+            <option value="mirror" selected>{{ _("Mirror: every disk holds the same (2+ disks)") }}</option>
+            <option value="raidz1">{{ _("RAID-Z1: survives 1 failed disk (3+ disks)") }}</option>
+            <option value="raidz2">{{ _("RAID-Z2: survives 2 failed disks (4+ disks)") }}</option>
+            <option value="raidz3">{{ _("RAID-Z3: survives 3 failed disks (5+ disks)") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Disks (only empty ones are listed)") }}</label>
+        <div class="disk-list" id="p-disks"></div></div>
+      <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("More options") }}</summary>
+        <div class="grid-2 mt-2">
+          <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+            <select class="form-control" id="p-compression">{% for c in compression %}<option translate="no"{% if c == 'lz4' %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label">{{ _("Mount point (empty: /name)") }}</label><input class="form-control font-mono" id="p-mountpoint" data-pick="dir"></div>
+          <div class="form-group"><label class="form-label">{{ _("Sector size (ashift)") }}</label>
+            <select class="form-control" id="p-ashift"><option value="0">{{ _("Automatic") }}</option><option value="12" selected>{{ _("12 (4K sectors, most disks)") }}</option>
+              <option value="9">{{ _("9 (512 byte sectors)") }}</option><option value="13">{{ _("13 (8K, some SSDs)") }}</option></select></div>
+          <div class="form-group"><label class="form-label">{{ _("File names") }}</label>
+            <select class="form-control" id="p-casesensitivity"><option value="sensitive">{{ _("Case sensitive (Linux)") }}</option>
+              <option value="insensitive">{{ _("Case insensitive (Windows)") }}</option><option value="mixed">{{ _("Mixed") }}</option></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Record disks by") }}</label>
+            <select class="form-control" id="p-devalias"><option value="id">{{ _("Disk ID (follows the disk)") }}</option>
+              <option value="path">{{ _("Port (follows the slot)") }}</option><option value="dev">{{ _("Kernel name (/dev/sdX)") }}</option></select></div>
+        </div>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="p-force"> {{ _("Force (disks of different sizes, or old data on them)") }}</label>
+      </details>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('pool-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="createPool()">{{ _("Create") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Import -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title">{{ _("Import a pool") }}</span>
+      <button class="modal-close" onclick="closeModal('import-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-muted text-sm">{% trans %}Pools found on the attached disks that aren't in use here:{% endtrans %}</p>
+      <div class="table-wrap mb-3"><table><tbody id="import-rows"><tr><td class="text-muted">{{ _("Looking…") }}</td></tr></tbody></table></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="imp-force"> {{ _("Force (the pool was last used by another system)") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('import-modal')">{{ _("Close") }}</button>
+        <button class="needs-manage btn btn-secondary" onclick="importPool(null)">{{ _("Import all") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pool disks -->
+<div class="modal-backdrop" id="devices-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header"><span class="modal-title" id="dev-title">{{ _("Disks") }}</span>
+      <button class="modal-close" onclick="closeModal('devices-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="dev-tree"></div>
+      <div class="flex gap-2 mt-3" style="flex-wrap:wrap">
+        <button class="needs-manage btn btn-primary" onclick="openAddVdev()"><i class="fa fa-plus"></i> {{ _("Add disks") }}</button>
+        <button class="needs-manage btn btn-secondary" onclick="poolAction(devPool, 'remove-cancel')">{{ _("Cancel a removal") }}</button></div>
+      <p class="text-muted text-sm mt-3">{{ _("Offline takes a disk out of use (say, before pulling it); replace copies its data to a new disk; attach makes a disk (or a mirror) into a mirror with one more copy, or with RAID-Z expansion grows a RAID-Z; detach removes one copy of a mirror; remove empties a whole vdev onto the others.") }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Add vdev -->
+<div class="modal-backdrop" id="vdev-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">{{ _("Add disks") }}</span>
+      <button class="modal-close" onclick="closeModal('vdev-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Use them for") }}</label>
+          <select class="form-control" id="v-class" onchange="vdevClass()">
+            <option value="data">{{ _("More space (a new data vdev)") }}</option>
+            <option value="cache">{{ _("Read cache (L2ARC, an SSD)") }}</option>
+            <option value="log">{{ _("Write log (SLOG, an SSD)") }}</option>
+            <option value="special">{{ _("Metadata and small files (special, mirrored SSDs)") }}</option>
+            <option value="spare">{{ _("Hot spare") }}</option></select></div>
+        <div class="form-group" id="v-topology-group"><label class="form-label">{{ _("Layout") }}</label>
+          <select class="form-control" id="v-topology"><option value="mirror">{{ _("Mirror") }}</option><option value="basic">{{ _("Basic") }}</option>
+            <option value="raidz1" translate="no">RAID-Z1</option><option value="raidz2" translate="no">RAID-Z2</option><option value="raidz3" translate="no">RAID-Z3</option></select></div>
+      </div>
+      <div class="alert alert-danger text-sm hidden" id="v-special-warn">{{ _("Losing the special vdev loses the whole pool: give it at least two disks.") }}</div>
+      <div class="text-muted text-sm mb-2">{% trans %}A data vdev can't be taken out again from a pool with RAID-Z; match the layout of the vdevs already there.{% endtrans %}</div>
+      <div class="form-group"><label class="form-label">{{ _("Disks") }}</label><div class="disk-list" id="v-disks"></div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="v-force"> {{ _("Force") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('vdev-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="addVdev()">{{ _("Add") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Pick a disk (replace / attach) -->
+<div class="modal-backdrop" id="pick-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="pick-title">{{ _("Choose a disk") }}</span>
+      <button class="modal-close" onclick="closeModal('pick-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><select class="form-control" id="pick-disk"></select></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('pick-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" id="pick-ok">{{ _("OK") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Properties -->
+<div class="modal-backdrop" id="props-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="props-title">{{ _("Properties") }}</span>
+      <button class="modal-close" onclick="closeModal('props-modal')">&times;</button></div>
+    <div class="modal-body">
+      <input class="form-control mb-2" id="props-filter" placeholder="{{ _('Filter') }}" oninput="filterProps()">
+      <div class="table-wrap" style="max-height:55vh;overflow:auto"><table class="props">
+        <thead><tr><th>{{ _("Property") }}</th><th>{{ _("Value") }}</th><th>{{ _("From") }}</th></tr></thead><tbody id="props-rows"></tbody></table></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('props-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveProps()"><i class="fa fa-save"></i> {{ _("Save changes") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Create dataset -->
+<div class="modal-backdrop" id="ds-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="ds-title">{{ _("Create") }}</span>
+      <button class="modal-close" onclick="closeModal('ds-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Inside") }}</label><select class="form-control font-mono" id="d-parent"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="d-name"></div>
+      </div>
+      <div id="d-fs-fields" class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Mount point (empty: inherited)") }}</label><input class="form-control font-mono" id="d-mountpoint" data-pick="dir"></div>
+        <div class="form-group"><label class="form-label">{{ _("Record size") }}</label>
+          <select class="form-control" id="d-recordsize">{% for r in recordsizes %}{% if r %}<option value="{{ r }}" translate="no">{{ r }}</option>{% else %}<option value="">{{ _("inherited (128K)") }}</option>{% endif %}{% endfor %}</select>
+          <div class="text-muted text-sm mt-1">{{ _("1M suits large media files; 16K databases.") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("File names") }}</label>
+          <select class="form-control" id="d-casesensitivity"><option value="">{{ _("inherited") }}</option><option value="sensitive">{{ _("Case sensitive") }}</option>
+            <option value="insensitive">{{ _("Case insensitive") }}</option><option value="mixed">{{ _("Mixed") }}</option></select></div>
+      </div>
+      <div id="d-vol-fields" class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Size") }}</label><input class="form-control" id="d-size" placeholder="100G" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Block size") }}</label>
+          <select class="form-control" id="d-volblocksize"><option value="">{{ _("default") }}</option><option translate="no">4K</option><option translate="no">8K</option><option translate="no">16K</option><option translate="no">64K</option></select></div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="d-thin" checked> {% trans %}Thin (space is taken only as it's written){% endtrans %}</label>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+        <select class="form-control" id="d-compression"><option value="">{{ _("inherited") }}</option>{% for c in compression %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="d-encrypt" onchange="encToggle()"> {{ _("Encrypt") }}</label>
+      <div id="d-enc-fields" class="hidden">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Passphrase (8+ characters)") }}</label><input class="form-control" type="password" id="d-passphrase" autocomplete="new-password"></div>
+          <div class="form-group"><label class="form-label">{{ _("Again") }}</label><input class="form-control" type="password" id="d-passphrase2" autocomplete="new-password"></div>
+          <div class="form-group"><label class="form-label">{{ _("Cipher") }}</label>
+            <select class="form-control" id="d-cipher">{% for c in ciphers %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+        </div>
+        <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="d-autounlock"> {{ _("Unlock at boot (keeps the passphrase on this NAS)") }}</label>
+        <div class="text-muted text-sm mb-3">{% trans %}Without the passphrase the data can't be read, by anyone. Keep it somewhere safe.{% endtrans %}</div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('ds-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="createDataset()">{{ _("Create") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Encryption -->
+<div class="modal-backdrop" id="enc-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="enc-title">{{ _("Encryption") }}</span>
+      <button class="modal-close" onclick="closeModal('enc-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="enc-state" class="text-sm mb-3"></div>
+      <div class="form-group"><label class="form-label">{{ _("Passphrase") }}</label><input class="form-control" type="password" id="e-pass" autocomplete="current-password"></div>
+      <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+        <button class="needs-manage btn btn-primary" id="e-unlock" onclick="encAction('load')"><i class="fa fa-lock-open"></i> {{ _("Unlock") }}</button>
+        <button class="needs-manage btn btn-secondary" id="e-lock" onclick="encAction('unload')"><i class="fa fa-lock"></i> {{ _("Lock") }}</button>
+        <button class="needs-manage btn btn-secondary" onclick="encAction('autounlock')"><i class="fa fa-power-off"></i> {{ _("Unlock at boot with this passphrase") }}</button>
+        <button class="needs-manage btn btn-secondary" id="e-noauto" onclick="encAction('noautounlock')">{{ _("Ask at boot again") }}</button></div>
+      <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Change the passphrase") }}</summary>
+        <div class="grid-2 mt-2">
+          <div class="form-group"><label class="form-label">{{ _("New passphrase") }}</label><input class="form-control" type="password" id="e-new" autocomplete="new-password"></div>
+          <div class="form-group"><label class="form-label">{{ _("Again") }}</label><input class="form-control" type="password" id="e-new2" autocomplete="new-password"></div></div>
+        <button class="needs-manage btn btn-secondary" onclick="encAction('change')">{{ _("Change") }}</button></details>
+      <details><summary class="text-sm" style="cursor:pointer">{{ _("Unlock at boot with a key from a web server") }}</summary>
+        <p class="text-muted text-sm mt-2">{% trans %}At boot the NAS fetches the passphrase from this address, so the data can't be read if the NAS is stolen without access to that server. The file may be encrypted with a second passphrase (enter it in the field above it is protected with; the box below makes such a file).{% endtrans %}</p>
+        <div class="form-group"><label class="form-label">{{ _("Address of the key (https://)") }}</label><input class="form-control font-mono" id="e-url"></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Protected with (optional)") }}</label><input class="form-control" type="password" id="e-secret" autocomplete="off"></div>
+          <div class="form-group"><label class="form-label">{{ _("Wait for the network (seconds)") }}</label><input class="form-control" type="number" id="e-timeout" value="60" min="10" max="600"></div></div>
+        <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="e-insecure"> {% trans %}Don't check the server's certificate{% endtrans %}</label>
+        <div class="flex gap-2 mb-2"><button class="needs-manage btn btn-secondary" onclick="encRemote()">{{ _("Use this address") }}</button>
+          <button class="needs-manage btn btn-secondary" onclick="encMakeFile()">{{ _("Make an encrypted key file") }}</button></div>
+        <textarea class="form-control font-mono hidden" id="e-blob" rows="3" readonly></textarea>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- Snapshot now -->
+<div class="modal-backdrop" id="snap-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Snapshot") }}</span>
+      <button class="modal-close" onclick="closeModal('snap-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Of") }}</label><select class="form-control font-mono" id="s-dataset"></select></div>
+      <div class="form-group"><label class="form-label">{{ _("Name (empty: manual-date-time)") }}</label><input class="form-control font-mono" id="s-name"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-recursive"> {{ _("With the datasets inside it") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('snap-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="takeSnapshot()">{{ _("Take snapshot") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Job -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div data-kinds="zfs-snapshot zfs-replicate" class="form-group"><label class="form-label">{{ _("Dataset") }}</label><select class="form-control font-mono" id="j-dataset"></select></div>
+      <div data-kinds="zfs-scrub" class="form-group"><label class="form-label">{{ _("Pool") }}</label><select class="form-control" id="j-pool"></select></div>
+      <div data-kinds="zfs-replicate">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Send to") }}</label>
+            <select class="form-control" id="j-mode" onchange="modeToggle()"><option value="local">{{ _("A pool on this NAS") }}</option><option value="remote">{{ _("Another machine (SSH)") }}</option></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Destination dataset") }}</label><input class="form-control font-mono" id="j-dest" placeholder="backup/data" translate="no"></div>
+        </div>
+        <div class="grid-3" id="j-remote">
+          <div class="form-group"><label class="form-label">{{ _("Host") }}</label><input class="form-control font-mono" id="j-host"></div>
+          <div class="form-group"><label class="form-label">{{ _("User") }}</label><input class="form-control font-mono" id="j-ssh_user" value="root"></div>
+          <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="j-ssh_port" type="number" value="22"></div>
+        </div>
+        <div class="checks mb-3">
+          <label><input type="checkbox" id="j-raw"> {% trans %}Send encrypted data as is (the destination can't read it without the key){% endtrans %}</label>
+          <label><input type="checkbox" id="j-nosnapshot"> {% trans %}Send the snapshot job's snapshots (same prefix) instead of making new ones{% endtrans %}</label>
+          <label><input type="checkbox" id="j-bookmarks"> {{ _("Keep a bookmark, so old snapshots here can go") }}</label></div>
+      </div>
+      <div data-kinds="zfs-snapshot zfs-replicate" class="grid-3">
+        <div class="form-group"><label class="form-label">{{ _("Name prefix") }}</label><input class="form-control font-mono" id="j-prefix"></div>
+        <div class="form-group"><label class="form-label">{{ _("Keep") }}</label><input class="form-control" id="j-retention" type="number" min="0"></div>
+        <div class="form-group" data-kinds="zfs-snapshot"><label class="form-label">&nbsp;</label>
+          <select class="form-control" id="j-retention_unit"><option value="count">{{ _("snapshots") }}</option><option>{{ _("days") }}</option><option>{{ _("weeks") }}</option><option>{{ _("months") }}</option><option>{{ _("years") }}</option></select></div>
+      </div>
+      <div data-kinds="zfs-snapshot" class="form-group"><label class="form-label">{{ _("Keep at least this much of the pool free (%%)") }}</label>
+        <input class="form-control" id="j-min_free" type="number" min="0" max="90" style="max-width:120px">
+        <div class="text-muted text-sm mt-1">{% trans %}When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off.{% endtrans %}</div></div>
+      <div data-kinds="zfs-snapshot zfs-replicate" class="checks mb-3"><label><input type="checkbox" id="j-recursive"> {{ _("With the datasets inside it") }}</label></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron)") }}</label><input class="form-control font-mono" id="j-cron" placeholder="0 * * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="never">{{ _("never") }}</option><option value="onerror">{{ _("when it fails") }}</option><option value="always">{{ _("always") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled" checked> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Text -->
+<div class="modal-backdrop" id="text-modal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header"><span class="modal-title" id="text-title">{{ _("Report") }}</span>
+      <button class="modal-close" onclick="closeModal('text-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box report" id="text-box"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let pools = [], datasets = [], devPool = null, propsTarget = null;
+const HEALTH = { ONLINE: 'badge-success', DEGRADED: 'badge-warning', FAULTED: 'badge-danger', UNAVAIL: 'badge-danger', SUSPENDED: 'badge-danger' };
+const EMAIL_LABEL = { never: '—', onerror: _('on failure'), always: _('always') };
+const POOL_TEXT = { status: _('status'), history: _('history'), iostat: _('disk activity') };
+const KEPT = {
+  count: n => _n('{n} snapshot', '{n} snapshots', n), days: n => _n('{n} day', '{n} days', n),
+  weeks: n => _n('{n} week', '{n} weeks', n), months: n => _n('{n} month', '{n} months', n), years: n => _n('{n} year', '{n} years', n),
+};
+const CHANGE_TEXT = { added: _('added'), removed: _('removed'), changed: _('changed'), renamed: _('renamed') };
+const KIND_TITLE = { 'zfs-snapshot': _('ZFS snapshot'), 'zfs-scrub': _('ZFS scrub'), 'zfs-replicate': _('ZFS replicate') };
+
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function fail(e) { showToast(e.message, 'error'); }
+function showText(title, text) {
+  document.getElementById('text-title').textContent = title;
+  document.getElementById('text-box').textContent = text;
+  openModal('text-modal');
+}
+async function act(promise, ok, reload) {
+  try { const r = await promise; showToast(ok || _('Done'), 'success'); if (reload) reload(); return r; } catch (e) { fail(e); }
+}
+
+// ---- Pools ----
+async function loadPools() {
+  try { pools = await get('/zfs/api/pools'); } catch (e) { return fail(e); }
+  const tb = document.getElementById('pool-rows');
+  tb.innerHTML = pools.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No pools. Create one, or import one from disks that already have it.'))}</td></tr>`;
+  pools.forEach(p => {
+    const tr = el(`<tr><td><b class="nm" translate="no"></b><div class="text-muted text-sm font-mono mp" translate="no"></div></td>
+      <td><span class="badge ${HEALTH[p.health] || 'badge-muted'}" translate="no">${esc(p.health)}</span>${p.errors ? ` <span class="badge badge-danger">${esc(_n('{n} error', '{n} errors', p.errors))}</span>` : ''}
+        ${p.removal === 'active' ? ` <span class="badge badge-info">${esc(_('removing a vdev'))}</span>` : ''}</td>
+      <td>${progressBar(p.cap)}<div class="text-sm text-muted">${esc(_('{used} of {size} · {percent}% fragmented', { used: fmtBytes(p.alloc), size: fmtBytes(p.size), percent: p.frag }))}</div></td>
+      <td>${p.devices.length}</td><td class="text-sm ls" translate="no"></td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Status'))}" data-a="status"><i class="fa fa-circle-info"></i></button>
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Disks'))}" data-a="devices"><i class="fa fa-hard-drive"></i></button>
+        ${p.scrubactive ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Pause the scrub'))}" data-a="scrub-pause"><i class="fa fa-pause"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Stop the scrub'))}" data-a="scrub-stop"><i class="fa fa-stop"></i></button>`
+          : `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Scrub now'))}" data-a="scrub"><i class="fa fa-stethoscope"></i></button>`}
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
+        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more">
+          <option value="">${esc(_('More…'))}</option><option value="history">${esc(_('History'))}</option><option value="iostat">${esc(_('Disk activity'))}</option>
+          <option class="needs-manage" value="clear">${esc(_('Clear errors'))}</option><option class="needs-manage" value="trim">${esc(_('TRIM (SSDs)'))}</option><option class="needs-manage" value="upgrade">${esc(_('Enable new features'))}</option>
+          <option class="needs-manage" value="export">${esc(_('Export'))}</option><option class="needs-manage" value="destroy">${esc(_('Destroy'))}</option></select></div></td></tr>`);
+    tr.querySelector('.nm').textContent = p.name;
+    tr.querySelector('.mp').textContent = p.mountpoint;
+    tr.querySelector('.ls').textContent = p.resilver ? _('resilvering…') : p.lastscrub;
+    if (p.status) tr.title = p.status + (p.action ? `\n${p.action}` : '');
+    tr.querySelectorAll('[data-a]').forEach(b => {
+      const run = a => {
+        if (a === 'status' || a === 'history' || a === 'iostat') return poolText(p.name, a);
+        if (a === 'devices') return openDevices(p.name);
+        if (a === 'props') return openProps('pool', p.name);
+        if (a === 'destroy') return destroyPool(p.name);
+        return poolAction(p.name, a);
+      };
+      if (b.tagName === 'SELECT') b.onchange = () => { const a = b.value; b.value = ''; if (a) run(a); };
+      else b.onclick = () => run(b.dataset.a);
+    });
+    tb.appendChild(tr);
+  });
+}
+async function poolText(pool, what) {
+  try { showText(`${pool}: ${POOL_TEXT[what] || what}`, (await get(`/zfs/api/pools/${encodeURIComponent(pool)}/text/${what}`)).text); } catch (e) { fail(e); }
+}
+const POOL_CONFIRM = {
+  export: p => _('Export {pool}? Its filesystems are unmounted and it stops being imported at boot, until it is imported again.', { pool: p }),
+  upgrade: p => _('Enable every new ZFS feature on {pool}? Older systems may no longer be able to import it.', { pool: p }),
+  clear: p => _('Clear the error counts of {pool}?', { pool: p }), trim: p => _('TRIM the free space of {pool} now?', { pool: p }),
+};
+async function poolAction(pool, action, body) {
+  if (POOL_CONFIRM[action] && !confirmAction(POOL_CONFIRM[action](pool))) return;
+  await act(post(`/zfs/api/pools/${encodeURIComponent(pool)}/${action}`, body || {}), _('Done'), loadPools);
+}
+async function destroyPool(pool) {
+  if (prompt(_("Destroying {pool} erases every file in it, for good. Type the pool's name to go on.", { pool })) !== pool) return;
+  try { const r = await del(`/zfs/api/pools/${encodeURIComponent(pool)}`); followTask(r.task, _('Destroy {name}', { name: pool }), loadPools); } catch (e) { fail(e); }
+}
+
+let disks = [];
+async function loadDisks(box) {
+  try { disks = await get('/zfs/api/candidates'); } catch (e) { return fail(e); }
+  document.getElementById(box).innerHTML = disks.length ? disks.map((d, i) => `<label><input type="checkbox" value="${i}">
+    <span class="font-mono" translate="no">${esc(d.path)}</span> <span>${esc(d.size || '')}</span> <span class="text-muted text-sm" translate="no">${esc(d.model)} ${esc(d.serial)}</span>
+    ${d.usb ? `<span class="badge badge-muted" title="${esc(_('A USB disk can only be a pool on its own: USB connections drop for a moment now and then, and a pool of several disks counts it as failed'))}">USB</span>` : ''}</label>`).join('') : `<div class="text-muted text-sm">${esc(_('No empty disks. Disks with partitions or data are left out; clear one on the Filesystems page first.'))}</div>`;
+}
+function picked(box) { return [...document.querySelectorAll(`#${box} input:checked`)].map(i => disks[+i.value].path); }
+
+async function openCreatePool() {
+  document.getElementById('p-name').value = '';
+  await loadDisks('p-disks');
+  openModal('pool-modal');
+}
+async function createPool() {
+  const body = { name: document.getElementById('p-name').value, devices: picked('p-disks'), force: document.getElementById('p-force').checked };
+  Object.assign(body, readForm('p-', ['topology', 'compression', 'mountpoint', 'ashift', 'casesensitivity', 'devalias']));
+  if (!confirmAction(_('Create {name} on {disks}? Everything on these disks is erased.', { name: body.name, disks: body.devices.join(', ') }))) return;
+  try { const r = await post('/zfs/api/pools', body); closeModal('pool-modal'); followTask(r.task, _('Create {name}', { name: body.name }), loadPools); } catch (e) { fail(e); }
+}
+
+async function openImport() {
+  openModal('import-modal');
+  const tb = document.getElementById('import-rows');
+  tb.innerHTML = `<tr><td class="text-muted">${esc(_('Looking…'))}</td></tr>`;
+  let found;
+  try { found = await get('/zfs/api/importable'); } catch (e) { return fail(e); }
+  tb.innerHTML = found.length ? '' : `<tr><td class="text-muted">${esc(_('None found.'))}</td></tr>`;
+  found.forEach(p => {
+    const tr = el(`<tr><td><b class="n" translate="no"></b> <span class="text-muted text-sm s" translate="no"></span><div class="text-sm text-muted st" translate="no"></div></td>
+      <td><button class="needs-manage btn btn-sm btn-primary">${esc(_('Import'))}</button></td></tr>`);
+    tr.querySelector('.n').textContent = p.name;
+    tr.querySelector('.s').textContent = p.state;
+    tr.querySelector('.st').textContent = p.status;
+    tr.querySelector('button').onclick = () => importPool(p.id || p.name);
+    tb.appendChild(tr);
+  });
+}
+async function importPool(name) {
+  const body = name ? { name } : { all: true };
+  body.force = document.getElementById('imp-force').checked;
+  try { const r = await post('/zfs/api/pools/import', body); closeModal('import-modal'); followTask(r.task, _('Import'), loadPools); } catch (e) { fail(e); }
+}
+
+async function openDevices(pool) {
+  devPool = pool;
+  document.getElementById('dev-title').textContent = _('Disks of {pool}', { pool });
+  let r;
+  try { r = await get(`/zfs/api/pools/${encodeURIComponent(pool)}/devices`); } catch (e) { return fail(e); }
+  const box = document.getElementById('dev-tree');
+  box.innerHTML = '';
+  r.vdevs.forEach(v => {
+    const d = el(`<div class="vdev"><div class="flex items-center justify-between mb-1"><b class="n" translate="no"></b>
+      <span class="row-actions">${v.attachable ? `<button class="needs-manage btn btn-sm btn-secondary at" title="${esc(_('Attach a disk'))}"><i class="fa fa-link"></i> ${esc(_('Attach'))}</button>` : ''}
+        ${v.removable ? `<button class="needs-manage btn btn-sm btn-secondary rm" title="${esc(_('Remove this vdev'))}"><i class="fa fa-right-from-bracket"></i> ${esc(_('Remove'))}</button>` : ''}</span></div>
+      <table><tbody></tbody></table></div>`);
+    d.querySelector('.n').textContent = `${v.class === 'data' ? '' : v.class + ': '}${v.name} (${v.type}) ${v.state}`;
+    const tb = d.querySelector('tbody');
+    v.disks.forEach(x => {
+      const errs = +x.read + +x.write + +x.cksum;
+      const tr = el(`<tr><td class="font-mono text-sm p" translate="no"></td><td><span class="badge ${HEALTH[x.state] || 'badge-muted'}" translate="no">${esc(x.state)}</span>
+        ${errs ? `<span class="badge badge-danger" title="${esc(_('read {read}, write {write}, checksum {cksum}', { read: x.read, write: x.write, cksum: x.cksum }))}">${esc(_n('{n} error', '{n} errors', errs))}</span>` : ''}</td>
+        <td><div class="row-actions">
+          ${x.state === 'OFFLINE' ? `<button class="needs-manage btn btn-sm btn-secondary" data-a="online">${esc(_('Online'))}</button>` : `<button class="needs-manage btn btn-sm btn-secondary" data-a="offline">${esc(_('Offline'))}</button>`}
+          <button class="needs-manage btn btn-sm btn-secondary" data-a="replace">${esc(_('Replace'))}</button>
+          ${v.type === 'mirror' ? `<button class="needs-manage btn btn-sm btn-secondary" data-a="detach">${esc(_('Detach'))}</button>` : ''}</div></td></tr>`);
+      tr.querySelector('.p').textContent = x.path;
+      tr.querySelectorAll('[data-a]').forEach(b => b.onclick = () => diskAction(b.dataset.a, x.path));
+      tb.appendChild(tr);
+    });
+    d.querySelector('.at')?.addEventListener('click', () => diskAction('attach', v.type === 'disk' ? v.disks[0].path : v.name));
+    d.querySelector('.rm')?.addEventListener('click', () => diskAction('remove', v.type === 'disk' ? v.disks[0].path : v.name));
+    box.appendChild(d);
+  });
+  openModal('devices-modal');
+}
+async function diskAction(action, device) {
+  const url = `/zfs/api/pools/${encodeURIComponent(devPool)}/device/${action}`;
+  if (action === 'replace' || action === 'attach') {
+    try { disks = await get('/zfs/api/candidates'); } catch (e) { return fail(e); }
+    if (!disks.length) return showToast(_('No empty disk to use'), 'error');
+    document.getElementById('pick-title').textContent = action === 'replace' ? _('Replace {device}', { device }) : _('Attach to {device}', { device });
+    document.getElementById('pick-disk').innerHTML = disks.map(d => `<option value="${esc(d.path)}" translate="no">${esc(d.path)} ${esc(d.size || '')} ${esc(d.model)}</option>`).join('');
+    document.getElementById('pick-ok').onclick = async () => {
+      closeModal('pick-modal');
+      await act(post(url, { device, new: document.getElementById('pick-disk').value }), _('Started; the pool resilvers in the background'), () => openDevices(devPool));
+    };
+    return openModal('pick-modal');
+  }
+  const msg = { offline: _('Take {device} offline?', { device }), detach: _('Detach {device} from its mirror? The mirror keeps one copy fewer.', { device }),
+                remove: _('Remove {device}? Its data moves to the other vdevs first.', { device }) }[action];
+  if (msg && !confirmAction(msg)) return;
+  await act(post(url, { device }), _('Done'), () => openDevices(devPool));
+}
+function vdevClass() {
+  const c = document.getElementById('v-class').value;
+  document.getElementById('v-topology-group').classList.toggle('hidden', c !== 'data');
+  document.getElementById('v-special-warn').classList.toggle('hidden', c !== 'special');
+}
+async function openAddVdev() {
+  await loadDisks('v-disks');
+  vdevClass();
+  openModal('vdev-modal');
+}
+async function addVdev() {
+  const body = { class: document.getElementById('v-class').value, topology: document.getElementById('v-topology').value,
+                 devices: picked('v-disks'), force: document.getElementById('v-force').checked };
+  if (!confirmAction(_('Add {disks} to {pool}? Everything on them is erased.', { disks: body.devices.join(', '), pool: devPool }))) return;
+  try { await post(`/zfs/api/pools/${encodeURIComponent(devPool)}/vdevs`, body); closeModal('vdev-modal'); showToast(_('Added'), 'success'); openDevices(devPool); loadPools(); }
+  catch (e) { fail(e); }
+}
+
+// ---- Properties ----
+let props = [];
+async function openProps(kind, name) {
+  propsTarget = { kind, name };
+  try { props = await get(`/zfs/api/properties?kind=${kind}&name=${encodeURIComponent(name)}`); } catch (e) { return fail(e); }
+  document.getElementById('props-title').textContent = _('Properties of {name}', { name });
+  document.getElementById('props-filter').value = '';
+  const tb = document.getElementById('props-rows');
+  tb.innerHTML = '';
+  props.forEach((p, i) => {
+    const tr = el(`<tr data-p="${esc(p.property)}" translate="no"><td class="font-mono text-sm">${esc(p.property)}</td>
+      <td>${p.readonly ? `<span class="text-sm">${esc(p.value)}</span>` : `<input class="form-control font-mono text-sm" data-i="${i}">`}</td>
+      <td class="text-muted text-sm">${esc(p.source)}</td></tr>`);
+    const inp = tr.querySelector('input');
+    if (inp) inp.value = p.value;
+    tb.appendChild(tr);
+  });
+  openModal('props-modal');
+}
+function filterProps() {
+  const q = document.getElementById('props-filter').value.toLowerCase();
+  document.querySelectorAll('#props-rows tr').forEach(tr => tr.classList.toggle('hidden', !tr.dataset.p.includes(q)));
+}
+async function saveProps() {
+  const changes = [...document.querySelectorAll('#props-rows input')].filter(i => i.value !== props[+i.dataset.i].value)
+    .map(i => ({ property: props[+i.dataset.i].property, value: i.value }));
+  if (!changes.length) return closeModal('props-modal');
+  if (changes.some(c => c.property === 'mountpoint') && !confirmAction(_('Moving the mount point breaks shares and jobs that use the old folder. Go on?'))) return;
+  try { await put('/zfs/api/properties', { ...propsTarget, properties: changes }); closeModal('props-modal'); showToast(_('Saved'), 'success'); loadPools(); loadDatasets(); }
+  catch (e) { fail(e); }
+}
+
+// ---- Datasets ----
+async function loadDatasets() {
+  try { datasets = await get('/zfs/api/datasets'); } catch (e) { return fail(e); }
+  const tb = document.getElementById('ds-rows');
+  tb.innerHTML = datasets.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No pools yet.'))}</td></tr>`;
+  datasets.forEach(d => {
+    const depth = d.name.split('/').length - 1;
+    const lock = d.encryption ? (d.keystatus === 'available' ? `<i class="fa fa-lock-open text-muted" title="${esc(_('Encrypted, unlocked'))}"></i>`
+      : `<i class="fa fa-lock" style="color:var(--warning)" title="${esc(_('Encrypted, locked'))}"></i>`) : '';
+    const tr = el(`<tr><td><span class="indent" style="width:${depth * 18}px"></span>${d.type === 'volume' ? '<i class="fa fa-hard-drive text-muted"></i>' : '<i class="fa fa-folder text-muted"></i>'}
+        <b class="nm" translate="no"></b> ${lock}${d.autounlock ? ` <i class="fa fa-power-off text-muted" title="${esc(_('Unlocked at boot'))}"></i>` : ''}
+        ${d.origin ? `<span class="badge badge-info" title="${esc(_('A clone'))}">${esc(_('clone'))}</span>` : ''}${d.users.length ? ` <span class="badge badge-muted" title="${esc(d.users.map(u => u.section + ': ' + u.what).join('\n'))}">${esc(_('in use'))}</span>` : ''}</td>
+      <td>${fmtBytes(d.used)}${d.type === 'volume' ? ` <span class="text-muted text-sm">${esc(d.thin ? _('of {size} (thin)', { size: fmtBytes(d.volsize) }) : _('of {size}', { size: fmtBytes(d.volsize) }))}</span>` : ''}</td>
+      <td>${fmtBytes(d.avail)}</td><td class="text-sm"><span translate="no">${esc(d.compression)}</span> <span class="text-muted">${esc(d.compressratio)}x</span></td>
+      <td class="font-mono text-sm mp"></td>
+      <td><div class="row-actions">
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshot now'))}" data-a="snap"><i class="fa fa-camera"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshots'))}" data-a="snaps"><i class="fa fa-clock-rotate-left"></i></button>
+        ${d.encryption ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Encryption'))}" data-a="enc"><i class="fa fa-key"></i></button>` : ''}
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
+        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more"><option value="">${esc(_('More…'))}</option>
+          ${d.root ? '' : `<option value="rename">${esc(_('Rename'))}</option>`}${d.root ? '' : `<option value="clone">${esc(_('Clone'))}</option>`}
+          ${d.origin ? `<option value="promote">${esc(_('Promote (make it the original)'))}</option>` : ''}
+          ${d.type === 'filesystem' ? (d.mounted ? `<option value="unmount">${esc(_('Unmount'))}</option>` : `<option value="mount">${esc(_('Mount'))}</option>`) : ''}
+          ${d.root ? '' : `<option value="delete">${esc(_('Delete'))}</option>`}</select></div></td></tr>`);
+    tr.querySelector('.nm').textContent = d.root ? d.name : d.name.split('/').pop();
+    tr.querySelector('.mp').textContent = d.type === 'volume' ? d.device : d.mounted ? d.mountpoint : (d.mountpoint ? _('{path} (not mounted)', { path: d.mountpoint }) : '');
+    const run = a => ({
+      snap: () => openSnapshot(d.name), snaps: () => { setSnapFilter(d.name); document.querySelector('[data-tab="tab-snapshots"]').click(); },
+      enc: () => openEnc(d), props: () => openProps('dataset', d.name), rename: () => renameDs(d), clone: () => cloneFrom(d.name),
+      promote: () => act(post('/zfs/api/datasets/promote', { name: d.name }), _('Promoted'), loadDatasets),
+      mount: () => act(post('/zfs/api/datasets/mount', { name: d.name, mount: true }), _('Mounted'), loadDatasets),
+      unmount: () => act(post('/zfs/api/datasets/mount', { name: d.name, mount: false }), _('Unmounted'), loadDatasets),
+      delete: () => deleteDs(d),
+    })[a]?.();
+    tr.querySelectorAll('[data-a]').forEach(b => {
+      if (b.tagName === 'SELECT') b.onchange = () => { const a = b.value; b.value = ''; if (a) run(a); };
+      else b.onclick = () => run(b.dataset.a);
+    });
+    tb.appendChild(tr);
+  });
+  fillSnapFilter();
+}
+function fsChoices() { return datasets.filter(d => d.type === 'filesystem').map(d => d.name); }
+let dsType = 'filesystem';
+async function openCreateDataset(type) {
+  if (!datasets.length) await loadDatasets();
+  dsType = type;
+  document.getElementById('ds-title').textContent = type === 'volume' ? _('Create a volume') : _('Create a filesystem');
+  document.getElementById('d-parent').innerHTML = fsChoices().map(n => `<option>${esc(n)}</option>`).join('');
+  document.getElementById('d-fs-fields').classList.toggle('hidden', type !== 'filesystem');
+  document.getElementById('d-vol-fields').classList.toggle('hidden', type !== 'volume');
+  ['name', 'mountpoint', 'size', 'passphrase', 'passphrase2'].forEach(k => document.getElementById(`d-${k}`).value = '');
+  document.getElementById('d-encrypt').checked = false;
+  encToggle();
+  openModal('ds-modal');
+}
+function encToggle() { document.getElementById('d-enc-fields').classList.toggle('hidden', !document.getElementById('d-encrypt').checked); }
+async function createDataset() {
+  const v = k => document.getElementById(`d-${k}`).value;
+  const body = { type: dsType, parent: v('parent'), name: v('name'), compression: v('compression'), mountpoint: v('mountpoint'),
+    recordsize: v('recordsize'), casesensitivity: v('casesensitivity'), size: v('size'), volblocksize: v('volblocksize'),
+    thin: document.getElementById('d-thin').checked, encrypt: document.getElementById('d-encrypt').checked,
+    passphrase: v('passphrase'), cipher: v('cipher'), autounlock: document.getElementById('d-autounlock').checked };
+  if (body.encrypt && body.passphrase !== v('passphrase2')) return showToast(_("The passphrases don't match"), 'error');
+  try { await post('/zfs/api/datasets', body); closeModal('ds-modal'); showToast(_('Created'), 'success'); loadDatasets(); } catch (e) { fail(e); }
+}
+async function renameDs(d) {
+  const n = prompt(_('New name for {name}:', { name: d.name }), d.name.split('/').pop());
+  if (n) await act(post('/zfs/api/datasets/rename', { name: d.name, newname: n }), _('Renamed'), loadDatasets);
+}
+async function cloneFrom(source) {
+  const n = prompt(_('Name for the copy of {name} (next to the original):', { name: source }), `${source.split('@')[0].split('/').pop()}-copy`);
+  if (n) await act(post('/zfs/api/datasets/clone', { source, name: n }), _('Cloned'), loadDatasets);
+}
+async function deleteDs(d) {
+  if (prompt(_('Deleting {name} erases its files and every snapshot of it, for good. Type its name to go on.', { name: d.name })) !== d.name) return;
+  try { const r = await post('/zfs/api/datasets/delete', { name: d.name }); followTask(r.task, _('Delete {name}', { name: d.name }), loadDatasets); } catch (e) { fail(e); }
+}
+
+// ---- Encryption ----
+let encDs = null;
+function openEnc(d) {
+  encDs = d;
+  document.getElementById('enc-title').textContent = _('Encryption of {name}', { name: d.name });
+  const own = d.isencroot;
+  document.getElementById('enc-state').innerHTML = `${d.keystatus === 'available'
+      ? esc(_('{cipher}, unlocked.', { cipher: d.encryption }))
+      : _('{cipher}, {locked}.', { cipher: esc(d.encryption), locked: `<b>${esc(_('locked'))}</b>` })}
+    ${own ? esc(d.autounlock ? (d.remote ? _('Unlocked at boot with a key from a web server.') : _('Unlocked at boot.')) : _('Asks for the passphrase after every boot.'))
+      : _('Uses the key of {name}: unlock that one.', { name: `<span class="font-mono" translate="no">${esc(d.encryptionroot)}</span>` })}`;
+  ['e-pass', 'e-new', 'e-new2', 'e-url', 'e-secret'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('e-blob').classList.add('hidden');
+  document.getElementById('e-unlock').disabled = !own || d.keystatus === 'available';
+  document.getElementById('e-lock').disabled = !own || d.keystatus !== 'available';
+  document.getElementById('e-noauto').disabled = !d.autounlock;
+  openModal('enc-modal');
+}
+async function encAction(action) {
+  const body = { name: encDs.name, passphrase: document.getElementById('e-pass').value };
+  if (action === 'change') {
+    body.new_passphrase = document.getElementById('e-new').value;
+    if (body.new_passphrase !== document.getElementById('e-new2').value) return showToast(_("The new passphrases don't match"), 'error');
+  }
+  if (action === 'unload' && !confirmAction(_("Lock {name}? Its files can't be read until it's unlocked again.", { name: encDs.name }))) return;
+  try { await post(`/zfs/api/encryption/${action}`, body); closeModal('enc-modal'); showToast(_('Done'), 'success'); loadDatasets(); } catch (e) { fail(e); }
+}
+async function encRemote() {
+  const body = { name: encDs.name, remote: true, url: document.getElementById('e-url').value, passphrase: document.getElementById('e-secret').value,
+                 insecure: document.getElementById('e-insecure').checked, timeout: document.getElementById('e-timeout').value };
+  try { await post('/zfs/api/encryption/autounlock', body); closeModal('enc-modal'); showToast(_('Saved'), 'success'); loadDatasets(); } catch (e) { fail(e); }
+}
+async function encMakeFile() {
+  try {
+    const r = await post('/zfs/api/encryption/encrypt-key', { name: encDs.name, passphrase: document.getElementById('e-pass').value,
+                                                              secret: document.getElementById('e-secret').value });
+    const b = document.getElementById('e-blob');
+    b.value = r.encrypted; b.classList.remove('hidden');
+    showToast(_('Put this text in a file on the web server'), 'success');
+  } catch (e) { fail(e); }
+}
+
+// ---- Snapshots ----
+let snapFilter = '';
+function setSnapFilter(name) { snapFilter = name; fillSnapFilter(); }
+function fillSnapFilter() {
+  const s = document.getElementById('snap-filter');
+  s.innerHTML = `<option value="">${esc(_('Every dataset'))}</option>` + datasets.map(d => `<option translate="no">${esc(d.name)}</option>`).join('');
+  s.value = snapFilter;
+}
+async function loadSnapshots() {
+  if (!datasets.length) await loadDatasets();
+  snapFilter = document.getElementById('snap-filter').value;
+  const tb = document.getElementById('snap-rows');
+  tb.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('Loading…'))}</td></tr>`;
+  let rows;
+  try { rows = await get(`/zfs/api/snapshots${snapFilter ? `?dataset=${encodeURIComponent(snapFilter)}` : ''}`); } catch (e) { return fail(e); }
+  rows.reverse();
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No snapshots.'))}</td></tr>`;
+  rows.forEach(s => {
+    const tr = el(`<tr><td class="font-mono text-sm"><span translate="no"><span class="text-muted ds"></span>@<b class="sn"></b></span>${s.clones.length ? ` <span class="badge badge-info">${esc(_('has clones'))}</span>` : ''}</td>
+      <td class="text-sm">${new Date(s.creation * 1000).toLocaleString()}</td><td>${fmtBytes(s.used)}</td><td>${fmtBytes(s.refer)}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" title="${esc(_('What changed since'))}" data-a="diff"><i class="fa fa-code-compare"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Clone to a new filesystem'))}" data-a="clone"><i class="fa fa-copy"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>
+        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="del"><option value="">${esc(_('Delete…'))}</option>
+          <option value="one">${esc(_('This one'))}</option><option value="earlier">${esc(_('This and every older one'))}</option><option value="later">${esc(_('This and every newer one'))}</option>
+          <option value="all">${esc(_('Every snapshot of the dataset'))}</option></select></div></td></tr>`);
+    tr.querySelector('.ds').textContent = s.dataset;
+    tr.querySelector('.sn').textContent = s.snapshot;
+    tr.querySelector('[data-a="diff"]').onclick = () => snapDiff(s.name);
+    tr.querySelector('[data-a="clone"]').onclick = () => cloneFrom(s.name);
+    tr.querySelector('[data-a="rollback"]').onclick = () => rollback(s, rows);
+    const sel = tr.querySelector('[data-a="del"]');
+    sel.onchange = () => { const r = sel.value; sel.value = ''; if (r) deleteSnap(s.name, r); };
+    tb.appendChild(tr);
+  });
+}
+function openSnapshot(ds) {
+  const s = document.getElementById('s-dataset');
+  s.innerHTML = datasets.map(d => `<option translate="no">${esc(d.name)}</option>`).join('');
+  if (ds) s.value = ds;
+  document.getElementById('s-name').value = '';
+  openModal('snap-modal');
+}
+async function takeSnapshot() {
+  const body = { dataset: document.getElementById('s-dataset').value, name: document.getElementById('s-name').value,
+                 recursive: document.getElementById('s-recursive').checked };
+  try { await post('/zfs/api/snapshots', body); closeModal('snap-modal'); showToast(_('Snapshot taken'), 'success'); loadSnapshots(); } catch (e) { fail(e); }
+}
+async function snapDiff(name) {
+  showText(_('Changes since {name}', { name }), _('Comparing…'));
+  try {
+    const r = await get(`/zfs/api/snapshots/diff?name=${encodeURIComponent(name)}`);
+    document.getElementById('text-box').textContent = r.changes.length
+      ? r.changes.map(c => `${(CHANGE_TEXT[c.change] || c.change).padEnd(10)} ${c.path}`).join('\n') + (r.truncated ? '\n…' : '') : _('Nothing changed since.');
+  } catch (e) { document.getElementById('text-box').textContent = e.message; }
+}
+async function rollback(s, rows) {
+  const newer = rows.filter(x => x.dataset === s.dataset && x.creation > s.creation);
+  const msg = _('Put {dataset} back as it was in {snapshot}? Everything written since is lost.', { dataset: s.dataset, snapshot: s.snapshot })
+    + (newer.length ? '\n\n' + _n('The newer snapshot of it is deleted too.', 'The {n} newer snapshots of it are deleted too.', newer.length) : '');
+  if (!confirmAction(msg)) return;
+  await act(post('/zfs/api/snapshots/rollback', { name: s.name, destroy_newer: newer.length > 0 }), _('Rolled back'), loadSnapshots);
+}
+async function deleteSnap(name, range) {
+  const msg = { one: _('Delete {name}?', { name }), earlier: _('Delete {name} and every older snapshot of it?', { name }),
+                later: _('Delete {name} and every newer snapshot of it?', { name }),
+                all: _('Delete every snapshot of {name}?', { name: name.split('@')[0] }) }[range];
+  if (!confirmAction(msg)) return;
+  try { const r = await post('/zfs/api/snapshots/delete', { name, range }); followTask(r.task, _('Delete snapshots'), loadSnapshots); } catch (e) { fail(e); }
+}
+
+// ---- Jobs ----
+const KINDS = ['zfs-snapshot', 'zfs-scrub', 'zfs-replicate'];
+let jobs = {}, jobKind = null, jobEditing = null;
+async function loadJobs() {
+  if (!datasets.length) await loadDatasets();
+  if (!pools.length) await loadPools();
+  for (const kind of KINDS) {
+    try { jobs[kind] = await get(`/zfs/api/jobs/${kind}`); } catch (e) { return fail(e); }
+    const tb = document.getElementById(`job-${kind}-rows`);
+    tb.innerHTML = jobs[kind].length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('None yet.'))}</td></tr>`;
+    jobs[kind].forEach(j => {
+      const keep = kind === 'zfs-snapshot' ? esc((KEPT[j.retention_unit] || (n => `${n} ${j.retention_unit}`))(j.retention))
+        + (j.min_free ? esc(', ' + _('{percent}% free', { percent: j.min_free })) : '') : '';
+      const tr = el(`<tr><td><span class="font-mono text-sm w"></span><div class="text-muted text-sm c" translate="no"></div></td>
+        ${kind === 'zfs-replicate' ? '<td class="font-mono text-sm to" translate="no"></td>' : ''}
+        <td class="font-mono text-sm">${esc(j.cron)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+        ${kind === 'zfs-snapshot' ? `<td>${keep}</td>` : ''}<td class="text-sm">${esc(EMAIL_LABEL[j.email])}</td>
+        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+      tr.querySelector('.w').textContent = kind === 'zfs-scrub' ? (j.pool === '*' ? _('every online pool') : j.pool)
+        : (j.recursive ? _('{name} (and inside)', { name: j.dataset }) : j.dataset);
+      tr.querySelector('.c').textContent = j.comment || '';
+      const to = tr.querySelector('.to');
+      if (to) to.textContent = j.mode === 'remote' ? `${j.ssh_user}@${j.host}:${j.dest}` : j.dest;
+      tr.querySelector('.r').onclick = () => runTask(`/zfs/api/jobs/${kind}/${j.id}/run`, {}, KIND_TITLE[kind], loadJobs);
+      tr.querySelector('.e').onclick = () => editJob(kind, j);
+      tr.querySelector('.d').onclick = async () => {
+        if (!confirmAction(_('Delete this job? Snapshots it made are kept.'))) return;
+        try { await del(`/zfs/api/jobs/${kind}/${j.id}`); loadJobs(); } catch (e) { fail(e); }
+      };
+      tb.appendChild(tr);
+    });
+  }
+}
+const JOB_FIELDS = ['dataset', 'pool', 'mode', 'dest', 'host', 'ssh_user', 'ssh_port', 'prefix', 'retention', 'retention_unit', 'min_free', 'cron', 'email', 'comment'];
+const JOB_CHECKS = ['recursive', 'raw', 'nosnapshot', 'bookmarks', 'enabled'];
+function modeToggle() { document.getElementById('j-remote').classList.toggle('hidden', document.getElementById('j-mode').value !== 'remote'); }
+function editJob(kind, j) {
+  jobKind = kind; jobEditing = j;
+  document.getElementById('job-title').textContent = ({
+    'zfs-snapshot': j ? _('Edit snapshot job') : _('New snapshot job'), 'zfs-scrub': j ? _('Edit scrub job') : _('New scrub job'),
+    'zfs-replicate': j ? _('Edit replication job') : _('New replication job'),
+  })[kind];
+  document.querySelectorAll('#job-modal [data-kinds]').forEach(x => x.classList.toggle('hidden', !x.dataset.kinds.split(' ').includes(kind)));
+  document.getElementById('j-dataset').innerHTML = datasets.map(d => `<option translate="no">${esc(d.name)}</option>`).join('');
+  document.getElementById('j-pool').innerHTML = `<option value="*">${esc(_('Every online pool'))}</option>` + pools.map(p => `<option translate="no">${esc(p.name)}</option>`).join('');
+  const v = j || { prefix: kind === 'zfs-replicate' ? 'replicate' : 'auto', retention: kind === 'zfs-replicate' ? 0 : 7, retention_unit: 'count', min_free: 0,
+    mode: 'local', ssh_user: 'root', ssh_port: 22, pool: '*', cron: kind === 'zfs-scrub' ? '0 3 1 * *' : kind === 'zfs-replicate' ? '30 2 * * *' : '0 * * * *',
+    email: kind === 'zfs-snapshot' ? 'never' : 'onerror', comment: '', enabled: 1 };
+  JOB_FIELDS.forEach(k => { const e = document.getElementById(`j-${k}`); e.value = v[k] ?? ''; });
+  if (j && j.dataset) document.getElementById('j-dataset').value = j.dataset;
+  JOB_CHECKS.forEach(k => document.getElementById(`j-${k}`).checked = !!v[k]);
+  modeToggle();
+  openModal('job-modal');
+}
+async function saveJob() {
+  const body = {};
+  JOB_FIELDS.forEach(k => body[k] = document.getElementById(`j-${k}`).value);
+  JOB_CHECKS.forEach(k => body[k] = document.getElementById(`j-${k}`).checked);
+  try {
+    if (jobEditing) await put(`/zfs/api/jobs/${jobKind}/${jobEditing.id}`, body); else await post(`/zfs/api/jobs/${jobKind}`, body);
+    closeModal('job-modal'); loadJobs();
+  } catch (e) { fail(e); }
+}
+async function showKey() {
+  try { showText(_("This NAS's replication key"), (await get('/zfs/api/replication-key')).key); } catch (e) { fail(e); }
+}
+
+// ---- ARC, settings, logs ----
+async function loadArc() {
+  let r;
+  try { r = await get('/zfs/api/arc'); } catch (e) { return fail(e); }
+  const s = r.stats;
+  document.getElementById('arc-stats').innerHTML = s.size === undefined ? `<span class="text-muted">${esc(_('The ZFS module is not loaded.'))}</span>` :
+    [[_('Size'), fmtBytes(s.size)], [_('Target'), fmtBytes(s.target)], [_('Largest'), fmtBytes(s.c_max)], [_('Hit ratio'), `${s.ratio}%`],
+     ['L2ARC', s.l2_size ? fmtBytes(s.l2_size) : _('none')]].map(([k, v]) => `<div><div class="text-muted text-sm">${esc(k)}</div><b>${esc(v)}</b></div>`).join('');
+  document.getElementById('arc-summary').textContent = r.summary;
+}
+async function loadSettings() {
+  let s;
+  try { s = await get('/zfs/api/settings'); } catch (e) { return fail(e); }
+  ['arcmax', 'arcmin', 'extra'].forEach(k => document.getElementById(`set-${k}`).value = s[k]);
+  document.getElementById('set-zed_notify').checked = s.zed_notify === '1';
+}
+async function saveSettings() {
+  const body = { zed_notify: document.getElementById('set-zed_notify').checked };
+  Object.assign(body, readForm('set-', ['arcmax', 'arcmin', 'extra']));
+  try { const r = await put('/zfs/api/settings', body); followTask(r.task, _('Apply ZFS settings')); } catch (e) { fail(e); }
+}
+async function loadLog() {
+  try {
+    const r = await loadLogInto(`/zfs/api/log/${document.getElementById('log-which').value}`);
+    document.getElementById('log-file').textContent = r.file;
+  } catch (e) { fail(e); }
+}
+
+loadPools();
+loadDatasets();
+</script>
+{% endblock %}

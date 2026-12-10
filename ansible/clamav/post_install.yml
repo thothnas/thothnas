@@ -1,0 +1,19 @@
+---
+# ClamAV feature post-install tasks. ThothNAS writes clamd.conf itself, so
+# the package's scripts must not regenerate it from debconf on upgrades, and
+# the services stay off until ClamAV is turned on in ThothNAS.
+# Vars: feature_service (list of units), fresh_install (see sharing/service_off.yml)
+- name: Leave clamd.conf to ThothNAS
+  debconf:
+    name: clamav-daemon
+    question: clamav-daemon/debconf
+    vtype: boolean
+    value: "false"
+
+- name: Stop the service until it's turned on
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ feature_service }}"
+  when: fresh_install | default(true)

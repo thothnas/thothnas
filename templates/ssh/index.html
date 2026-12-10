@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ _("SSH") }}{% endblock %}
+{% block page_title %}{{ _("SSH") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <p class="text-sm mb-3" id="unmanaged" style="display:none">{{ _("These are the settings SSH uses now. ThothNAS changes nothing until you save them here.") }}</p>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("SSH is on") }}</label>
+      <div class="form-group" style="max-width:200px"><label class="form-label">{{ _("Port") }}</label>
+        <input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+      <div class="form-group"><label class="form-label">{{ _("Logging in as root") }}</label>
+        <select class="form-control" id="s-root_login">
+          <option value="no">{{ _("Not allowed") }}</option>
+          <option value="prohibit-password">{{ _("With a key only") }}</option>
+          <option value="yes">{{ _("With a password or a key") }}</option>
+        </select></div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-password"> {{ _("Password logins") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-pubkey"> {{ _("Key logins") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Lets people reach other machines and services through their SSH login (ssh -L / -R)') }}">
+          <input type="checkbox" id="s-forwarding"> {{ _("Port forwarding") }}</label>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Only members of these groups may log in (empty: everyone with an account)") }}</label>
+        <input class="form-control font-mono" id="s-groups" data-account="groups" data-account-sep=" " placeholder="sudo" translate="no"></div>
+      <p class="text-sm text-muted mb-3" id="s-listen"></p>
+      <div class="form-group"><label class="form-label">{{ _("Extra sshd options") }}</label>
+        <textarea class="form-control font-mono" id="s-extra" rows="2" placeholder="MaxAuthTries 3" translate="no"></textarea></div>
+      <div id="warning" class="text-sm mb-3" style="color:var(--warning)"></div>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Connecting") }}</span></div>
+    <div class="card-body">
+      <p class="text-sm mb-2">{{ _("From another computer:") }}</p>
+      <div class="output-box mb-3" id="connect-hint"></div>
+      <p class="text-sm mb-2">{{ _("The first time, your computer shows one of these fingerprints. If it shows something else, you are not talking to this NAS.") }}</p>
+      <div class="output-box text-sm" id="fingerprints" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4" style="max-width:760px">
+  <div class="card-header"><span class="card-title">{{ _("Public keys") }}</span></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-3">{% trans %}Keys added here work alongside those in each user's own <span class="font-mono">~/.ssh/authorized_keys</span>.{% endtrans %}</p>
+    <div class="form-group" style="max-width:260px"><label class="form-label">{{ _("User") }}</label>
+      <select class="form-control" id="k-user" onchange="showKeys()"></select></div>
+    <div class="form-group"><label class="form-label">{{ _("Authorized keys (one per line)") }}</label>
+      <textarea class="form-control font-mono" id="k-keys" rows="4" placeholder="ssh-ed25519 AAAA… user@laptop" translate="no"></textarea></div>
+    <button class="btn btn-primary" onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null;
+const $ = id => document.getElementById(id);
+
+async function load() {
+  try { st = await get('/ssh/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  $('unmanaged').style.display = st.managed ? 'none' : '';
+  $('s-enabled').checked = s.enabled === '1';
+  ['port', 'root_login', 'groups', 'extra'].forEach(k => { $(`s-${k}`).value = s[k]; });
+  ['password', 'pubkey', 'forwarding'].forEach(k => { $(`s-${k}`).checked = s[k] === '1'; });
+  $('s-listen').innerHTML = listenHint(st.listen);
+  $('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const extra = st.ports.filter(p => p !== String(s.port));
+  $('warning').textContent = st.managed && extra.length
+    ? _('SSH also listens on port {ports}, set in /etc/ssh/sshd_config or a file it includes.', { ports: extra.join(', ') }) : '';
+  $('connect-hint').textContent = `ssh ${s.port === '22' ? '' : `-p ${s.port} `}user@${location.hostname}`;
+  $('fingerprints').textContent = st.fingerprints.join('\n') || _('No host keys yet.');
+  const cur = $('k-user').value;
+  $('k-user').innerHTML = st.users.map(u => `<option>${esc(u)}</option>`).join('');
+  if (cur) $('k-user').value = cur;
+  showKeys();
+}
+
+function showKeys() { $('k-keys').value = (st?.keys || {})[$('k-user').value] || ''; }
+
+async function save() {
+  const body = { enabled: $('s-enabled').checked };
+  Object.assign(body, readForm('s-', ['port', 'root_login', 'groups', 'extra']));
+  Object.assign(body, readForm('s-', ['password', 'pubkey', 'forwarding']));
+  if (!body.enabled && st.active && !confirmAction(
+      st.sessions ? _n("Turn SSH off? The {n} open session keeps running, but nobody can log in over SSH until it's turned on again here.",
+                       "Turn SSH off? The {n} open sessions keep running, but nobody can log in over SSH until it's turned on again here.", st.sessions)
+                  : _("Turn SSH off? After that nobody can log in over SSH until it's turned on again here."))) return;
+  if (body.root_login !== 'no' && body.groups && !body.groups.split(/[\s,]+/).includes('root'))
+    showToast(_("root is not in one of the chosen groups, so it still can't log in"), 'info');
+  try { const r = await put('/ssh/api/settings', body); followTask(r.task, _('SSH server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveKeys() {
+  const u = $('k-user').value;
+  try {
+    const r = await put(`/ssh/api/keys/${encodeURIComponent(u)}`, { keys: $('k-keys').value });
+    showToast(r.note || _('Keys saved'), r.note ? 'info' : 'success'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

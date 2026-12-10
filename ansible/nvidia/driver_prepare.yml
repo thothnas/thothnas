@@ -1,0 +1,247 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# NVIDIA driver feature pre-install tasks (modules/nvidia.py).
+#
+# The driver comes from NVIDIA's Debian repository, set up with NVIDIA's
+# own cuda-keyring package so key changes arrive as package updates. The
+# keyring joins the feature's metapackage; its sources file is a conffile,
+# so driver_cleanup.yml removes it once the keyring is gone.
+#
+# DKMS needs headers for each kernel it builds for. The headers metapackage
+# matching the installed kernel metapackage (linux-headers-amd64 for
+# linux-image-amd64, the same version, so from backports for a backports
+# kernel) brings them for every kernel update, so it goes into the
+# metapackage; without one, the running kernel's headers do. A Proxmox
+# kernel series installed from the Kernel page brings its own headers.
+# apt only installs a dependency at its candidate version, and the
+# backports headers aren't the candidate, so a pin (HEADERS_PIN) makes them
+# follow the release the kernel came from.
+#
+# Vars: nvidia_branch (a driver series such as "595", or "" for the newest)
+
+- name: Check this is a 64-bit PC
+  fail:
+    msg: NVIDIA's driver repository here is for 64-bit PCs (amd64) only
+  when: ansible_facts.architecture != 'x86_64'
+
+- name: Check the distribution
+  fail:
+    msg: >-
+      On Ubuntu, use Ubuntu's own NVIDIA driver: run ubuntu-drivers install --gpgpu, then restart.
+      ThothNAS needs a numbered Debian release (13 or newer) for NVIDIA's repository.
+  when: ansible_facts.distribution != 'Debian' or ansible_facts.distribution_major_version is not match('^[0-9]+$')
+
+- name: Set repository facts
+  set_fact:
+    nvidia_repo: "https://developer.download.nvidia.com/compute/cuda/repos/debian{{ ansible_facts.distribution_major_version }}/x86_64"
+
+# Open kernel modules: Turing (device id 0x1e00) and newer only
+- name: Look for NVIDIA graphics cards
+  shell: |
+    for d in /sys/bus/pci/devices/*; do
+      [ "$(cat $d/vendor)" = 0x10de ] || continue
+      case "$(cat $d/class)" in 0x0300*|0x0302*) ;; *) continue ;; esac
+      echo "$(basename $d) $(cat $d/device)"
+    done
+  register: nvidia_cards
+  changed_when: false
+  check_mode: false
+
+- name: Stop if there is no NVIDIA card the driver supports
+  fail:
+    msg: >-
+      {{ 'No NVIDIA graphics card was found.' if not nvidia_cards.stdout_lines else
+         'The NVIDIA card here is older than the GeForce 16 and RTX 20 series, and the current driver no longer supports it.' }}
+  when: nvidia_cards.stdout_lines | map('split') | map(attribute=1) | map('int', base=16)
+        | select('ge', 7680) | list | length == 0
+
+- name: Report the cards found
+  debug:
+    msg: "NVIDIA cards (PCI address, device id): {{ nvidia_cards.stdout_lines | join(', ') }}"
+
+- name: Check Secure Boot
+  shell: mokutil --sb-state 2>&1 || true
+  register: nvidia_sb
+  changed_when: false
+  check_mode: false
+
+# Another sources file for the same URL with a different Signed-By makes
+# apt refuse to run, so an existing setup is used as it is. A cuda-*.list
+# left by a removed cuda-keyring (a failed install, then autoremove) has no
+# key any more, so it doesn't count: installing the keyring again fixes it
+- name: Look for an existing NVIDIA CUDA repository
+  shell: |
+    keyring=$(dpkg-query -W -f='${db:Status-Abbrev}' cuda-keyring 2>/dev/null)
+    for f in $(grep -lsE 'developer\.download\.nvidia\.com/compute/cuda/repos' /etc/apt/sources.list /etc/apt/sources.list.d/*); do
+      case "$f" in /etc/apt/sources.list.d/cuda-*.list) [ "${keyring#ii}" = "$keyring" ] && continue ;; esac
+      echo "$f"
+    done
+  register: nvidia_existing_repo
+  changed_when: false
+  check_mode: false
+
+- name: Keep the existing NVIDIA repository
+  debug:
+    msg: "Using the NVIDIA repository already configured in {{ nvidia_existing_repo.stdout_lines | join(', ') }}"
+  when: nvidia_existing_repo.stdout != ""
+
+- name: Add NVIDIA's repository
+  when: nvidia_existing_repo.stdout == ""
+  block:
+    - name: Find the newest cuda-keyring
+      uri:
+        url: "{{ nvidia_repo }}/"
+        return_content: true
+      register: nvidia_index
+
+    - name: Pick the keyring package
+      set_fact:
+        nvidia_keyring_deb: "{{ nvidia_index.content | regex_findall('cuda-keyring_[0-9][A-Za-z0-9.+~-]*_all\\.deb') | unique | sort | last }}"
+
+    - name: Download the keyring package
+      get_url:
+        url: "{{ nvidia_repo }}/{{ nvidia_keyring_deb }}"
+        dest: "/tmp/{{ nvidia_keyring_deb }}"
+        mode: '0644'
+        force: true
+
+    - name: Install NVIDIA's repository keyring
+      apt:
+        deb: "/tmp/{{ nvidia_keyring_deb }}"
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+
+    # Installed from a file it's marked manual; the metapackage holds it, so
+    # an uninstall removes it with the driver
+    - name: Let the feature own the keyring
+      command: apt-mark auto cuda-keyring
+
+  always:
+    - name: Remove the downloaded keyring package
+      file:
+        path: "/tmp/{{ nvidia_keyring_deb }}"
+        state: absent
+      when: nvidia_keyring_deb is defined
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+- name: Get package architecture
+  command: dpkg --print-architecture
+  register: dpkg_arch
+  changed_when: false
+  check_mode: false
+
+# One line: what the kernel headers come from. "meta <version> <suite>" for
+# the headers metapackage at the kernel metapackage's version (suite is the
+# release to pin it to, or "-" when it's already the candidate), "pve" when
+# a Proxmox series' headers metapackage is installed, else "running"
+- name: Work out where kernel headers come from
+  shell: |
+    k={{ ansible_facts.kernel | quote }}
+    case "$k" in
+      *-pve)
+        series=$(echo "$k" | cut -d. -f1-2)
+        dpkg-query -W -f='${db:Status-Abbrev}' "proxmox-headers-$series" 2>/dev/null | grep -q '^ii' && { echo pve; exit 0; }
+        echo running; exit 0 ;;
+    esac
+    img=$(dpkg-query -W -f='${db:Status-Abbrev} ${Version}' linux-image-{{ dpkg_arch.stdout }} 2>/dev/null | sed -n 's/^ii  *//p')
+    hdr=linux-headers-{{ dpkg_arch.stdout }}
+    suite=$(apt-cache madison "$hdr" | awk -F' *[|] *' -v v="$img" '$2 == v {split($3, a, " "); split(a[2], b, "/"); print b[1]; exit}')
+    if [ -n "$img" ] && [ -n "$suite" ]; then
+      cand=$(apt-cache policy "$hdr" | sed -n 's/^  Candidate: //p')
+      [ "$cand" = "$img" ] && suite=-
+      echo "meta $img $suite"
+    else
+      echo running
+    fi
+  environment:
+    LC_ALL: C
+  register: nvidia_headers
+  changed_when: false
+  check_mode: false
+
+- name: Find the running kernel's headers
+  include_tasks: "{{ playbook_dir }}/../common/kernel_headers.yml"
+  vars:
+    kernel_headers_for: the driver
+  when: nvidia_headers.stdout == 'running'
+
+- name: Pick the kernel headers
+  set_fact:
+    nvidia_header_pkgs: >-
+      {{ ['linux-headers-' + dpkg_arch.stdout] if nvidia_headers.stdout.startswith('meta ') else
+         [] if nvidia_headers.stdout == 'pve' else kernel_header_pkgs }}
+
+# madison names the release as the sources do: by codename (n=, trixie-backports)
+# or by suite (a=, stable-backports)
+- name: Pin the headers to the kernel's release
+  copy:
+    dest: /etc/apt/preferences.d/thothnas-nvidia
+    mode: '0644'
+    content: |
+      # Added by ThothNAS (System > NVIDIA): kernel headers follow {{ nvidia_headers.stdout.split()[2] }} like the kernel
+      Package: linux-headers-{{ dpkg_arch.stdout }}
+      Pin: release {{ 'n' if nvidia_headers.stdout.split()[2].startswith(ansible_facts.distribution_release) else 'a' }}={{ nvidia_headers.stdout.split()[2] }}
+      Pin-Priority: 990
+  when: nvidia_headers.stdout.startswith('meta ') and nvidia_headers.stdout.split()[2] != '-'
+
+- name: Remove a headers pin no longer needed
+  file:
+    path: /etc/apt/preferences.d/thothnas-nvidia
+    state: absent
+  when: not (nvidia_headers.stdout.startswith('meta ') and nvidia_headers.stdout.split()[2] != '-')
+
+- name: Keep the driver on one series
+  set_fact:
+    nvidia_pin_pkgs: "{{ ['nvidia-driver-pinning-' + nvidia_branch] if nvidia_branch | default('') else [] }}"
+
+# The headers metapackage at the kernel's version: from backports for a
+# backports kernel, which apt then keeps following
+- name: Add the headers, keyring and series to the feature
+  set_fact:
+    extra_packages: "{{ ['cuda-keyring'] + nvidia_header_pkgs + nvidia_pin_pkgs }}"
+    package_versions: >-
+      {{ {('linux-headers-' + dpkg_arch.stdout): '>= ' + nvidia_headers.stdout.split()[1]}
+         if nvidia_headers.stdout.startswith('meta ') else kernel_header_versions | default({}) }}
+
+- name: Report how the driver is built
+  debug:
+    msg: >-
+      Building the driver with DKMS for kernel {{ ansible_facts.kernel }}
+      {{ '(headers follow linux-image-' + dpkg_arch.stdout + ' ' + nvidia_headers.stdout.split()[1]
+         + ('' if nvidia_headers.stdout.split()[2] == '-' else ', from ' + nvidia_headers.stdout.split()[2]) + ')'
+         if nvidia_headers.stdout.startswith('meta ') else
+         '(headers follow the Proxmox series)' if nvidia_headers.stdout == 'pve' else
+         ('(headers follow ' + kernel_headers.image + ')') if kernel_headers.follows else
+         '(only this kernel: no headers metapackage matches the kernel metapackage)' }},
+      {{ ('on the ' + nvidia_branch + ' series') if nvidia_branch | default('') else 'newest series' }}.
+      This can take several minutes.
+
+- name: Find packages apt cannot install
+  shell: |
+    for p in nvidia-kernel-open-dkms nvidia-driver-cuda cuda-keyring {{ (nvidia_header_pkgs + nvidia_pin_pkgs) | map('quote') | join(' ') }}; do
+      apt-cache policy "$p" | grep -q 'Candidate: [^(]' || echo "$p"
+    done
+  environment:
+    LC_ALL: C
+  register: nvidia_unavailable
+  changed_when: false
+  check_mode: false
+
+- name: Stop if a package is unavailable
+  fail:
+    msg: >-
+      Not available from the configured apt sources: {{ nvidia_unavailable.stdout_lines | join(', ') }}.
+      Check that NVIDIA's repository ({{ nvidia_repo }}) is reachable.
+  when: nvidia_unavailable.stdout_lines | length > 0
+
+- name: Warn about Secure Boot
+  debug:
+    msg: >-
+      Secure Boot is on. DKMS signs the driver with its own key, which the firmware has to trust:
+      System › NVIDIA shows how to enroll it once the install is done.
+  when: nvidia_sb.stdout is search('SecureBoot enabled')

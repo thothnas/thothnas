@@ -1,0 +1,50 @@
+---
+# KVM feature post-install tasks, after apparmor_unix.yml (see there for why).
+# TEMPLATE.qemu is a conffile of libvirt-daemon-driver-qemu: made before the
+# package is installed, dpkg finds a changed conffile on a first install and
+# stops to ask about it, which fails the install. So it's only edited once
+# the package has put it there.
+
+# libvirt builds each VM's profile from this template when the VM starts,
+# with the pinned feature set, so the unix rules above are dropped and QEMU
+# can't make sockets of its own (SPICE's socketpair). An abi rule overrides
+# the pin for those profiles only. It must come before the profile, so it
+# can't go in the local include.
+- name: Look for the AppArmor 4.0 ABI
+  stat:
+    path: /etc/apparmor.d/abi/4.0
+  register: apparmor_abi4
+
+- name: Look for the VM profile template
+  stat:
+    path: /etc/apparmor.d/libvirt/TEMPLATE.qemu
+  register: libvirt_template
+
+- name: Build the VM profiles with the AppArmor 4.0 ABI
+  blockinfile:
+    path: /etc/apparmor.d/libvirt/TEMPLATE.qemu
+    insertbefore: BOF
+    marker: "# {mark} ThothNAS: unix sockets on kernels that mediate them"
+    block: |
+      abi <abi/4.0>,
+  when: apparmor_abi4.stat.exists and libvirt_template.stat.exists
+
+# libvirt keeps a VM's profile once made and only reloads it, so VMs that
+# already exist need the line too. It takes effect at their next start.
+- name: Find the profiles of existing VMs
+  find:
+    paths: /etc/apparmor.d/libvirt
+    patterns: '^libvirt-[0-9a-f-]{36}$'
+    use_regex: true
+  register: libvirt_vm_profiles
+  when: apparmor_abi4.stat.exists
+
+- name: Build existing VM profiles with the AppArmor 4.0 ABI
+  blockinfile:
+    path: "{{ item.path }}"
+    insertbefore: BOF
+    marker: "# {mark} ThothNAS: unix sockets on kernels that mediate them"
+    block: |
+      abi <abi/4.0>,
+  loop: "{{ libvirt_vm_profiles.files | default([]) }}"
+  when: apparmor_abi4.stat.exists

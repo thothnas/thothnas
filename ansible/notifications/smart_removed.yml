@@ -1,0 +1,20 @@
+---
+# Feature post-uninstall tasks for smart: the drop-in that let smartd run in
+# a VM and wait for disks (modules/notifications.py) has no unit to go with
+# any more.
+- name: Find the drop-ins ThothNAS wrote for smartd
+  find:
+    paths: /etc/systemd/system
+    patterns: thothnas.conf
+    recurse: true
+  register: smartd_dropins
+
+- name: Remove them
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ smartd_dropins.files | selectattr('path', 'search', '/(smartd|smartmontools)\\.service\\.d/') | list }}"
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true

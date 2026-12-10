@@ -1,0 +1,138 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-wg-client — the parts of a WireGuard client connection that wg-quick
+# doesn't do well on a NAS. modules/wireguard.py puts these in the
+# connection's PreUp/PostUp/PreDown/PostDown lines.
+#
+#   dns-up <iface> <server>...   use these DNS servers while connected
+#   dns-down <iface>             go back to the usual ones
+#   reply-on <iface> <mark>      answer connections that came in another way
+#   reply-off <iface>            (e.g. port forwards, LAN) the same way
+#   killswitch-on <iface> <mark> block internet traffic that isn't in the tunnel
+#   killswitch-off <iface>
+#
+# wg-quick's own DNS= needs resolvconf, which Debian doesn't install, so DNS
+# goes to systemd-resolved when it runs and into /etc/resolv.conf otherwise.
+#
+# With all traffic in the tunnel, replies to connections that arrived on the
+# LAN or a port forward would leave through the tunnel too and never reach
+# the other end. reply-on marks those connections so their replies skip the
+# tunnel's routing table (wg-quick's "not fwmark" rule).
+#
+# The kill switch stays when the tunnel goes down on purpose: that's when it
+# matters. It's removed only when the connection is turned off or deleted.
+
+set -uo pipefail
+
+cmd=${1:-}
+iface=${2:-}
+[[ $iface =~ ^[a-zA-Z0-9_.=+-]{1,15}$ ]] || { echo "usage: $0 <command> <iface> ..." >&2; exit 2; }
+shift 2
+tag=${iface//[^a-zA-Z0-9_]/_}
+saved=/run/thothnas/wg-$iface.resolv.conf
+
+# Addresses that never need the tunnel: the LAN, link-local, CGNAT/Tailscale, multicast.
+LOCAL4="{ 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255 }"
+LOCAL6="{ fc00::/7, fe80::/10, ff00::/8 }"
+
+resolved() { systemctl is-active -q systemd-resolved; }
+# The real resolvconf (openresolv or Debian's), not systemd's stand-in, which
+# only works while resolved runs.
+resolvconf_pkg() {
+    local p
+    p=$(command -v resolvconf) && [[ $(readlink -f "$p") != */resolvectl ]]
+}
+
+case $cmd in
+dns-up)
+    (( $# )) || exit 0
+    if resolved; then
+        resolvectl dns "$iface" "$@" && resolvectl domain "$iface" '~.' && resolvectl default-route "$iface" yes
+    elif resolvconf_pkg; then
+        printf 'nameserver %s\n' "$@" | resolvconf -a "tun.$iface" -m 0 -x
+    else
+        mkdir -p /run/thothnas
+        [[ -e $saved || -L $saved ]] || cp -P /etc/resolv.conf "$saved"
+        rm -f /etc/resolv.conf
+        { echo "# Written by ThothNAS while WireGuard $iface is connected"; printf 'nameserver %s\n' "$@"; } > /etc/resolv.conf
+    fi
+    ;;
+dns-down)
+    if resolved; then
+        resolvectl revert "$iface" 2>/dev/null
+    elif resolvconf_pkg; then
+        resolvconf -d "tun.$iface" -f
+    fi
+    if [[ -e $saved || -L $saved ]]; then
+        rm -f /etc/resolv.conf && mv "$saved" /etc/resolv.conf
+    fi
+    exit 0
+    ;;
+reply-on)
+    mark=${1:?mark}
+    [[ $mark =~ ^[0-9]+$ ]] || exit 2
+    nft delete table inet "tn_wgreply_$tag" 2>/dev/null
+    # Before DNAT (priority mangle), so a port forward to a container still
+    # counts as "to this machine".
+    nft -f - <<EOF
+table inet tn_wgreply_$tag {
+    chain pre {
+        type filter hook prerouting priority mangle; policy accept;
+        iifname != "$iface" fib daddr type local ct state new ct mark set $mark
+        ct mark $mark meta mark set $mark
+    }
+    chain out {
+        type route hook output priority mangle; policy accept;
+        ct mark $mark meta mark set $mark
+    }
+}
+EOF
+    ;;
+reply-off)
+    nft delete table inet "tn_wgreply_$tag" 2>/dev/null
+    exit 0
+    ;;
+killswitch-on)
+    mark=${1:?mark}
+    [[ $mark =~ ^[0-9]+$ ]] || exit 2
+    nft delete table inet "tn_wgkill_$tag" 2>/dev/null
+    # DNS is let out so the tunnel can look up its server while it's down.
+    nft -f - <<EOF
+table inet tn_wgkill_$tag {
+    chain out {
+        type filter hook output priority filter; policy accept;
+        oifname { "lo", "$iface" } accept
+        meta mark $mark accept
+        ip daddr $LOCAL4 accept
+        ip6 daddr $LOCAL6 accept
+        meta l4proto { tcp, udp } th dport 53 accept
+        reject with icmpx type admin-prohibited
+    }
+    chain routed {
+        type filter hook forward priority filter; policy accept;
+        oifname "$iface" accept
+        meta mark $mark accept
+        ip daddr $LOCAL4 accept
+        ip6 daddr $LOCAL6 accept
+        reject with icmpx type admin-prohibited
+    }
+}
+EOF
+    ;;
+killswitch-off)
+    nft delete table inet "tn_wgkill_$tag" 2>/dev/null
+    exit 0
+    ;;
+*)
+    echo "unknown command: $cmd" >&2
+    exit 2
+    ;;
+esac

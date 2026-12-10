@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# clamd's VirusEvent: run (as the clamav user) for every virus clamd finds,
+# in a scheduled scan or on access. Sends a notification through tn-notify
+# (the clamav user is in the thothnas-notify group).
+# Environment from clamd: CLAM_VIRUSEVENT_FILENAME, CLAM_VIRUSEVENT_VIRUSNAME
+
+logger -t thothnas-clamav "Virus found: ${CLAM_VIRUSEVENT_VIRUSNAME} in ${CLAM_VIRUSEVENT_FILENAME}"
+"$(dirname "$0")/tn-notify" --event virus --level error -s "Virus found: ${CLAM_VIRUSEVENT_VIRUSNAME}" <<EOF
+ClamAV found ${CLAM_VIRUSEVENT_VIRUSNAME} in
+${CLAM_VIRUSEVENT_FILENAME}
+EOF
+exit 0

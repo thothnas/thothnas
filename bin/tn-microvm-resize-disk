@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-microvm-resize-disk — grow a VM's writable rootfs image, or one of
+# its data disks, in place.
+# Grow-only: extends the backing file, then resize2fs to fill it (skipped
+# for a data disk with no filesystem — the guest owns that layout). There is
+# deliberately no shrink path — safely shrinking a raw ext4 image needs an
+# offline e2fsck + resize2fs(shrink) + truncate sequence with real
+# data-loss risk if interrupted partway, and a snapshot/backup already
+# covers "get space back by starting fresh".
+#
+# Usage: tn-microvm-resize-disk <vm-name> <new-size-mib> [<data-disk-name>]
+
+set -eu
+
+VMNAME="${1:?usage: tn-microvm-resize-disk <vm-name> <new-size-mib>}"
+NEW_SIZE_MIB="${2:?usage: tn-microvm-resize-disk <vm-name> <new-size-mib>}"
+DISK_NAME="${3:-}"
+BIN="$(dirname "$(readlink -f "$0")")"
+
+_log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ${VMNAME}: $*"
+}
+
+die() {
+    _log "ERROR: $*"
+    exit 1
+}
+
+case "$NEW_SIZE_MIB" in
+    ''|*[!0-9]*) die "New size must be a positive integer number of MiB." ;;
+esac
+
+systemctl is-active --quiet "tn-microvm@${VMNAME}.service" && die "VM is running; stop it before resizing its disk."
+
+VM_CONF="/etc/thothnas/microvm/vms/${VMNAME}.json"
+[ -f "$VM_CONF" ] || die "VM '${VMNAME}' not found in configuration."
+VM_DIR=$(jq -r '.vm_dir // empty' "$VM_CONF")
+[ -n "$VM_DIR" ] || die "No storage folder is set for microVMs."
+DISK_PATH="${VM_DIR}/rootfs.ext4"
+FSTYPE="ext4"
+if [ -n "$DISK_NAME" ]; then
+    DISK_PATH=""
+    while IFS=$'\t' read -r name path _ _ fstype; do
+        if [ "$name" = "$DISK_NAME" ]; then
+            DISK_PATH="$path"
+            FSTYPE="$fstype"
+        fi
+    done <<< "$("$BIN/tn-microvm-list-disks" "$VMNAME")"
+    [ -n "$DISK_PATH" ] || die "VM has no data disk named '${DISK_NAME}'."
+fi
+[ -f "$DISK_PATH" ] || die "Disk missing: ${DISK_PATH}"
+
+CURRENT_BYTES=$(stat -c%s "$DISK_PATH")
+NEW_BYTES=$((NEW_SIZE_MIB * 1024 * 1024))
+if [ "$NEW_BYTES" -le "$CURRENT_BYTES" ]; then
+    die "New size (${NEW_SIZE_MIB} MiB) must be larger than the current size ($((CURRENT_BYTES / 1048576)) MiB); shrinking is not supported."
+fi
+
+DELTA_BYTES=$((NEW_BYTES - CURRENT_BYTES))
+AVAIL_BYTES=$(df --output=avail -B1 "$(dirname "$DISK_PATH")" | tail -n1 | tr -d ' ')
+if [ "$AVAIL_BYTES" -lt "$DELTA_BYTES" ]; then
+    die "Not enough free space (need ${DELTA_BYTES} more bytes, ${AVAIL_BYTES} available)."
+fi
+
+if [ "$FSTYPE" = "ext4" ]; then
+    _log "Checking filesystem before resize ..."
+    e2fsck -f -p "$DISK_PATH" || {
+        ec=$?
+        # e2fsck exit codes: 0 = clean, 1 = errors corrected — both fine to
+        # proceed from; anything higher means it couldn't fix it safely.
+        [ "$ec" -le 1 ] || die "Filesystem check failed (exit ${ec}); refusing to resize."
+    }
+fi
+
+_log "Growing ${DISK_NAME:-rootfs} to ${NEW_SIZE_MIB} MiB ..."
+truncate -s "${NEW_SIZE_MIB}M" "$DISK_PATH"
+
+if [ "$FSTYPE" = "ext4" ]; then
+    _log "Resizing filesystem to fill the new disk ..."
+    resize2fs "$DISK_PATH"
+else
+    _log "Disk has no filesystem; grow the partition/filesystem from inside the guest."
+fi
+
+_log "Resize complete."
+exit 0

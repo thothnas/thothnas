@@ -1,0 +1,1514 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Settings") }}{% endblock %}
+{% block page_title %}{{ _("Settings") }}{% endblock %}
+
+{% block head %}
+<style>
+  .settings.active { display: flex; }
+  .settings { max-width: 760px; flex-direction: column; gap: 18px; }
+  .settings .card-header .text-muted { font-size: .85rem; }
+  .field-error { color: var(--danger); font-size: .84rem; margin-top: 4px; }
+  .form-control.invalid { border-color: var(--danger); }
+  .pending { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+  .pending .countdown { font-family: var(--font-mono); font-weight: 600; }
+  .cb-part + .cb-part { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 16px; }
+  .cb-part h3 { font-size: .95rem; font-weight: 600; margin-bottom: 6px; }
+  .cb-list { margin: 4px 0 10px 18px; font-size: .9rem; }
+  .cb-list li.missing { color: var(--warning); }
+  .cb-list li.clash { color: var(--danger); }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 16px; }
+  .checks label { display: flex; gap: 8px; align-items: baseline; cursor: pointer; }
+  .login-bg-preview {
+    height: 96px; border: 1px solid var(--border); border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg) center / cover no-repeat;
+  }
+  .span-all { grid-column: 1 / -1; }
+  .bg-look { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 4px 16px; }
+  .bg-look.hidden { display: none; }
+  .bg-look input[type=range] { width: 100%; accent-color: var(--accent); }
+  /* Themes */
+  #tab-themes.settings { max-width: 980px; }
+  .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+  .theme-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .theme-card.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .theme-card .desc { font-size: .84rem; color: var(--text-muted); flex: 1; }
+  .theme-card .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+  .theme-minis { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  /* A tiny page drawn with the theme's own tokens, set on the element */
+  .tm { display: flex; height: 62px; border-radius: var(--radius); overflow: hidden; background: var(--bg);
+        border: 1px solid var(--border); }
+  .tm-side { width: 26%; background: var(--sidebar-bg); padding: 6px 4px; display: flex; flex-direction: column; gap: 4px; }
+  .tm-side i { height: 4px; border-radius: 2px; background: var(--sidebar-muted); opacity: .7; }
+  .tm-side i.on { background: var(--accent); opacity: 1; }
+  .tm-main { flex: 1; padding: 6px; }
+  .tm-card { background: var(--surface); border: 1px solid var(--border); border-radius: calc(var(--radius) / 2);
+             height: 100%; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
+  .tm-card b { height: 4px; width: 60%; background: var(--text); border-radius: 2px; }
+  .tm-card s { height: 3px; width: 80%; background: var(--text-muted); border-radius: 2px; text-decoration: none; }
+  .tm-row { display: flex; gap: 4px; align-items: center; margin-top: auto; }
+  .tm-btn { height: 9px; width: 28px; background: var(--accent); border-radius: 2px; }
+  .tm-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); box-shadow: 0 0 4px var(--live-glow); }
+  .tm-dot.d { background: var(--danger); box-shadow: none; }
+  .tm-dot.w { background: var(--warning); box-shadow: none; }
+  .tok-group h3 { font-size: .95rem; font-weight: 600; margin: 18px 0 6px; }
+  .tok-table { width: 100%; }
+  .tok-table td { padding: 4px 6px; vertical-align: middle; }
+  .tok-table td:first-child { width: 34%; }
+  .tok-table .tok-name { font-family: var(--font-mono); font-size: .75rem; color: var(--text-muted); }
+  .tok-cell { display: flex; gap: 6px; align-items: center; }
+  .tok-cell input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--border-strong);
+                                border-radius: var(--radius); background: none; cursor: pointer; flex: none; }
+  .tok-cell input[type=color]:disabled { visibility: hidden; }
+  .tok-cell .form-control { padding: 4px 8px; font-size: .82rem; }
+  .theme-sample { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .theme-editor-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  {% if is_admin %}
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-account">{{ _("Account") }}</button>
+    <button class="tab" data-tab="tab-themes">{{ _("Themes") }}</button>
+    <button class="tab" data-tab="tab-login-page">{{ _("Login page") }}</button>
+    <button class="tab" data-tab="tab-server">{{ _("Server") }}</button>
+    <button class="tab" data-tab="tab-backup">{{ _("Backup") }}</button>
+  </div>
+  {% endif %}
+
+<div class="tab-panel active settings" id="tab-account">
+
+  <!-- Appearance (per user) -->
+  <section class="card">
+    <div class="card-header">
+      <span class="card-title">{{ _("Appearance") }}</span>
+      <span class="text-muted">{{ _("Saved to your account") }}</span>
+    </div>
+    <div class="card-body grid-2">
+      <div class="form-group">
+        <label class="form-label" for="set-language">{{ _("Language") }}</label>
+        <select class="form-control" id="set-language" onchange="setLanguage(this)">
+          <option value="">{{ _("The browser's language") }}</option>
+          {#- Each language by its own name, never translated. Unchecked machine
+              translations are said so, and are never picked from the browser -#}
+          {% for code, name, machine in ui_languages() %}
+          <option value="{{ code }}" lang="{{ code }}" translate="no"{% if code == language %} selected{% endif %}>{{ name }}{% if machine %} ({{ _("machine translation") }}){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="set-mode">{{ _("Light / dark") }}</label>
+        <select class="form-control" id="set-mode" onchange="setMode(this.value || null)">
+          <option value="">{{ _("Follow the system") }}</option>
+          <option value="light"{% if ui_mode == 'light' %} selected{% endif %}>{{ _("Light") }}</option>
+          <option value="dark"{% if ui_mode == 'dark' %} selected{% endif %}>{{ _("Dark") }}</option>
+        </select>
+      </div>
+      {% for a in appearance %}
+      <div class="form-group">
+        <label class="form-label" for="set-{{ a.key }}">{{ a.label }}</label>
+        <select class="form-control" id="set-{{ a.key }}" data-key="{{ a.key }}" onchange="setAppearance(this)">
+          {% for o in a.options %}
+          <option value="{{ o.id }}"{% if o.name %} translate="no"{% endif %}{% if o.css %} data-css="{{ o.css }}"{% endif %}{% if o.id == a.current %} selected{% endif %}>{{ o.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+      <div class="form-group">
+        <label class="form-label" for="set-tab-title">{{ _("Browser tab title") }}</label>
+        <select class="form-control" id="set-tab-title" onchange="setTabTitle(this)">
+          {% for t in tab_titles %}
+          <option value="{{ t.id }}" translate="no"{% if t.id == tab_title %} selected{% endif %}>{{ t.format.replace('{page}', _('Settings')).replace('{host}', hostname) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group span-all">
+        <span class="form-label">{{ _("Background picture") }}</span>
+        <div class="login-bg-preview" id="page-bg-preview"><span class="text-muted text-sm">{{ _("None, the theme's background is used") }}</span></div>
+        <div class="flex items-center gap-2 mt-2">
+          <label class="btn btn-sm btn-secondary" style="cursor:pointer">
+            <i class="fa fa-upload"></i> {{ _("Choose picture…") }}
+            <input type="file" id="page-bg-file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="uploadPageBackground(this)">
+          </label>
+          <button class="btn btn-sm btn-secondary hidden" id="page-bg-remove" onclick="removePageBackground()"><i class="fa fa-trash"></i> {{ _("Remove") }}</button>
+        </div>
+        <div class="text-muted text-sm mt-1">{{ _("Shown faintly behind every page, for you only. Large photos are made smaller before they're sent.") }}</div>
+      </div>
+      <div class="span-all bg-look hidden" id="page-bg-look">
+        <div class="form-group">
+          <label class="form-label" for="page-bg-tint">{{ _("Tint") }} <span class="text-muted" id="page-bg-tint-v"></span></label>
+          <input type="range" min="0" max="100" id="page-bg-tint" oninput="setBgLook('tint', +this.value)" onchange="saveBgLook()">
+          <div class="text-muted text-sm mt-1">{{ _("How much the theme's color covers the picture. Higher is calmer.") }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="page-bg-blur">{{ _("Blur") }} <span class="text-muted" id="page-bg-blur-v"></span></label>
+          <input type="range" min="0" max="40" id="page-bg-blur" oninput="setBgLook('blur', +this.value)" onchange="saveBgLook()">
+        </div>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="page-bg-glass"
+          onchange="setBgLook('glass', this.checked); saveBgLook()"> {{ _("See-through panels") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="page-bg-sidebar"
+          onchange="setBgLook('sidebar', this.checked); saveBgLook()"> {{ _("See-through sidebar") }}</label>
+        <div class="text-muted text-sm span-all">{{ _("See-through panels and sidebar can make scrolling slower on older computers and phones.") }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Password (per user) -->
+  <section class="card" id="password">
+    <div class="card-header">
+      <span class="card-title">{{ _("Password") }}</span>
+      <span class="text-muted">{{ _("For your account") }}</span>
+    </div>
+    <form class="card-body" onsubmit="event.preventDefault(); changePassword(this)">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}The password you sign in with here. It's also your password
+        for the shared folders (Samba) and anything else on this NAS that uses your account.{% endtrans %}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="pw-current">{{ _("Current password") }}</label>
+          <input class="form-control" type="password" id="pw-current" name="current" autocomplete="current-password" required></div>
+        <div class="form-group"><label class="form-label" for="pw-new">{{ _("New password") }}</label>
+          <input class="form-control" type="password" id="pw-new" name="password" autocomplete="new-password" minlength="8" required data-genpass></div>
+      </div>
+      <button class="btn btn-primary" type="submit"><i class="fa fa-key"></i> {{ _("Change password") }}</button>
+    </form>
+  </section>
+
+  <!-- Two-factor login (per user) -->
+  <section class="card" id="two-factor">
+    <div class="card-header">
+      <span class="card-title">{{ _("Two-factor login") }}</span>
+      <span class="text-muted">{{ _("For your account") }}</span>
+    </div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}After your password, ThothNAS also asks for a code from an
+        authenticator app on your phone (Aegis, 2FAS, Google Authenticator, Microsoft Authenticator, Bitwarden…).
+        Someone who learns your password still can't sign in without your phone.{% endtrans %}</p>
+      <div id="tf-off" class="hidden">
+        <button class="btn btn-primary" type="button" onclick="tfSetup()"><i class="fa fa-mobile-screen"></i> {{ _("Set up two-factor login") }}</button>
+      </div>
+      <div id="tf-setup" class="hidden">
+        <ol class="cb-list" style="margin-left:18px">
+          <li>{{ _("In the app, add an account and scan this code, or type in the key below it.") }}</li>
+          <li>{{ _("Enter the six-digit code the app then shows.") }}</li>
+        </ol>
+        <div class="flex gap-4" style="flex-wrap:wrap;align-items:flex-start">
+          <img id="tf-qr" alt="{{ _('QR code for the authenticator app') }}" class="hidden" style="width:180px;height:180px;background:#fff;padding:6px;border-radius:var(--radius)">
+          <div style="flex:1;min-width:220px">
+            <div class="form-group"><span class="form-label">{{ _("Key") }}</span>
+              <div class="font-mono" id="tf-secret" style="word-break:break-all"></div></div>
+            <div class="form-group" style="max-width:200px"><label class="form-label" for="tf-code">{{ _("Code from the app") }}</label>
+              <input class="form-control font-mono" id="tf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>
+            <div class="flex gap-2">
+              <button class="btn btn-primary" type="button" onclick="tfConfirm()">{{ _("Turn on") }}</button>
+              <button class="btn btn-secondary" type="button" onclick="tfLoad()">{{ _("Cancel") }}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="tf-on" class="hidden">
+        <p class="mb-3"><span class="badge badge-dot badge-success">{{ _("on") }}</span> <span class="text-sm" id="tf-left"></span></p>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <button class="btn btn-secondary" type="button" onclick="tfRecovery()"><i class="fa fa-key"></i> {{ _("New recovery codes") }}</button>
+          <button class="btn btn-danger" type="button" onclick="tfDisable()">{{ _("Turn off") }}</button>
+        </div>
+      </div>
+      <div id="tf-codes" class="alert alert-info mt-3 hidden">
+        <div class="mb-2">{% trans trimmed %}<strong>Your recovery codes.</strong> Each one signs you in once if you lose
+          your phone. Save or print them now: they won't be shown again.{% endtrans %}</div>
+        <div class="font-mono" id="tf-codes-list" style="columns:2;max-width:320px"></div>
+        <button class="btn btn-sm btn-secondary mt-2" type="button" onclick="copyText(tfCodes.join('\n'))"><i class="fa fa-copy"></i> {{ _("Copy") }}</button>
+      </div>
+      <div id="tf-others" class="cb-part hidden">
+        <h3>{{ _("Other users with two-factor login") }}</h3>
+        <p class="text-muted text-sm mb-2">{% trans trimmed %}Turn it off for someone who lost their phone and their
+          recovery codes. They can set it up again after signing in with just their password.{% endtrans %}</p>
+        <div class="flex gap-2" style="flex-wrap:wrap" id="tf-others-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- API tokens (per user; administrators see everyone's) -->
+  <section class="card" id="api-tokens">
+    <div class="card-header">
+      <span class="card-title">{{ _("API tokens") }}</span>
+      <button class="btn btn-sm btn-primary" type="button" onclick="tkNew()"><i class="fa fa-plus"></i> {{ _("New token") }}</button>
+    </div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}A token lets a script or another program (Home Assistant, a
+        phone app, curl) use ThothNAS without your password. It can do what you can do, or only look. It skips
+        two-factor login, so keep it as safe as a password, and delete it when it's no longer used.{% endtrans %}</p>
+      <div id="tk-made" class="alert alert-info mb-3 hidden">
+        <div class="mb-2">{% trans trimmed %}<strong>Your new token.</strong> Copy it now: it won't be shown again.{% endtrans %}</div>
+        <div class="font-mono" id="tk-token" style="word-break:break-all"></div>
+        <button class="btn btn-sm btn-secondary mt-2" type="button" onclick="copyText(document.getElementById('tk-token').textContent)"><i class="fa fa-copy"></i> {{ _("Copy") }}</button>
+        <div class="text-sm mt-2">{% trans trimmed %}Send it in each request's <span class="font-mono" translate="no">Authorization</span>
+          header, for example:{% endtrans %}</div>
+        <div class="font-mono text-sm" id="tk-example" translate="no" style="word-break:break-all"></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Name") }}</th><th>{{ _("May") }}</th><th>{{ _("Made") }}</th><th>{{ _("Stops working") }}</th><th>{{ _("Last used") }}</th><th></th></tr></thead>
+      <tbody id="tk-list"></tbody></table></div>
+  </section>
+</div>
+
+{% if is_admin %}
+<div class="tab-panel settings" id="tab-themes">
+  <section class="card" id="theme-list">
+    <div class="card-header">
+      <span class="card-title">{{ _("Themes") }}</span>
+      <div class="flex gap-2">
+        <label class="btn btn-sm btn-secondary" style="cursor:pointer">
+          <i class="fa fa-upload"></i> {{ _("Import…") }}
+          <input type="file" accept=".css,text/css" class="hidden" onchange="importTheme(this)">
+        </label>
+        <button class="btn btn-sm btn-primary" type="button" onclick="newTheme()"><i class="fa fa-plus"></i> {{ _("New theme") }}</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}Everyone picks their own theme under Account › Appearance.
+        Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be
+        changed, but you can copy one and change the copy.{% endtrans %}</p>
+      <div class="theme-grid" id="theme-grid"><p class="text-muted">{{ _("Loading…") }}</p></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="theme-editor">
+    <div class="card-header theme-editor-bar">
+      <span class="card-title" id="te-title">{{ _("New theme") }}</span>
+      <div class="flex gap-2 items-center">
+        <span class="text-muted text-sm">{{ _("Preview") }}</span>
+        <button class="btn btn-sm btn-secondary" type="button" id="te-light" onclick="teMode('light')"><i class="fa fa-sun"></i> {{ _("Light") }}</button>
+        <button class="btn btn-sm btn-secondary" type="button" id="te-dark" onclick="teMode('dark')"><i class="fa fa-moon"></i> {{ _("Dark") }}</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}The whole page shows your changes as you make them; nobody
+        else sees them until you save. Leave a box empty to keep the standard value shown in it. Light mode's values
+        are also used in dark mode unless you give a dark one.{% endtrans %}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="te-name">{{ _("Name") }}</label>
+          <input class="form-control" id="te-name" maxlength="64" oninput="teNameChanged()"></div>
+        <div class="form-group"><label class="form-label" for="te-id">{{ _("File name") }}</label>
+          <input class="form-control font-mono" id="te-id" maxlength="64" oninput="teIdChanged()">
+          <div class="text-muted text-sm mt-1" id="te-id-hint"></div></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="te-desc">{{ _("Description") }}</label>
+        <textarea class="form-control" id="te-desc" rows="2" oninput="teChanged()"></textarea></div>
+
+      <div class="theme-sample mt-2">
+        <button class="btn btn-primary btn-sm" type="button">{{ _("Primary") }}</button>
+        <button class="btn btn-secondary btn-sm" type="button">{{ _("Secondary") }}</button>
+        <button class="btn btn-danger btn-sm" type="button">{{ _("Delete") }}</button>
+        <span class="badge badge-live badge-dot">{{ _("running") }}</span>
+        <span class="badge badge-success badge-dot">{{ _("ok") }}</span>
+        <span class="badge badge-warning badge-dot">{{ _("warning") }}</span>
+        <span class="badge badge-danger badge-dot">{{ _("failed") }}</span>
+        <span class="badge badge-info">{{ _("info") }}</span>
+        <div style="flex:1;min-width:140px"><div class="progress"><div class="progress-bar" style="width:62%"></div></div></div>
+      </div>
+      {#- Command output stays English, so its sample does too -#}
+      <div class="output-box mt-2" translate="no" style="white-space:pre"><span class="hl-punc">{</span><span class="hl-key">"pool"</span><span class="hl-punc">:</span> <span class="hl-str">"tank"</span><span class="hl-punc">,</span> <span class="hl-key">"free"</span><span class="hl-punc">:</span> <span class="hl-num">42</span><span class="hl-punc">,</span> <span class="hl-key">"ok"</span><span class="hl-punc">:</span> <span class="hl-kw">true</span><span class="hl-punc">}</span>  <span class="hl-com"># a comment</span>
+<span class="hl-ok">OK</span> <span class="hl-info">INFO</span> <span class="hl-warn">WARNING</span> <span class="hl-err">ERROR</span> plain output text</div>
+
+      <div id="te-tokens"></div>
+
+      <div class="tok-group">
+        <h3>{{ _("Extra CSS rules") }}</h3>
+        <p class="text-muted text-sm mb-2">{% trans trimmed %}Optional, for changing shapes as well as colors. The
+          built-in Classic and Camo themes have examples.{% endtrans %}</p>
+        <textarea class="form-control font-mono" id="te-extra" rows="8" spellcheck="false" oninput="teChanged()"></textarea>
+      </div>
+
+      <div class="flex items-center gap-2 mt-3">
+        <button class="btn btn-primary" type="button" id="te-save" onclick="teSave()"><i class="fa fa-floppy-disk"></i> {{ _("Save") }}</button>
+        <button class="btn btn-secondary" type="button" onclick="teClose()">{{ _("Cancel") }}</button>
+        <span class="text-sm" id="te-error" style="color:var(--danger)"></span>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
+
+{% if is_admin %}
+<div class="tab-panel settings" id="tab-login-page">
+  <!-- Login page (everyone) -->
+  <section class="card">
+    <div class="card-header">
+      <span class="card-title">{{ _("Login page") }}</span>
+      <span class="text-muted">{{ _("Applies to all users") }}</span>
+    </div>
+    <div class="card-body grid-2">
+      <div class="form-group">
+        <label class="form-label" for="login-title">{{ _("Heading on the login box") }}</label>
+        <select class="form-control" id="login-title" onchange="saveLoginTitle(this.value)">
+          {% for id, label in login_titles.items() %}
+          {% if id == 'app' %}
+          <option value="{{ id }}" translate="no">{{ label }}</option>
+          {% else %}
+          <option value="{{ id }}">{{ _("%(title)s (%(host)s)", title=_(label), host=hostname) }}</option>
+          {% endif %}
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <span class="form-label">{{ _("Background image") }}</span>
+        <div class="login-bg-preview" id="login-bg-preview"><span class="text-muted text-sm">{{ _("None, the theme's background is used") }}</span></div>
+        <div class="flex items-center gap-2 mt-2">
+          <label class="btn btn-sm btn-secondary" style="cursor:pointer">
+            <i class="fa fa-upload"></i> {{ _("Choose image…") }}
+            <input type="file" id="login-bg-file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" onchange="uploadLoginBackground(this)">
+          </label>
+          <button class="btn btn-sm btn-secondary hidden" id="login-bg-remove" onclick="removeLoginBackground()"><i class="fa fa-trash"></i> {{ _("Remove") }}</button>
+        </div>
+        <div class="text-muted text-sm mt-1">{{ _("JPEG, PNG, WebP or GIF, up to 10 MB. It fills the screen behind the login box.") }}</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="tab-panel settings" id="tab-server">
+  <!-- Server (everyone, needs a restart) -->
+  <section class="card">
+    <div class="card-header">
+      <span class="card-title">{{ _("Server") }}</span>
+      <span class="text-muted">{{ _("Applies to all users · restarts ThothNAS") }}</span>
+    </div>
+    <div class="card-body">
+      <div id="server-pending" class="alert alert-info pending hidden"></div>
+
+      <form id="server-form" onsubmit="saveServer(event)">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="srv-host">{{ _("Listen address") }}</label>
+            <input class="form-control font-mono" id="srv-host" name="host" required>
+            <div class="text-muted text-sm mt-1" id="srv-host-hint">{{ _("0.0.0.0 for all IPv4 interfaces, :: for IPv4 and IPv6") }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srv-port">{{ _("Port") }}</label>
+            <input class="form-control font-mono" id="srv-port" name="port" type="number" min="1" max="65535" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <span class="form-label">{{ _("Only on these interfaces") }}</span>
+          <div class="checks" id="srv-interfaces"></div>
+          <div class="text-muted text-sm mt-1">{% trans trimmed %}For example only the home network, not a VPN tunnel.
+            ThothNAS follows the interfaces' addresses as they change, and can always be reached from this machine
+            itself. Tick none to use the listen address above.{% endtrans %}</div>
+        </div>
+
+        <div class="form-group">
+          <label class="flex items-center gap-2" style="cursor:pointer">
+            <input type="checkbox" id="srv-use_https" name="use_https" onchange="syncHttps()"> {{ _("Use HTTPS") }}
+          </label>
+        </div>
+        <p class="text-muted text-sm mb-2" id="https-acme-hint">{% trans trimmed %}No certificate yet? System › HTTPS
+          Certificate gets a free one that browsers trust, and renews it.{% endtrans %}</p>
+        <div class="grid-2" id="https-fields">
+          <div class="form-group">
+            <label class="form-label" for="srv-ssl_cert">{{ _("Certificate file") }}</label>
+            <input class="form-control font-mono" id="srv-ssl_cert" translate="no" data-pick="file" data-pick-ext=".pem,.crt,.cer" data-pick-start="/etc/ssl" data-pick-title="{{ _('Choose the certificate') }}" name="ssl_cert" placeholder="/etc/ssl/certs/thothnas.pem">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srv-ssl_key">{{ _("Private key file") }}</label>
+            <input class="form-control font-mono" id="srv-ssl_key" translate="no" data-pick="file" data-pick-ext=".pem,.key" data-pick-start="/etc/ssl/private" data-pick-title="{{ _('Choose the private key') }}" name="ssl_key" placeholder="/etc/ssl/private/thothnas.key">
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="srv-allowed_group">{{ _("Administrators group") }}</label>
+            <input class="form-control font-mono" id="srv-allowed_group" name="allowed_group" required>
+            <div class="text-muted text-sm mt-1">{{ _("Members of this Linux group run the whole NAS.") }}</div>
+            <label class="flex items-center gap-2 mt-2" style="cursor:pointer">
+              <input type="checkbox" id="srv-user_logins" name="user_logins"> {{ _("Let other people sign in too") }}
+            </label>
+            <div class="text-muted text-sm mt-1">{% trans trimmed %}Everyone else with a login account can then sign in,
+              but only to their files, share links and own settings. Leave it unticked to keep ThothNAS for
+              administrators only.{% endtrans %}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srv-hmac_validity">{{ _("Auto-login link lifetime (seconds)") }}</label>
+            <input class="form-control font-mono" id="srv-hmac_validity" name="hmac_validity" type="number" min="10" max="86400" required>
+            <div class="text-muted text-sm mt-1">{{ _("How long an HMAC login link stays valid") }}</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="srv-session_timeout">{{ _("Log out after (minutes idle)") }}</label>
+            <input class="form-control font-mono" id="srv-session_timeout" name="session_timeout" type="number" min="5" max="43200" required>
+            <div class="text-muted text-sm mt-1">{{ _("Logs you out when the web interface hasn't been used for this long. Restarting the NAS always logs everyone out.") }}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 mt-2">
+          <button class="btn btn-primary" type="submit" id="srv-save"><i class="fa fa-rotate-right"></i> {{ _("Save and restart") }}</button>
+          <span class="text-muted text-sm" id="srv-note"></span>
+        </div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<div class="tab-panel settings" id="tab-backup">
+  <section class="card">
+    <div class="card-header">
+      <span class="card-title">{{ _("Configuration backup") }}</span>
+      <span class="text-muted">{{ _("Applies to all users") }}</span>
+    </div>
+    <div class="card-body">
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}
+        One encrypted file with this system's setup: shares, users and their passwords, schedules, mounts, VMs'
+        settings, features and keys. It doesn't hold your data (files, VM disks, backups); restoring it on a fresh
+        install with the same data disks brings the setup back.
+      {% endtrans %}</p>
+
+      <div class="cb-part">
+        <h3>{{ _("Download a backup now") }}</h3>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="cb-pass">{{ _("Passphrase") }}</label>
+            <input class="form-control" type="password" id="cb-pass" autocomplete="new-password"></div>
+          <div class="form-group"><label class="form-label" for="cb-pass2">{{ _("Passphrase again") }}</label>
+            <input class="form-control" type="password" id="cb-pass2" autocomplete="new-password"></div>
+        </div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="cb-luks" checked>
+          {{ _("Include the key files that unlock encrypted disks") }}</label>
+        <p class="text-muted text-sm mb-3">{% trans trimmed %}Keep the passphrase somewhere safe: without it the file
+          can't be opened. With the key files included, the file and its passphrase together unlock your encrypted
+          disks.{% endtrans %}</p>
+        <button class="btn btn-primary" type="button" onclick="downloadBackup()" id="cb-download">
+          <i class="fa fa-download"></i> {{ _("Download") }}</button>
+      </div>
+
+      <div class="cb-part">
+        <h3>{{ _("Scheduled backups") }}</h3>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="cs-enabled">
+          {{ _("Save a backup to a folder on a schedule") }}</label>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="cs-folder">{{ _("Folder (best on a data disk)") }}</label>
+            <input class="form-control font-mono" id="cs-folder" data-pick="dir"></div>
+          <div class="form-group"><label class="form-label" for="cs-cron">{{ _("Schedule (cron)") }}</label>
+            <input class="form-control font-mono" id="cs-cron" placeholder="0 4 * * *"></div>
+          <div class="form-group"><label class="form-label" for="cs-keep">{{ _("Keep the newest (0 keeps all)") }}</label>
+            <input class="form-control" id="cs-keep" type="number" min="0"></div>
+          <div class="form-group"><label class="form-label" for="cs-pass">{{ _("Passphrase") }}</label>
+            <input class="form-control" type="password" id="cs-pass" autocomplete="new-password"></div>
+        </div>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="cs-luks">
+          {{ _("Include the key files that unlock encrypted disks") }}</label>
+        <p class="text-muted text-sm mb-3">{% trans trimmed %}The passphrase is stored on this system so backups can run
+          unattended, so these files are only as safe as this system's own disk.{% endtrans %}</p>
+        <div class="flex gap-2">
+          <button class="btn btn-primary" type="button" onclick="saveSchedule()">{{ _("Save") }}</button>
+          <button class="btn btn-secondary" type="button" onclick="runSchedule()"><i class="fa fa-play"></i> {{ _("Back up now") }}</button>
+        </div>
+      </div>
+
+      <div class="cb-part">
+        <h3>{{ _("Restore a backup") }}</h3>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label" for="cr-file">{{ _("Backup file") }}</label>
+            <input class="form-control" type="file" id="cr-file" accept=".tnbackup"></div>
+          <div class="form-group"><label class="form-label" for="cr-pass">{{ _("Passphrase") }}</label>
+            <input class="form-control" type="password" id="cr-pass" autocomplete="off"></div>
+        </div>
+        <button class="btn btn-secondary" type="button" onclick="inspectBackup()" id="cr-inspect">
+          <i class="fa fa-magnifying-glass"></i> {{ _("Check the backup") }}</button>
+        <div id="cr-preview" class="mt-3"></div>
+      </div>
+    </div>
+  </section>
+</div>
+{% endif %}
+</div>
+
+<div class="modal-backdrop" id="tk-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header"><span class="modal-title">{{ _("New API token") }}</span>
+      <button class="modal-close" onclick="closeModal('tk-modal')">&times;</button></div>
+    <form class="modal-body" onsubmit="event.preventDefault(); tkCreate()">
+      <div class="form-group"><label class="form-label" for="tk-name">{{ _("Name") }}</label>
+        <input class="form-control" id="tk-name" placeholder="Home Assistant" translate="no" maxlength="60" required>
+        <div class="text-muted text-sm mt-1">{{ _("What uses it, so you know which to delete later.") }}</div></div>
+      <div class="form-group"><label class="form-label" for="tk-scope">{{ _("It may do") }}</label><select class="form-control" id="tk-scope"></select></div>
+      <div class="form-group"><label class="form-label" for="tk-days">{{ _("Stops working") }}</label><select class="form-control" id="tk-days"></select></div>
+      <div class="form-group"><label class="form-label" for="tk-password">{{ _("Your password") }}</label>
+        <input class="form-control" type="password" id="tk-password" autocomplete="current-password" required></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" type="button" onclick="closeModal('tk-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" type="submit">{{ _("Make token") }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ---- Background picture (yours) ----
+let bgLook = {{ bg_look|tojson }};
+let bgUrl = {{ (page_bg.url if page_bg else none)|tojson }};
+
+// Shows the picture and its look on this page right away, as other pages will
+function applyPageBg() {
+  const root = document.documentElement;
+  root.classList.toggle('has-page-bg', !!bgUrl);
+  root.classList.toggle('page-bg-glass', !!bgUrl && bgLook.glass);
+  root.classList.toggle('page-bg-sidebar', !!bgUrl && bgLook.sidebar);
+  root.style.setProperty('--page-bg-img', bgUrl ? `url("${bgUrl}")` : 'none');
+  root.style.setProperty('--page-bg-tint', bgLook.tint + '%');
+  root.style.setProperty('--page-bg-blur', bgLook.blur + 'px');
+  const preview = document.getElementById('page-bg-preview');
+  preview.style.backgroundImage = bgUrl ? `url("${bgUrl}")` : '';
+  preview.querySelector('span').classList.toggle('hidden', !!bgUrl);
+  document.getElementById('page-bg-remove').classList.toggle('hidden', !bgUrl);
+  document.getElementById('page-bg-look').classList.toggle('hidden', !bgUrl);
+  document.getElementById('page-bg-tint').value = bgLook.tint;
+  document.getElementById('page-bg-tint-v').textContent = bgLook.tint + '%';
+  document.getElementById('page-bg-blur').value = bgLook.blur;
+  document.getElementById('page-bg-blur-v').textContent = bgLook.blur + 'px';
+  document.getElementById('page-bg-glass').checked = bgLook.glass;
+  document.getElementById('page-bg-sidebar').checked = bgLook.sidebar;
+}
+
+function setBgLook(key, value) { bgLook[key] = value; applyPageBg(); }
+function saveBgLook() { return savePrefs({ background: bgLook }); }
+
+// Big photos are scaled down in the browser to save upload time and page loads
+async function shrinkPicture(file, max = 2560) {
+  try {
+    const bmp = await createImageBitmap(file);
+    if (Math.max(bmp.width, bmp.height) <= max && file.size <= 1024 * 1024) return file;
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff';  // JPEG has no transparency
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob || file;
+  } catch (e) {
+    return file;  // the server checks it anyway
+  }
+}
+
+async function uploadPageBackground(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  const form = new FormData();
+  form.append('image', await shrinkPicture(file), file.name);
+  try {
+    const res = await fetch('/settings/api/background', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    bgUrl = data.background && data.background.url;
+    applyPageBg();
+    showToast(_('Background picture saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function removePageBackground() {
+  try {
+    await del('/settings/api/background');
+    bgUrl = null;
+    applyPageBg();
+    showToast(_('Background picture removed'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Login page ----
+function renderLogin(r) {
+  document.getElementById('login-title').value = r.title;
+  const preview = document.getElementById('login-bg-preview');
+  preview.style.backgroundImage = r.background ? `url("${r.background}")` : '';
+  preview.querySelector('span').classList.toggle('hidden', !!r.background);
+  document.getElementById('login-bg-remove').classList.toggle('hidden', !r.background);
+}
+
+async function loadLogin() {
+  try { renderLogin(await get('/settings/api/login')); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveLoginTitle(title) {
+  try { renderLogin(await put('/settings/api/login', { title })); showToast(_('Login page heading saved'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function uploadLoginBackground(input) {
+  const file = input.files[0];
+  input.value = '';
+  if (!file) return;
+  const form = new FormData();
+  form.append('image', file);
+  try {
+    const res = await fetch('/settings/api/login/background', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    renderLogin(data);
+    showToast(_('Login background saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function removeLoginBackground() {
+  try { renderLogin(await del('/settings/api/login/background')); showToast(_('Login background removed'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Server ----
+const SERVER_FIELDS = ['host', 'port', 'use_https', 'ssl_cert', 'ssl_key', 'allowed_group', 'user_logins', 'hmac_validity', 'session_timeout'];
+let countdownTimer = null;
+
+function field(name) { return document.getElementById(`srv-${name}`); }
+
+function syncHost() {
+  const any = !!document.querySelector('#srv-interfaces input:checked');
+  field('host').disabled = any || field('port').disabled;
+  document.getElementById('srv-host-hint').textContent = any
+    ? _('Not used while interfaces are ticked below')
+    : _('0.0.0.0 for all IPv4 interfaces, :: for IPv4 and IPv6');
+}
+
+function syncHttps() {
+  document.getElementById('https-fields').classList.toggle('hidden', !field('use_https').checked);
+}
+
+function showFieldErrors(errors = {}) {
+  document.querySelectorAll('#server-form .field-error').forEach(e => e.remove());
+  document.querySelectorAll('#server-form .invalid').forEach(e => e.classList.remove('invalid'));
+  Object.entries(errors).forEach(([name, msg]) => {
+    const input = field(name);
+    if (!input) return;
+    input.classList.add('invalid');
+    const div = document.createElement('div');
+    div.className = 'field-error';
+    div.textContent = msg;
+    input.closest('.form-group').appendChild(div);
+  });
+}
+
+function setFormLocked(locked) {
+  document.querySelectorAll('#server-form input, #server-form button').forEach(el => { el.disabled = locked; });
+  syncHost();
+}
+
+function startCountdown(seconds, el, onEnd) {
+  clearInterval(countdownTimer);
+  const end = Date.now() + seconds * 1000;
+  const tick = () => {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    if (!left) { clearInterval(countdownTimer); onEnd?.(); }
+  };
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+function renderPending(pending, confirmable) {
+  const box = document.getElementById('server-pending');
+  box.classList.toggle('hidden', !pending);
+  setFormLocked(!!pending);
+  if (!pending) return;
+  const countdown = '<span class="countdown"></span>';
+  if (confirmable) {
+    box.innerHTML = `<span>${_('<strong>Keep these server settings?</strong> They revert in {countdown} unless you confirm.', { countdown })}</span>
+      <button class="btn btn-sm btn-primary" onclick="confirmServer()">${esc(_('Keep settings'))}</button>
+      <button class="btn btn-sm btn-secondary" onclick="revertServer()">${esc(_('Revert now'))}</button>`;
+  } else {
+    // only possible on the old instance in the moment before it restarts
+    box.innerHTML = `<span>${_('Restarting with the new settings… they revert in {countdown} unless confirmed from the new address.', { countdown })}</span>`;
+  }
+  startCountdown(pending.seconds_left, box.querySelector('.countdown'), () => setTimeout(loadServer, 3000));
+}
+
+async function loadServer() {
+  try {
+    const r = await get('/settings/api/server');
+    SERVER_FIELDS.forEach(name => {
+      const input = field(name);
+      if (input.type === 'checkbox') input.checked = !!r.values[name];
+      else input.value = r.values[name] ?? '';
+    });
+    const chosen = r.values.interfaces.split(' ').filter(Boolean);
+    document.getElementById('srv-interfaces').innerHTML = r.interfaces.map(i => `<label>
+      <input type="checkbox" value="${esc(i.name)}" onchange="syncHost()" ${chosen.includes(i.name) ? 'checked' : ''}>
+      <span><span class="font-mono">${esc(i.name)}</span>
+      <span class="text-muted text-sm">${esc(i.ips.join(', ') || _('no address'))}</span></span></label>`).join('');
+    syncHttps();
+    showFieldErrors();
+    renderPending(r.pending, r.confirmable);
+    document.getElementById('srv-note').textContent = _n(
+      "If ThothNAS can't be reached afterwards, the old settings come back after {n} minute.",
+      "If ThothNAS can't be reached afterwards, the old settings come back after {n} minutes.", r.rollback_seconds / 60);
+  } catch (e) {
+    showToast(e.message, 'error');
+  }
+}
+
+async function saveServer(ev) {
+  ev.preventDefault();
+  const body = {};
+  SERVER_FIELDS.forEach(name => {
+    const input = field(name);
+    body[name] = input.type === 'checkbox' ? input.checked : input.value;
+  });
+  body.interfaces = [...document.querySelectorAll('#srv-interfaces input:checked')].map(c => c.value);
+  if (!confirmAction(_('Save these settings and restart ThothNAS? Everyone is disconnected briefly.'))) return;
+  setFormLocked(true);
+  // fetch directly: the error response carries per-field messages
+  const res = await fetch('/settings/api/server', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const r = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    setFormLocked(false);
+    showFieldErrors(r.fields);
+    showToast(r.error || `HTTP ${res.status}`, 'error');
+    return;
+  }
+  if (r.unchanged) {
+    setFormLocked(false);
+    showToast(_('Nothing changed'), 'info');
+    return;
+  }
+  const box = document.getElementById('server-pending');
+  box.classList.remove('hidden');
+  box.innerHTML = `<span>${_("Restarting… opening {link} to confirm. If it doesn't load, the old settings come back in {countdown}.", {
+    link: `<a href="${esc(r.new_url)}" translate="no">${esc(r.new_url)}</a>`, countdown: '<span class="countdown"></span>' })}</span>`;
+  startCountdown(r.seconds, box.querySelector('.countdown'));
+  // give the restart a moment, then go to the new address to confirm there
+  setTimeout(() => { window.location.href = r.new_url; }, 6000);
+}
+
+async function confirmServer() {
+  try {
+    await post('/settings/api/server/confirm');
+    clearInterval(countdownTimer);
+    showToast(_('Server settings kept'), 'success');
+    loadServer();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function revertServer() {
+  if (!confirmAction(_('Revert to the previous server settings now? ThothNAS restarts on its old address.'))) return;
+  try {
+    await post('/settings/api/server/revert');
+    showToast(_('Reverting…'), 'info');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Configuration backup ----
+async function downloadBackup() {
+  const pass = document.getElementById('cb-pass').value;
+  if (pass !== document.getElementById('cb-pass2').value) { showToast(_('The passphrases are different'), 'error'); return; }
+  const btn = document.getElementById('cb-download');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/configbackup/api/download', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ passphrase: pass, luks_keys: document.getElementById('cb-luks').checked }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `HTTP ${res.status}`);
+    const name = (res.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)/)?.[1] || 'thothnas-config.tnbackup';
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await res.blob()), download: name });
+    a.click();
+    URL.revokeObjectURL(a.href);
+    document.getElementById('cb-pass').value = document.getElementById('cb-pass2').value = '';
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function loadSchedule() {
+  try {
+    const s = await get('/configbackup/api/schedule');
+    document.getElementById('cs-enabled').checked = s.enabled === '1';
+    document.getElementById('cs-folder').value = s.folder;
+    document.getElementById('cs-cron').value = s.cron;
+    document.getElementById('cs-keep').value = s.keep;
+    document.getElementById('cs-luks').checked = s.luks_keys === '1';
+    document.getElementById('cs-pass').placeholder = s.has_passphrase ? _('saved (type to change)') : '';
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveSchedule() {
+  try {
+    await put('/configbackup/api/schedule', {
+      enabled: document.getElementById('cs-enabled').checked,
+      folder: document.getElementById('cs-folder').value,
+      cron: document.getElementById('cs-cron').value,
+      keep: document.getElementById('cs-keep').value,
+      luks_keys: document.getElementById('cs-luks').checked,
+      passphrase: document.getElementById('cs-pass').value,
+    });
+    document.getElementById('cs-pass').value = '';
+    showToast(_('Saved'), 'success');
+    loadSchedule();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runSchedule() { runTask('/configbackup/api/schedule/run', {}, _('Configuration backup')); }
+
+let preview = null;
+
+async function inspectBackup() {
+  const file = document.getElementById('cr-file').files[0];
+  if (!file) { showToast(_('Choose the backup file'), 'error'); return; }
+  const form = new FormData();
+  form.append('file', file);
+  form.append('passphrase', document.getElementById('cr-pass').value);
+  const btn = document.getElementById('cr-inspect');
+  btn.disabled = true;
+  try {
+    const res = await fetch('/configbackup/api/inspect', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    preview = data;
+    renderPreview();
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderPreview() {
+  const p = preview;
+  const li = (text, cls = '') => `<li class="${cls}">${esc(text)}</li>`;
+  const list = items => items.length ? `<ul class="cb-list">${items.join('')}</ul>` : `<p class="text-muted text-sm">${esc(_('None.'))}</p>`;
+  const note = text => `<p class="text-muted text-sm">${esc(text)}</p>`;
+  const toInstall = p.features.filter(f => !f.installed);
+  const missing = p.storage.filter(s => !s.found);
+  const u = p.users;
+  // Names, versions and the host come from the backup: escaped, and kept from translators
+  const name = s => `<strong translate="no">${esc(s)}</strong>`;
+  const plain = s => `<span translate="no">${esc(s)}</span>`;
+  document.getElementById('cr-preview').innerHTML = `
+    <div class="alert alert-info">${_('Backup of {host} ({os}), made {when} by ThothNAS {version}.', {
+      host: name(p.hostname), os: plain(p.os), when: plain(p.created), version: plain(p.thothnas_version) })}</div>
+    ${p.too_new ? `<div class="alert alert-danger">${_('This backup is from a newer ThothNAS than this one ({version}). Update ThothNAS first.', {
+      version: plain(p.this_version) })}</div>` : ''}
+    <h3 class="mt-3">${esc(_('Features to install'))}</h3>
+    ${list(toInstall.map(f => li(f.known ? f.name : _('{feature} (not in this ThothNAS version; skipped)', { feature: f.name }), f.known ? '' : 'missing')))}
+    <h3>${esc(_('Users and groups'))}</h3>
+    ${list([...u.create.map(n => li(_('Create user {name}', { name: n }))), ...u.groups_create.map(n => li(_('Create group {name}', { name: n }))),
+            ...u.exist.map(n => li(_('{name} exists already', { name: n }))),
+            ...u.clash.concat(u.groups_clash).map(t => li(_('{problem}: left alone', { problem: t }), 'clash'))])}
+    <h3>${esc(_('Disks the setup needs'))}</h3>
+    ${list(p.storage.map(s => li(s.found ? _('{kind} {name}: found', s)
+                                         : s.note ? _('{kind} {name}: not found ({note})', s) : _('{kind} {name}: not found', s),
+                                 s.found ? '' : 'missing')))}
+    ${missing.length ? note(_('Missing disks are reported and skipped; attach them and restore again to pick them up.')) : ''}
+    ${p.vms.length || p.stacks.length ? `<h3>${esc(_('Virtual machines and stacks'))}</h3>${list([...p.vms.map(v => li(_('VM {name}', { name: v }))),
+       ...p.stacks.map(s => li(_('Compose stack {name}', { name: s })))])}
+       ${note(_('Those set to start at boot are started; the rest stay stopped.'))}` : ''}
+    ${p.luks_keys ? '' : note(_('This backup has no key files for encrypted disks; unlock them with their passphrase afterwards.'))}
+    <label class="flex items-center gap-2 mt-3" style="cursor:pointer"><input type="checkbox" id="cr-host" checked>
+      ${_('Also set the host name ({host}) and time zone ({zone})', {
+        host: plain(p.hostname), zone: p.timezone ? plain(p.timezone) : esc(_('unchanged')) })}</label>
+    ${p.fresh ? '' : `<div class="alert alert-danger mt-3">${_("This system is already set up. Restoring replaces its settings with the backup's (the current database is kept as {file}).", {
+      file: plain('/etc/thothnas.db.before-restore') })}
+      <label class="flex items-center gap-2 mt-2" style="cursor:pointer"><input type="checkbox" id="cr-replace">
+      ${esc(_("Replace this system's setup"))}</label></div>`}
+    <div class="mt-3"><button class="btn btn-primary" type="button" onclick="startRestore()" ${p.too_new ? 'disabled' : ''}>
+      <i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button></div>`;
+}
+
+function startRestore() {
+  const replace = document.getElementById('cr-replace');
+  if (replace && !replace.checked) { showToast(_('Tick "{label}" to go ahead', { label: _("Replace this system's setup") }), 'error'); return; }
+  if (!confirmAction(_('Restore this configuration? ThothNAS restarts when it finishes.'))) return;
+  runTask('/configbackup/api/restore', {
+    token: preview.token, host: document.getElementById('cr-host').checked, replace: !!replace,
+  }, _('Restore configuration'), () => setTimeout(() => location.reload(), 8000));
+}
+
+// ---- Two-factor login ----
+let tfCodes = [];
+
+function tfShow(part) {
+  ['off', 'setup', 'on'].forEach(p => document.getElementById(`tf-${p}`).classList.toggle('hidden', p !== part));
+}
+
+function tfShowCodes(codes) {
+  tfCodes = codes;
+  document.getElementById('tf-codes-list').innerHTML = codes.map(c => `<div>${esc(c)}</div>`).join('');
+  document.getElementById('tf-codes').classList.remove('hidden');
+}
+
+async function tfLoad() {
+  let st;
+  try { st = await get('/twofactor/api/status'); } catch (e) { showToast(e.message, 'error'); return; }
+  tfShow(st.enabled ? 'on' : 'off');
+  document.getElementById('tf-left').textContent = _n('{n} recovery code left.', '{n} recovery codes left.', st.recovery_left);
+  const others = document.getElementById('tf-others-list');
+  others.innerHTML = '';
+  st.others.forEach(u => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-sm btn-secondary';
+    b.type = 'button';
+    b.innerHTML = '<i class="fa fa-user-slash"></i> ';
+    b.append(_('Turn off for {user}', { user: u }));
+    b.onclick = async () => {
+      if (!confirmAction(_('Turn off two-factor login for {user}? They will sign in with just their password.', { user: u }))) return;
+      try { await post('/twofactor/api/disable', { username: u }); showToast(_('Turned off for {user}', { user: u }), 'success'); tfLoad(); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    others.appendChild(b);
+  });
+  document.getElementById('tf-others').classList.toggle('hidden', !st.others.length);
+}
+
+async function tfSetup() {
+  try {
+    const r = await post('/twofactor/api/setup', {});
+    document.getElementById('tf-secret').textContent = r.secret;
+    const img = document.getElementById('tf-qr');
+    img.src = r.qr || '';
+    img.classList.toggle('hidden', !r.qr);
+    document.getElementById('tf-code').value = '';
+    document.getElementById('tf-codes').classList.add('hidden');
+    tfShow('setup');
+    document.getElementById('tf-code').focus();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function tfConfirm() {
+  try {
+    const r = await post('/twofactor/api/confirm', { code: document.getElementById('tf-code').value });
+    showToast(_('Two-factor login is on'), 'success');
+    await tfLoad();
+    tfShowCodes(r.recovery);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function tfRecovery() {
+  if (!confirmAction(_('Make ten new recovery codes? The old ones stop working.'))) return;
+  try { const r = await post('/twofactor/api/recovery', {}); await tfLoad(); tfShowCodes(r.recovery); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function tfDisable() {
+  const code = prompt(_('To turn off two-factor login, enter a code from the app (or a recovery code):'));
+  if (!code) return;
+  try {
+    await post('/twofactor/api/disable', { code });
+    document.getElementById('tf-codes').classList.add('hidden');
+    showToast(_('Two-factor login is off'), 'success');
+    tfLoad();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- API tokens ----
+let tk = null;
+
+const tkDate = ts => ts ? new Date(ts * 1000).toLocaleDateString() : '';
+
+async function tkLoad() {
+  try { tk = await get('/apitokens/api/tokens'); } catch (e) { showToast(e.message, 'error'); return; }
+  const tb = document.getElementById('tk-list');
+  tb.innerHTML = tk.tokens.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No tokens.'))}</td></tr>`;
+  tk.tokens.forEach(t => {
+    const tr = document.createElement('tr');
+    const expired = t.expires && t.expires < tk.now;
+    tr.innerHTML = `<td><div class="n"></div><div class="text-muted text-sm font-mono h"></div></td><td class="text-sm s"></td>
+      <td class="text-sm">${tkDate(t.created)}</td>
+      <td class="text-sm">${t.expires ? (expired ? `<span class="badge badge-muted">${esc(_('expired'))}</span>` : tkDate(t.expires)) : esc(_('never'))}</td>
+      <td class="text-sm u"></td>
+      <td><button class="btn btn-sm btn-danger" type="button" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+    tr.querySelector('.n').textContent = t.name + (tk.admin && t.username !== tk.me ? ` (${t.username})` : '');
+    tr.querySelector('.h').textContent = t.hint || '';
+    tr.querySelector('.s').textContent = tk.scopes[t.scope] || t.scope;
+    tr.querySelector('.u').textContent = t.last_used
+      ? _('{when} from {address}', { when: new Date(t.last_used * 1000).toLocaleString(), address: t.last_address }) : _('never');
+    tr.querySelector('button').onclick = async () => {
+      if (!confirmAction(_('Delete the token "{name}"? Whatever uses it stops working.', { name: t.name }))) return;
+      try { await del(`/apitokens/api/tokens/${t.id}`); tkLoad(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function tkNew() {
+  const scope = document.getElementById('tk-scope'), days = document.getElementById('tk-days');
+  if (!scope.options.length) {
+    Object.entries(tk.scopes).forEach(([k, v]) => scope.add(new Option(v, k)));
+    tk.expiry_days.forEach(d => days.add(new Option(d ? _n('After {n} day', 'After {n} days', d) : _('Never'), d)));
+    days.value = '90';
+  }
+  document.getElementById('tk-name').value = '';
+  document.getElementById('tk-password').value = '';
+  openModal('tk-modal');
+}
+
+async function tkCreate() {
+  const body = { name: document.getElementById('tk-name').value, scope: document.getElementById('tk-scope').value,
+                 days: Number(document.getElementById('tk-days').value), password: document.getElementById('tk-password').value };
+  try {
+    const r = await post('/apitokens/api/tokens', body);
+    closeModal('tk-modal');
+    document.getElementById('tk-token').textContent = r.token;
+    document.getElementById('tk-example').textContent =
+      `curl -H "Authorization: Bearer ${r.token}" ${location.origin}${tnUrl('/api/auth/status')}`;
+    document.getElementById('tk-made').classList.remove('hidden');
+    tkLoad();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function changePassword(form) {
+  try {
+    await post('/settings/api/password', { current: form.current.value, password: form.password.value });
+    form.reset();
+    showToast(_('Password changed'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+{% if is_admin %}
+// ---- Themes ----
+// A theme is edited as its parts (appearance.parse_theme) and saved as the
+// CSS file built here. While the editor is open, that CSS replaces the
+// current theme on this page, so the whole page is the preview.
+let themes = [], baseTokens = [], te = null;
+
+const TOKEN_GROUPS = [
+  [_('Accent'), /^--(accent|live)/],
+  [_('Page and text'), /^--(bg|surface2?|border(-strong)?|text(-muted)?|meter-empty)$/],
+  [_('Sidebar'), /^--sidebar-(?!width)/],
+  [_('Status colors'), /^--(danger|success|warning|info)$/],
+  [_('Output boxes'), /^--(output|hl)-/],
+  [_('Graphs'), /^--series-/],
+  [_('Shapes and fonts'), /^--(font-|radius|shadow|transition|topbar-height|sidebar-width)/],
+  [_('Other'), /./],
+];
+const TOKEN_LABELS = {
+  '--accent': _('Accent (buttons, current page)'), '--accent-dark': _('Accent, darker'), '--accent-light': _('Accent, lighter'),
+  '--accent-text': _('Accent colored text'), '--accent-ink': _('Text on the accent'), '--accent-soft': _('Focus glow'),
+  '--live': _('Running, mounted'), '--live-glow': _('Running glow'),
+  '--bg': _('Page background'), '--surface': _('Panels'), '--surface2': _('Table headers, hover'), '--border': _('Lines'),
+  '--border-strong': _('Box and button edges'), '--text': _('Text'), '--text-muted': _('Quieter text'),
+  '--meter-empty': _('Empty part of bars'),
+  '--sidebar-bg': _('Background'), '--sidebar-text': _('Text'), '--sidebar-muted': _('Quieter text'),
+  '--sidebar-heading': _('Headings'), '--sidebar-guide': _('Guide lines'), '--sidebar-hover': _('Hover'),
+  '--sidebar-active': _('Current page'), '--sidebar-border': _('Edge'), '--sidebar-footer-bg': _('Bottom area'),
+  '--sidebar-footer-border': _('Bottom area edge'),
+  '--danger': _('Danger, failed'), '--success': _('Success'), '--warning': _('Warning'), '--info': _('Information'),
+  '--output-bg': _('Background'), '--output-text': _('Text'), '--hl-key': _('Names'), '--hl-str': _('Text values'),
+  '--hl-num': _('Numbers'), '--hl-kw': _('Keywords'), '--hl-punc': _('Punctuation'), '--hl-com': _('Comments'),
+  '--hl-err': _('Errors'), '--hl-warn': _('Warnings'), '--hl-ok': _('OK'), '--hl-info': _('Info'),
+  '--series-1': _('First line'), '--series-2': _('Second line'),
+  '--font-sans': _('Interface font'), '--font-mono': _('Code font'), '--radius': _('Corner rounding'),
+  '--shadow': _('Panel shadow'), '--shadow-lg': _('Dialog shadow'), '--transition': _('Animation speed'),
+  '--topbar-height': _('Top bar height'), '--sidebar-width': _('Sidebar width'),
+};
+
+const themeSelect = () => document.getElementById('set-theme');
+const currentThemeId = () => themeSelect()?.value;
+
+function baseValue(mode, k) {
+  const b = baseTokens.find(t => t.name === k);
+  return b ? (mode === 'dark' ? b.dark ?? b.light : b.light) : undefined;
+}
+
+// What a token comes out as. The theme's :root comes after main.css's dark
+// block, so in dark mode a theme's light value beats the standard dark one.
+function effective(t, mode, k) {
+  if (mode === 'dark') return t.dark[k] ?? t.light[k] ?? baseValue('dark', k);
+  return t.light[k] ?? baseValue('light', k);
+}
+
+function allTokens(t) {
+  const names = baseTokens.map(b => b.name);
+  for (const k of [...Object.keys(t.light), ...Object.keys(t.dark)]) if (!names.includes(k)) names.push(k);
+  return names;
+}
+
+function tokenStyle(t, mode) {
+  return allTokens(t).map(k => `${k}:${effective(t, mode, k) ?? ''}`).join(';');
+}
+
+function miniPreview(t, mode) {
+  return `<div class="tm" style="${esc(tokenStyle(t, mode))}" title="${esc(mode === 'dark' ? _('Dark') : _('Light'))}">
+    <div class="tm-side"><i></i><i class="on"></i><i></i><i></i></div>
+    <div class="tm-main"><div class="tm-card"><b></b><s></s><s style="width:55%"></s>
+      <div class="tm-row"><span class="tm-btn"></span><span class="tm-dot"></span><span class="tm-dot w"></span><span class="tm-dot d"></span></div>
+    </div></div></div>`;
+}
+
+function renderThemes() {
+  const cur = currentThemeId();
+  document.getElementById('theme-grid').innerHTML = themes.map(t => {
+    const badges = [
+      t.id === cur ? `<span class="badge badge-live">${esc(_('yours now'))}</span>` : '',
+      t.custom ? `<span class="badge badge-info">${esc(_('made here'))}</span>` : `<span class="badge badge-muted">${esc(_('built in'))}</span>`,
+      t.custom && t.builtin ? `<span class="badge badge-warning">${esc(_('replaces a built-in'))}</span>` : '',
+    ].join(' ');
+    const id = esc(t.id);
+    return `<div class="theme-card${t.id === cur ? ' current' : ''}">
+      <div class="theme-minis">${miniPreview(t, 'light')}${miniPreview(t, 'dark')}</div>
+      <div translate="no"><strong>${esc(t.name)}</strong> <span class="text-muted text-sm font-mono">${id}</span></div>
+      <div>${badges}</div>
+      <div class="desc">${esc(t.description)}</div>
+      <div class="actions">
+        ${t.id === cur ? '' : `<button class="btn btn-sm btn-primary" type="button" onclick="useTheme('${id}')">${esc(_('Use'))}</button>`}
+        ${t.custom ? `<button class="btn btn-sm btn-secondary" type="button" onclick="editTheme('${id}')"><i class="fa fa-pen"></i> ${esc(_('Edit'))}</button>` : ''}
+        <button class="btn btn-sm btn-secondary" type="button" onclick="copyTheme('${id}')"><i class="fa fa-copy"></i> ${esc(t.custom ? _('Copy') : _('Copy and edit'))}</button>
+        <button class="btn btn-sm btn-secondary" type="button" onclick="downloadTheme('${id}')" title="${esc(_('Download the CSS file'))}"><i class="fa fa-download"></i></button>
+        ${t.custom ? `<button class="btn btn-sm btn-danger" type="button" onclick="deleteTheme('${id}')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>` : ''}
+      </div></div>`;
+  }).join('');
+}
+
+// Keeps Account › Appearance's theme menu (and this page's stylesheet) in
+// step with the files. A theme that is gone falls back to the standard one.
+function syncThemeMenu() {
+  const sel = themeSelect();
+  if (!sel) return;
+  const was = sel.value;
+  sel.innerHTML = themes.map(t =>
+    `<option value="${esc(t.id)}"${t.css_url ? ` data-css="${esc(t.css_url)}"` : ''}>${esc(t.name)}</option>`).join('');
+  sel.value = themes.some(t => t.id === was) ? was : themes[0].id;
+  const link = document.getElementById('appearance-theme');
+  const css = sel.selectedOptions[0]?.dataset.css;
+  if (sel.value !== was) setAppearance(sel);
+  else if (link && css && link.getAttribute('href') !== css) link.href = css;
+}
+
+async function loadThemes() {
+  try {
+    const r = await get('/settings/api/themes');
+    themes = r.themes; baseTokens = r.tokens;
+    syncThemeMenu();
+    renderThemes();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function themesChanged(r) {
+  themes = r.themes;
+  syncThemeMenu();
+  renderThemes();
+}
+
+function useTheme(id) {
+  const sel = themeSelect();
+  sel.value = id;
+  setAppearance(sel);
+  renderThemes();
+  showToast(_('You now use {name}', { name: themes.find(t => t.id === id)?.name }), 'success');
+}
+
+function slug(s) {
+  return s.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|-+$/g, '').slice(0, 64) || 'theme';
+}
+
+function freeId(base) {
+  const taken = new Set(themes.filter(t => t.custom).map(t => t.id).concat('thoth'));
+  let id = base, n = 2;
+  while (taken.has(id)) id = `${base}-${n++}`.slice(-64);
+  return id;
+}
+
+function wrapText(text, indent = '   ', width = 76) {
+  return text.split('\n').map(par => {
+    const lines = [];
+    let line = '';
+    for (const w of par.split(/\s+/).filter(Boolean)) {
+      if (line && indent.length + line.length + 1 + w.length > width) { lines.push(line); line = w; }
+      else line = line ? `${line} ${w}` : w;
+    }
+    lines.push(line);
+    return lines.map(l => l ? indent + l : '').join('\n');
+  }).join('\n');
+}
+
+function themeCss(t) {
+  const clean = s => s.replace(/\*\//g, '* /');
+  let out = `/* ThothNAS theme\n   name: ${clean(t.name.replace(/\s+/g, ' ').trim())}`;
+  const desc = clean(t.description.trim());
+  out += desc ? `\n\n${wrapText(desc)} */\n` : ' */\n';
+  const block = (sel, vals) => {
+    const keys = allTokens(t).filter(k => vals[k]);
+    return keys.length ? `\n${sel} {\n${keys.map(k => `  ${k}: ${vals[k]};`).join('\n')}\n}\n` : '';
+  };
+  out += block(':root', t.light) + block('[data-theme="dark"]', t.dark);
+  if (t.extra.trim()) out += `\n${t.extra.trim()}\n`;
+  return out;
+}
+
+// --- Editor ---
+
+// Resolves colors (var() included) through hidden elements carrying the tokens
+const probes = {};
+function probe(mode) {
+  if (!probes[mode]) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:none;color:rgb(1, 2, 3)';
+    probes[mode] = wrap.appendChild(document.createElement('span'));
+    document.body.appendChild(wrap);
+  }
+  return probes[mode];
+}
+
+function resolveColor(mode, k) {
+  const p = probe(mode);
+  p.style.color = `var(${k})`;
+  const c = getComputedStyle(p).color;
+  if (c === 'rgb(1, 2, 3)') return null;
+  const m = c.match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+  return m ? { hex: '#' + m.slice(1, 4).map(n => (+n).toString(16).padStart(2, '0')).join(''), a: m[4] ?? '1' } : null;
+}
+
+function isColorToken(k) {
+  const v = baseValue('light', k) ?? te.light[k] ?? te.dark[k] ?? '';
+  return !v.startsWith('var(') ? CSS.supports('color', v) : true;
+}
+
+const badValue = v => /[;{}\n]|\/\*/.test(v);
+
+function teCss() {
+  te.name = document.getElementById('te-name').value;
+  te.description = document.getElementById('te-desc').value;
+  te.extra = document.getElementById('te-extra').value;
+  return themeCss(te);
+}
+
+function teRenderTokens() {
+  const groups = TOKEN_GROUPS.map(([label]) => ({ label, rows: [] }));
+  for (const k of allTokens(te)) {
+    const g = TOKEN_GROUPS.findIndex(([, rx]) => rx.test(k));
+    const cell = mode => `<td><div class="tok-cell">
+        ${isColorToken(k) ? `<input type="color" data-token="${k}" data-mode="${mode}" oninput="tePick(this)">` : ''}
+        <input class="form-control font-mono" data-token="${k}" data-mode="${mode}" value="${esc(te[mode][k] ?? '')}" oninput="teValue(this)">
+      </div></td>`;
+    groups[g].rows.push(`<tr><td>${esc(TOKEN_LABELS[k] || k)}<div class="tok-name">${k}</div></td>${cell('light')}${cell('dark')}</tr>`);
+  }
+  document.getElementById('te-tokens').innerHTML = groups.filter(g => g.rows.length).map(g =>
+    `<div class="tok-group"><h3>${esc(g.label)}</h3><table class="tok-table">
+      <thead><tr><th></th><th>${esc(_('Light'))}</th><th>${esc(_('Dark'))}</th></tr></thead><tbody>${g.rows.join('')}</tbody></table></div>`).join('');
+}
+
+// Placeholders show what an empty box comes out as; swatches show the color
+function teRefresh() {
+  for (const mode of ['light', 'dark']) {
+    const p = probe(mode);
+    p.setAttribute('style', tokenStyle(te, mode));
+  }
+  document.querySelectorAll('#te-tokens input.form-control').forEach(inp => {
+    const { token: k, mode } = inp.dataset;
+    inp.placeholder = mode === 'dark' && te.light[k] && !te.dark[k] ? _('same as light') : (baseValue(mode, k) ?? '');
+    inp.classList.toggle('invalid', badValue(inp.value));
+  });
+  document.querySelectorAll('#te-tokens input[type=color]').forEach(sw => {
+    const c = resolveColor(sw.dataset.mode, sw.dataset.token);
+    sw.disabled = !c;
+    if (c) { sw.value = c.hex; sw.dataset.alpha = c.a; }
+  });
+  document.getElementById('theme-preview').textContent = teCss();
+}
+
+function teValue(inp) {
+  const { token: k, mode } = inp.dataset;
+  const v = inp.value.trim();
+  if (v) te[mode][k] = v; else delete te[mode][k];
+  teChanged();
+}
+
+// Keeps a see-through color see-through when a new color is picked
+function tePick(sw) {
+  const inp = sw.parentElement.querySelector('input.form-control');
+  const a = parseFloat(sw.dataset.alpha ?? '1');
+  if (a < 1) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(sw.value.slice(i, i + 2), 16));
+    inp.value = `rgba(${r},${g},${b},${+a.toFixed(3)})`;
+  } else inp.value = sw.value;
+  teValue(inp);
+}
+
+function teChanged() {
+  te.dirty = true;
+  teRefresh();
+}
+
+function teIdHint() {
+  const id = document.getElementById('te-id').value;
+  const hint = document.getElementById('te-id-hint');
+  const clash = themes.find(t => t.id === id);
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)) hint.textContent = _('Lower case letters, digits, - and _ only.');
+  else if (te.isNew && clash?.custom) hint.textContent = _('"{name}" is already saved as {file}.', { name: clash.name, file: `${id}.css` });
+  else if (clash && !clash.custom && te.isNew) hint.textContent = _('Replaces the built-in "{name}" theme for everyone.', { name: clash.name });
+  else hint.textContent = _('Saved as {file}', { file: `/etc/thothnas/themes/${id}.css` });
+}
+
+function teNameChanged() {
+  if (te.isNew && !te.idEdited) document.getElementById('te-id').value = freeId(slug(document.getElementById('te-name').value));
+  teIdHint();
+  teChanged();
+}
+
+function teIdChanged() { te.idEdited = true; teIdHint(); }
+
+function teMode(mode) {
+  document.documentElement.setAttribute('data-theme', mode);
+  setThemeIcons(mode);
+  document.getElementById('te-light').classList.toggle('btn-primary', mode === 'light');
+  document.getElementById('te-dark').classList.toggle('btn-primary', mode === 'dark');
+  document.getElementById('te-light').classList.toggle('btn-secondary', mode !== 'light');
+  document.getElementById('te-dark').classList.toggle('btn-secondary', mode !== 'dark');
+}
+
+function teOpen(t, { isNew, id, title }) {
+  if (te && te.dirty && !confirmAction(_('Throw away the changes to the theme you are editing?'))) return;
+  te = { ...t, light: { ...t.light }, dark: { ...t.dark }, isNew, id, idEdited: false, dirty: false,
+         mode: te?.mode ?? document.documentElement.getAttribute('data-theme') };
+  document.getElementById('te-title').textContent = title;
+  document.getElementById('te-name').value = t.name;
+  document.getElementById('te-desc').value = t.description;
+  document.getElementById('te-extra').value = t.extra;
+  const idInput = document.getElementById('te-id');
+  idInput.value = id;
+  idInput.readOnly = !isNew;
+  document.getElementById('te-error').textContent = '';
+  teIdHint();
+  teRenderTokens();
+  // The preview replaces this page's theme until the editor closes
+  let style = document.getElementById('theme-preview');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'theme-preview';
+    document.getElementById('appearance-theme').after(style);
+  }
+  document.getElementById('appearance-theme').disabled = true;
+  teMode(te.mode);
+  teRefresh();
+  document.getElementById('theme-list').classList.add('hidden');
+  document.getElementById('theme-editor').classList.remove('hidden');
+  window.scrollTo?.(0, 0);
+  document.querySelector('.main-content, main')?.scrollTo?.(0, 0);
+}
+
+function teClose(force) {
+  if (!force && te?.dirty && !confirmAction(_('Throw away your changes to this theme?'))) return;
+  document.getElementById('theme-preview')?.remove();
+  document.getElementById('appearance-theme').disabled = false;
+  if (te) teMode(te.mode);
+  te = null;
+  document.getElementById('theme-editor').classList.add('hidden');
+  document.getElementById('theme-list').classList.remove('hidden');
+}
+
+function newTheme() {
+  teOpen({ name: _('My theme'), description: '', light: {}, dark: {}, extra: '' },
+         { isNew: true, id: freeId('my-theme'), title: _('New theme') });
+}
+
+function copyTheme(id) {
+  const t = themes.find(x => x.id === id);
+  const name = _('{name} copy', { name: t.name });
+  teOpen({ ...t, name }, { isNew: true, id: freeId(slug(`${t.name} copy`)), title: _('New theme from {name}', { name: t.name }) });
+}
+
+function editTheme(id) {
+  const t = themes.find(x => x.id === id);
+  teOpen(t, { isNew: false, id, title: _('Edit {name}', { name: t.name }) });
+}
+
+async function teSave() {
+  const err = document.getElementById('te-error');
+  err.textContent = '';
+  if (!document.getElementById('te-name').value.trim()) { err.textContent = _('Give the theme a name.'); return; }
+  if (document.querySelector('#te-tokens input.invalid')) {
+    err.textContent = _('A value has ; { } or a line break in it, marked in red.'); return;
+  }
+  const id = document.getElementById('te-id').value;
+  const btn = document.getElementById('te-save');
+  btn.disabled = true;
+  try {
+    themesChanged(await put(`/settings/api/themes/${encodeURIComponent(id)}`, { css: teCss(), create: te.isNew }));
+    const name = te.name;
+    teClose(true);
+    showToast(_('Saved {name}', { name }), 'success');
+  } catch (e) {
+    err.textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deleteTheme(id) {
+  const t = themes.find(x => x.id === id);
+  const ask = t.builtin ? _('Delete the theme "{name}"? The built-in {name} comes back.', { name: t.name })
+                        : _('Delete the theme "{name}"? Anyone using it goes back to the standard theme.', { name: t.name });
+  if (!confirmAction(ask)) return;
+  try {
+    themesChanged(await del(`/settings/api/themes/${encodeURIComponent(id)}`));
+    showToast(_('Deleted {name}', { name: t.name }), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function downloadTheme(id) {
+  const t = themes.find(x => x.id === id);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([t.source || themeCss(t)], { type: 'text/css' }));
+  a.download = `${id}.css`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+async function importTheme(input) {
+  const f = input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (f.size > 64 * 1024) { showToast(_('The file is larger than 64 KB'), 'error'); return; }
+  let css = await f.text();
+  const base = slug(f.name.replace(/\.css$/i, ''));
+  // A file without a name: line gets one from its file name
+  const head = css.trimStart();
+  if (!(head.startsWith('/*') && /^[\s*]*name:/im.test(head.slice(2, head.indexOf('*/'))))) {
+    css = `/* ThothNAS theme\n   name: ${base.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())} */\n\n${css}`;
+  }
+  const url = `/settings/api/themes/${encodeURIComponent(base)}`;
+  try {
+    themesChanged(await put(url, { css, create: true }));
+  } catch (e) {
+    if (e.status !== 409) { showToast(e.message, 'error'); return; }  // 409: one of that name is there
+    if (!confirmAction(_('There is already a theme saved as {file}. Replace it?', { file: `${base}.css` }))) return;
+    try { themesChanged(await put(url, { css, create: false })); }
+    catch (e2) { showToast(e2.message, 'error'); return; }
+  }
+  showToast(_('Imported {name}', { name: themes.find(t => t.id === base)?.name || base }), 'success');
+}
+
+window.addEventListener('beforeunload', e => { if (te?.dirty) e.preventDefault(); });
+{% endif %}
+
+document.addEventListener('DOMContentLoaded', () => {
+  applyPageBg();
+  tfLoad();
+  tkLoad();
+  {% if is_admin %}
+  loadThemes();
+  loadLogin();
+  loadServer();
+  loadSchedule();
+  {% endif %}
+});
+</script>
+{% endblock %}

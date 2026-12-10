@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}{{ _("iSCSI Targets") }}{% endblock %}
+{% block page_title %}{{ _("iSCSI Targets") }}{% endblock %}
+
+{% block content %}
+<div class="flex items-center gap-3 mb-3" style="flex-wrap:wrap">
+  <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-enabled" onchange="saveSettings()"> {{ _("Serve iSCSI targets") }}</label>
+  <span id="status"></span>
+  <span style="flex:1"></span>
+  <button class="btn btn-sm btn-secondary" onclick="openSettings()"><i class="fa fa-gear"></i> {{ _("Global options") }}</button>
+  <button class="btn btn-sm btn-primary" onclick="editTarget(null)"><i class="fa fa-plus"></i> {{ _("Add target") }}</button>
+</div>
+<section class="card mb-4">
+  <div class="card-header"><span class="card-title">{{ _("Targets") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("IQN") }}</th><th>{{ _("Backing") }}</th><th>{{ _("Allowed") }}</th><th>{{ _("Connected") }}</th><th></th></tr></thead>
+    <tbody id="targets"></tbody></table></div>
+</section>
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Image files") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="openImage()"><i class="fa fa-plus"></i> {{ _("Create image") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("File") }}</th><th>{{ _("Size") }}</th><th>{{ _("Used on disk") }}</th><th></th></tr></thead>
+    <tbody id="images"></tbody></table></div>
+</section>
+
+<div class="modal-backdrop" id="target-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="target-title">{{ _("Target") }}</span>
+      <button class="modal-close" onclick="closeModal('target-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="t-name" oninput="syncIqn()"></div>
+      <div class="form-group"><label class="form-label">{{ _("IQN") }}</label><input class="form-control font-mono" id="t-iqn"></div>
+      <div class="form-group"><label class="form-label">{{ _("Backing (images and devices; several make several LUNs)") }}</label>
+        <div id="t-backing" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px"></div></div>
+      <div class="form-group"><label class="form-label">{{ _("Allowed initiators") }}</label>
+        <input class="form-control font-mono" id="t-initiators" placeholder="192.168.1.0/24 iqn.1993-08.org.debian:01:abc" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("IP addresses, networks or initiator names, space separated; empty allows anyone") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Extra target options (one per line)") }}</label>
+        <textarea class="form-control font-mono" id="t-extra" rows="2" placeholder="incominguser user secret" translate="no"></textarea>
+        <div class="text-muted text-sm mt-1">{% trans %}e.g. <span class="font-mono">incominguser name password</span> for CHAP{% endtrans %}</div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="t-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('target-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveTarget()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="image-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{{ _("Create image") }}</span>
+      <button class="modal-close" onclick="closeModal('image-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="i-dir" data-pick="dir"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("File name") }}</label><input class="form-control font-mono" id="i-name" value="lun1.img"></div>
+        <div class="form-group"><label class="form-label">{{ _("Size (GB)") }}</label><input class="form-control" id="i-size" type="number" min="1" value="100"></div>
+      </div>
+      <p class="text-muted text-sm">{% trans %}The file is sparse: it only takes disk space as it's written.{% endtrans %}</p>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('image-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="createImage()">{{ _("Create") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="settings-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title">{{ _("Global options") }}</span>
+      <button class="modal-close" onclick="closeModal('settings-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Extra targets.conf lines") }}</label>
+        <textarea class="form-control font-mono" id="s-extra" rows="4" placeholder="default-driver iscsi" translate="no"></textarea></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('settings-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="closeModal('settings-modal'); saveSettings()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+
+async function load() {
+  try { st = await get('/tgt/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('s-enabled').checked = st.settings.enabled === '1';
+  document.getElementById('s-extra').value = st.settings.extra;
+  document.getElementById('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const tb = document.getElementById('targets');
+  tb.innerHTML = st.targets.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No targets yet.'))}</td></tr>`;
+  st.targets.forEach(t => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm"></td>
+      <td>${t.sessions.length ? `<span class="badge badge-dot badge-success">${t.sessions.length}</span>` : '<span class="text-muted">–</span>'}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">${t.enabled ? '' : `<span class="badge badge-muted">${esc(_('disabled'))}</span>`}
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = t.name;
+    tr.children[1].textContent = t.iqn;
+    tr.children[2].textContent = t.backing.split(',').join('\n');
+    tr.children[3].textContent = t.initiators || _('anyone');
+    tr.querySelector('.e').onclick = () => editTarget(t.id);
+    tr.querySelector('.d').onclick = () => delTarget(t);
+    tb.appendChild(tr);
+  });
+  const ib = document.getElementById('images');
+  ib.innerHTML = st.images.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No image files.'))}</td></tr>`;
+  st.images.forEach(im => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono text-sm" translate="no"></td><td>${im.size === null ? `<span class="badge badge-danger">${esc(_('missing'))}</span>` : fmtBytes(im.size)}</td>
+      <td>${im.used ? fmtBytes(im.used) : ''}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary g">${esc(_('Grow…'))}</button><button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = im.path;
+    tr.querySelector('.g').onclick = () => growImage(im);
+    tr.querySelector('.d').onclick = () => delImage(im);
+    ib.appendChild(tr);
+  });
+}
+
+function syncIqn() {
+  if (editing) return;
+  document.getElementById('t-iqn').value = `${st.iqn_prefix}:${document.getElementById('t-name').value.toLowerCase()}`;
+}
+
+function editTarget(id) {
+  editing = id ? st.targets.find(t => t.id === id) : null;
+  const t = editing || { name: '', iqn: '', backing: '', initiators: '', extra: '', enabled: 1 };
+  document.getElementById('target-title').textContent = editing ? _('Edit {name}', { name: t.name }) : _('Add target');
+  ['name', 'iqn', 'initiators', 'extra'].forEach(k => { document.getElementById(`t-${k}`).value = t[k] || ''; });
+  document.getElementById('t-enabled').checked = !!t.enabled;
+  const chosen = t.backing ? t.backing.split(',') : [];
+  const opts = [...st.images.map(i => ({ value: i.path, label: i.size ? _('{path} (image, {size})', { path: i.path, size: fmtBytes(i.size) }) : _('{path} (image)', { path: i.path }) })),
+                ...st.blocks.map(b => ({ value: b.device, label: b.description }))];
+  chosen.filter(c => !opts.some(o => o.value === c)).forEach(c => opts.push({ value: c, label: c }));
+  const box = document.getElementById('t-backing');
+  box.innerHTML = opts.length ? '' : `<span class="text-muted text-sm">${esc(_('Create an image file, or free a disk or volume, first.'))}</span>`;
+  opts.forEach(o => {
+    const l = document.createElement('label');
+    l.className = 'flex items-center gap-2 text-sm';
+    l.style.padding = '2px 0';
+    l.innerHTML = `<input type="checkbox"${chosen.includes(o.value) ? ' checked' : ''}><span class="font-mono"></span>`;
+    l.querySelector('input').value = o.value;
+    l.querySelector('span').textContent = o.label;
+    box.appendChild(l);
+  });
+  if (!editing) syncIqn();
+  openModal('target-modal');
+}
+
+async function saveTarget() {
+  const body = { name: document.getElementById('t-name').value, iqn: document.getElementById('t-iqn').value,
+                 initiators: document.getElementById('t-initiators').value, extra: document.getElementById('t-extra').value,
+                 enabled: document.getElementById('t-enabled').checked,
+                 backing: [...document.querySelectorAll('#t-backing input:checked')].map(c => c.value).join(',') };
+  try {
+    const r = editing ? await put(`/tgt/api/targets/${editing.id}`, body) : await post('/tgt/api/targets', body);
+    closeModal('target-modal'); followTask(r.task, _('iSCSI targets'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delTarget(t) {
+  if (!confirmAction(t.sessions.length ? _('Delete target {name}? Connected initiators lose it. Its images and devices are not touched.', { name: t.name })
+                                       : _('Delete target {name}? Its images and devices are not touched.', { name: t.name }))) return;
+  try { const r = await del(`/tgt/api/targets/${t.id}`); followTask(r.task, _('iSCSI targets'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function openSettings() { openModal('settings-modal'); }
+
+async function saveSettings() {
+  try {
+    const r = await put('/tgt/api/settings', { enabled: document.getElementById('s-enabled').checked, extra: document.getElementById('s-extra').value });
+    followTask(r.task, _('iSCSI targets'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function openImage() { openModal('image-modal'); }
+
+async function createImage() {
+  const dir = document.getElementById('i-dir').value.replace(/\/+$/, '');
+  try {
+    await post('/tgt/api/images', { path: `${dir}/${document.getElementById('i-name').value}`, size_gb: document.getElementById('i-size').value });
+    closeModal('image-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function growImage(im) {
+  const add = prompt(_('Grow {path} by how many GB?', { path: im.path }), '10');
+  if (!add) return;
+  try { const r = await post(`/tgt/api/images/${im.id}/grow`, { add_gb: add }); showToast(r.note, 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delImage(im) {
+  if (!confirmAction(_('Stop tracking {path}?', { path: im.path }))) return;
+  const file = confirm(_('Also delete the image file and everything in it? (OK deletes it, Cancel keeps it)'));
+  try { await del(`/tgt/api/images/${im.id}${file ? '?file=1' : ''}`); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

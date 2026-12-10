@@ -1,0 +1,1353 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Updates") }}{% endblock %}
+{% block page_title %}{{ _("System Updates") }}{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-secondary" onclick="checkUpdates()" id="btn-check">
+  <i class="fa fa-rotate-right"></i> {{ _("Check for Updates") }} </button>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-upgradable">{{ _("Available Updates") }}</button>
+    <button class="tab" data-tab="tab-install">{{ _("Install") }}</button>
+    <button class="tab" data-tab="tab-remove">{{ _("Remove") }}</button>
+    <button class="tab" data-tab="tab-clean" onclick="pkgLoad()">{{ _("Clean up") }}</button>
+    <button class="tab" data-tab="tab-held">{{ _("Held") }}</button>
+    <button class="tab" data-tab="tab-auto" onclick="auLoad()">{{ _("Automatic") }}</button>
+    <button class="tab" data-tab="tab-history" onclick="histLoad()">{{ _("History") }}</button>
+    <button class="tab" data-tab="tab-output">{{ _("Live Output") }}</button>
+  </div>
+
+  <!-- Available Updates -->
+  <div class="tab-panel active" id="tab-upgradable">
+
+    <div class="text-sm text-muted mb-2" id="lists-age" style="display:none"></div>
+
+    <!-- Summary / actions bar -->
+    <div class="card mb-3" id="summary-card" style="display:none">
+      <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div class="flex items-center gap-3">
+          <div class="stat-icon blue"><i class="fa fa-box-open"></i></div>
+          <div>
+            <div class="stat-label">{{ _("Packages available") }}</div>
+            <div class="stat-value" id="pkg-count">0</div>
+          </div>
+        </div>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="runCmd('upgrade')" id="btn-upgrade">
+            <i class="fa fa-arrow-up"></i> {{ _("Upgrade All") }} </button>
+          <button class="btn btn-secondary" onclick="runCmd('dist-upgrade')" id="btn-dist">
+            <i class="fa fa-layer-group"></i> {{ _("Dist-Upgrade") }} </button>
+          <button class="btn btn-secondary" onclick="runCmd('autoremove')" id="btn-autoremove">
+            <i class="fa fa-broom"></i> {{ _("Autoremove") }} </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ThothNAS's own release notes, when it has an update -->
+    <div class="card mb-3" id="tn-notes-card" style="display:none">
+      <div class="card-header">
+        <span class="card-title"><i class="fa fa-star"></i> {% trans %}What's new in ThothNAS{% endtrans %} <span id="tn-notes-version"></span></span>
+      </div>
+      <div class="card-body">
+        <div id="tn-notes" class="text-sm" style="white-space:pre-wrap;max-height:40vh;overflow:auto"></div>
+      </div>
+    </div>
+
+    <!-- Up to date -->
+    <div class="card mb-3" id="uptodate-card" style="display:none">
+      <div class="card-body" style="text-align:center;padding:40px;color:var(--success)">
+        <i class="fa fa-circle-check" style="font-size:2rem;margin-bottom:12px;display:block"></i>
+        <div style="font-weight:600">{{ _("System is up to date") }}</div>
+      </div>
+    </div>
+
+    <!-- Not yet checked -->
+    <div class="card" id="notchecked-card">
+      <div class="card-body" style="text-align:center;padding:48px;color:var(--text-muted)">
+        <i class="fa fa-magnifying-glass" style="font-size:2rem;margin-bottom:12px;display:block"></i>
+        <div style="margin-bottom:16px" id="notchecked-text">{{ _("Click <strong>Check for Updates</strong> to fetch the latest package list.") }}</div>
+        <button class="btn btn-primary" onclick="checkUpdates()">
+          <i class="fa fa-rotate-right"></i> {{ _("Check for Updates") }} </button>
+      </div>
+    </div>
+
+    <!-- Package table -->
+    <div class="card" id="pkg-card" style="display:none">
+      <div class="card-header">
+        <span class="card-title">{{ _("Upgradable Packages") }}</span>
+        <input class="form-control" id="pkg-filter" placeholder="{{ _('Filter packages…') }}"
+          style="max-width:240px;font-size:.82rem" oninput="filterPackages()">
+      </div>
+      <p class="text-muted text-sm" style="margin:0 0 10px">{% trans %}Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade.{% endtrans %}</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>{{ _("Package") }}</th><th>{{ _("Installed") }}</th><th>{{ _("Available") }}</th><th>{{ _("Repository") }}</th><th>{{ _("Arch") }}</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="pkg-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Install -->
+  <div class="tab-panel" id="tab-install">
+    <div class="card mb-3">
+      <div class="card-header">
+        <span class="card-title">{{ _("Search Packages") }}</span>
+      </div>
+      <div class="card-body">
+        <div class="flex gap-2">
+          <input class="form-control" id="search-input" placeholder="{{ _('Package name…') }}"
+            oninput="debounceSearch()" style="max-width:360px">
+          <button class="btn btn-secondary" onclick="searchPackages()">
+            <i class="fa fa-magnifying-glass"></i> {{ _("Search") }} </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search results -->
+    <div class="card" id="search-results-card" style="display:none">
+      <div class="card-header">
+        <span class="card-title" id="search-results-title">{{ _("Results") }}</span>
+        <input class="form-control" id="search-filter" placeholder="{{ _('Filter results…') }}"
+          style="max-width:220px;font-size:.82rem" oninput="filterSearchResults()">
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Package") }}</th><th>{{ _("Description") }}</th><th style="width:100px">{{ _("Action") }}</th></tr></thead>
+          <tbody id="search-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Package info panel -->
+    <div class="card mt-3" id="pkg-info-card" style="display:none">
+      <div class="card-header">
+        <span class="card-title" id="pkg-info-name"></span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-primary" id="pkg-install-btn" onclick="installPackage()">
+            <i class="fa fa-download"></i> {{ _("Install") }} </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <table style="width:auto">
+          <tbody id="pkg-info-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Remove -->
+  <div class="tab-panel" id="tab-remove">
+    <div class="card mb-3">
+      <div class="card-header">
+        <span class="card-title">{{ _("Installed Packages") }}</span>
+        <input class="form-control" id="installed-filter" placeholder="{{ _('Filter…') }}"
+          style="max-width:260px;font-size:.82rem" oninput="filterInstalled()">
+      </div>
+      <div class="card-body" style="padding:10px 18px">
+        <div class="flex gap-2 items-center">
+          <button class="btn btn-sm btn-secondary" onclick="loadInstalled()" id="btn-load-installed">
+            <i class="fa fa-rotate-right"></i> {{ _("Load installed packages") }} </button>
+          <span class="text-muted text-sm" id="installed-count"></span>
+        </div>
+      </div>
+      <div class="table-wrap" id="installed-table-wrap" style="display:none">
+        <table>
+          <thead><tr><th>{{ _("Package") }}</th><th>{{ _("Version") }}</th><th>{{ _("Description") }}</th><th style="width:130px">{{ _("Action") }}</th></tr></thead>
+          <tbody id="installed-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Held -->
+  <div class="tab-panel" id="tab-held">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Held packages") }}</span></div>
+      <div class="card-body">
+        <p class="text-sm text-muted">{% trans link=url_for('aptrepos.index') %}A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href="{{ link }}#tab-pinning">Repositories › Pinning</a>.{% endtrans %}</p>
+        <div class="flex gap-2 mt-3" style="flex-wrap:wrap;max-width:520px">
+          <input class="form-control font-mono" id="hold-name" placeholder="{{ _('package name') }}" list="hold-list"
+            style="flex:1;min-width:200px" onkeydown="if (event.key === 'Enter') holdPackage(this.value, true)">
+          <button class="btn btn-primary" onclick="holdPackage(document.getElementById('hold-name').value, true)"><i class="fa fa-lock"></i> {{ _("Hold") }}</button>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Package") }}</th><th>{{ _("Kept at version") }}</th><th>{{ _("Update waiting") }}</th><th></th></tr></thead>
+        <tbody id="held-tbody"><tr><td colspan="4" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+    </section>
+    <datalist id="hold-list"></datalist>
+  </div>
+
+  <!-- Live Output -->
+  <!-- Clean up -->
+  <div class="tab-panel" id="tab-clean">
+    <div class="grid-2" style="align-items:start">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Downloaded packages") }}</span><b id="pkg-cache"></b></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3">{% trans %}Copies of the packages that updates and features installed. They're downloaded again if they're ever needed.{% endtrans %}</p>
+          <button class="btn btn-secondary" onclick="runTask('/packages/api/clean-cache', {}, _('Empty the package cache'), pkgLoad)">
+            <i class="fa fa-broom"></i> {{ _("Empty the cache") }}</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Packages nothing needs any more") }}</span><b id="pkg-auto-size"></b></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3" id="pkg-auto-text"></p>
+          <details class="mb-3" id="pkg-auto-list"><summary class="text-sm" style="cursor:pointer">{{ _("Which ones") }}</summary>
+            <div class="font-mono text-sm"></div></details>
+          <button class="btn btn-secondary" id="pkg-auto-btn" onclick="pkgAutoremove()"><i class="fa fa-broom"></i> {{ _("Remove them") }}</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Leftover settings") }}</span></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3" id="pkg-rc-text"></p>
+          <details class="mb-3" id="pkg-rc-list"><summary class="text-sm" style="cursor:pointer">{{ _("Which ones") }}</summary>
+            <div class="font-mono text-sm"></div></details>
+          <button class="btn btn-secondary" id="pkg-rc-btn" onclick="pkgPurgeLeftovers()"><i class="fa fa-broom"></i> {{ _("Delete them") }}</button>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("System journal") }}</span><b id="pkg-journal"></b></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3">{% trans %}The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far.{% endtrans %}</p>
+          <div class="flex gap-2 mb-3" style="align-items:flex-end;flex-wrap:wrap">
+            <div class="form-group" style="margin:0"><label class="form-label">{{ _("Keep") }}</label>
+              <select class="form-control" id="pkg-trim">
+                <option value="100M">{{ _("the newest 100 MB") }}</option><option value="500M">{{ _("the newest 500 MB") }}</option>
+                <option value="1G">{{ _("the newest 1 GB") }}</option><option value="2weeks">{{ _("the last 2 weeks") }}</option>
+                <option value="1month">{{ _("the last month") }}</option></select></div>
+            <button class="btn btn-secondary" onclick="pkgTrim()"><i class="fa fa-scissors"></i> {{ _("Trim now") }}</button>
+          </div>
+          <div class="flex gap-2" style="align-items:flex-end;flex-wrap:wrap">
+            <div class="form-group" style="margin:0"><label class="form-label">{{ _("Never let it grow past") }}</label>
+              <select class="form-control" id="pkg-jmax">
+                <option value="">{% trans %}the system's default (up to 10% of the disk, at most 4 GB){% endtrans %}</option>
+                <option value="100M">{{ _("100 MB") }}</option><option value="250M">{{ _("250 MB") }}</option><option value="500M">{{ _("500 MB") }}</option>
+                <option value="1G">{{ _("1 GB") }}</option><option value="2G">{{ _("2 GB") }}</option><option value="4G">{{ _("4 GB") }}</option></select></div>
+            <button class="btn btn-secondary" onclick="pkgJournalMax()">{{ _("Save") }}</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("Installed by hand, needed by nothing else") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="pkgLeaves()"><i class="fa fa-rotate-right"></i> {{ _("Refresh") }}</button></div>
+      <div class="card-body">
+        <p class="text-muted text-sm mb-3">{% trans %}Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed.{% endtrans %}</p>
+        <div class="flex gap-2" style="flex-wrap:wrap;align-items:center">
+          <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="pkg-only-sug" onchange="pkgRenderLeaves()"> {{ _("Only the suggested ones") }}</label>
+          <button class="btn btn-sm btn-secondary" onclick="pkgSelectSuggested()">{{ _("Select the suggested ones") }}</button>
+          <span class="text-muted text-sm" id="pkg-leaves-count"></span>
+        </div>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th style="width:2em"></th><th>{{ _("Package") }}</th><th>{{ _("What it is") }}</th><th style="text-align:right">{{ _("Size") }}</th></tr></thead>
+        <tbody id="pkg-leaves"></tbody></table></div>
+      <div class="card-body"><button class="btn btn-danger" onclick="pkgPlan()"><i class="fa fa-trash"></i> {{ _("Remove selected…") }}</button></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-auto">
+    <div id="au-missing" class="card" style="display:none"><div class="card-body"> {% trans %}Automatic updates need the unattended-upgrades package. <a href="/features/">Install it from Features</a>.{% endtrans %} </div></div>
+    <div id="au-main" style="display:none">
+      <section class="card mb-3">
+        <div class="card-header"><span class="card-title">{{ _("Right now") }}</span>
+          <div class="flex gap-2">
+            <button class="btn btn-sm btn-secondary" onclick="auRun(true)" title="{{ _('Show what it would install, without installing anything') }}"><i class="fa fa-eye"></i> {{ _("Preview") }}</button>
+            <button class="btn btn-sm btn-primary" onclick="auRun(false)"><i class="fa fa-play"></i> {{ _("Run now") }}</button>
+          </div></div>
+        <div class="card-body">
+          <div id="au-state" class="mb-2"></div>
+          <div class="text-sm text-muted" id="au-when"></div>
+          <div class="alert alert-warning mt-3" id="au-reboot" style="display:none"></div>
+          <p class="text-muted text-sm mt-3 mb-0" id="au-unmanaged" style="display:none">{% trans %}These are the system's own settings. Saving below puts ThothNAS in charge of them.{% endtrans %}</p>
+        </div>
+      </section>
+
+      <div class="grid-2" style="align-items:start">
+        <section class="card">
+          <div class="card-header"><span class="card-title">{{ _("Settings") }}</span></div>
+          <div class="card-body">
+            <div class="form-group"><label class="form-label">{{ _("Updates") }}</label>
+              <select class="form-control" id="au-mode" onchange="auShow()">
+                <option value="install">{{ _("Install them automatically") }}</option>
+                <option value="download">{{ _("Only download them; I install them on this page") }}</option>
+                <option value="off">{{ _("Leave them; I install them on this page") }}</option></select></div>
+            <div class="au-install">
+              <div class="flex gap-2" style="flex-wrap:wrap;align-items:flex-end">
+                <div class="form-group"><label class="form-label">{{ _("How often") }}</label>
+                  <select class="form-control" id="au-frequency" onchange="auShow()">
+                    <option value="daily">{{ _("Every day") }}</option><option value="weekly">{{ _("Once a week") }}</option></select></div>
+                <div class="form-group" id="au-day-wrap"><label class="form-label">{{ _("On") }}</label>
+                  <select class="form-control" id="au-day">
+                    <option value="Mon">{{ _("Monday") }}</option><option value="Tue">{{ _("Tuesday") }}</option><option value="Wed">{{ _("Wednesday") }}</option>
+                    <option value="Thu">{{ _("Thursday") }}</option><option value="Fri">{{ _("Friday") }}</option><option value="Sat">{{ _("Saturday") }}</option>
+                    <option value="Sun">{{ _("Sunday") }}</option></select></div>
+                <div class="form-group"><label class="form-label">{{ _("At") }}</label>
+                  <input type="time" class="form-control" id="au-time"></div>
+              </div>
+              <p class="text-muted text-sm">{{ _("If the system is off then, it catches up when it starts.") }}</p>
+
+              <div class="form-group"><label class="form-label">{{ _("Never update these packages") }}</label>
+                <input class="form-control font-mono" id="au-blacklist" placeholder="{{ _('e.g. docker-ce linux-image*') }}">
+                <div class="text-muted text-sm mt-1">{{ _("Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates.") }}</div></div>
+
+              <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="au-remove"> {{ _("Afterwards, remove old kernels and packages nothing needs any more") }}</label>
+
+              <div class="form-group"><label class="form-label">{{ _("When an update needs a restart") }}</label>
+                <select class="form-control" id="au-reboot-mode" onchange="auShow()">
+                  <option value="never">{% trans %}Don't restart; tell me (System › Notifications){% endtrans %}</option>
+                  <option value="time">{{ _("Restart at a set time") }}</option>
+                  <option value="now">{{ _("Restart straight after updating") }}</option></select></div>
+              <div class="au-reboot-on">
+                <div class="form-group" id="au-reboot-time-wrap"><label class="form-label">{{ _("Restart at") }}</label>
+                  <input type="time" class="form-control" id="au-reboot-time" style="max-width:10em"></div>
+                <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="au-reboot-users"> {{ _("Restart even when someone is logged in") }}</label>
+              </div>
+            </div>
+            <button class="btn btn-primary" onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          </div>
+        </section>
+
+        <section class="card au-install">
+          <div class="card-header"><span class="card-title">{{ _("Which updates") }}</span></div>
+          <div class="card-body">
+            <label class="flex items-center gap-2 mb-2" style="cursor:pointer">
+              <input type="radio" name="au-sources" value="security" onchange="auShow()"> {{ _("Security fixes only") }}</label>
+            <label class="flex items-center gap-2 mb-2" style="cursor:pointer">
+              <input type="radio" name="au-sources" value="default" onchange="auShow()"> {% trans %}What the system installs by default <span class="text-muted text-sm">(security fixes and point releases)</span>{% endtrans %}</label>
+            <label class="flex items-center gap-2 mb-3" style="cursor:pointer">
+              <input type="radio" name="au-sources" value="chosen" onchange="auShow()"> {{ _("From the sources I tick below") }}</label>
+            <p class="text-muted text-sm">{{ _("Package sources this system uses. A tick in the last column means updates from it are installed automatically.") }}</p>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>{{ _("Source") }}</th><th>{{ _("Release") }}</th><th>{{ _("Where from") }}</th><th style="width:3em"></th></tr></thead>
+            <tbody id="au-sources"></tbody></table></div>
+          <div class="card-body"><button class="btn btn-primary" onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button></div>
+        </section>
+      </div>
+
+      <section class="card mt-4">
+        <div class="card-header"><span class="card-title">{{ _("What it did") }}</span>
+          <button class="btn btn-sm btn-secondary" onclick="auHistory()"><i class="fa fa-rotate-right"></i> {{ _("Refresh") }}</button></div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>{{ _("When") }}</th><th>{{ _("Result") }}</th><th>{{ _("Packages") }}</th></tr></thead>
+          <tbody id="au-history"></tbody></table></div>
+      </section>
+      <p class="text-muted text-sm mt-3">{% trans %}To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href="/notifications/">System › Notifications</a>.{% endtrans %}</p>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="tab-panel" id="tab-history">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("What was installed and removed") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="histLoad()"><i class="fa fa-rotate-right"></i> {{ _("Refresh") }}</button></div>
+      <div class="card-body">
+        <p class="text-sm text-muted">{{ _("Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this.") }}</p>
+        <input class="form-control mt-3" id="hist-q" placeholder="{{ _('Find a package or command') }}" style="max-width:360px"
+          oninput="histRender()">
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("When") }}</th><th>{{ _("What ran") }}</th><th>{{ _("Changes") }}</th><th>{{ _("Result") }}</th><th></th></tr></thead>
+        <tbody id="hist-tbody"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+      <div class="card-body" id="hist-more" style="display:none">
+        <button class="btn btn-sm btn-secondary" onclick="histShown += 100; histRender()">{{ _("Show more") }}</button></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-output">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="live-title">{{ _("Output") }}</span>
+        <div class="flex gap-2">
+          <span id="live-spinner" style="display:none"><span class="spinner"></span></span>
+          <button class="btn btn-sm btn-secondary" onclick="clearOutput()"><i class="fa fa-trash"></i> {{ _("Clear") }}</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <pre class="output-box" id="live-box"
+          style="max-height:640px;min-height:200px;border-radius:0;border:none;margin:0;overflow-y:auto" data-empty="1">{{ _("No commands run yet.") }}</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Removal plan -->
+<div class="modal-backdrop" id="pkg-plan-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">{{ _("Remove packages") }}</span>
+      <button class="modal-close" onclick="closeModal('pkg-plan-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="pkg-plan-body" style="max-height:55vh;overflow:auto"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('pkg-plan-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-danger" id="pkg-plan-go" onclick="pkgRemove()">{{ _("Remove") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- apt's screen log for one run -->
+<div class="modal-backdrop" id="hist-log-modal">
+  <div class="modal" style="max-width:1000px">
+    <div class="modal-header"><span class="modal-title" id="hist-log-title">{{ _("Log") }}</span>
+      <div class="flex gap-2" style="align-items:center">
+        <button class="btn btn-sm btn-secondary" onclick="histLogCopy()"><i class="fa fa-copy"></i> {{ _("Copy") }}</button>
+        <button class="modal-close" onclick="closeModal('hist-log-modal')">&times;</button></div></div>
+    <div class="modal-body">
+      <pre class="output-box" id="hist-log-box" style="max-height:65vh;overflow:auto;margin:0"></pre>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="notes-modal">
+  <div class="modal" style="max-width:800px">
+    <div class="modal-header"><span class="modal-title" id="notes-title">{% trans %}What's new{% endtrans %}</span>
+      <button class="modal-close" onclick="closeModal('notes-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="notes-box" class="text-sm" style="white-space:pre-wrap;max-height:65vh;overflow:auto"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allPackages = [];
+let busy = false;
+
+const BTN_IDS = ['btn-check','btn-upgrade','btn-dist','btn-autoremove'];
+
+function setBusy(state) {
+  busy = state;
+  BTN_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = state; });
+  document.getElementById('live-spinner').style.display = state ? '' : 'none';
+}
+
+function switchToOutput(title) {
+  document.getElementById('live-title').textContent = title;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector('[data-tab="tab-output"]').classList.add('active');
+  document.getElementById('tab-output').classList.add('active');
+}
+
+function clearOutput() {
+  const box = document.getElementById('live-box');
+  box.textContent = _('No commands run yet.');
+  box.dataset.empty = '1';
+  document.getElementById('live-title').textContent = _('Output');
+}
+
+function appendOutput(text) {
+  const box = document.getElementById('live-box');
+  if (box.dataset.empty) { box.textContent = ''; delete box.dataset.empty; }
+  box.insertAdjacentHTML('beforeend', hlCode(text, 'log') + '\n');
+  box.scrollTop = box.scrollHeight;
+}
+
+function headerLine(title) {
+  const sep = '─'.repeat(58);
+  return `\n${sep}\n▶ ${title}\n${sep}`;
+}
+
+/**
+ * Fetch a POST endpoint that returns text/event-stream and process events.
+ * onData(line)  — called for each "data: ..." line
+ * onEvent(name, data) — called for named events like "packages", "done"
+ */
+async function fetchStream(url, onData, onEvent, body = null) {
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : null,
+  });
+
+  if (!resp.ok) {
+    onData(_('HTTP error {status}', { status: resp.status }));
+    onEvent('done', '1');
+    return;
+  }
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let buf = '';
+  let pendingEvent = null;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += decoder.decode(value, { stream: true });
+
+    // SSE messages are separated by double newline
+    const messages = buf.split('\n\n');
+    buf = messages.pop(); // last chunk may be incomplete
+
+    for (const msg of messages) {
+      const lines = msg.split('\n');
+      let eventName = null;
+      let dataLines = [];
+      for (const line of lines) {
+        if (line.startsWith('event: ')) eventName = line.slice(7).trim();
+        else if (line.startsWith('data: ')) dataLines.push(line.slice(6));
+      }
+      const data = dataLines.join('\n');
+      if (eventName) {
+        onEvent(eventName, data);
+      } else if (data !== '') {
+        onData(data);
+      }
+    }
+  }
+}
+
+async function checkUpdates() {
+  if (busy) return;
+  setBusy(true);
+  switchToOutput('apt-get update');
+  appendOutput(headerLine('apt-get update'));
+
+  document.getElementById('notchecked-card').style.display = 'none';
+  document.getElementById('summary-card').style.display = 'none';
+  document.getElementById('uptodate-card').style.display = 'none';
+  document.getElementById('pkg-card').style.display = 'none';
+  document.getElementById('tn-notes-card').style.display = 'none';
+
+  document.getElementById('lists-age').style.display = 'none';
+
+  let rc = 0;
+  try {
+    await fetchStream(
+      '/updates/api/check',
+      line => appendOutput(line),
+      (event, data) => {
+        if (event === 'packages') {
+          showPackages(JSON.parse(data));
+        } else if (event === 'updated') {
+          showListsAge(parseFloat(data));
+        } else if (event === 'done') {
+          rc = parseInt(data, 10);
+        }
+      }
+    );
+  } catch(e) {
+    appendOutput(_('ERROR: {message}', { message: e.message }));
+    rc = 1;
+  }
+
+  if (rc !== 0) {
+    document.getElementById('notchecked-card').style.display = '';
+    showToast(_('apt-get update failed'), 'error');
+  } else {
+    showToast(_n('Found {n} update', 'Found {n} updates', allPackages.length), allPackages.length ? 'info' : 'success');
+  }
+  setBusy(false);
+}
+
+function showPackages(pkgs) {
+  allPackages = pkgs;
+  renderPackages(allPackages);
+  showTnNotes();
+  document.getElementById('pkg-count').textContent = allPackages.length;
+  document.getElementById('notchecked-card').style.display = 'none';
+  document.getElementById('summary-card').style.display = allPackages.length ? '' : 'none';
+  document.getElementById('pkg-card').style.display = allPackages.length ? '' : 'none';
+  document.getElementById('uptodate-card').style.display = allPackages.length ? 'none' : '';
+}
+
+function agoText(secs) {
+  if (secs < 90) return _('just now');
+  const m = Math.round(secs / 60), h = Math.round(secs / 3600), d = Math.round(secs / 86400);
+  if (m < 60) return _n('{n} minute ago', '{n} minutes ago', m);
+  if (h < 36) return _n('{n} hour ago', '{n} hours ago', h);
+  return _n('{n} day ago', '{n} days ago', d);
+}
+
+function showListsAge(updated) {
+  const el = document.getElementById('lists-age');
+  if (!updated) { el.style.display = 'none'; return; }
+  el.textContent = _('Package lists updated {when}.', { when: agoText(Date.now() / 1000 - updated) });
+  el.style.display = '';
+}
+
+// Lists updated this recently (by automatic updates, a shell or this page)
+// are shown as they are; older ones wait for Check for Updates.
+const FRESH_SECS = 24 * 3600;
+
+async function loadPending() {
+  let r;
+  try { r = await get('/updates/api/list'); } catch (e) { return; }
+  if (busy) return;  // a check started meanwhile shows its own
+  if (r.updated && Date.now() / 1000 - r.updated < FRESH_SECS) {
+    showPackages(r.packages);
+    showListsAge(r.updated);
+  } else if (r.updated) {
+    document.getElementById('notchecked-text').innerHTML =
+      _('The package lists were last updated {when}. Click <strong>{button}</strong> to fetch the latest.',
+        { when: esc(agoText(Date.now() / 1000 - r.updated)), button: esc(_('Check for Updates')) });
+  }
+}
+loadPending();
+
+// Package changes run as tasks on the server. Leaving the page only stops
+// following one: it carries on, and the page follows it again when reopened.
+async function followApt(taskId, title) {
+  setBusy(true);
+  switchToOutput(title);
+  appendOutput(headerLine(title));
+  const box = document.getElementById('live-box');
+  let offset = 0, rc = null, all = '';
+  for (;;) {
+    let t;
+    try { t = await get(`/tasks/api/${taskId}?offset=${offset}`); }
+    catch (e) { appendOutput(`\n${e.message}`); break; }
+    if (t.output) {
+      all += t.output;
+      const atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+      appendTaskOutput(box, t.output);
+      if (atBottom) box.scrollTop = box.scrollHeight;
+    }
+    offset = t.offset;
+    if (t.done) { rc = t.rc; break; }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  aptUpdatedSelf = /^Setting up thothnas /m.test(all);
+  // The restart that follows can beat the last poll: that's not an error
+  if (rc === null && aptUpdatedSelf) rc = 0;
+  if (rc === null) {
+    // e.g. ThothNAS restarted during an upgrade, which loses its tasks
+    appendOutput('\n' + _('ThothNAS lost track of this command. The History tab shows how it went.'));
+    rc = 1;
+  }
+  setBusy(false);
+  return rc;
+}
+
+// ThothNAS updated itself: it restarts once apt lets go of its lock (see the
+// package's postinst), which would cut off anything started meanwhile. Wait
+// for it to go away and come back, then load the page again.
+let aptUpdatedSelf = false;
+
+async function waitForRestart() {
+  appendOutput('\n' + _('ThothNAS was updated and is restarting. The page reloads when it is back.'));
+  const ping = () => fetch('/updates/api/running', { cache: 'no-store' }).then(r => r.ok, () => false);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  let wentAway = false;
+  for (let i = 0; i < 60 && !wentAway; i++) { wentAway = !(await ping()); if (!wentAway) await sleep(1000); }
+  // It may already have restarted between two pings: reloading is harmless
+  for (let i = 0; i < 120 && !(await ping()); i++) await sleep(1000);
+  location.reload();
+}
+
+async function aptTask(url, body, title) {
+  if (busy) return null;
+  let r;
+  try { r = await post(url, body); }
+  catch (e) { showToast(e.message, 'error'); return null; }
+  return followApt(r.task, title);
+}
+
+async function resumeApt() {
+  let r;
+  try { r = await get('/updates/api/running'); } catch (e) { return; }
+  if (!r.task || busy) return;
+  const rc = await followApt(r.task, r.title);
+  if (rc === 0 && aptUpdatedSelf) return waitForRestart();
+  showToast(rc === 0 ? _('{title} finished', { title: r.title }) : _('{title} failed (rc {rc})', { title: r.title, rc }), rc === 0 ? 'success' : 'error');
+}
+resumeApt();
+
+async function runCmd(cmd) {
+  if (busy) return;
+  const labels = {
+    'upgrade': _('Upgrade All'),
+    'dist-upgrade': _('Dist-Upgrade'),
+    'autoremove': _('Autoremove'),
+  };
+  const n = allPackages.filter(p => !p.kept && !isHeld(p.name)).length;
+  const confirms = {
+    'upgrade': _n('Upgrade {n} package?', 'Upgrade {n} packages?', n),
+    'dist-upgrade': _('Run dist-upgrade? This may install or remove packages.'),
+    'autoremove': _('Remove unused packages?'),
+  };
+  if (!confirm(confirms[cmd])) return;
+
+  const rc = await aptTask(`/updates/api/${cmd}`, undefined, `apt-get ${cmd}`);
+  if (rc === null) return;
+  showToast(rc === 0 ? _('{action} complete', { action: labels[cmd] }) : _('{action} failed (rc {rc})', { action: labels[cmd], rc }),
+            rc === 0 ? 'success' : 'error');
+  if (rc === 0 && aptUpdatedSelf) return waitForRestart();
+  if (rc === 0 && (cmd === 'upgrade' || cmd === 'dist-upgrade')) await checkUpdates();
+}
+
+// Why Upgrade All skips an update (p.kept from the server)
+const KEPT_WHY = {
+  dist: _('Upgrade All skips it: it needs a package removed. Dist-Upgrade installs it.'),
+  phasing: _('Upgrade All skips it for now: this update is still being rolled out gradually and reaches this machine in a few days.'),
+};
+
+function renderPackages(pkgs) {
+  document.getElementById('pkg-tbody').innerHTML = pkgs.length
+    ? pkgs.map(p => {
+        const h = isHeld(p.name);
+        return `<tr${h ? ' style="opacity:.6"' : ''}>
+        <td><strong translate="no">${esc(p.name)}</strong>${h ? ` <span class="badge badge-warning" title="${esc(_('Kept at the version installed: updates skip it'))}">${esc(_('held'))}</span>`
+          : p.kept ? ` <span class="badge badge-info" title="${esc(KEPT_WHY[p.kept] || '')}">${esc(_('kept back'))}</span>` : ''}</td>
+        <td class="font-mono text-sm text-muted">${esc(p.old_version)}</td>
+        <td class="font-mono text-sm" style="color:var(--success)">${esc(p.new_version)}</td>
+        <td class="text-muted text-sm">${esc(p.repo.split('/')[0])}</td>
+        <td class="text-muted text-sm">${esc(p.arch)}</td>
+        <td style="text-align:right;white-space:nowrap">${h ? '' : `<button class="btn btn-sm btn-primary" data-upgrade="${esc(p.name)}"
+          title="${esc(_('Install this update by itself. Packages it needs are updated or installed with it.'))}"><i class="fa fa-download"></i> ${esc(_('Install'))}</button>`}
+          <button class="btn btn-sm btn-secondary" data-notes="${esc(p.name)}" data-version="${esc(p.new_version)}"
+          title="${esc(_('The release notes of this update'))}"><i class="fa fa-file-lines"></i> ${esc(_("What's new"))}</button>
+          <button class="btn btn-sm btn-secondary" data-hold="${esc(p.name)}" data-on="${h ? '' : '1'}"
+          title="${esc(h ? _('Let updates install new versions again') : _('Keep the version installed now: updates skip it'))}">
+          <i class="fa fa-${h ? 'lock-open' : 'lock'}"></i> ${esc(h ? _('Release') : _('Hold'))}</button></td>
+      </tr>`; }).join('')
+    : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-muted)">${esc(_('No packages'))}</td></tr>`;
+}
+
+document.getElementById('pkg-tbody').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-hold]');
+  if (b) holdPackage(b.dataset.hold, !!b.dataset.on);
+  const n = ev.target.closest('[data-notes]');
+  if (n) showNotes(n.dataset.notes, n.dataset.version);
+  const u = ev.target.closest('[data-upgrade]');
+  if (u) upgradeOne(u.dataset.upgrade, u);
+});
+
+// One update by itself. apt's dry run says first what else comes with it.
+async function upgradeOne(name, btn) {
+  if (busy) return;
+  btn.disabled = true;
+  let plan;
+  try { plan = await get(`/updates/api/upgrade-one/plan?package=${encodeURIComponent(name)}`); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  finally { btn.disabled = false; }
+  const me = plan.upgrade.find(p => p.name === name);
+  const others = plan.upgrade.filter(p => p.name !== name);
+  const line = p => `  ${p.name} ${p.old_version ? p.old_version + ' → ' : ''}${p.new_version}`;
+  let msg = _('Install the update of {name} ({old} → {new})?', { name, old: me.old_version, new: me.new_version });
+  if (others.length || plan.install.length) {
+    const n = others.length + plan.install.length;
+    msg += '\n\n' + _n('It needs {n} more package, which is installed with it:',
+                        'It needs {n} more packages, which are installed with it:', n);
+    if (others.length) msg += '\n\n' + _('Updated:') + '\n' + others.map(line).join('\n');
+    if (plan.install.length) msg += '\n\n' + _('New:') + '\n' + plan.install.map(line).join('\n');
+  }
+  if (!confirm(msg)) return;
+  const rc = await aptTask('/updates/api/upgrade-one', { package: name }, _('Update {name}', { name }));
+  if (rc === null) return;
+  showToast(rc === 0 ? _('{name} updated', { name }) : _('Updating {name} failed (rc {rc})', { name, rc }), rc === 0 ? 'success' : 'error');
+  if (rc === 0 && aptUpdatedSelf) return waitForRestart();
+  if (rc === 0) await checkUpdates();
+}
+
+function notesUrl(name, version) {
+  return `/updates/api/changelog/${encodeURIComponent(name)}?version=${encodeURIComponent(version)}`;
+}
+
+async function showNotes(name, version) {
+  document.getElementById('notes-title').textContent = _("What's new in {name} {version}", { name, version });
+  const box = document.getElementById('notes-box');
+  box.innerHTML = '<span class="spinner"></span>';
+  openModal('notes-modal');
+  try {
+    box.textContent = (await get(notesUrl(name, version))).notes;
+  } catch (e) {
+    box.innerHTML = `<span class="text-muted">${esc(e.message)}</span>`;
+  }
+}
+
+// ThothNAS's own notes show above the list, so its updates say what they bring
+async function showTnNotes() {
+  const card = document.getElementById('tn-notes-card');
+  const tn = allPackages.find(p => p.name === 'thothnas');
+  card.style.display = 'none';
+  if (!tn) return;
+  document.getElementById('tn-notes-version').textContent = tn.new_version;
+  const box = document.getElementById('tn-notes');
+  box.innerHTML = '<span class="spinner"></span>';
+  card.style.display = '';
+  try {
+    box.textContent = (await get(notesUrl('thothnas', tn.new_version))).notes;
+  } catch (e) {
+    box.innerHTML = `<span class="text-muted">${esc(e.message)}</span>`;
+  }
+}
+
+// ---- Held tab ----
+
+let heldPackages = [];
+
+function isHeld(name) {
+  return heldPackages.some(h => h.name === name || h.name.split(':')[0] === name);
+}
+
+async function loadHeld() {
+  try { heldPackages = await get('/updates/api/holds'); } catch (e) { showToast(e.message, 'error'); return; }
+  const tb = document.getElementById('held-tbody');
+  tb.innerHTML = heldPackages.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No packages are held: updates install every new version.'))}</td></tr>`;
+  heldPackages.forEach(h => {
+    const up = allPackages.find(p => p.name === h.name.split(':')[0]);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong translate="no">${esc(h.name)}</strong></td><td class="font-mono text-sm">${esc(h.version || _('not installed'))}</td>
+      <td class="font-mono text-sm text-muted">${up ? esc(up.new_version) : ''}</td>
+      <td style="text-align:right"><button class="btn btn-sm btn-secondary" title="${esc(_('Let updates install new versions again'))}">
+        <i class="fa fa-lock-open"></i> ${esc(_('Release'))}</button></td>`;
+    tr.querySelector('button').onclick = () => holdPackage(h.name, false);
+    tb.appendChild(tr);
+  });
+  renderPackages(allPackages);
+}
+
+async function holdPackage(name, hold) {
+  name = (name || '').trim();
+  if (!name) return;
+  if (!hold && !confirmAction(_('Release {name}? The next update installs its newest version.', { name }))) return;
+  try {
+    await post('/updates/api/holds', { package: name, hold });
+    showToast(hold ? _('{name} is held at the version installed', { name }) : _('{name} is released', { name }), 'success');
+    document.getElementById('hold-name').value = '';
+  } catch (e) { showToast(e.message, 'error'); }
+  loadHeld();
+}
+
+document.getElementById('tab-held').addEventListener('tabshow', loadHeld);
+let holdTimer = null;
+document.getElementById('hold-name').addEventListener('input', ev => {
+  clearTimeout(holdTimer);
+  holdTimer = setTimeout(() => holdSuggest(ev.target.value.trim()), 400);
+});
+async function holdSuggest(q) {
+  if (q.length < 2) return;
+  try {
+    const r = await get(`/updates/api/installed?q=${encodeURIComponent(q)}`);
+    document.getElementById('hold-list').innerHTML = r.filter(p => p.name.includes(q)).slice(0, 30)
+      .map(p => `<option value="${esc(p.name)}">${esc(p.version)}</option>`).join('');
+  } catch (e) { /* suggestions only */ }
+}
+loadHeld();
+
+function filterPackages() {
+  const q = document.getElementById('pkg-filter').value.toLowerCase();
+  renderPackages(q ? allPackages.filter(p => p.name.includes(q) || p.repo.includes(q)) : allPackages);
+}
+
+// ---- Install tab ----
+
+let searchResults = [];
+let searchTimer = null;
+let selectedPackage = null;
+
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  const q = document.getElementById('search-input').value.trim();
+  if (q.length < 2) return;
+  searchTimer = setTimeout(searchPackages, 350);
+}
+
+async function searchPackages() {
+  const q = document.getElementById('search-input').value.trim();
+  if (q.length < 2) return;
+  const tbody = document.getElementById('search-tbody');
+  tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px"><span class="spinner"></span></td></tr>';
+  document.getElementById('search-results-card').style.display = '';
+  document.getElementById('pkg-info-card').style.display = 'none';
+  try {
+    searchResults = await get(`/updates/api/search?q=${encodeURIComponent(q)}`);
+    document.getElementById('search-results-title').textContent = _n('{n} result for “{q}”', '{n} results for “{q}”', searchResults.length, { q });
+    document.getElementById('search-filter').value = '';
+    renderSearchResults(searchResults);
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--danger);padding:20px">${esc(e.message)}</td></tr>`;
+  }
+}
+
+function renderSearchResults(pkgs) {
+  const tbody = document.getElementById('search-tbody');
+  if (!pkgs.length) {
+    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--text-muted);padding:20px">${esc(_('No packages found'))}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = pkgs.map(p => `<tr>
+    <td><strong translate="no">${esc(p.name)}</strong></td>
+    <td class="text-muted text-sm">${esc(p.description)}</td>
+    <td>
+      <button class="btn btn-sm btn-secondary" onclick="showPkgInfo('${esc(p.name)}')">
+        <i class="fa fa-circle-info"></i> ${esc(_('Info'))}
+      </button>
+    </td>
+  </tr>`).join('');
+}
+
+function filterSearchResults() {
+  const q = document.getElementById('search-filter').value.toLowerCase();
+  renderSearchResults(q ? searchResults.filter(p =>
+    p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+  ) : searchResults);
+}
+
+async function showPkgInfo(name) {
+  selectedPackage = name;
+  const card = document.getElementById('pkg-info-card');
+  document.getElementById('pkg-info-name').textContent = name;
+  document.getElementById('pkg-info-tbody').innerHTML =
+    '<tr><td colspan="2" style="padding:12px"><span class="spinner"></span></td></tr>';
+  card.style.display = '';
+  card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  try {
+    const info = await get(`/updates/api/info/${encodeURIComponent(name)}`);
+    const SHOW = ['Version','Installed-Size','Maintainer','Section','Homepage','Description'];
+    const LABEL = { 'Version': _('Version'), 'Installed-Size': _('Installed size'), 'Maintainer': _('Maintainer'),
+                    'Section': _('Section'), 'Homepage': _('Homepage'), 'Description': _('Description') };
+    document.getElementById('pkg-info-tbody').innerHTML = SHOW
+      .filter(k => info[k])
+      .map(k => `<tr>
+        <td class="text-muted text-sm" style="padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top">
+          <strong>${esc(LABEL[k])}</strong>
+        </td>
+        <td class="text-sm" style="padding:4px 0">${esc(info[k])}</td>
+      </tr>`).join('');
+  } catch(e) {
+    document.getElementById('pkg-info-tbody').innerHTML =
+      `<tr><td colspan="2" style="color:var(--danger)">${esc(e.message)}</td></tr>`;
+  }
+}
+
+async function installPackage() {
+  if (!selectedPackage) return;
+  if (!confirm(_('Install {name}?', { name: selectedPackage }))) return;
+  const rc = await aptTask('/updates/api/install', { package: selectedPackage },
+                           `apt-get install ${selectedPackage}`);
+  if (rc === null) return;
+  showToast(rc === 0 ? _('{name} installed', { name: selectedPackage }) : _('Install failed'), rc === 0 ? 'success' : 'error');
+}
+
+// ---- Clean up tab ----
+let pkgLeafRows = [], pkgPicked = [], pkgRcNames = [];
+
+async function pkgLoad() {
+  let o;
+  try { o = await get('/packages/api/overview'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('pkg-cache').textContent = fmtBytes(o.cache);
+  const auto = o.autoremove.packages;
+  document.getElementById('pkg-auto-size').textContent = auto.length ? fmtBytes(o.autoremove.size) : '';
+  document.getElementById('pkg-auto-text').textContent = auto.length
+    ? _n('{n} package was installed for something that is gone now, such as an older kernel or a removed program.',
+         '{n} packages were installed for something that is gone now, such as an older kernel or a removed program.', auto.length)
+    : _('None: every automatically installed package is still needed.');
+  pkgList('pkg-auto-list', auto.map(p => `${p.name}  ${fmtBytes(p.size)}`));
+  document.getElementById('pkg-auto-btn').style.display = auto.length ? '' : 'none';
+  document.getElementById('pkg-rc-text').textContent = o.leftovers.length
+    ? _n("{n} removed package left its settings files behind. They're only useful if you install it again.",
+         "{n} removed packages left their settings files behind. They're only useful if you install those packages again.", o.leftovers.length)
+    : _('None: removed packages left nothing behind.');
+  pkgList('pkg-rc-list', o.leftovers.map(p => p.name));
+  pkgRcNames = o.leftovers.map(p => p.name);
+  document.getElementById('pkg-rc-btn').style.display = o.leftovers.length ? '' : 'none';
+  document.getElementById('pkg-journal').textContent = fmtBytes(o.journal.size);
+  document.getElementById('pkg-jmax').value = o.journal.max;
+  if (!pkgLeafRows.length) pkgLeaves();
+}
+
+function pkgList(id, lines) {
+  const det = document.getElementById(id);
+  det.style.display = lines.length ? '' : 'none';
+  det.querySelector('div').textContent = lines.join('\n');
+  det.querySelector('div').style.whiteSpace = 'pre-wrap';
+}
+
+function pkgAutoremove() {
+  if (confirmAction(_('Remove the packages nothing needs any more?')))
+    runTask('/packages/api/autoremove', {}, _('Remove packages nothing needs'), pkgLoad);
+}
+
+function pkgPurgeLeftovers() {
+  if (confirmAction(_n('Delete the leftover settings of {n} removed package?', 'Delete the leftover settings of {n} removed packages?', pkgRcNames.length)))
+    runTask('/packages/api/leftovers', { packages: pkgRcNames }, _('Delete leftover package settings'), pkgLoad);
+}
+
+function pkgTrim() {
+  const sel = document.getElementById('pkg-trim');
+  if (confirmAction(_('Delete older system log entries and keep {size}?', { size: sel.options[sel.selectedIndex].text })))
+    runTask('/packages/api/journal/trim', { keep: sel.value }, _('Trim the system journal'), pkgLoad);
+}
+
+// ---- Automatic updates (unattended-upgrades) ----
+let auData = null, auChosen = new Set();
+async function auLoad() {
+  try { auData = await get('/autoupdate/api/status'); }
+  catch (e) {
+    const missing = !!e.data?.feature;
+    document.getElementById('au-missing').style.display = missing ? '' : 'none';
+    document.getElementById('au-main').style.display = 'none';
+    if (!missing) showToast(e.message, 'error');
+    return;
+  }
+  document.getElementById('au-missing').style.display = 'none';
+  document.getElementById('au-main').style.display = '';
+  const s = auData.settings, now = auData.now;
+  const words = { install: ['badge-success', _('Installs updates automatically')],
+                  download: ['badge-info', _('Downloads updates; you install them')],
+                  off: ['badge-muted', _('Off: updates wait for you')] };
+  const [cls, text] = words[now.mode];
+  document.getElementById('au-state').innerHTML = `<span class="badge badge-dot ${cls}">${esc(text)}</span>`;
+  const when = [];
+  if (now.mode === 'install') {
+    when.push(auData.timer.next ? _('Next run: {when}', { when: auData.timer.next }) : _('Not scheduled: the timer is off'));
+  }
+  const last = auData.last;
+  if (last) when.push(_('Last run: {when}, {result}', { when: last.start, result: auResult(last).toLocaleLowerCase(TN_I18N.lang || undefined) }));
+  document.getElementById('au-when').textContent = when.join(' · ');
+  const rb = auData.reboot, rbEl = document.getElementById('au-reboot');
+  rbEl.style.display = rb.needed ? '' : 'none';
+  rbEl.textContent = !rb.needed ? '' : rb.packages.length
+    ? _('The system needs a restart to finish installing updates ({packages}).', { packages: rb.packages.join(', ') })
+    : _('The system needs a restart to finish installing updates.');
+  document.getElementById('au-unmanaged').style.display = auData.managed ? 'none' : '';
+
+  document.getElementById('au-mode').value = s.mode;
+  document.getElementById('au-frequency').value = s.frequency;
+  document.getElementById('au-day').value = s.day;
+  document.getElementById('au-time').value = s.time;
+  document.getElementById('au-blacklist').value = s.blacklist;
+  document.getElementById('au-remove').checked = s.remove_unused === '1';
+  document.getElementById('au-reboot-mode').value = s.reboot;
+  document.getElementById('au-reboot-time').value = s.reboot_time;
+  document.getElementById('au-reboot-users').checked = s.reboot_users === '1';
+  document.querySelectorAll('input[name="au-sources"]').forEach(r => r.checked = r.value === s.sources);
+  auChosen = new Set(s.sources === 'chosen' ? s.patterns : auData.sources.filter(x => x.used).map(x => x.pattern));
+  const tb = document.getElementById('au-sources');
+  tb.innerHTML = auData.sources.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No package sources found.'))}</td></tr>`;
+  auData.sources.forEach(src => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span translate="no">${esc(src.label || src.origin)}</span>${src.security ? ` <span class="badge badge-success">${esc(_('security'))}</span>` : ''}</td>
+      <td translate="no">${esc(src.codename || src.archive)}</td><td class="text-sm text-muted" translate="no">${esc(src.site)}</td>
+      <td><input type="checkbox" ${src.pattern ? '' : `title="${esc(_("This source can't be chosen"))}"`}></td>`;
+    const cb = tr.querySelector('input');
+    Object.assign(cb.dataset, { pattern: src.pattern, def: src.default ? '1' : '', security: src.security ? '1' : '' });
+    cb.onchange = () => cb.checked ? auChosen.add(src.pattern) : auChosen.delete(src.pattern);
+    tb.appendChild(tr);
+  });
+  auShow();
+  auHistory();
+}
+
+function auShow() {
+  const mode = document.getElementById('au-mode').value;
+  document.querySelectorAll('.au-install').forEach(el => el.style.display = mode === 'install' ? '' : 'none');
+  document.getElementById('au-day-wrap').style.display = document.getElementById('au-frequency').value === 'weekly' ? '' : 'none';
+  const rb = document.getElementById('au-reboot-mode').value;
+  document.querySelector('.au-reboot-on').style.display = rb === 'never' ? 'none' : '';
+  document.getElementById('au-reboot-time-wrap').style.display = rb === 'time' ? '' : 'none';
+  // The ticks follow the choice; only "the sources I tick" lets you change them
+  const src = document.querySelector('input[name="au-sources"]:checked')?.value;
+  document.querySelectorAll('#au-sources input').forEach(cb => {
+    cb.checked = src === 'security' ? !!cb.dataset.security : src === 'default' ? !!cb.dataset.def
+      : auChosen.has(cb.dataset.pattern);
+    cb.disabled = src !== 'chosen' || !cb.dataset.pattern;
+  });
+}
+
+async function auSave() {
+  const src = document.querySelector('input[name="au-sources"]:checked')?.value || 'default';
+  const body = {
+    mode: document.getElementById('au-mode').value,
+    frequency: document.getElementById('au-frequency').value,
+    day: document.getElementById('au-day').value,
+    time: document.getElementById('au-time').value,
+    sources: src,
+    patterns: src === 'chosen' ? [...auChosen].filter(Boolean) : auData.settings.patterns,
+    blacklist: document.getElementById('au-blacklist').value,
+    remove_unused: document.getElementById('au-remove').checked,
+    reboot: document.getElementById('au-reboot-mode').value,
+    reboot_time: document.getElementById('au-reboot-time').value,
+    reboot_users: document.getElementById('au-reboot-users').checked,
+  };
+  try {
+    const r = await put('/autoupdate/api/settings', body);
+    if (r.task) followTask(r.task, _('Save the automatic update settings'), auLoad);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function auRun(dry) {
+  if (!dry && !confirmAction(_('Install the updates automatic updates would install, now?'))) return;
+  runTask('/autoupdate/api/run', { dry }, dry ? _('Preview automatic updates') : _('Run automatic updates now'), auLoad);
+}
+
+function auResult(r) {
+  if (r.dry) return _('Preview');
+  return { installed: _('Installed'), nothing: _('Nothing to do'), failed: _('Failed') }[r.result] || (r.errors.length ? _('Failed') : _('Running or stopped'));
+}
+
+async function auHistory() {
+  const tb = document.getElementById('au-history');
+  let rows;
+  try { rows = await get('/autoupdate/api/history'); }
+  catch (e) { tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(e.message)}</td></tr>`; return; }
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="3" class="text-muted">${esc(_("It hasn't run yet."))}</td></tr>`;
+  rows.forEach(r => {
+    const res = auResult(r);
+    const cls = res === _('Failed') ? 'badge-danger' : res === _('Installed') ? 'badge-success' : 'badge-muted';
+    const parts = [];
+    if (r.upgraded.length) parts.push(_('Updated: {packages}', { packages: r.upgraded.join(' ') }));
+    if (r.removed.length) parts.push(_('Removed: {packages}', { packages: r.removed.join(' ') }));
+    if (r.kept.length) parts.push(_('Left for you: {packages}', { packages: r.kept.join(' ') }));
+    const notes = [...r.errors, ...r.warnings];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="white-space:nowrap">${esc(r.start)}</td><td><span class="badge ${cls}">${esc(res)}</span></td>
+      <td class="text-sm"><div class="font-mono" style="white-space:pre-wrap"></div>
+        ${notes.length ? `<details><summary style="cursor:pointer">${esc(_('Messages'))}</summary><pre class="text-sm" style="white-space:pre-wrap"></pre></details>` : ''}</td>`;
+    tr.querySelector('div').textContent = parts.join('\n');
+    if (notes.length) tr.querySelector('pre').textContent = notes.join('\n\n');
+    tb.appendChild(tr);
+  });
+}
+
+// ---- History (apt's own history.log and term.log) ----
+let histRows = null, histShown = 100;
+const HIST_WORDS = { upgrade: _('updated'), install: _('installed'), reinstall: _('reinstalled'),
+                     downgrade: _('downgraded'), remove: _('removed'), purge: _('removed with settings') };
+// The badges' counts, as whole phrases so each language can put the number where it goes
+const HIST_COUNTS = {
+  upgrade: n => _n('{n} updated', '{n} updated', n), install: n => _n('{n} installed', '{n} installed', n),
+  reinstall: n => _n('{n} reinstalled', '{n} reinstalled', n), downgrade: n => _n('{n} downgraded', '{n} downgraded', n),
+  remove: n => _n('{n} removed', '{n} removed', n), purge: n => _n('{n} removed with settings', '{n} removed with settings', n),
+};
+
+async function histLoad() {
+  const tb = document.getElementById('hist-tbody');
+  try { histRows = await get('/updates/api/history'); }
+  catch (e) { tb.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(e.message)}</td></tr>`; return; }
+  histShown = 100;
+  histRender();
+}
+
+function histRender() {
+  if (!histRows) return;
+  const tb = document.getElementById('hist-tbody');
+  const q = document.getElementById('hist-q').value.trim().toLowerCase();
+  const rows = !q ? histRows : histRows.filter(r =>
+    r.command.toLowerCase().includes(q) || r.packages.some(p => p.name.includes(q)));
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="5" class="text-muted">${
+    esc(q ? _('Nothing matches.') : _('apt has no record of installing anything.'))}</td></tr>`;
+  rows.slice(0, histShown).forEach(r => {
+    const counts = {};
+    r.packages.forEach(p => { counts[p.action] = (counts[p.action] || 0) + 1; });
+    const badges = Object.keys(HIST_WORDS).filter(a => counts[a]).map(a =>
+      `<span class="badge ${a === 'remove' || a === 'purge' ? 'badge-warning' : 'badge-info'}">${esc(HIST_COUNTS[a](counts[a]))}</span>`).join(' ');
+    // With a search, name the matching packages right in the row
+    const hits = q ? r.packages.filter(p => p.name.includes(q)).slice(0, 5).map(p =>
+      `<div class="font-mono text-sm" translate="no">${esc(p.name)} ${esc(histChange(p))}</div>`).join('') : '';
+    const [rcls, rtext] = r.error ? ['badge-danger', _('Failed')] : r.running ? ['badge-info', _('Running')]
+      : !r.end ? ['badge-warning', _("Didn't finish")] : ['badge-success', _('Done')];
+    const result = `<span class="badge ${rcls}">${esc(rtext)}</span>`;
+    const auto = /unattended-upgrade/.test(r.command);
+    const what = auto ? _('Automatic updates') : r.command;
+    const tr = document.createElement('tr');
+    tr.style.cursor = r.packages.length || r.error ? 'pointer' : '';
+    tr.innerHTML = `<td style="white-space:nowrap">${esc(r.start.replace('  ', ' '))}</td>
+      <td><span class="font-mono text-sm"${auto ? '' : ' translate="no"'}>${esc(what)}</span>${r.by ? `<span class="text-muted text-sm"> · ${esc(_('by {user}', { user: r.by }))}</span>` : ''}</td>
+      <td>${badges || `<span class="text-muted text-sm">${esc(_('No changes'))}</span>`}${hits}</td>
+      <td>${result}</td>
+      <td style="text-align:right"><button class="btn btn-sm btn-secondary"><i class="fa fa-file-lines"></i> ${esc(_('Log'))}</button></td>`;
+    tr.querySelector('button').onclick = ev => { ev.stopPropagation(); histLog(r.start); };
+    tb.appendChild(tr);
+    if (!r.packages.length && !r.error) return;
+    const det = document.createElement('tr');
+    det.style.display = 'none';
+    det.innerHTML = `<td colspan="5" style="padding-top:0">
+      ${r.error ? `<div class="text-sm mb-2" style="color:var(--danger)">${esc(r.error)}</div>` : ''}
+      <div class="text-sm text-muted mb-2">${_('Ran: {command}', { command: `<span class="font-mono" translate="no">${esc(r.command)}</span>` })}${
+        r.end ? ` · ${esc(_('finished {when}', { when: r.end.replace('  ', ' ') }))}` : ''}</div></td>`;
+    if (r.packages.length) {
+      const t = document.createElement('table');
+      t.className = 'text-sm';
+      t.innerHTML = `<thead><tr>${[_('Package'), _('Change'), _('From'), _('To')].map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody></tbody>`;
+      r.packages.forEach(p => {
+        const pr = document.createElement('tr');
+        pr.innerHTML = `<td class="font-mono" translate="no">${esc(p.name)}${p.arch ? `<span class="text-muted">:${esc(p.arch)}</span>` : ''}</td>
+          <td>${esc(HIST_WORDS[p.action])}${p.auto ? ` <span class="text-muted">${esc(_('(needed by another)'))}</span>` : ''}</td>
+          <td class="font-mono">${esc(p.old)}</td><td class="font-mono">${esc(p.new)}</td>`;
+        t.tBodies[0].appendChild(pr);
+      });
+      det.firstElementChild.appendChild(t);
+    }
+    tr.onclick = () => { det.style.display = det.style.display ? '' : 'none'; };
+    tb.appendChild(det);
+  });
+  document.getElementById('hist-more').style.display = rows.length > histShown ? '' : 'none';
+}
+
+function histChange(p) {
+  if (p.old && p.new) return `${p.old} → ${p.new}`;
+  return p.new ? `${HIST_WORDS[p.action]} ${p.new}` : `${HIST_WORDS[p.action]}${p.old ? ' ' + p.old : ''}`;
+}
+
+let histLogText = '';
+
+async function histLog(start) {
+  try {
+    const r = await get(`/updates/api/history/log?start=${encodeURIComponent(start)}`);
+    histLogText = r.log;
+    document.getElementById('hist-log-title').textContent = _('Log: {when}', { when: start.replace('  ', ' ') });
+    setCode('hist-log-box', r.log, 'log');
+    openModal('hist-log-modal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function histLogCopy() {
+  try {
+    await copyText(histLogText);
+    showToast(_('Copied to clipboard'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function pkgJournalMax() {
+  try {
+    const r = await put('/packages/api/journal/limit', { max: document.getElementById('pkg-jmax').value });
+    if (r.task) followTask(r.task, _("Set the journal's size limit"), pkgLoad);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function pkgLeaves() {
+  document.getElementById('pkg-leaves-count').textContent = _('Loading…');
+  try { pkgLeafRows = await get('/packages/api/leaves'); }
+  catch (e) { document.getElementById('pkg-leaves-count').textContent = e.message; return; }
+  // Suggestions first, then the biggest
+  pkgLeafRows.sort((a, b) => (!a.reason - !b.reason) || b.size - a.size);
+  pkgRenderLeaves();
+}
+
+function pkgRenderLeaves() {
+  const only = document.getElementById('pkg-only-sug').checked;
+  const rows = only ? pkgLeafRows.filter(p => p.reason) : pkgLeafRows;
+  const sug = pkgLeafRows.filter(p => p.reason).length;
+  document.getElementById('pkg-leaves-count').textContent = _n('{n} package, {sug} suggested', '{n} packages, {sug} suggested', pkgLeafRows.length, { sug });
+  const tb = document.getElementById('pkg-leaves');
+  const checked = new Set([...tb.querySelectorAll('.pick:checked')].map(c => c.value));
+  tb.innerHTML = rows.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('Nothing to show.'))}</td></tr>`;
+  rows.forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><input type="checkbox" class="pick"></td><td><b translate="no"></b></td>
+      <td class="text-sm"><div class="text-muted"></div><div class="reason" style="color:var(--warning)"></div></td>
+      <td class="text-sm" style="text-align:right;white-space:nowrap">${fmtBytes(p.size)}</td>`;
+    const cb = tr.querySelector('.pick');
+    cb.value = p.name;
+    cb.checked = checked.has(p.name);
+    tr.querySelector('b').textContent = p.name;
+    tr.querySelector('.text-muted').textContent = p.summary;
+    tr.querySelector('.reason').textContent = p.reason;
+    tb.appendChild(tr);
+  });
+}
+
+function pkgSelectSuggested() {
+  const sug = new Set(pkgLeafRows.filter(p => p.reason).map(p => p.name));
+  document.querySelectorAll('#pkg-leaves .pick').forEach(c => { c.checked = sug.has(c.value); });
+}
+
+async function pkgPlan() {
+  pkgPicked = [...document.querySelectorAll('#pkg-leaves .pick:checked')].map(c => c.value);
+  if (!pkgPicked.length) { showToast(_('Select at least one package'), 'error'); return; }
+  const body = document.getElementById('pkg-plan-body'), go = document.getElementById('pkg-plan-go');
+  body.innerHTML = `<span class="spinner"></span> <span class="text-muted">${esc(_('Working out what goes with them…'))}</span>`;
+  go.disabled = true;
+  openModal('pkg-plan-modal');
+  let p;
+  try { p = await post('/packages/api/plan', { packages: pkgPicked }); } catch (e) { body.textContent = e.message; return; }
+  body.innerHTML = `<p class="mb-2"></p><div class="font-mono text-sm mb-3" style="white-space:pre-wrap"></div>
+    <p class="text-sm text-muted keep"></p><p class="text-sm err" style="color:var(--danger)"></p>`;
+  body.querySelector('p').textContent = _n('{n} package goes, freeing about {size}.', '{n} packages go, freeing about {size}.',
+    p.packages.length, { size: fmtBytes(p.size) }) + ' ' + _('Packages only these needed go with them, and so do their settings files.');
+  body.querySelector('div').textContent = p.packages.join('\n');
+  body.querySelector('.keep').textContent = p.keep.length
+    ? _("Kept, because the system or a feature in use needs them: {packages}. They're marked as installed by hand so they stay.", { packages: p.keep.join(', ') }) : '';
+  body.querySelector('.err').textContent = p.error ? _("Can't remove these: {reason}.", { reason: p.error }) : '';
+  go.disabled = !!p.error || !p.packages.length;
+}
+
+function pkgRemove() {
+  closeModal('pkg-plan-modal');
+  runTask('/packages/api/remove', { packages: pkgPicked }, _('Remove packages'), () => { pkgLoad(); pkgLeaves(); });
+}
+
+// ---- Remove tab ----
+
+let installedPackages = [];
+
+async function loadInstalled() {
+  document.getElementById('btn-load-installed').disabled = true;
+  document.getElementById('installed-count').textContent = _('Loading…');
+  document.getElementById('installed-table-wrap').style.display = 'none';
+  try {
+    installedPackages = await get('/updates/api/installed');
+    document.getElementById('installed-filter').value = '';
+    renderInstalled(installedPackages);
+    document.getElementById('installed-count').textContent = _n('{n} package', '{n} packages', installedPackages.length);
+    document.getElementById('installed-table-wrap').style.display = '';
+  } catch(e) {
+    document.getElementById('installed-count').textContent = e.message;
+  }
+  document.getElementById('btn-load-installed').disabled = false;
+}
+
+function renderInstalled(pkgs) {
+  const tbody = document.getElementById('installed-tbody');
+  if (!pkgs.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">${esc(_('No packages'))}</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = pkgs.map(p => `<tr>
+    <td><strong translate="no">${esc(p.name)}</strong></td>
+    <td class="font-mono text-sm text-muted">${esc(p.version)}</td>
+    <td class="text-muted text-sm">${esc(p.description)}</td>
+    <td>
+      <button class="btn btn-sm btn-warning" onclick="removePackage('${esc(p.name)}', false)" title="${esc(_('Remove'))}">
+        <i class="fa fa-trash"></i> ${esc(_('Remove'))}
+      </button>
+      <button class="btn btn-sm btn-danger" onclick="removePackage('${esc(p.name)}', true)" title="${esc(_('Purge (remove + config)'))}">
+        <i class="fa fa-fire"></i>
+      </button>
+    </td>
+  </tr>`).join('');
+}
+
+function filterInstalled() {
+  const q = document.getElementById('installed-filter').value.toLowerCase();
+  renderInstalled(q ? installedPackages.filter(p =>
+    p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q)
+  ) : installedPackages);
+}
+
+async function removePackage(name, purge) {
+  if (!confirm(purge ? _('Purge {name} and delete its configuration files?', { name }) : _('Remove {name}?', { name }))) return;
+  const rc = await aptTask('/updates/api/remove', { package: name, purge },
+                           `apt-get ${purge ? 'purge' : 'remove'} ${name}`);
+  if (rc === null) return;
+  showToast(rc === 0 ? _('{name} removed', { name }) : _('Remove failed'), rc === 0 ? 'success' : 'error');
+  if (rc === 0) {
+    installedPackages = installedPackages.filter(p => p.name !== name);
+    renderInstalled(document.getElementById('installed-filter').value
+      ? installedPackages.filter(p => p.name.includes(document.getElementById('installed-filter').value.toLowerCase()))
+      : installedPackages);
+    document.getElementById('installed-count').textContent = _n('{n} package', '{n} packages', installedPackages.length);
+  }
+}
+</script>
+{% endblock %}

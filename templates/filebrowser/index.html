@@ -1,0 +1,1499 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Files") }}{% endblock %}
+{% block page_title %}{{ _("File Browser") }}{% endblock %}
+
+{% block topbar_actions %}
+<div class="flex gap-2" id="topbar-actions" style="display:none!important"></div>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+<div class="tabs">
+  <button class="tab active" data-tab="tab-browse">{{ _("Browse") }}</button>
+  {# Regular users (auth.py) get browsing and their own share links #}
+  {% if is_admin %}
+  {% if installed('locate') %}<button class="tab" data-tab="tab-search">{{ _("Search") }}</button>{% endif %}
+  <button class="tab" data-tab="tab-symlinks" onclick="loadSymlinks()">{{ _("Symlinks") }}</button>
+  <button class="tab" data-tab="tab-perms" onclick="permsTab()">{{ _("Permissions") }}</button>
+  {% endif %}
+  <button class="tab" data-tab="tab-shares" onclick="loadShares()">{{ _("Share links") }}</button>
+  {% if is_admin %}
+  <button class="tab" data-tab="tab-clean" onclick="cleanLoad()">{{ _("Clean up") }}</button>
+  <button class="tab" data-tab="tab-dupes" onclick="dupLoad()">{{ _("Duplicates") }}</button>
+  {% endif %}
+</div>
+<div class="tab-panel active" id="tab-browse">
+<div class="card">
+  <!-- Toolbar -->
+  <div class="card-header" style="flex-wrap:wrap;gap:8px">
+    <!-- Breadcrumb -->
+    <div id="breadcrumb" class="flex items-center gap-2 font-mono text-sm" translate="no" style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">
+      <i class="fa fa-folder-open" style="color:var(--accent)"></i>
+      <span id="breadcrumb-path" style="color:var(--text-muted)">/</span>
+    </div>
+    <!-- Actions -->
+    <div class="flex gap-2" style="flex-shrink:0">
+      <button class="btn btn-sm btn-secondary" onclick="navUp()" id="btn-up" title="{{ _('Up') }}">
+        <i class="fa fa-arrow-up"></i>
+      </button>
+      <button class="btn btn-sm btn-secondary" onclick="refresh()" title="{{ _('Refresh') }}">
+        <i class="fa fa-rotate-right"></i>
+      </button>
+      <button class="btn btn-sm btn-secondary" onclick="openSizes(currentPath)" title="{{ _('What takes up space here') }}">
+        <i class="fa fa-chart-pie"></i> {{ _("Sizes") }}
+      </button>
+      <button class="btn btn-sm btn-secondary" onclick="openMkfile()" title="{{ _('New empty file') }}">
+        <i class="fa fa-file-circle-plus"></i> {{ _("New File") }}
+      </button>
+      <button class="btn btn-sm btn-secondary" onclick="openMkdir()" title="{{ _('New folder') }}">
+        <i class="fa fa-folder-plus"></i> {{ _("New Folder") }}
+      </button>
+      <button class="btn btn-sm btn-primary" onclick="openUpload()" title="{{ _('Upload') }}">
+        <i class="fa fa-upload"></i> {{ _("Upload") }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Path input bar -->
+  <div style="padding:8px 18px;border-bottom:1px solid var(--border);display:flex;gap:8px">
+    <input class="form-control font-mono" id="path-input" style="font-size:.82rem"
+      placeholder="{{ _('/path/to/directory') }}" onkeydown="if(event.key==='Enter')navigateTo(document.getElementById('path-input').value)">
+    <button class="btn btn-sm btn-secondary" onclick="navigateTo(document.getElementById('path-input').value)">{{ _("Go") }}</button>
+  </div>
+
+  <!-- File list -->
+  <div class="table-wrap">
+    <table id="file-table">
+      <thead>
+        <tr>
+          <th style="width:36px"></th>
+          <th>{{ _("Name") }}</th>
+          <th style="width:120px">{{ _("Size") }}</th>
+          <th style="width:160px">{{ _("Modified") }}</th>
+          <th style="width:90px">{{ _("Mode") }}</th>
+          <th style="width:170px">{{ _("Actions") }}</th>
+        </tr>
+      </thead>
+      <tbody id="file-tbody">
+        <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-muted)">
+          <span class="spinner"></span>
+        </td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Status bar -->
+  <div style="padding:8px 18px;border-top:1px solid var(--border);font-size:.78rem;color:var(--text-muted)" id="status-bar">
+    &nbsp;
+  </div>
+</div>
+</div>
+
+<!-- Search (locate), only once the Locate feature is installed -->
+{% if installed('locate') %}
+<div class="tab-panel" id="tab-search">
+  <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+    <input class="form-control" id="loc-q" placeholder="{{ _('Part of a file or folder name (at least 3 characters)') }}" style="max-width:420px"
+           onkeydown="if (event.key === 'Enter') locateSearch()">
+    <button class="btn btn-primary" onclick="locateSearch()"><i class="fa fa-magnifying-glass"></i> {{ _("Search") }}</button>
+    <button class="btn btn-secondary" onclick="locateUpdate()"
+            title="{{ _('The index is also updated daily') }}"><i class="fa fa-arrows-rotate"></i> {{ _("Update index") }}</button>
+  </div>
+  <div class="flex gap-2 mb-3 items-center" id="loc-bulk" style="display:none;flex-wrap:wrap">
+    <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="loc-all" onchange="locateSelectAll(this.checked)"> {{ _("Select all that can be deleted") }}</label>
+    <button class="btn btn-sm btn-danger" id="loc-del" onclick="locateDelete(locatePicked())" disabled><i class="fa fa-trash"></i> {{ _("Delete selected") }}</button>
+    <span class="text-sm text-muted">{{ _("Files in system folders, and folders, can't be deleted here.") }}</span>
+  </div>
+  <div class="card"><div class="table-wrap"><table><tbody id="loc-rows">
+    <tr><td class="text-muted">{{ _("Searches a daily index of every file name on the system.") }}</td></tr></tbody></table></div></div>
+</div>
+{% endif %}
+
+<!-- Symlinks -->
+<div class="tab-panel" id="tab-symlinks">
+  <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+    <button class="btn btn-primary" onclick="editLink(null)"><i class="fa fa-plus"></i> {{ _("Add symlink") }}</button>
+    <button class="btn btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import existing") }}</button>
+  </div>
+  <div class="card"><div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Link") }}</th><th>{{ _("Points to") }}</th><th>{{ _("Status") }}</th><th></th></tr></thead>
+    <tbody id="link-rows"></tbody></table></div></div>
+</div>
+
+<!-- Permissions -->
+<div class="tab-panel" id="tab-perms">
+  <section class="card" style="max-width:720px">
+    <div class="card-header"><span class="card-title">{{ _("Reset permissions") }}</span></div>
+    <div class="card-body">
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" id="rp-path" data-pick="dir"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Folders get") }}</label>
+          <select class="form-control" id="rp-mode">
+            <option value="775">{{ _("775 · owner and group write, others read (files 664)") }}</option>
+            <option value="770">{{ _("770 · owner and group only (files 660)") }}</option>
+            <option value="755">{{ _("755 · owner writes, everyone reads (files 644)") }}</option>
+            <option value="750">{{ _("750 · owner writes, group reads (files 640)") }}</option>
+            <option value="700">{{ _("700 · owner only (files 600)") }}</option>
+            <option value="777">{{ _("777 · everyone writes (files 666)") }}</option>
+          </select></div>
+        <div class="form-group"><label class="form-label">{{ _("Group") }}</label><select class="form-control" id="rp-group" translate="no"></select>
+          <div class="text-muted text-sm mt-1">{{ _("Everything becomes owned by root and this group") }}</div></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="rp-acl"> {{ _("Remove ACLs too") }}</label>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn btn-danger" onclick="resetPerms()"><i class="fa fa-user-lock"></i> {{ _("Reset") }}</button>
+        <button class="btn btn-secondary" onclick="findUsage()"><i class="fa fa-diagram-project"></i> {{ _("Where is it used?") }}</button>
+      </div>
+      <div id="usage" class="mt-3"></div>
+    </div>
+  </section>
+</div>
+
+<!-- Share links -->
+<div class="tab-panel" id="tab-shares">
+  <section class="card mb-4">
+    <div class="card-header"><span class="card-title">{{ _("Links") }}</span>
+      <div class="flex gap-2"><button class="btn btn-sm btn-secondary" onclick="deleteExpired()"><i class="fa fa-broom"></i> {{ _("Remove expired") }}</button>
+        <button class="btn btn-sm btn-secondary" onclick="loadShares()"><i class="fa fa-refresh"></i></button></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Shared") }}</th><th>{{ _("Link") }}</th><th>{{ _("Expires") }}</th><th>{{ _("Downloads") }}</th><th></th></tr></thead>
+      <tbody id="share-rows"></tbody></table></div>
+  </section>
+  <p class="text-muted text-sm mb-3">{% trans trimmed %}Share a file or folder with the <i class="fa fa-share-nodes"></i> button on
+    the Browse tab. Folders are shown as a list with a download for each file and a ZIP of everything.{% endtrans %}</p>
+  {% if not is_admin %}
+  <p class="text-muted text-sm mb-3">{% trans trimmed %}You see only your own links. A link shows only what you can open
+    yourself: if you lose access to the file or folder, the link stops working.{% endtrans %}</p>
+  <div class="alert alert-warning hidden" id="share-off">{% trans trimmed %}Share links are turned off on this NAS, so
+    your links don't work right now. An administrator can turn them on.{% endtrans %}</div>
+  {% else %}
+  <section class="card" style="max-width:760px">
+    <div class="card-header"><span class="card-title">{{ _("Share link server") }}</span><span id="share-status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="sl-enabled"> {{ _("Serve share links") }}</label>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="sl-port" type="number" min="1" max="65535"></div>
+        <div class="form-group"><label class="form-label">{{ _("HTTPS certificate") }}</label>
+          <select class="form-control" id="sl-tls" onchange="tlsFields()">
+            <option value="none">{{ _("None (HTTP)") }}</option><option value="thothnas" id="sl-tls-thothnas">{{ _("ThothNAS's own certificate") }}</option>
+            <option value="custom">{{ _("Other certificate files") }}</option></select></div>
+      </div>
+      <div class="grid-2 hidden" id="sl-custom">
+        <div class="form-group"><label class="form-label">{{ _("Certificate") }}</label><input class="form-control font-mono" id="sl-cert" data-pick="file" data-pick-start="/etc/ssl"></div>
+        <div class="form-group"><label class="form-label">{{ _("Key") }}</label><input class="form-control font-mono" id="sl-key" data-pick="file" data-pick-start="/etc/ssl"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Public address (optional)") }}</label>
+        <input class="form-control font-mono" id="sl-url" translate="no" placeholder="https://files.example.com">
+        <div class="text-muted text-sm mt-1">{% trans trimmed %}What links start with. Set it when the server is reached
+          through a port forward or reverse proxy; otherwise links use
+          <span class="font-mono" id="sl-default-url" translate="no"></span>.{% endtrans %}</div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="sl-showhidden"> {{ _("Show hidden files (names starting with a dot) in shared folders") }}</label>
+      <p class="text-muted text-sm"><i class="fa fa-shield-halved"></i> {% trans trimmed %}The links are served by a separate,
+        sandboxed server that can only read what's shared. Use HTTPS when links are reachable from the internet; with a
+        password, wrong guesses are rate limited. Only files and folders under /srv, /mnt, /media, /home and /export can
+        be shared.{% endtrans %}</p>
+      <button class="btn btn-primary" onclick="saveShareSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+  {% endif %}
+</div>
+
+<!-- Duplicates (modules/dedupe.py) -->
+<div class="tab-panel" id="tab-clean">
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Filesystems") }}</span><span id="clean-status"></span></div>
+  <div class="card-body text-muted text-sm">{% trans trimmed %}Pick a filesystem to see what takes space on it that you
+    could do without. Looking changes nothing; you choose what to clean afterwards.{% endtrans %}</div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Mounted at") }}</th><th>{{ _("Space") }}</th><th>{{ _("Last look") }}</th><th></th></tr></thead>
+    <tbody id="clean-fs"></tbody></table></div>
+</section>
+
+<section class="card mt-4" id="clean-results" style="display:none">
+  <div class="card-header"><span class="card-title">{% trans %}What could go from <span class="font-mono" id="clean-mount" translate="no"></span>{% endtrans %}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="openSizes(cleanMount)" title="{{ _('What takes up space here') }}"><i class="fa fa-chart-pie"></i> {{ _("Sizes") }}</button>
+      <button class="btn btn-sm btn-secondary" id="clean-dupes" onclick="dupLookIn(cleanMount)"><i class="fa fa-clone"></i> {{ _("Find duplicates") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="cleanScan(cleanMount)"><i class="fa fa-rotate-right"></i> {{ _("Look again") }}</button></div></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-3" id="clean-summary"></p>
+    <div class="table-wrap"><table><tbody id="clean-items"></tbody></table></div>
+    <button class="btn btn-danger mt-3" id="clean-apply" onclick="cleanApply()"><i class="fa fa-broom"></i> {{ _("Clean up selected") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4" id="clean-large-card" style="display:none">
+  <div class="card-header"><span class="card-title">{{ _("Largest files") }}</span></div>
+  <div class="card-body text-muted text-sm">{% trans trimmed %}The biggest files outside system folders and recycle bins.
+    Only you know whether they're still needed.{% endtrans %}</div>
+  <div class="table-wrap"><table><tbody id="clean-large"></tbody></table></div>
+</section>
+</div>
+
+<div class="tab-panel" id="tab-dupes">
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Where to look") }}</span><span id="dup-status"></span></div>
+    <div class="card-body">
+      <div class="form-group"><label class="form-label">{{ _("Folders, one per line") }}</label>
+        <textarea class="form-control font-mono" id="dup-paths" rows="4" translate="no" placeholder="/srv/photos"></textarea>
+        <button class="btn btn-sm btn-secondary mt-2" onclick="dupAddFolder()"><i class="fa fa-folder-plus"></i> {{ _("Add a folder") }}</button></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Ignore files smaller than") }}</label>
+          <select class="form-control" id="dup-min_size">
+            <option value="1">{{ _("Nothing (every file)") }}</option><option value="65536">{{ _("64 KB") }}</option>
+            <option value="1048576">{{ _("1 MB") }}</option><option value="16777216">{{ _("16 MB") }}</option>
+            <option value="104857600">{{ _("100 MB") }}</option><option value="1073741824">{{ _("1 GB") }}</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Skip folders named") }}</label>
+          <input class="form-control font-mono" id="dup-exclude" translate="no" placeholder=".snapshots .zfs"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Scan on a schedule (cron, empty = only by hand)") }}</label>
+        <input class="form-control font-mono" id="dup-cron" placeholder="0 3 * * 0"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="dup-notify"> {{ _("Send what a scheduled scan found as a notification") }}</label>
+      <div class="flex gap-2">
+        <button class="btn btn-secondary" onclick="dupSave()">{{ _("Save") }}</button>
+        <button class="btn btn-primary" onclick="dupScan()"><i class="fa fa-magnifying-glass"></i> {{ _("Scan now") }}</button>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Last scan") }}</span></div>
+    <div class="card-body">
+      <p id="dup-summary" class="mb-3"></p>
+      <p class="text-muted text-sm mb-3">{% trans trimmed %}A scan reads every file that has the same size as another one,
+        so on big folders it can take a while. Nothing is changed until you choose what to do below.{% endtrans %}</p>
+      <p class="text-muted text-sm">{% trans trimmed %}<b>Delete</b> removes the copies.
+        <b>Hard link</b> turns the copies into one file with several names: changing it under one name changes it under
+        all of them, and the copies take the kept file's owner and permissions.
+        <b>Share data</b> keeps them as separate files that use the same space on disk until one is changed; it needs
+        btrfs, or XFS with reflink.
+        Before a copy is changed it is compared with the kept file again, so a file that changed since the scan is left
+        alone.{% endtrans %}</p>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Identical files") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="dupClear()">{{ _("Clear results") }}</button></div>
+  <div class="card-body">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap;align-items:flex-end">
+      <div class="form-group" style="flex:1;min-width:200px;margin:0"><label class="form-label">{{ _("Show sets with a path containing") }}</label>
+        <input class="form-control font-mono" id="dup-q" onkeydown="if (event.key === 'Enter') dupLoadGroups(true)"></div>
+      <div class="form-group" style="margin:0"><label class="form-label">{{ _("Keep") }}</label>
+        <select class="form-control" id="dup-keep" onchange="dupShown.forEach(dupPickKeeper)">
+          <option value="folder">{{ _("the one in the folder listed first") }}</option>
+          <option value="oldest">{{ _("the oldest") }}</option><option value="newest">{{ _("the newest") }}</option>
+          <option value="shortest">{{ _("the shortest path") }}</option></select></div>
+      <div class="form-group" style="margin:0"><label class="form-label">{{ _("Do with the other copies") }}</label>
+        <select class="form-control" id="dup-action">
+          <option value="delete">{{ _("Delete") }}</option><option value="hardlink">{{ _("Hard link") }}</option>
+          <option value="reflink">{{ _("Share data (btrfs, XFS)") }}</option></select></div>
+      <button class="btn btn-danger" onclick="dupApply()"><i class="fa fa-broom"></i> {{ _("Apply to selected") }}</button>
+    </div>
+    <label class="flex items-center gap-2 mb-3 text-sm" style="cursor:pointer"><input type="checkbox" id="dup-all" onchange="dupSelectAll(this.checked)"> {{ _("Select every set shown") }}</label>
+  </div>
+  <div class="table-wrap"><table><tbody id="dup-groups"></tbody></table></div>
+  <div class="card-body" id="dup-more" style="display:none">
+    <button class="btn btn-secondary" onclick="dupLoadGroups(false)">{{ _("Show more") }}</button></div>
+</section>
+</div>
+</div>
+
+<!-- Item actions -->
+<div class="modal-backdrop" id="more-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title font-mono" id="more-title" translate="no"></span>
+      <button class="modal-close" onclick="closeModal('more-modal')">&times;</button></div>
+    <div class="modal-body"><div id="more-actions" style="display:grid;gap:6px"></div></div>
+  </div>
+</div>
+
+<!-- Share -->
+<div class="modal-backdrop" id="share-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title">{% trans %}Share <span class="font-mono" id="share-name" translate="no"></span>{% endtrans %}</span>
+      <button class="modal-close" onclick="closeModal('share-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="share-form">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Expires after (days)") }}</label><input class="form-control" id="sh-days" type="number" min="0" value="7">
+            <div class="text-muted text-sm mt-1">{{ _("0 = never") }}</div></div>
+          <div class="form-group"><label class="form-label">{{ _("Downloads allowed") }}</label><input class="form-control" id="sh-max" type="number" min="0" value="0">
+            <div class="text-muted text-sm mt-1">{{ _("0 = no limit") }}</div></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ _("Password (optional)") }}</label><input class="form-control" id="sh-password" type="password" autocomplete="new-password" data-genpass></div>
+        <div class="form-group"><label class="form-label">{{ _("Note for yourself") }}</label><input class="form-control" id="sh-comment" maxlength="200"></div>
+        <div class="flex gap-2" style="justify-content:flex-end">
+          <button class="btn btn-secondary" onclick="closeModal('share-modal')">{{ _("Cancel") }}</button>
+          <button class="btn btn-primary" onclick="createShare()"><i class="fa fa-link"></i> {{ _("Create link") }}</button>
+        </div>
+      </div>
+      <div id="share-result" class="hidden">
+        <div class="flex gap-2 mb-3"><input class="form-control font-mono" id="sh-url" readonly onclick="this.select()">
+          <button class="btn btn-primary" onclick="copyText(document.getElementById('sh-url').value)"><i class="fa fa-copy"></i></button></div>
+        <p class="text-sm hidden" id="sh-off"><i class="fa fa-triangle-exclamation"></i> {{ _("The share link server is off, so the link won't open yet.") }}
+          {% if is_admin %}{{ _("Turn it on in the Share links tab.") }}{% else %}{{ _("An administrator can turn it on.") }}{% endif %}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Copy / move -->
+<div class="modal-backdrop" id="copy-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="copy-title">{{ _("Copy") }}</span>
+      <button class="modal-close" onclick="closeModal('copy-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Into folder") }}</label><input class="form-control font-mono" id="copy-dest" data-pick="dir"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('copy-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" id="copy-go" onclick="doCopy()">{{ _("Copy") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Compress -->
+<div class="modal-backdrop" id="compress-modal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header"><span class="modal-title">{{ _("Compress") }}</span>
+      <button class="modal-close" onclick="closeModal('compress-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Archive name") }}</label><input class="form-control font-mono" id="cz-name"></div>
+      <div class="form-group"><label class="form-label">{{ _("Format") }}</label>
+        <select class="form-control" id="cz-format"><option value="zip">{{ _("ZIP (opens anywhere)") }}</option><option value="tar.gz">{{ _("tar.gz (keeps owners and permissions)") }}</option></select></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('compress-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="doCompress()">{{ _("Compress") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Editor -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal" style="max-width:1000px;width:95vw">
+    <div class="modal-header"><span class="modal-title font-mono" id="edit-title" translate="no"></span>
+      <button class="modal-close" onclick="closeEditor()">&times;</button></div>
+    <div class="modal-body">
+      <textarea class="form-control font-mono" id="edit-text" spellcheck="false" translate="no" style="height:62vh;font-size:.82rem;white-space:pre;tab-size:4"
+        oninput="editDirty = true" onkeydown="editKey(event)"></textarea>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end;align-items:center">
+        <span class="text-muted text-sm" style="margin-right:auto">{{ _("Ctrl+S saves") }}</span>
+        <button class="btn btn-secondary" onclick="closeEditor()">{{ _("Close") }}</button>
+        <button class="btn btn-primary" onclick="saveEditor()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Properties -->
+<div class="modal-backdrop" id="props-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header"><span class="modal-title">{{ _("Properties") }}</span>
+      <button class="modal-close" onclick="closeModal('props-modal')">&times;</button></div>
+    <div class="modal-body">
+      <table class="mb-3"><tbody id="props-rows"></tbody></table>
+      <div class="card-title mb-2" style="font-size:.9rem">{{ _("Owner and permissions") }}</div>
+      <div class="grid-2" style="grid-template-columns:1fr 1fr 110px">
+        <div class="form-group"><label class="form-label">{{ _("Owner") }}</label><input class="form-control" id="pr-owner" list="pr-users" data-account="user"></div>
+        <div class="form-group"><label class="form-label">{{ _("Group") }}</label><input class="form-control" id="pr-group" list="pr-groups" data-account="group"></div>
+        <div class="form-group"><label class="form-label">{{ _("Mode") }}</label><input class="form-control font-mono" id="pr-mode"></div>
+      </div>
+      <datalist id="pr-users"></datalist><datalist id="pr-groups"></datalist>
+      <div class="flex gap-2 mb-3" style="align-items:center;flex-wrap:wrap">
+        <label class="flex items-center gap-2 hidden" id="pr-rec-wrap" style="cursor:pointer;margin-right:auto"><input type="checkbox" id="pr-recursive"> {{ _("Everything inside too") }}</label>
+        <button class="btn btn-primary" onclick="saveOwner()">{{ _("Apply") }}</button>
+      </div>
+      <div id="pr-sums" class="hidden"><div class="card-title mb-2" style="font-size:.9rem">{{ _("Checksum") }}</div>
+        <div class="flex gap-2" translate="no">{% for a in ('md5', 'sha1', 'sha256', 'sha512') %}
+          <button class="btn btn-sm btn-secondary" onclick="checksum('{{ a }}')">{{ a|upper }}</button>{% endfor %}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Sizes -->
+<div class="modal-backdrop" id="sizes-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title">{% trans %}Sizes in <span class="font-mono" id="sizes-path" translate="no"></span>{% endtrans %}</span>
+      <button class="modal-close" onclick="closeModal('sizes-modal')">&times;</button></div>
+    <div class="modal-body"><div id="sizes-body" style="max-height:65vh;overflow:auto"></div></div>
+  </div>
+</div>
+
+<!-- Symlink -->
+<div class="modal-backdrop" id="link-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="link-title">{{ _("Symlink") }}</span>
+      <button class="modal-close" onclick="closeModal('link-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Points to (existing file or folder)") }}</label>
+        <input class="form-control font-mono" id="lk-source" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label">{{ _("Link to create") }}</label>
+        <input class="form-control font-mono" id="lk-dest" translate="no" placeholder="/srv/share/media">
+        <div class="text-muted text-sm mt-1">{{ _("Must not exist yet") }}</div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="lk-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('link-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveLink()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Import symlinks -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title">{{ _("Import existing symlinks") }}</span>
+      <button class="modal-close" onclick="closeModal('import-modal')">&times;</button></div>
+    <div class="modal-body"><div id="import-list" style="max-height:60vh;overflow:auto"></div></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal-backdrop" id="upload-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Upload Files") }}</span>
+      <button class="modal-close" onclick="closeModal('upload-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="drop-zone"
+        style="border:2px dashed var(--border);border-radius:8px;padding:40px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s"
+        onclick="document.getElementById('file-input').click()"
+        ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event)">
+        <i class="fa fa-cloud-arrow-up" style="font-size:2rem;color:var(--text-muted);margin-bottom:12px;display:block"></i>
+        <div style="color:var(--text-muted);font-size:.88rem">{% trans %}Drop files here or <strong>click to browse</strong>{% endtrans %}</div>
+        <input type="file" id="file-input" multiple style="display:none" onchange="filesChosen(this.files)">
+      </div>
+      <div id="upload-list" style="margin-top:12px"></div>
+      <div id="upload-progress" style="display:none;margin-top:12px">
+        <div class="progress"><div class="progress-bar" id="upload-bar" style="width:0%"></div></div>
+        <div class="text-muted text-sm mt-1" id="upload-status"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('upload-modal')">{{ _("Close") }}</button>
+      <button class="btn btn-primary" id="upload-btn" onclick="doUpload()" disabled>
+        <i class="fa fa-upload"></i> {{ _("Upload") }}
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Mkdir Modal -->
+<div class="modal-backdrop" id="mkdir-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <span class="modal-title" id="mkdir-title">{{ _("New Folder") }}</span>
+      <button class="modal-close" onclick="closeModal('mkdir-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" id="mkdir-label">{{ _("Folder Name *") }}</label>
+        <input class="form-control" id="mkdir-name" placeholder="{{ _('new-folder') }}"
+          onkeydown="if(event.key==='Enter')doMkdir()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('mkdir-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doMkdir()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Rename Modal -->
+<div class="modal-backdrop" id="rename-modal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Rename") }}</span>
+      <button class="modal-close" onclick="closeModal('rename-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="rename-path">
+      <div class="form-group">
+        <label class="form-label">{{ _("New Name *") }}</label>
+        <input class="form-control" id="rename-name"
+          onkeydown="if(event.key==='Enter')doRename()">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('rename-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doRename()">{{ _("Rename") }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const IS_ADMIN = {{ is_admin|tojson }};
+let currentPath = '/';
+// From the server: a regular user's folders go up to their list of starting places
+let currentParent = null;
+let pendingFiles = [];
+
+// ---- Navigation ----
+
+async function navigateTo(path) {
+  currentPath = path || '/';
+  document.getElementById('path-input').value = currentPath;
+  updateBreadcrumb(currentPath);
+  await loadDir(currentPath);
+}
+
+function refresh() { navigateTo(currentPath); }
+
+function navUp() {
+  const p = currentPath.replace(/\/$/, '');
+  navigateTo(currentParent || p.substring(0, p.lastIndexOf('/')) || '/');
+}
+
+function updateBreadcrumb(path) {
+  const parts = path.replace(/^\//, '').split('/').filter(Boolean);
+  let html = `<span class="breadcrumb-seg" style="cursor:pointer;color:var(--accent)" onclick="navigateTo('/')">
+    <i class="fa fa-house" style="font-size:.8rem"></i>
+  </span>`;
+  let acc = '';
+  for (const part of parts) {
+    acc += '/' + part;
+    const p = acc;
+    html += `<span style="color:var(--text-muted)"> / </span>
+      <span class="breadcrumb-seg" style="cursor:pointer;color:var(--accent)" onclick="navigateTo(${jsq(p)})">
+        ${esc(part)}
+      </span>`;
+  }
+  document.getElementById('breadcrumb-path').innerHTML = html;
+  document.getElementById('btn-up').disabled = path === '/';
+}
+
+async function loadDir(path) {
+  const tbody = document.getElementById('file-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:32px"><span class="spinner"></span></td></tr>';
+  document.getElementById('status-bar').textContent = '';
+  try {
+    const data = await get(`/filebrowser/api/list?path=${encodeURIComponent(path)}`);
+    currentParent = data.parent;
+    renderEntries(data);
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--danger)">
+      <i class="fa fa-circle-exclamation"></i> ${esc(e.message)}
+    </td></tr>`;
+  }
+}
+
+function renderEntries(data) {
+  const tbody = document.getElementById('file-tbody');
+  const entries = data.entries || [];
+
+  if (!entries.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-muted)">${esc(_('Empty directory'))}</td></tr>`;
+    document.getElementById('status-bar').textContent = _('0 items');
+    return;
+  }
+
+  let dirs = 0, files = 0;
+  tbody.innerHTML = '';
+  entries.forEach(e => {
+    if (e.is_dir) dirs++; else files++;
+    const tr = document.createElement('tr');
+    tr.dataset.sortGroup = e.is_dir ? 0 : 1;   // folders stay above files whatever the sort
+    tr.innerHTML = `<td style="text-align:center;padding:8px 6px">${e.is_dir ? '<i class="fa fa-folder" style="color:#f59e0b;font-size:1rem"></i>' : fileIcon(e.name)}</td>
+      <td><span class="nm" style="cursor:pointer;${e.is_dir ? 'color:var(--accent);font-weight:500' : ''}"></span>
+        ${e.error ? `<span class="badge badge-warning" title="${esc(e.error)}">!</span>` : ''}</td>
+      <td class="text-muted text-sm">${e.is_dir ? '—' : fmtBytes(e.size)}</td>
+      <td class="text-muted text-sm">${esc(e.mtime)}</td>
+      <td class="font-mono text-sm">${esc(e.mode)}</td>
+      <td style="white-space:nowrap">
+        <button class="btn btn-sm btn-secondary dl" title="${esc(e.is_dir ? _('Download as ZIP') : _('Download'))}"><i class="fa ${e.is_dir ? 'fa-file-zipper' : 'fa-download'}"></i></button>
+        <button class="btn btn-sm btn-secondary sh" title="${esc(_('Share link'))}"><i class="fa fa-share-nodes"></i></button>
+        <button class="btn btn-sm btn-secondary mo" title="${esc(_('More'))}"><i class="fa fa-ellipsis"></i></button>
+        <button class="btn btn-sm btn-danger rm" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+      </td>`;
+    const nm = tr.querySelector('.nm');
+    nm.textContent = e.name;
+    nm.translate = false;   // a file's name, never the browser's to translate
+    nm.onclick = () => e.is_dir ? navigateTo(e.path) : preview(e);
+    tr.querySelector('.dl').onclick = () => e.is_dir
+      ? download(`/filebrowser/api/zip?path=${encodeURIComponent(e.path)}`, `${e.name}.zip`)
+      : download(`/filebrowser/api/download?path=${encodeURIComponent(e.path)}`, e.name);
+    tr.querySelector('.sh').onclick = () => openShare(e);
+    tr.querySelector('.mo').onclick = () => openMore(e);
+    tr.querySelector('.rm').onclick = () => deleteEntry(e.path, String(e.is_dir));
+    tbody.appendChild(tr);
+  });
+
+  const parts = [];
+  if (dirs) parts.push(_n('{n} folder', '{n} folders', dirs));
+  if (files) parts.push(_n('{n} file', '{n} files', files));
+  document.getElementById('status-bar').textContent = parts.join(', ');
+}
+
+function fileIcon(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    'jpg':'fa-file-image','jpeg':'fa-file-image','png':'fa-file-image','gif':'fa-file-image','svg':'fa-file-image','webp':'fa-file-image',
+    'mp4':'fa-file-video','mkv':'fa-file-video','avi':'fa-file-video','mov':'fa-file-video',
+    'mp3':'fa-file-audio','flac':'fa-file-audio','wav':'fa-file-audio','ogg':'fa-file-audio',
+    'pdf':'fa-file-pdf',
+    'zip':'fa-file-zipper','tar':'fa-file-zipper','gz':'fa-file-zipper','bz2':'fa-file-zipper','xz':'fa-file-zipper','7z':'fa-file-zipper','zst':'fa-file-zipper',
+    'sh':'fa-file-code','py':'fa-file-code','js':'fa-file-code','ts':'fa-file-code','yml':'fa-file-code','yaml':'fa-file-code','json':'fa-file-code','xml':'fa-file-code','conf':'fa-file-code','cfg':'fa-file-code','ini':'fa-file-code',
+    'txt':'fa-file-lines','md':'fa-file-lines','log':'fa-file-lines','csv':'fa-file-lines',
+    'iso':'fa-compact-disc','img':'fa-compact-disc',
+  };
+  const fa = map[ext] || 'fa-file';
+  return `<i class="fa ${fa}" style="color:var(--text-muted);font-size:1rem"></i>`;
+}
+
+// ---- Actions ----
+
+function download(url, name) {
+  const a = document.createElement('a');
+  a.href = tnUrl(url);
+  a.download = name;
+  a.click();
+}
+
+function openRename(path, name) {
+  document.getElementById('rename-path').value = path;
+  document.getElementById('rename-name').value = name;
+  openModal('rename-modal');
+  setTimeout(() => {
+    const inp = document.getElementById('rename-name');
+    inp.focus();
+    const dot = name.lastIndexOf('.');
+    inp.setSelectionRange(0, dot > 0 ? dot : name.length);
+  }, 80);
+}
+
+async function doRename() {
+  const path = document.getElementById('rename-path').value;
+  const name = document.getElementById('rename-name').value.trim();
+  if (!name) return;
+  try {
+    await post('/filebrowser/api/rename', { path, name });
+    showToast(_('Renamed'), 'success');
+    closeModal('rename-modal');
+    refresh();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteEntry(path, isDir) {
+  const name = path.split('/').pop();
+  if (!confirmAction(isDir === 'true' ? _('Delete folder and all its contents: {name}?', { name })
+                                      : _('Delete file: {name}?', { name }))) return;
+  try {
+    await post('/filebrowser/api/delete', { path });
+    showToast(_('Deleted'), 'success');
+    refresh();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+let mkKind = 'dir';
+function openMkdir(kind = 'dir') {
+  mkKind = kind;
+  document.getElementById('mkdir-title').textContent = kind === 'dir' ? _('New Folder') : _('New File');
+  document.getElementById('mkdir-label').textContent = kind === 'dir' ? _('Folder Name *') : _('File Name *');
+  document.getElementById('mkdir-name').value = '';
+  openModal('mkdir-modal');
+  setTimeout(() => document.getElementById('mkdir-name').focus(), 80);
+}
+function openMkfile() { openMkdir('file'); }
+
+async function doMkdir() {
+  const name = document.getElementById('mkdir-name').value.trim();
+  if (!name) return;
+  try {
+    const r = await post(`/filebrowser/api/${mkKind === 'dir' ? 'mkdir' : 'mkfile'}`, { path: currentPath, name });
+    showToast(mkKind === 'dir' ? _('Folder created') : _('File created'), 'success');
+    closeModal('mkdir-modal');
+    refresh();
+    if (mkKind === 'file') openEditor(r.path);
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ---- Upload ----
+
+function openUpload() {
+  pendingFiles = [];
+  document.getElementById('file-input').value = '';
+  document.getElementById('upload-list').innerHTML = '';
+  document.getElementById('upload-progress').style.display = 'none';
+  document.getElementById('upload-btn').disabled = true;
+  openModal('upload-modal');
+}
+
+function filesChosen(fileList) {
+  pendingFiles = Array.from(fileList);
+  renderUploadList();
+}
+
+function renderUploadList() {
+  document.getElementById('upload-btn').disabled = pendingFiles.length === 0;
+  document.getElementById('upload-list').innerHTML = pendingFiles.map((f, i) =>
+    `<div class="flex items-center justify-between mb-1" style="font-size:.82rem">
+      <span><i class="fa fa-file text-muted" style="margin-right:6px"></i>${esc(f.name)}</span>
+      <span class="text-muted">${fmtBytes(f.size)}</span>
+    </div>`
+  ).join('');
+}
+
+function dzOver(e) {
+  e.preventDefault();
+  const dz = document.getElementById('drop-zone');
+  dz.style.borderColor = 'var(--accent)';
+  dz.style.background = 'var(--accent-soft)';
+}
+function dzLeave(e) {
+  const dz = document.getElementById('drop-zone');
+  dz.style.borderColor = '';
+  dz.style.background = '';
+}
+function dzDrop(e) {
+  e.preventDefault();
+  dzLeave(e);
+  filesChosen(e.dataTransfer.files);
+}
+
+async function doUpload() {
+  if (!pendingFiles.length) return;
+  const btn = document.getElementById('upload-btn');
+  const bar = document.getElementById('upload-bar');
+  const status = document.getElementById('upload-status');
+  const prog = document.getElementById('upload-progress');
+  btn.disabled = true;
+  prog.style.display = '';
+
+  const fd = new FormData();
+  fd.append('path', currentPath);
+  pendingFiles.forEach(f => fd.append('files', f));
+
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/filebrowser/api/upload');
+    xhr.upload.onprogress = ev => {
+      if (ev.lengthComputable) {
+        const pct = Math.round(ev.loaded / ev.total * 100);
+        bar.style.width = pct + '%';
+        status.textContent = `${pct}% — ${fmtBytes(ev.loaded)} / ${fmtBytes(ev.total)}`;
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const r = JSON.parse(xhr.responseText);
+        if (r.ok) {
+          showToast(_n('Uploaded {n} file', 'Uploaded {n} files', r.saved.length), 'success');
+          closeModal('upload-modal');
+          refresh();
+        } else {
+          showToast(r.error || _('Upload failed'), 'error');
+          btn.disabled = false;
+        }
+      } catch { showToast(_('Upload failed'), 'error'); btn.disabled = false; }
+      resolve();
+    };
+    xhr.onerror = () => { showToast(_('Upload failed'), 'error'); btn.disabled = false; resolve(); };
+    xhr.send(fd);
+  });
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ---- Search (locate) ----
+function locateUpdate() { runTask('/filetools/api/locate/update', {}, _('Update the search index')); }
+
+async function locateSearch() {
+  const q = document.getElementById('loc-q').value.trim();
+  const rows = document.getElementById('loc-rows');
+  document.getElementById('loc-bulk').style.display = 'none';
+  rows.innerHTML = `<tr><td class="text-muted">${esc(_('Searching…'))}</td></tr>`;
+  let res;
+  try { res = await get(`/filetools/api/locate?q=${encodeURIComponent(q)}`); }
+  catch (e) {
+    // A missing feature answers with its id
+    rows.innerHTML = e.data?.feature
+      ? `<tr><td>${_('Search needs the Locate feature. {link}.', { link: `<a href="/features/">${esc(_('Install it from Features'))}</a>` })}</td></tr>`
+      : `<tr><td class="text-muted"></td></tr>`;
+    if (!e.data?.feature) rows.querySelector('td').textContent = e.message;
+    return;
+  }
+  rows.innerHTML = '';
+  if (!res.length) { rows.innerHTML = `<tr><td class="text-muted">${esc(_('Nothing found.'))}</td></tr>`; return; }
+  res.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.dataset.path = r.path;
+    const folder = r.is_dir ? r.path : r.path.slice(0, r.path.lastIndexOf('/')) || '/';
+    tr.innerHTML = `<td style="width:2em"></td>
+      <td class="font-mono text-sm" style="word-break:break-all"><i class="fa ${r.is_dir ? 'fa-folder' : 'fa-file'} text-muted" style="margin-right:6px"></i><a href="#" title="${esc(_('Show in Browse'))}" translate="no"></a><span class="text-muted"></span></td>
+      <td style="width:1%"></td>`;
+    const a = tr.querySelector('a');
+    a.textContent = r.path;
+    a.onclick = ev => { ev.preventDefault(); document.querySelector('.tab[data-tab="tab-browse"]').click(); navigateTo(folder); };
+    if (!r.exists) {
+      tr.style.opacity = '.5';
+      tr.querySelector('td span').textContent = ' ' + _('(no longer there)');
+    } else if (r.deletable) {
+      tr.children[0].innerHTML = '<input type="checkbox" class="loc-pick">';
+      tr.querySelector('.loc-pick').onchange = locatePickChanged;
+      tr.children[2].innerHTML = `<button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`;
+      tr.querySelector('button').onclick = () => locateDelete([r.path]);
+    }
+    rows.appendChild(tr);
+  });
+  if (res.length >= 500) rows.insertAdjacentHTML('beforeend', `<tr><td></td><td class="text-muted">${esc(_('Showing the first 500; narrow the search.'))}</td><td></td></tr>`);
+  document.getElementById('loc-all').checked = false;
+  document.getElementById('loc-bulk').style.display = res.some(r => r.exists && r.deletable) ? '' : 'none';
+  locatePickChanged();
+}
+
+function locatePicked() {
+  return [...document.querySelectorAll('#loc-rows .loc-pick:checked')].map(c => c.closest('tr').dataset.path);
+}
+
+function locatePickChanged() {
+  const n = locatePicked().length, all = document.querySelectorAll('#loc-rows .loc-pick').length;
+  const btn = document.getElementById('loc-del');
+  btn.disabled = !n;
+  btn.innerHTML = `<i class="fa fa-trash"></i> ${esc(n ? _('Delete selected ({n})', { n }) : _('Delete selected'))}`;
+  document.getElementById('loc-all').checked = n > 0 && n === all;
+}
+
+function locateSelectAll(on) {
+  document.querySelectorAll('#loc-rows .loc-pick').forEach(c => { c.checked = on; });
+  locatePickChanged();
+}
+
+async function locateDelete(paths) {
+  if (!paths.length) return;
+  if (!confirmAction(paths.length === 1 ? _('Delete {path}? It cannot be brought back.', { path: paths[0] })
+                     : _n('Delete these {n} files? They cannot be brought back.', 'Delete these {n} files? They cannot be brought back.', paths.length))) return;
+  let r;
+  try { r = await post('/filetools/api/locate/delete', { paths }); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  const gone = new Set(r.deleted);
+  document.querySelectorAll('#loc-rows tr').forEach(tr => { if (gone.has(tr.dataset.path)) tr.remove(); });
+  if (r.failed.length) {
+    const f = r.failed[0];
+    const vars = { deleted: r.deleted.length, failed: r.failed.length, path: f.path, error: f.error };
+    showToast(r.failed.length > 1 ? _('{deleted} deleted; {failed} not: {path}: {error} (and others)', vars)
+                                  : _('{deleted} deleted; {failed} not: {path}: {error}', vars), 'error');
+  } else {
+    showToast(r.deleted.length === 1 ? _('Deleted') : _n('{n} file deleted', '{n} files deleted', r.deleted.length), 'success');
+  }
+  if (!document.querySelector('#loc-rows .loc-pick')) document.getElementById('loc-bulk').style.display = 'none';
+  locatePickChanged();
+}
+
+// ---- Clean up ----
+let cleanMount = null, cleanItems = [];
+
+async function cleanLoad() {
+  let st;
+  try { st = await get('/cleanup/api/filesystems'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('clean-status').innerHTML = st.busy ? `<span class="badge badge-dot badge-live">${esc(_('working'))}</span>` : '';
+  const tb = document.getElementById('clean-fs');
+  tb.innerHTML = '';
+  if (!st.filesystems.length) tb.innerHTML = `<tr><td class="text-muted" colspan="4">${esc(_('No writable filesystems are mounted.'))}</td></tr>`;
+  st.filesystems.forEach(f => {
+    const pct = f.size ? f.used / f.size * 100 : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td translate="no"><div class="font-mono"></div><div class="text-sm text-muted"></div></td>
+      <td style="min-width:160px"><div class="progress" style="height:6px"><div class="progress-bar" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="text-sm text-muted">${esc(_('{free} free of {size}', { free: fmtBytes(f.avail), size: fmtBytes(f.size) }))}</div></td>
+      <td class="text-sm"></td>
+      <td style="text-align:right;white-space:nowrap"><button class="btn btn-sm btn-secondary look">
+        <i class="fa fa-magnifying-glass"></i> ${esc(_('Look'))}</button></td>`;
+    tr.querySelector('.font-mono').textContent = f.mountpoint;
+    tr.querySelector('.text-muted').textContent = `${f.source} (${f.fstype})`;
+    const last = tr.children[2];
+    if (f.scanned) {
+      last.innerHTML = '<a href="#"></a><div class="text-muted"></div>';
+      last.querySelector('a').textContent = f.freeable ? _('{size} could go', { size: fmtBytes(f.freeable) }) : _('nothing to clean');
+      last.querySelector('a').onclick = ev => { ev.preventDefault(); cleanShow(f.mountpoint); };
+      last.querySelector('div').textContent = f.scanned;
+    } else last.innerHTML = `<span class="text-muted">${esc(_('not yet'))}</span>`;
+    tr.querySelector('.look').onclick = () => cleanScan(f.mountpoint);
+    tb.appendChild(tr);
+  });
+  if (cleanMount) cleanShow(cleanMount);
+}
+
+function cleanScan(mountpoint) {
+  runTask('/cleanup/api/scan', { mountpoint }, _('Look for things to clean on {path}', { path: mountpoint }),
+          () => { cleanMount = mountpoint; cleanLoad(); });
+}
+
+async function cleanShow(mountpoint) {
+  let r;
+  try { r = await get(`/cleanup/api/results?mountpoint=${encodeURIComponent(mountpoint)}`); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  cleanMount = mountpoint;
+  cleanItems = r.items;
+  document.getElementById('clean-mount').textContent = mountpoint;
+  document.getElementById('clean-dupes').style.display = mountpoint === '/' ? 'none' : '';
+  document.getElementById('clean-results').style.display = '';
+  document.getElementById('clean-summary').textContent = !r.scanned ? _('Not looked at yet.')
+    : _('Looked {when}. Sizes are what the scan measured; the clean-up checks everything again before removing it.', { when: r.scanned });
+  const tb = document.getElementById('clean-items');
+  tb.innerHTML = r.items.length ? '' : `<tr><td class="text-muted">${esc(_('Nothing found to clean.'))}</td></tr>`;
+  r.items.forEach(i => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="width:2em;vertical-align:top"></td>
+      <td><b></b><div class="text-sm text-muted about"></div><div class="text-sm act"></div></td>
+      <td style="text-align:right;white-space:nowrap;vertical-align:top">${fmtBytes(i.size)}</td>`;
+    if (i.action) {
+      tr.children[0].innerHTML = '<input type="checkbox" class="pick">';
+      tr.querySelector('.pick').value = i.id;
+    }
+    tr.querySelector('b').textContent = i.title;
+    tr.querySelector('.about').textContent = i.about;
+    tr.querySelector('.act').textContent = i.action ? _('Clean: {action}', { action: i.action.charAt(0).toLowerCase() + i.action.slice(1) }) : '';
+    if (i.examples.length) {
+      const det = document.createElement('details');
+      det.innerHTML = `<summary class="text-sm" style="cursor:pointer">${esc(i.count > i.examples.length ? _('Some of the {n}', { n: i.count }) : _('Which ones'))}</summary>
+        <div class="font-mono text-sm" style="word-break:break-all"></div>`;
+      det.querySelector('div').textContent = i.examples.join('\n');
+      det.querySelector('div').style.whiteSpace = 'pre-wrap';
+      tr.children[1].appendChild(det);
+    }
+    tb.appendChild(tr);
+  });
+  document.getElementById('clean-apply').style.display = r.items.some(i => i.action) ? '' : 'none';
+  const big = document.getElementById('clean-large');
+  big.innerHTML = '';
+  document.getElementById('clean-large-card').style.display = r.largest.length ? '' : 'none';
+  r.largest.forEach(f => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono text-sm" style="word-break:break-all"><a href="#" title="${esc(_('Show in Browse'))}" translate="no"></a></td>
+      <td class="text-sm text-muted" style="white-space:nowrap"></td>
+      <td class="text-sm" style="text-align:right;white-space:nowrap">${fmtBytes(f.size)}</td>
+      <td style="width:1%"><button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+    const a = tr.querySelector('a');
+    a.textContent = f.path;
+    a.onclick = ev => {
+      ev.preventDefault();
+      document.querySelector('.tab[data-tab="tab-browse"]').click();
+      navigateTo(f.path.slice(0, f.path.lastIndexOf('/')) || '/');
+    };
+    tr.children[1].textContent = new Date(f.mtime * 1000).toLocaleDateString()
+      + (f.links > 1 ? ' · ' + _('{n} names, deleting one frees nothing', { n: f.links }) : '');
+    tr.querySelector('button').onclick = async () => {
+      if (!confirmAction(_('Delete {path} ({size})? It cannot be brought back.', { path: f.path, size: fmtBytes(f.size) }))) return;
+      try { await post('/filebrowser/api/delete', { path: f.path }); tr.remove(); showToast(_('Deleted'), 'success'); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    big.appendChild(tr);
+  });
+}
+
+function cleanApply() {
+  const ids = [...document.querySelectorAll('#clean-items .pick:checked')].map(c => c.value);
+  if (!ids.length) { showToast(_('Select at least one thing to clean'), 'error'); return; }
+  const picked = cleanItems.filter(i => ids.includes(i.id));
+  const bytes = picked.reduce((n, i) => n + i.size, 0);
+  if (!confirmAction(_('Clean up {path} (about {size})?', { path: cleanMount, size: fmtBytes(bytes) }) + '\n\n'
+                     + picked.map(i => `• ${i.title}: ${i.action}`).join('\n')
+                     + '\n\n' + _('Deleted files cannot be brought back.'))) return;
+  runTask('/cleanup/api/clean', { mountpoint: cleanMount, items: ids }, _('Clean up {path}', { path: cleanMount }), cleanLoad);
+}
+
+// ---- Duplicates ----
+let dupRoots = [], dupShown = [];
+
+async function dupLoad() {
+  let st;
+  try { st = await get('/dedupe/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  dupRoots = s.paths.split('\n').filter(Boolean);
+  document.getElementById('dup-paths').value = s.paths;
+  document.getElementById('dup-exclude').value = s.exclude;
+  document.getElementById('dup-cron').value = s.cron;
+  document.getElementById('dup-notify').checked = s.notify === '1';
+  const sel = document.getElementById('dup-min_size');
+  if (![...sel.options].some(o => o.value === s.min_size)) sel.add(new Option(fmtBytes(+s.min_size), s.min_size));
+  sel.value = s.min_size;
+  if (dupPending && !dupRoots.includes(dupPending)) dupAddPath(dupPending);
+  dupPending = null;
+  document.getElementById('dup-status').innerHTML = st.busy ? `<span class="badge badge-dot badge-live">${esc(_('scanning'))}</span>` : '';
+  const r = st.results;
+  document.getElementById('dup-summary').textContent = !s.last_scan ? _('No scan yet.')
+    : r.groups ? _('Scanned {when}: {sets} sets of identical files with {copies} extra copies; {size} could be freed.', {
+        when: s.last_scan, sets: r.groups, copies: r.files - r.groups, size: fmtBytes(r.freeable) })
+    : _('Scanned {when}: no duplicates left.', { when: s.last_scan });
+  dupLoadGroups(true);
+}
+
+// Opened from Clean up: dupLoad adds this folder once the settings are in
+let dupPending = null;
+function dupLookIn(path) {
+  dupPending = path;
+  document.querySelector('.tab[data-tab="tab-dupes"]').click();
+}
+
+function dupAddPath(p) {
+  const box = document.getElementById('dup-paths');
+  box.value = (box.value.trim() ? box.value.trim() + '\n' : '') + p;
+}
+
+async function dupAddFolder() {
+  const p = await pickPath({ type: 'dir', title: _('Folder to look through') });
+  if (p) dupAddPath(p);
+}
+
+async function dupSave(quiet) {
+  const v = id => document.getElementById(`dup-${id}`).value;
+  try {
+    await put('/dedupe/api/settings', { paths: v('paths'), exclude: v('exclude'), min_size: v('min_size'), cron: v('cron'),
+                                        notify: document.getElementById('dup-notify').checked });
+    if (!quiet) { showToast(_('Saved'), 'success'); dupLoad(); }
+    return true;
+  } catch (e) { showToast(e.message, 'error'); return false; }
+}
+
+async function dupScan() {
+  if (await dupSave(true)) runTask('/dedupe/api/scan', {}, _('Look for duplicate files'), dupLoad);
+}
+
+async function dupLoadGroups(reset) {
+  const q = document.getElementById('dup-q').value.trim();
+  let res;
+  try { res = await get(`/dedupe/api/groups?offset=${reset ? 0 : dupShown.length}&q=${encodeURIComponent(q)}`); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  const tb = document.getElementById('dup-groups');
+  if (reset) { dupShown = []; tb.innerHTML = ''; document.getElementById('dup-all').checked = false; }
+  if (!res.total) tb.innerHTML = `<tr><td class="text-muted">${esc(q ? _('No sets match.') : _('No duplicates found.'))}</td></tr>`;
+  res.groups.forEach(g => { dupShown.push(g); dupRenderGroup(tb, g); });
+  document.getElementById('dup-more').style.display = dupShown.length < res.total ? '' : 'none';
+}
+
+function dupRenderGroup(tb, g) {
+  const head = document.createElement('tr');
+  head.innerHTML = `<td colspan="3" style="background:var(--surface2)"><label class="flex items-center gap-2" style="cursor:pointer">
+    <input type="checkbox" class="pick"> <b></b> <span class="text-muted text-sm"></span></label></td>`;
+  head.querySelector('b').textContent = `${g.copies} × ${fmtBytes(g.size)}`;
+  head.querySelector('.text-muted').textContent = _('{size} to free', { size: fmtBytes(g.size * (g.copies - 1)) });
+  g.row = head;
+  tb.appendChild(head);
+  g.files.forEach(f => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="width:5em;padding-left:2em"><label class="text-sm text-muted" style="cursor:pointer"><input type="radio"> ${esc(_('keep'))}</label></td>
+      <td class="font-mono text-sm" style="word-break:break-all"><a href="#" title="${esc(_('Show in Browse'))}" translate="no"></a></td><td class="text-sm text-muted" style="white-space:nowrap"></td>`;
+    const radio = tr.querySelector('input');
+    radio.name = `dup-keep-${g.id}`;
+    radio.value = f.path;
+    const a = tr.querySelector('a');
+    a.textContent = f.path;
+    a.onclick = ev => {
+      ev.preventDefault();
+      document.querySelector('.tab[data-tab="tab-browse"]').click();
+      navigateTo(f.path.slice(0, f.path.lastIndexOf('/')) || '/');
+    };
+    tr.children[2].textContent = new Date(f.mtime * 1000).toLocaleString();
+    tb.appendChild(tr);
+  });
+  dupPickKeeper(g);
+}
+
+function dupPickKeeper(g) {
+  const rootIndex = path => {
+    const i = dupRoots.findIndex(r => path === r || path.startsWith(r.replace(/\/$/, '') + '/'));
+    return i < 0 ? dupRoots.length : i;
+  };
+  const by = { folder: f => [rootIndex(f.path), f.mtime], oldest: f => [f.mtime], newest: f => [-f.mtime],
+               shortest: f => [f.path.length, f.mtime] }[document.getElementById('dup-keep').value];
+  const cmp = (a, b) => { const x = by(a), y = by(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; };
+  const keep = [...g.files].sort(cmp)[0];
+  document.querySelectorAll(`input[name="dup-keep-${g.id}"]`).forEach(r => { r.checked = r.value === keep.path; });
+}
+
+function dupSelectAll(on) { dupShown.forEach(g => { g.row.querySelector('.pick').checked = on; }); }
+
+function dupApply() {
+  const action = document.getElementById('dup-action').value;
+  const picks = dupShown.filter(g => g.row.querySelector('.pick').checked).map(g => {
+    const r = document.querySelector(`input[name="dup-keep-${g.id}"]:checked`);
+    return { id: g.id, keep: r ? r.value : null, copies: g.copies - 1, size: g.size };
+  });
+  if (!picks.length) { showToast(_('Select at least one set of files'), 'error'); return; }
+  if (picks.some(p => !p.keep)) { showToast(_('Choose the file to keep in each selected set'), 'error'); return; }
+  const copies = picks.reduce((n, p) => n + p.copies, 0), bytes = picks.reduce((n, p) => n + p.copies * p.size, 0);
+  const vars = { copies, size: fmtBytes(bytes), sets: picks.length };
+  const ask = {
+    delete: _('Delete {copies} copies ({size}) in {sets} sets? The file marked "keep" in each set stays as it is. Deleted copies cannot be brought back.', vars),
+    hardlink: _('Hard-link {copies} copies ({size}) in {sets} sets? The file marked "keep" in each set stays as it is.', vars),
+    reflink: _('Share the data of {copies} copies ({size}) in {sets} sets? The file marked "keep" in each set stays as it is.', vars),
+  }[action];
+  if (!confirmAction(ask)) return;
+  runTask('/dedupe/api/act', { action, groups: picks.map(p => ({ id: p.id, keep: p.keep })) },
+          { delete: _('Delete duplicate copies'), hardlink: _('Hard-link duplicate copies'), reflink: _('Share data between duplicate copies') }[action], dupLoad);
+}
+
+async function dupClear() {
+  if (!confirmAction(_('Clear the scan results? No files are touched.'))) return;
+  try { await del('/dedupe/api/results'); dupLoad(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Symlinks ----
+let links = [], linkEditing = null;
+async function loadSymlinks() {
+  try { links = await get('/filetools/api/symlinks'); } catch (e) { showToast(e.message, 'error'); return; }
+  const rows = document.getElementById('link-rows');
+  rows.innerHTML = links.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No managed symlinks.'))}</td></tr>`;
+  links.forEach(l => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td>
+      <td>${!l.enabled ? `<span class="badge badge-muted">${esc(_('disabled'))}</span>` : l.broken ? `<span class="badge badge-danger">${esc(_('target missing'))}</span>`
+        : l.exists ? `<span class="badge badge-dot badge-success">${esc(_('ok'))}</span>` : `<span class="badge badge-warning">${esc(_('link missing'))}</span>`}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary" onclick="editLink(${l.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteLink(${l.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = l.dest;
+    tr.children[1].textContent = l.source;
+    rows.appendChild(tr);
+  });
+}
+
+function editLink(id) {
+  linkEditing = id ? links.find(l => l.id === id) : null;
+  document.getElementById('link-title').textContent = linkEditing ? _('Edit symlink') : _('Add symlink');
+  document.getElementById('lk-source').value = linkEditing?.source || '';
+  document.getElementById('lk-dest').value = linkEditing?.dest || '';
+  document.getElementById('lk-enabled').checked = linkEditing ? !!linkEditing.enabled : true;
+  openModal('link-modal');
+}
+
+async function saveLink() {
+  const body = { source: document.getElementById('lk-source').value, dest: document.getElementById('lk-dest').value,
+                 enabled: document.getElementById('lk-enabled').checked };
+  try {
+    if (linkEditing) await put(`/filetools/api/symlinks/${linkEditing.id}`, body); else await post('/filetools/api/symlinks', body);
+    closeModal('link-modal'); loadSymlinks();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteLink(id) {
+  if (!confirmAction(_('Remove this symlink? What it points to is not touched.'))) return;
+  try { await del(`/filetools/api/symlinks/${id}`); loadSymlinks(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function openImport() {
+  const list = document.getElementById('import-list');
+  list.innerHTML = `<span class="text-muted">${esc(_('Looking for symlinks…'))}</span>`;
+  openModal('import-modal');
+  let found;
+  try { found = await get('/filetools/api/symlinks/existing'); } catch (e) { list.textContent = e.message; return; }
+  list.innerHTML = found.length ? '' : `<span class="text-muted">${esc(_('No unmanaged symlinks to folders found.'))}</span>`;
+  found.forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-2';
+    row.innerHTML = `<span class="font-mono text-sm" style="flex:1" translate="no"></span><button class="btn btn-sm btn-secondary">${esc(_('Import'))}</button>`;
+    row.querySelector('span').textContent = `${f.dest} → ${f.source}`;
+    row.querySelector('button').onclick = async () => {
+      try { await post('/filetools/api/symlinks/import', { dest: f.dest }); row.remove(); loadSymlinks(); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    list.appendChild(row);
+  });
+}
+
+// ---- Permissions ----
+let groupsLoaded = false;
+async function permsTab() {
+  if (!document.getElementById('rp-path').value) document.getElementById('rp-path').value = currentPath;
+  if (groupsLoaded) return;
+  try {
+    const groups = await get('/filetools/api/groups');
+    document.getElementById('rp-group').innerHTML = groups.map(g => `<option${g === 'users' ? ' selected' : ''}>${esc(g)}</option>`).join('');
+    groupsLoaded = true;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function resetPerms() {
+  const body = { path: document.getElementById('rp-path').value, mode: document.getElementById('rp-mode').value,
+                 group: document.getElementById('rp-group').value, clear_acls: document.getElementById('rp-acl').checked };
+  if (!confirmAction(_("Make everything in {path} owned by root:{group} with mode {mode}? This can't be undone.", body))) return;
+  runTask('/filetools/api/resetperms', body, _('Reset permissions of {path}', body));
+}
+
+async function findUsage() {
+  const path = document.getElementById('rp-path').value;
+  const box = document.getElementById('usage');
+  try {
+    const hits = await get(`/filetools/api/usage?path=${encodeURIComponent(path)}`);
+    box.innerHTML = hits.length ? `<div class="text-sm mb-1">${esc(_('Used by:'))}</div><table><tbody></tbody></table>`
+      : `<span class="text-muted text-sm">${esc(_('Nothing in ThothNAS refers to this folder.'))}</span>`;
+    hits.forEach(h => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td class="text-sm"></td><td class="text-sm"></td><td class="font-mono text-sm"></td>';
+      tr.children[0].textContent = h.table.replace(/_/g, ' ');
+      tr.children[1].textContent = `${h.item} (${h.field})`;
+      tr.children[2].textContent = h.value;
+      box.querySelector('tbody')?.appendChild(tr);
+    });
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Item actions ----
+const ARCHIVE_RE = /\.(zip|tar|tgz|tbz2?|txz|tar\.(gz|bz2|xz|zst)|7z|rar|iso|cab|cpio|xar|lzh)$/i;
+const PREVIEW_RE = /\.(png|jpe?g|gif|webp|bmp|avif|mp3|ogg|oga|flac|wav|m4a|opus|mp4|webm|ogv|m4v|pdf|txt|log|md|csv|json|ya?ml|conf|cfg|ini|sh|py|xml|toml|service|list|nfo|srt)$/i;
+
+function preview(e) {
+  if (PREVIEW_RE.test(e.name)) window.open(`/filebrowser/api/preview?path=${encodeURIComponent(e.path)}`, '_blank', 'noopener');
+  else download(`/filebrowser/api/download?path=${encodeURIComponent(e.path)}`, e.name);
+}
+
+function openMore(e) {
+  document.getElementById('more-title').textContent = e.name;
+  const acts = [
+    ['fa-pencil', _('Rename'), () => openRename(e.path, e.name)],
+    ['fa-copy', _('Copy to…'), () => openCopy(e, 'copy')],
+    ['fa-arrow-right-to-bracket', _('Move to…'), () => openCopy(e, 'move')],
+    ['fa-clone', _('Duplicate'), () => runTask('/filebrowser/api/copy', { src: e.path }, _('Duplicate {name}', { name: e.name }), refresh)],
+    ['fa-file-zipper', _('Compress…'), () => openCompress(e)],
+  ];
+  if (!e.is_dir && ARCHIVE_RE.test(e.name)) acts.push(['fa-box-open', _('Extract here'), () => runTask('/filebrowser/api/extract', { path: e.path }, _('Extract {name}', { name: e.name }), refresh)]);
+  if (!e.is_dir) acts.push(['fa-file-pen', _('Edit as text'), () => openEditor(e.path)]);
+  if (!e.is_dir && PREVIEW_RE.test(e.name)) acts.push(['fa-eye', _('Open in a new tab'), () => preview(e)]);
+  if (e.is_dir) acts.push(['fa-chart-pie', _('Sizes inside'), () => openSizes(e.path)]);
+  acts.push(['fa-circle-info', _('Properties'), () => openProps(e.path)]);
+  const box = document.getElementById('more-actions');
+  box.innerHTML = '';
+  acts.forEach(([icon, label, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-secondary';
+    b.style.justifyContent = 'flex-start';
+    b.innerHTML = `<i class="fa ${icon}" style="width:18px"></i> ${esc(label)}`;
+    b.onclick = () => { closeModal('more-modal'); fn(); };
+    box.appendChild(b);
+  });
+  openModal('more-modal');
+}
+
+let copyItem = null, copyMode = 'copy';
+function openCopy(e, mode) {
+  copyItem = e; copyMode = mode;
+  document.getElementById('copy-title').textContent = mode === 'copy' ? _('Copy {name}', { name: e.name }) : _('Move {name}', { name: e.name });
+  document.getElementById('copy-go').textContent = mode === 'copy' ? _('Copy') : _('Move');
+  document.getElementById('copy-dest').value = currentPath;
+  openModal('copy-modal');
+}
+async function doCopy() {
+  const dest = document.getElementById('copy-dest').value;
+  closeModal('copy-modal');
+  if (copyMode === 'copy') return runTask('/filebrowser/api/copy', { src: copyItem.path, dest }, _('Copy {name}', { name: copyItem.name }), refresh);
+  try { await post('/filebrowser/api/move', { src: copyItem.path, dest }); showToast(_('Moved'), 'success'); refresh(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+let compressItem = null;
+function openCompress(e) {
+  compressItem = e;
+  document.getElementById('cz-name').value = e.name.replace(/\.[^.]+$/, '') || e.name;
+  openModal('compress-modal');
+}
+function doCompress() {
+  const body = { paths: [compressItem.path], name: document.getElementById('cz-name').value, format: document.getElementById('cz-format').value };
+  closeModal('compress-modal');
+  runTask('/filebrowser/api/compress', body, _('Compress {name}', { name: compressItem.name }), refresh);
+}
+
+// ---- Editor ----
+let editPath = null, editMtime = null, editDirty = false;
+async function openEditor(path) {
+  let r;
+  try { r = await get(`/filebrowser/api/text?path=${encodeURIComponent(path)}`); } catch (e) { showToast(e.message, 'error'); return; }
+  editPath = r.path; editMtime = r.mtime; editDirty = false;
+  document.getElementById('edit-title').textContent = r.path;
+  document.getElementById('edit-text').value = r.content;
+  openModal('edit-modal');
+  setTimeout(() => document.getElementById('edit-text').focus(), 80);
+}
+async function saveEditor() {
+  try {
+    const r = await put('/filebrowser/api/text', { path: editPath, content: document.getElementById('edit-text').value, mtime: editMtime });
+    editMtime = r.mtime; editDirty = false;
+    showToast(_('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+function closeEditor() {
+  if (editDirty && !confirmAction(_('Close without saving your changes?'))) return;
+  closeModal('edit-modal');
+  refresh();
+}
+function editKey(ev) {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === 's') { ev.preventDefault(); saveEditor(); }
+  else if (ev.key === 'Tab') {
+    ev.preventDefault();
+    const t = ev.target, a = t.selectionStart;
+    t.setRangeText('\t', a, t.selectionEnd, 'end');
+    editDirty = true;
+  }
+}
+
+// ---- Properties ----
+let propsPath = null;
+async function openProps(path) {
+  let p;
+  try { p = await get(`/filebrowser/api/props?path=${encodeURIComponent(path)}`); } catch (e) { showToast(e.message, 'error'); return; }
+  propsPath = p.path;
+  const size = p.size === null ? _('too large to count quickly')
+    : p.is_dir && p.items !== null ? _n('{size} in {n} item', '{size} in {n} items', p.items, { size: fmtBytes(p.size) })
+    : fmtBytes(p.size);
+  // The values are the file's own (its path, its type as file(1) says it), never translated
+  const rows = [[_('Path'), p.path], [_('Type'), p.is_dir ? _('folder') : (p.type || _('unknown'))],
+    [_('Size'), size], [_('Modified'), p.modified], [_('Owner'), `${p.owner}:${p.group}`], [_('Mode'), p.mode]];
+  if (p.details) rows.splice(2, 0, [_('Details'), p.details]);
+  if (p.link) rows.splice(1, 0, [_('Symlink to'), p.link]);
+  if (p.acl && p.acl.length) rows.push([_('ACLs'), p.acl.join('\n')]);
+  const tb = document.getElementById('props-rows');
+  tb.innerHTML = '';
+  rows.forEach(([k, v]) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td class="text-muted text-sm" style="width:110px;vertical-align:top"></td><td class="font-mono text-sm" style="white-space:pre-wrap;word-break:break-all" translate="no"></td>';
+    tr.children[0].textContent = k; tr.children[1].textContent = v;
+    tb.appendChild(tr);
+  });
+  document.getElementById('pr-owner').value = p.owner;
+  document.getElementById('pr-group').value = p.group;
+  document.getElementById('pr-mode').value = p.mode;
+  document.getElementById('pr-recursive').checked = false;
+  document.getElementById('pr-rec-wrap').classList.toggle('hidden', !p.is_dir);
+  document.getElementById('pr-sums').classList.toggle('hidden', p.is_dir);
+  if (!document.getElementById('pr-groups').children.length) {
+    get('/filetools/api/groups').then(gs => { document.getElementById('pr-groups').innerHTML = gs.map(g => `<option value="${esc(g)}">`).join(''); }).catch(() => {});
+  }
+  openModal('props-modal');
+}
+function saveOwner() {
+  const body = { path: propsPath, owner: document.getElementById('pr-owner').value, group: document.getElementById('pr-group').value,
+                 mode: document.getElementById('pr-mode').value, recursive: document.getElementById('pr-recursive').checked };
+  if (body.recursive && !confirmAction(_('Change everything inside {path}? Files get mode {mode} without execute bits.', { path: propsPath, mode: body.mode }))) return;
+  closeModal('props-modal');
+  runTask('/filebrowser/api/owner', body, _('Change {path}', { path: propsPath }), refresh);
+}
+function checksum(algo) { runTask('/filebrowser/api/checksum', { path: propsPath, algo }, _('{algo} of {name}', { algo: algo.toUpperCase(), name: propsPath.split('/').pop() })); }
+
+// ---- Sizes ----
+async function openSizes(path) {
+  document.getElementById('sizes-path').textContent = path;
+  const box = document.getElementById('sizes-body');
+  box.innerHTML = `<span class="spinner"></span> <span class="text-muted">${esc(_('Measuring…'))}</span>`;
+  openModal('sizes-modal');
+  let r;
+  try { r = await get(`/filebrowser/api/sizes?path=${encodeURIComponent(path)}`); } catch (e) { box.textContent = e.message; return; }
+  box.innerHTML = `<div class="text-sm text-muted mb-2">${esc(_('{size} in total (this filesystem only)', { size: fmtBytes(r.total) }))}</div><table><tbody></tbody></table>`;
+  const tb = box.querySelector('tbody');
+  r.entries.slice(0, 500).forEach(e => {
+    const pct = r.total ? e.size / r.total * 100 : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td style="width:40%"><i class="fa ${e.is_dir ? 'fa-folder' : 'fa-file'} text-muted" style="margin-right:6px"></i><span class="nm"></span></td>
+      <td><div class="progress" style="height:6px"><div class="progress-bar" style="width:${pct.toFixed(1)}%"></div></div></td>
+      <td class="text-sm" style="text-align:right;white-space:nowrap">${fmtBytes(e.size)}</td>`;
+    const nm = tr.querySelector('.nm');
+    nm.textContent = e.name;
+    nm.translate = false;
+    if (e.is_dir) { nm.style.cssText = 'cursor:pointer;color:var(--accent)'; nm.onclick = () => openSizes(e.path); }
+    tb.appendChild(tr);
+  });
+}
+
+// ---- Share links ----
+let shareItem = null, sharesState = null;
+function openShare(e) {
+  shareItem = e;
+  document.getElementById('share-name').textContent = e.name;
+  document.getElementById('share-form').classList.remove('hidden');
+  document.getElementById('share-result').classList.add('hidden');
+  document.getElementById('sh-password').value = '';
+  document.getElementById('sh-comment').value = '';
+  openModal('share-modal');
+}
+async function createShare() {
+  const body = { path: shareItem.path, days: document.getElementById('sh-days').value, maxdownloads: document.getElementById('sh-max').value,
+                 password: document.getElementById('sh-password').value, comment: document.getElementById('sh-comment').value };
+  try {
+    const r = await post('/sharelinks/api/links', body);
+    document.getElementById('sh-url').value = r.url;
+    document.getElementById('sh-off').classList.toggle('hidden', r.enabled && r.running);
+    document.getElementById('share-form').classList.add('hidden');
+    document.getElementById('share-result').classList.remove('hidden');
+    copyText(r.url);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); showToast(_('Link copied'), 'success'); }
+  catch { const el = document.getElementById('sh-url'); el.select(); }
+}
+function tlsFields() { document.getElementById('sl-custom').classList.toggle('hidden', document.getElementById('sl-tls').value !== 'custom'); }
+
+// The server's settings, for administrators only
+function renderShareServer(s) {
+  document.getElementById('sl-enabled').checked = s.enabled === '1';
+  document.getElementById('sl-showhidden').checked = s.showhidden === '1';
+  ['port', 'tls', 'cert', 'key', 'url'].forEach(k => { document.getElementById(`sl-${k}`).value = s[k]; });
+  document.getElementById('sl-tls-thothnas').disabled = !sharesState.thothnas_cert;
+  document.getElementById('sl-default-url').textContent = sharesState.base_url;
+  tlsFields();
+  document.getElementById('share-status').innerHTML = sharesState.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('off'))}</span>`;
+}
+
+async function loadShares() {
+  try { sharesState = await get('/sharelinks/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = sharesState.settings;
+  if (IS_ADMIN) renderShareServer(s);
+  else document.getElementById('share-off').classList.toggle('hidden', s.enabled === '1');
+  const tb = document.getElementById('share-rows');
+  tb.innerHTML = sharesState.links.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No share links.'))}</td></tr>`;
+  const badge = { active: '', expired: 'badge-muted', 'used up': 'badge-muted', missing: 'badge-warning' };
+  const status = { expired: _('expired'), 'used up': _('used up'), missing: _('missing') };
+  sharesState.links.forEach(l => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><i class="fa ${l.type === 'dir' ? 'fa-folder' : 'fa-file'} text-muted" style="margin-right:6px"></i><span class="font-mono text-sm p" translate="no"></span>
+        ${l.protected ? ` <i class="fa fa-lock text-muted" title="${esc(_('Password'))}"></i>` : ''}
+        ${l.status !== 'active' ? ` <span class="badge ${badge[l.status]}">${esc(status[l.status] || l.status)}</span>` : ''}
+        <div class="text-muted text-sm c"></div></td>
+      <td><div class="flex gap-2"><input class="form-control font-mono text-sm" readonly style="min-width:200px" onclick="this.select()">
+        <button class="btn btn-sm btn-secondary cp" title="${esc(_('Copy'))}"><i class="fa fa-copy"></i></button></div></td>
+      <td class="text-sm">${l.expires ? new Date(l.expires * 1000).toLocaleString() : esc(_('never'))}</td>
+      <td class="text-sm">${l.downloads}${l.maxdownloads ? ` / ${l.maxdownloads}` : ''}${l.lastaccess ? `<div class="text-muted">${esc(_('last {when}', { when: new Date(l.lastaccess * 1000).toLocaleDateString() }))}</div>` : ''}</td>
+      <td><button class="btn btn-sm btn-danger rm" title="${esc(_('Delete link'))}"><i class="fa fa-trash"></i></button></td>`;
+    tr.querySelector('.p').textContent = l.path;
+    tr.querySelector('.c').textContent = [l.comment, _('by {user}, {when}', { user: l.creator, when: new Date(l.created * 1000).toLocaleDateString() })].filter(Boolean).join(' · ');
+    tr.querySelector('input').value = l.url;
+    tr.querySelector('.cp').onclick = async () => { try { await navigator.clipboard.writeText(l.url); showToast(_('Link copied'), 'success'); } catch { tr.querySelector('input').select(); } };
+    tr.querySelector('.rm').onclick = async () => {
+      if (!confirmAction(_('Delete the link to {path}? It stops working straight away.', { path: l.path }))) return;
+      try { await del(`/sharelinks/api/links/${l.token}`); loadShares(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+async function deleteExpired() {
+  try { const r = await del('/sharelinks/api/links/expired'); showToast(_n('Removed {n} link', 'Removed {n} links', r.deleted), 'success'); loadShares(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function saveShareSettings() {
+  const body = { enabled: document.getElementById('sl-enabled').checked, showhidden: document.getElementById('sl-showhidden').checked };
+  Object.assign(body, readForm('sl-', ['port', 'tls', 'cert', 'key', 'url']));
+  try { const r = await put('/sharelinks/api/settings', body); followTask(r.task, _('Share links'), loadShares); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Init ----
+// Other pages link here with ?path= to open a folder
+navigateTo(new URLSearchParams(location.search).get('path') || '/');
+</script>
+{% endblock %}

@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+#
+# Copyright (c) 2025 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# version: 0.0.2
+#
+import argparse
+import json
+import libvirt
+import logging
+import os
+import shutil
+import stat
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+
+LOG_PATH = "/var/log/tn-move-vm.log"
+
+# keep the usual prefixes when the domain XML is re-serialized
+ET.register_namespace("qemu", "http://libvirt.org/schemas/domain/qemu/1.0")
+ET.register_namespace("libosinfo", "http://libosinfo.org/xmlns/libvirt/domain/1.0")
+
+
+# ---------- logging ----------
+def setup_logging():
+    logger = logging.getLogger("tn-move-vm")
+    logger.setLevel(logging.INFO)
+    fmt = logging.Formatter("%(asctime)s - %(levelname)s - %(message)s")
+    fh = logging.FileHandler(LOG_PATH)
+    fh.setFormatter(fmt)
+    sh = logging.StreamHandler(sys.stdout)
+    sh.setFormatter(fmt)
+    # Avoid duplicate handlers if script is reloaded
+    if not logger.handlers:
+        logger.addHandler(fh)
+        logger.addHandler(sh)
+    return logger
+
+
+# ---------- helpers ----------
+def _norm(p: str) -> str:
+    return os.path.normpath(p)
+
+
+def qemu_img_info(path: str) -> dict:
+    out = subprocess.check_output(
+        ["qemu-img", "info", "--output=json", "--force-share", path],
+        text=True, stderr=subprocess.STDOUT
+    )
+    return json.loads(out)
+
+
+def has_backing_chain(path: str) -> bool:
+    try:
+        info = qemu_img_info(path)
+        return bool(info.get("backing-filename"))
+    except Exception:
+        # If we can't detect it, be permissive (return False).
+        return False
+
+
+def get_pool_dir(conn: libvirt.virConnect, pool_name: str) -> str:
+    """Return directory path for <pool type='dir'>."""
+    pool = conn.storagePoolLookupByName(pool_name)
+    root = ET.fromstring(pool.XMLDesc())
+    ptype = root.get("type")
+    if ptype != "dir":
+        raise RuntimeError(
+            f"Pool '{pool_name}' is type '{ptype}', but only 'dir' pools are supported."
+        )
+    target = root.find("./target")
+    if target is None:
+        raise RuntimeError(f"Pool '{pool_name}': <target> missing")
+    path_el = target.find("path")
+    if path_el is None or not path_el.text:
+        raise RuntimeError(f"Pool '{pool_name}': <target><path> missing")
+    path = path_el.text
+    if not os.path.isdir(path):
+        raise RuntimeError(f"Pool '{pool_name}': path '{path}' not found or not a directory")
+    return path
+
+
+def parse_file_disks(dom: libvirt.virDomain):
+    """Return list of {'target','path','driver'} for file-backed <disk device='disk'/>."""
+    out = []
+    root = ET.fromstring(dom.XMLDesc())
+    for d in root.findall(".//devices/disk"):
+        if d.get("device") != "disk" or d.get("type") != "file":
+            continue
+        tgt_el = d.find("target")
+        src_el = d.find("source")
+        if tgt_el is None or src_el is None or "file" not in src_el.attrib:
+            continue
+        driver = "raw"
+        dr_el = d.find("driver")
+        if dr_el is not None and "type" in dr_el.attrib:
+            driver = dr_el.get("type")
+        out.append({
+            "target": tgt_el.get("dev"),
+            "path": src_el.get("file"),
+            "driver": driver
+        })
+    return out
+
+
+def update_disk_source(conn: libvirt.virConnect, dom: libvirt.virDomain, target: str, new_path: str, driver: str) -> libvirt.virDomain:
+    """Point the persistent definition of disk <target> at new_path.
+
+    Only the <source file> (and driver type) of the existing <disk> element
+    are changed, so bus, cache, discard, boot order, serial and address are
+    all preserved. The domain is redefined from its full inactive XML.
+    """
+    root = ET.fromstring(dom.XMLDesc(libvirt.VIR_DOMAIN_XML_INACTIVE | libvirt.VIR_DOMAIN_XML_SECURE))
+    for d in root.findall("./devices/disk"):
+        tgt_el = d.find("target")
+        if tgt_el is None or tgt_el.get("dev") != target:
+            continue
+        d.find("source").set("file", new_path)
+        dr_el = d.find("driver")
+        if dr_el is not None and driver:
+            dr_el.set("type", driver)
+        return conn.defineXML(ET.tostring(root, encoding="unicode"))
+    raise RuntimeError(f"{target}: disk not found in domain XML")
+
+
+# ---------- shutdown handling ----------
+def wait_for_shutdown(dom: libvirt.virDomain, timeout: int) -> bool:
+    end = time.time() + timeout
+    while time.time() < end:
+        state, _ = dom.state()
+        if state == libvirt.VIR_DOMAIN_SHUTOFF:
+            return True
+        time.sleep(1)
+    return False
+
+
+def graceful_shutdown(dom: libvirt.virDomain, timeout: int, logger: logging.Logger, force: bool = False) -> None:
+    try:
+        dom.shutdownFlags(libvirt.VIR_DOMAIN_SHUTDOWN_ACPI_POWER_BTN)
+        logger.info(f"Sent ACPI shutdown to {dom.name()} (shutdownFlags).")
+    except AttributeError:
+        dom.shutdown()
+        logger.info(f"Sent ACPI shutdown to {dom.name()} (shutdown).")
+
+    if wait_for_shutdown(dom, timeout):
+        return
+
+    if force:
+        logger.warning(f"{dom.name()}: graceful shutdown timed out; forcing power off.")
+        dom.destroy()
+        if not wait_for_shutdown(dom, 15):
+            raise RuntimeError(f"{dom.name()}: failed to power off after destroy().")
+    else:
+        st, _ = dom.state()
+        raise RuntimeError(f"{dom.name()}: failed to shut down in {timeout}s (state={st}). Use --force-off to force shutdown.")
+
+
+# ---------- move function ----------
+def _same_fs(a, b):
+    return os.stat(os.path.dirname(a)).st_dev == os.stat(os.path.dirname(b)).st_dev
+
+def _convert_preserving_thin(src, dst, fmt, logger, qcow_opts=None):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if fmt == "raw":
+        # Keep sparse holes (thin) with -S
+        cmd = ["qemu-img", "convert", "-p", "-O", "raw", "-S", "4k", src, dst]
+    elif fmt == "qcow2":
+        # Keep it thin with preallocation=off; carry over useful attrs if present
+        opts = ["preallocation=off"]
+        if qcow_opts:
+            if "compat" in qcow_opts:
+                opts.append(f"compat={qcow_opts['compat']}")
+            if "cluster-size" in qcow_opts:
+                opts.append(f"cluster_size={qcow_opts['cluster-size']}")
+            if qcow_opts.get("lazy-refcounts"):
+                opts.append("lazy_refcounts=on")
+        cmd = ["qemu-img", "convert", "-p", "-O", "qcow2", "-o", ",".join(opts), src, dst]
+    else:
+        # Fall back: just convert same->same without preallocation
+        cmd = ["qemu-img", "convert", "-p", "-O", fmt, src, dst]
+
+    logger.info("Running: %s", " ".join(cmd))
+    subprocess.check_call(cmd)
+
+STATE_NAMES = {
+    libvirt.VIR_DOMAIN_RUNNING: "running",
+    libvirt.VIR_DOMAIN_BLOCKED: "blocked",
+    libvirt.VIR_DOMAIN_PAUSED: "paused",
+    libvirt.VIR_DOMAIN_SHUTDOWN: "shutting down",
+    libvirt.VIR_DOMAIN_CRASHED: "crashed",
+    libvirt.VIR_DOMAIN_PMSUSPENDED: "suspended",
+}
+
+def move_vm_disks(conn, dom, disks, dest_dir, was_running, timeout, force_off, keep_old, logger):
+    state, _ = dom.state()
+    if state == libvirt.VIR_DOMAIN_RUNNING:
+        if not force_off:
+            raise RuntimeError(f"{dom.name()} is running. Either shut it down manually or use --force-off to shutdown automatically.")
+        logger.info(f"Shutting down {dom.name()}...")
+        graceful_shutdown(dom, timeout, logger, force=True)
+    elif state != libvirt.VIR_DOMAIN_SHUTOFF:
+        # a paused or suspended guest still holds its disks open
+        raise RuntimeError(f"{dom.name()} is {STATE_NAMES.get(state, f'in state {state}')}. Shut it down before moving its disks.")
+
+    # Plan every destination up front so nothing is moved if any of them
+    # would collide with an existing file, with another disk of this VM, or
+    # is a disk that cannot be moved.
+    planned = set()
+    for d in disks:
+        dst = _norm(os.path.join(dest_dir, os.path.basename(d["path"])))
+        d["dst"] = dst
+        if dst == _norm(d["path"]):
+            continue
+        if dst in planned:
+            raise RuntimeError(f"{d['target']}: another disk of this VM would also be moved to {dst}")
+        if os.path.exists(dst):
+            raise RuntimeError(f"{d['target']}: destination {dst} already exists; refusing to overwrite it")
+        if has_backing_chain(d["path"]):
+            raise RuntimeError(f"{d['target']}: backing chain detected for {d['path']}. Rebase/copy the chain before moving.")
+        planned.add(dst)
+
+    for d in disks:
+        src = d["path"]
+        tgt = d["target"]
+        drv = d["driver"]  # may be 'qcow2' or 'raw', but we’ll verify on disk
+        dst = d["dst"]
+
+        if _norm(src) == dst:
+            logger.info(f"{tgt}: already in destination, skipping")
+            continue
+
+        logger.info(f"{tgt}: moving {src} -> {dst}")
+
+        try:
+            # Determine true on-disk format (don’t rely solely on XML)
+            info = qemu_img_info(src)
+            fmt = info.get("format", drv)
+            qcow_opts = {}
+            if fmt == "qcow2":
+                # carry over useful characteristics when possible
+                if "compat" in info: qcow_opts["compat"] = info["compat"]
+                if "cluster-size" in info: qcow_opts["cluster-size"] = info["cluster-size"]
+                if info.get("lazy-refcounts"): qcow_opts["lazy-refcounts"] = True
+
+            # Fast path: same filesystem and not keeping a copy -> rename (preserves thin)
+            if _same_fs(src, dst) and not keep_old:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                os.rename(src, dst)
+                logger.info(f"{tgt}: moved (rename) {src} -> {dst}")
+            elif info.get("snapshots"):
+                # qemu-img convert drops internal snapshots, which libvirt
+                # still lists; copy the file as is (sparse) to keep them
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                subprocess.check_call(["cp", "--sparse=always", src, dst])
+                logger.info(f"{tgt}: copied {src} -> {dst} (internal snapshots kept)")
+                if not keep_old:
+                    os.remove(src)
+                    logger.info(f"{tgt}: removed original {src}")
+            else:
+                # Cross-FS move or keep_old copy -> use qemu-img to preserve thin format
+                _convert_preserving_thin(src, dst, fmt, logger, qcow_opts)
+                logger.info(f"{tgt}: converted {src} -> {dst} (format preserved: {fmt})")
+                if not keep_old:
+                    os.remove(src)
+                    logger.info(f"{tgt}: removed original {src}")
+
+        except Exception as e:
+            raise RuntimeError(f"{tgt}: failed to move {src} to {dst}: {e}")
+
+        # Persist new path in inactive XML
+        dom = update_disk_source(conn, dom, tgt, dst, fmt)
+        logger.info(f"{tgt}: updated persistent XML to {dst}")
+
+
+# ---------- main ----------
+def main():
+    parser = argparse.ArgumentParser(description="Move a libvirt VM's disks between directory-backed pools (shutdown mode only).")
+    parser.add_argument("-v", "--vm", required=True, help="VM name")
+    parser.add_argument("-d", "--dest-pool", required=True, help="Destination storage pool (type=dir)")
+    parser.add_argument("--keep-old", action="store_true", help="Keep original files after move (default is to delete them)")
+    parser.add_argument("--timeout", type=int, default=300, help="Shutdown wait seconds")
+    parser.add_argument("--force-off", action="store_true", help="Shutdown VM if running, otherwise fail if VM is running")
+    parser.add_argument("--connect", default="qemu:///system", help="libvirt URI")
+
+    args = parser.parse_args()
+    logger = setup_logging()
+    logger.info(f"Starting move: vm={args.vm} dest_pool={args.dest_pool}")
+
+    conn = libvirt.open(args.connect)
+    if conn is None:
+        logger.error("Failed to open libvirt connection")
+        sys.exit(2)
+
+    try:
+        dom = conn.lookupByName(args.vm)
+    except libvirt.libvirtError:
+        logger.error(f"VM '{args.vm}' not found")
+        sys.exit(3)
+
+    try:
+        dest_dir = get_pool_dir(conn, args.dest_pool)
+    except Exception as e:
+        logger.error(str(e))
+        sys.exit(4)
+
+    disks = parse_file_disks(dom)
+    if not disks:
+        logger.error(f"No file-backed disks found on {args.vm}")
+        sys.exit(5)
+
+    state, _ = dom.state()
+    was_running = (state == libvirt.VIR_DOMAIN_RUNNING)
+
+    try:
+        move_vm_disks(conn, dom, disks, dest_dir, was_running, args.timeout, args.force_off, args.keep_old, logger)
+        # libvirt keeps listing volumes as they were until a pool is refreshed
+        for pool in conn.listAllStoragePools(libvirt.VIR_CONNECT_LIST_STORAGE_POOLS_ACTIVE):
+            try:
+                pool.refresh(0)
+            except libvirt.libvirtError:
+                pass
+        logger.info("Move completed successfully.")
+        
+        if was_running:
+            logger.info(f"VM {args.vm} was running before the move. You may want to start it again.")
+            
+    except Exception as e:
+        logger.error(f"Move failed: {e}")
+        sys.exit(1)
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    main()

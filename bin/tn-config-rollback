@@ -1,0 +1,44 @@
+#!/bin/bash
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Restores the previous ThothNAS server config if a change was not confirmed.
+# Settings > Server schedules this with systemd-run before restarting with
+# new settings, so it runs even if the new settings stop ThothNAS starting.
+# Confirming from the new address removes the pending marker and stops the
+# timer; if the marker is still there when this runs, the change is undone.
+#
+# Usage: tn-config-rollback
+
+conf="/etc/thothnas.conf"
+prev="${conf}.prev"
+pending="${conf}.pending"
+logFile="/var/log/tn-config-rollback.log"
+
+_log() {
+  echo "[$(date +'%Y-%m-%d %H:%M:%S')] $*" | tee -a "${logFile}"
+}
+
+if [ ! -f "${pending}" ]; then
+  _log "No pending server settings change; nothing to roll back."
+  exit 0
+fi
+
+if [ -f "${prev}" ]; then
+  _log "Server settings change not confirmed; restoring ${prev}"
+  cp -p "${prev}" "${conf}"
+  rm -f "${prev}"
+else
+  # there was no config file before the change
+  _log "Server settings change not confirmed; removing ${conf}"
+  rm -f "${conf}"
+fi
+rm -f "${pending}"
+
+_log "Restarting thothnas"
+systemctl restart thothnas.service

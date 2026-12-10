@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Called by upssched (as the nut user) for UPS events and timers set up in
+# /etc/nut/upssched.conf. Logs the event, optionally sends a notification
+# (through tn-notify; the nut user is in the thothnas-notify group), and
+# starts the shutdown when the shutdown timer runs out.
+#
+# Usage: tn-upssched-cmd shutdown-warning|shutdown|resume|forced-shutdown|notify
+# Environment from upsmon: NOTIFYTYPE, UPSNAME
+
+EMAIL=0
+TIMER=60
+[ -r /etc/nut/thothnas-upssched.env ] && . /etc/nut/thothnas-upssched.env
+
+level=warning
+case "${NOTIFYTYPE}" in
+  ONLINE|COMMOK) level=info ;;
+  LOWBATT|FSD|SHUTDOWN|NOPARENT) level=error ;;
+esac
+
+case "${NOTIFYTYPE}" in
+  ONLINE)   event="UPS ${UPSNAME} is running on mains power" ;;
+  ONBATT)   event="Power failure: UPS ${UPSNAME} is running on battery" ;;
+  LOWBATT)  event="UPS ${UPSNAME} battery is low" ;;
+  FSD)      event="UPS ${UPSNAME}: forced shutdown in progress" ;;
+  COMMOK)   event="Communication with UPS ${UPSNAME} restored" ;;
+  COMMBAD)  event="Communication with UPS ${UPSNAME} lost" ;;
+  SHUTDOWN) event="The system is shutting down because of the UPS" ;;
+  REPLBATT) event="UPS ${UPSNAME}: the battery needs replacing" ;;
+  NOCOMM)   event="UPS ${UPSNAME} can't be reached" ;;
+  NOPARENT) event="upsmon died, so a shutdown on power failure is not possible" ;;
+  *)        event="UPS ${UPSNAME}: ${NOTIFYTYPE}" ;;
+esac
+
+case "$1" in
+  shutdown-warning) message="${event}. Shutting down in ${TIMER} seconds unless power returns." ;;
+  shutdown)         message="${event}. Shutting down now."; upsmon -c fsd ;;
+  resume)           message="${event}. Shutdown canceled." ;;
+  forced-shutdown)  message="${event}"; upsmon -c fsd ;;
+  notify)           message="${event}" ;;
+  *)                message="Unknown UPS command: $1" ;;
+esac
+
+logger -t thothnas-ups "${message}"
+if [ "${EMAIL}" = "1" ]; then
+  echo "${message}" | "$(dirname "$0")/tn-notify" --event ups --level "${level}" -s "${event}"
+fi
+exit 0

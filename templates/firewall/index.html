@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Firewall") }}{% endblock %}
+{% block page_title %}{{ _("Firewall") }}{% endblock %}
+
+{% block head %}
+<style>
+  #pending-bar { position: sticky; top: 0; z-index: 5; }
+  .who { display: flex; gap: 8px; flex-wrap: wrap; }
+  .who select { width: auto; min-width: 170px; }
+  .who input { flex: 1; min-width: 180px; }
+  #rules-box { max-height: 480px; overflow: auto; white-space: pre; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div id="pending-bar" hidden></div>
+
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Firewall") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Turn the firewall on") }}</label>
+      <p class="text-muted text-sm">{{ _("Connections to this NAS are refused unless the services below allow them. Answers to connections it makes itself, and the containers and VMs inside it, always get through.") }}</p>
+      <div class="form-group"><label class="form-label">{{ _("Ping from") }}</label>
+        <select class="form-control" id="s-ping">
+          <option value="lan">{{ _("The local network") }}</option><option value="anyone">{{ _("Anyone") }}</option><option value="nobody">{{ _("Nobody") }}</option>
+        </select></div>
+      <div class="form-group"><label class="form-label">{{ _("Block these addresses completely") }}</label>
+        <input class="form-control font-mono" id="s-block" placeholder="203.0.113.7 198.51.100.0/24"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-log"> {{ _("Keep a list of refused connections") }}</label>
+      <p class="text-muted text-sm hidden" id="self-warn"><i class="fa fa-triangle-exclamation"></i> {% trans %}Your address (<span class="font-mono" id="me"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is.{% endtrans %}</p>
+      <div class="flex gap-2">
+        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-secondary" onclick="showRules()"><i class="fa fa-code"></i> {{ _("Show the rules") }}</button>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("The local network") }}</span></div>
+    <div class="card-body">
+      <p class="text-muted text-sm">{% trans %}"The local network" means private addresses (like 192.168.x.x) and the networks this NAS is connected to, which includes IPv6 addresses from your provider. WireGuard clients count too.{% endtrans %}</p>
+      <div class="font-mono text-sm mb-3" id="lan"></div>
+      <div class="form-group"><label class="form-label">{{ _("Also count these networks as local") }}</label>
+        <input class="form-control font-mono" id="s-lan_extra" placeholder="100.64.0.0/10"></div>
+      <p class="text-muted text-sm" id="f2b-note"></p>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Who can connect to each service") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Service") }}</th><th>{{ _("Ports") }}</th><th>{{ _("Who can connect") }}</th></tr></thead>
+    <tbody id="services"></tbody></table></div>
+  <div class="card-body">
+    <p class="text-muted text-sm">{% trans %}Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them.{% endtrans %}</p>
+    <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Other ports") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editRule(null)"><i class="fa fa-plus"></i> {{ _("Add rule") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Ports") }}</th><th>{{ _("Who can connect") }}</th><th></th></tr></thead>
+    <tbody id="rules"></tbody></table></div>
+  <div class="card-body"><p class="text-muted text-sm" style="margin:0">{% trans %}For programs ThothNAS doesn't know about, such as one you installed yourself.{% endtrans %}</p></div>
+</section>
+
+<section class="card mt-4 hidden" id="blocked-card">
+  <div class="card-header"><span class="card-title">{{ _("Refused recently") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("When") }}</th><th>{{ _("From") }}</th><th>{{ _("To port") }}</th><th>{{ _("Network card") }}</th></tr></thead>
+    <tbody id="blocked"></tbody></table></div>
+</section>
+
+<div class="modal-backdrop" id="rule-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="rule-title">{{ _("Rule") }}</span>
+      <button class="modal-close" onclick="closeModal('rule-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="r-name" placeholder="Plex" translate="no"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Ports") }}</label><input class="form-control font-mono" id="r-ports" placeholder="32400, 9000-9010"></div>
+        <div class="form-group"><label class="form-label">{{ _("Protocol") }}</label>
+          <select class="form-control" id="r-proto"><option value="tcp" translate="no">TCP</option><option value="udp" translate="no">UDP</option><option value="both">{{ _("Both") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Who can connect") }}</label>
+        <div class="who" id="r-who"></div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="r-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('rule-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveRule()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="nft-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header"><span class="modal-title">{{ _("The rules (nftables)") }}</span>
+      <button class="modal-close" onclick="closeModal('nft-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box font-mono text-sm" id="rules-box"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+const WHO = { lan: _('The local network'), anyone: _('Anyone'), custom: _('These addresses'), nobody: _('Nobody') };
+let st = null, editing = null, pendingTimer = null;
+
+// A "who can connect" picker: a select, and the addresses box for "These addresses"
+function whoPicker(box, value, sources, choices) {
+  box.innerHTML = `<select class="form-control">${choices.map(k => `<option value="${k}">${WHO[k]}</option>`).join('')}</select>
+    <input class="form-control font-mono" placeholder="192.168.1.20 10.8.0.0/24" translate="no">`;
+  const [sel, inp] = box.children;
+  sel.value = value; inp.value = sources || '';
+  const sync = () => inp.classList.toggle('hidden', sel.value !== 'custom');
+  sel.onchange = sync; sync();
+  return () => ({ from: sel.value, sources: inp.value });
+}
+
+function portsText(s) {
+  return [...s.tcp.map(p => `${p}/tcp`), ...s.udp.map(p => `${p}/udp`)].join(', ');
+}
+
+let readers = {};
+async function load() {
+  try { st = await get('/firewall/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  $('s-enabled').checked = s.enabled === '1';
+  $('s-log').checked = s.log === '1';
+  ['ping', 'block', 'lan_extra'].forEach(k => { $(`s-${k}`).value = s[k]; });
+  $('status').innerHTML = s.enabled !== '1' ? `<span class="badge badge-muted">${esc(_('off'))}</span>`
+    : st.loaded ? `<span class="badge badge-dot badge-success">${esc(_('on'))}</span>`
+    : `<span class="badge badge-danger" title="${esc(_('Save to load them again'))}">${esc(_("on, but the rules aren't loaded"))}</span>`;
+  $('me').textContent = st.client;
+  $('self-warn').classList.toggle('hidden', st.client_allowed);
+  $('lan').innerHTML = st.lan.map(n => `<span class="badge badge-muted">${esc(n)}</span>`).join(' ');
+  $('f2b-note').innerHTML = st.fail2ban
+    ? esc(_('On top of these rules, {link} blocks addresses that keep failing to log in.')).replace('{link}', '<a href="/fail2ban/" translate="no">fail2ban</a>')
+    : esc(_('To also block addresses that keep failing to log in, install fail2ban on the Features page.'));
+
+  readers = {};
+  const tb = $('services');
+  tb.innerHTML = '';
+  st.services.forEach(x => {
+    const a = st.access[x.id];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div></div><div class="text-muted text-sm"></div></td><td class="font-mono text-sm"></td><td><div class="who"></div></td>`;
+    tr.children[0].children[0].textContent = x.name;
+    tr.children[0].children[1].textContent = x.note;
+    tr.children[1].textContent = portsText(x);
+    readers[x.id] = whoPicker(tr.querySelector('.who'), a.from, a.sources,
+      x.id === 'web' ? ['lan', 'anyone', 'custom'] : ['lan', 'anyone', 'custom', 'nobody']);
+    tb.appendChild(tr);
+  });
+
+  const rb = $('rules');
+  rb.innerHTML = st.rules.length ? '' : `<tr><td colspan="4" class="text-muted text-sm">${esc(_('No rules of your own.'))}</td></tr>`;
+  st.rules.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span></span>${r.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}</td>
+      <td class="font-mono text-sm"></td><td class="text-sm"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('span').textContent = r.name;
+    tr.children[1].textContent = `${r.ports}/${r.proto === 'both' ? _('tcp+udp') : r.proto}`;
+    tr.children[2].textContent = r.source === 'custom' ? r.sources : WHO[r.source];
+    tr.querySelector('.e').onclick = () => editRule(r);
+    tr.querySelector('.d').onclick = () => {
+      if (confirmAction(_('Delete the rule {name}?', { name: r.name }))) change(del(`/firewall/api/rules/${r.id}`));
+    };
+    rb.appendChild(tr);
+  });
+
+  $('blocked-card').classList.toggle('hidden', s.log !== '1');
+  const bb = $('blocked');
+  bb.innerHTML = st.blocked.length ? '' : `<tr><td colspan="4" class="text-muted text-sm">${esc(_('Nothing refused lately.'))}</td></tr>`;
+  st.blocked.forEach(b => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="text-sm"></td><td class="font-mono text-sm"></td><td class="font-mono text-sm"></td><td class="text-sm"></td>`;
+    [b.time.replace('T', ' ').slice(0, 19), b.from, b.port ? `${b.port}/${b.proto}` : b.proto, b.iface]
+      .forEach((v, i) => { tr.children[i].textContent = v; });
+    bb.appendChild(tr);
+  });
+  renderPending();
+}
+
+// Every change is a task, then waits to be kept
+async function change(request) {
+  try { const r = await request; followTask(r.task, _('Firewall'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function save() {
+  const body = { enabled: $('s-enabled').checked, log: $('s-log').checked, access: {} };
+  Object.assign(body, readForm('s-', ['ping', 'block', 'lan_extra']));
+  Object.entries(readers).forEach(([id, read]) => { body.access[id] = read(); });
+  change(put('/firewall/api/settings', body));
+}
+
+let readRule = null;
+function editRule(r) {
+  editing = r;
+  const v = r || { name: '', ports: '', proto: 'tcp', source: 'lan', sources: '', enabled: 1 };
+  $('rule-title').textContent = r ? _('Rule {name}', { name: r.name }) : _('Add rule');
+  ['name', 'ports', 'proto'].forEach(k => { $(`r-${k}`).value = v[k]; });
+  $('r-enabled').checked = !!v.enabled;
+  readRule = whoPicker($('r-who'), v.source, v.sources, ['lan', 'anyone', 'custom']);
+  openModal('rule-modal');
+}
+
+function saveRule() {
+  const who = readRule();
+  const body = { name: $('r-name').value, ports: $('r-ports').value, proto: $('r-proto').value,
+                 enabled: $('r-enabled').checked, source: who.from, sources: who.sources };
+  closeModal('rule-modal');
+  change(editing ? put(`/firewall/api/rules/${editing.id}`, body) : post('/firewall/api/rules', body));
+}
+
+async function showRules() {
+  try { $('rules-box').textContent = (await get('/firewall/api/rules.nft')).text; openModal('nft-modal'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function renderPending() {
+  const bar = $('pending-bar');
+  const p = st.pending;
+  clearInterval(pendingTimer);
+  if (!p) { bar.hidden = true; return; }
+  bar.hidden = false;
+  // The deadline in this browser's clock
+  const deadline = Date.now() + (p.deadline - st.now) * 1000;
+  const draw = () => {
+    const left = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+    if (!p.applied) {
+      bar.innerHTML = `<div class="alert alert-info"><i class="fa fa-spinner fa-spin"></i><span>${esc(_('Loading the new rules…'))}</span></div>`;
+      return;
+    }
+    bar.innerHTML = `<div class="alert alert-info"><i class="fa fa-triangle-exclamation"></i><span style="flex:1">
+      ${esc(_n("The firewall rules changed. Keep them? Otherwise they're undone in {n} second.", "The firewall rules changed. Keep them? Otherwise they're undone in {n} seconds.", left))}</span>
+      <button class="btn btn-sm btn-primary" onclick="keepChange()">${esc(_('Keep'))}</button>
+      <button class="btn btn-sm btn-secondary" onclick="undoChange()">${esc(_('Undo now'))}</button></div>`;
+    if (left === 0) { clearInterval(pendingTimer); setTimeout(load, 5000); }
+  };
+  draw();
+  pendingTimer = setInterval(draw, 1000);
+  if (!p.applied) setTimeout(load, 2000);
+}
+
+async function keepChange() {
+  try { await post('/firewall/api/confirm', {}); showToast(_('Firewall rules kept'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function undoChange() {
+  try { await post('/firewall/api/revert', {}); showToast(_('Putting the previous rules back…'), 'info'); setTimeout(load, 4000); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

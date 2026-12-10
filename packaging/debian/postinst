@@ -1,0 +1,61 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "configure" ]; then
+    if ! getent group thothnas > /dev/null 2>&1; then
+        groupadd --system thothnas
+        echo "ThothNAS: created group 'thothnas'. Add users with: usermod -aG thothnas <username>"
+    fi
+
+    mkdir -p /etc/thothnas/scripts /etc/thothnas/themes /etc/thothnas/fonts
+
+    # Share links: the HTTP side of tn-share-server runs as this user, in an
+    # empty chroot, without any capabilities
+    if ! getent passwd thothnas-share > /dev/null 2>&1; then
+        useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin thothnas-share
+    fi
+
+    # The WebDAV feature was removed: stop its server and drop its files.
+    # Its packages stay; apt purge thothnas-feature-webdav removes them.
+    if [ -e /etc/systemd/system/thothnas-webdav.service ]; then
+        if [ -d /run/systemd/system ]; then
+            systemctl disable --now thothnas-webdav.service > /dev/null 2>&1 || true
+        fi
+        rm -rf /etc/systemd/system/thothnas-webdav.service /etc/thothnas/webdav /etc/pam.d/thothnas-webdav \
+            /var/lib/thothnas/webdav-tmp
+        echo "ThothNAS: removed the WebDAV server (no longer part of ThothNAS)."
+    fi
+
+    # A first install (no earlier version): the server installs the default
+    # features (SSH, Samba) once apt is done; upgrades never add them.
+    # The tests install with THOTHNAS_NO_DEFAULT_FEATURES=1 to pick their own.
+    if [ -z "$2" ] && [ -z "${THOTHNAS_NO_DEFAULT_FEATURES:-}" ]; then
+        mkdir -p /var/lib/thothnas
+        touch /var/lib/thothnas/default-features-pending
+    fi
+
+    python3 -c "import sys; sys.path.insert(0, '/opt/thothnas'); from db import init_db; init_db(); from scheduler import sync_cron; sync_cron()"
+
+    # Enabled also where systemd isn't running, as in an installer's chroot
+    # (the install ISO), where enable only makes the links
+    systemctl enable thothnas.service
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        if grep -qs '/thothnas\.service$' /proc/self/cgroup; then
+            # Upgraded from ThothNAS's own Updates page: restarting now would
+            # kill the apt run doing this upgrade. Restart once apt has
+            # finished and let go of its lock (apt locks with fcntl).
+            systemd-run --unit=thothnas-upgrade-restart --collect --quiet \
+                sh -c "python3 -c 'import fcntl; fcntl.lockf(open(\"/var/lib/dpkg/lock-frontend\", \"a\"), fcntl.LOCK_EX)' \
+                       && systemctl restart thothnas.service" \
+                || echo "ThothNAS: restart it when this finishes: systemctl restart thothnas"
+        else
+            systemctl restart thothnas.service
+        fi
+    fi
+
+    echo "ThothNAS running on http://0.0.0.0:5000 (logs: journalctl -u thothnas -f)"
+    echo "If the web interface can't be reached or logged in to, run: sudo tn-firstaid"
+fi
+
+exit 0

@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Print a disk's temperature in °C, for a sensor on the Temperatures page:
+#   tn-disktemp /dev/disk/by-id/ata-...
+# A sleeping disk is left asleep: nothing is printed and it exits 2, so the
+# sensor just skips that minute.
+
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
+from modules import disktemp  # noqa: E402
+
+if len(sys.argv) != 2:
+    sys.exit("usage: tn-disktemp DEVICE")
+r = disktemp.read(sys.argv[1])
+if r["temp"] is not None:
+    print(r["temp"])
+    sys.exit(0)
+print("the disk is asleep" if r["asleep"] else "no temperature for this disk", file=sys.stderr)
+sys.exit(2 if r["asleep"] else 1)

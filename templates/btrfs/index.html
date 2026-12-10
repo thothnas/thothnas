@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Btrfs") }}{% endblock %}
+{% block page_title %}{{ _("Btrfs") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .fs-pick { max-width: 420px; }
+  .report { max-height: 60vh; overflow: auto; white-space: pre; font-size: .8rem; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .checks label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .snap-row td:first-child { padding-left: 28px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-fs" onclick="loadFs()">{{ _("Filesystems") }}</button>
+    <button class="tab" data-tab="tab-disks" onclick="loadDisks()">{{ _("Disks") }}</button>
+    <button class="tab" data-tab="tab-subvols" onclick="loadSubvols()">{{ _("Subvolumes and snapshots") }}</button>
+    <button class="tab" data-tab="tab-jobs" onclick="loadJobs()">{{ _("Scheduled jobs") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-fs">
+    <section class="card mb-3"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Mounted at") }}</th><th>{{ _("Disks") }}</th><th>{{ _("Kept as") }}</th><th style="width:180px">{{ _("Used") }}</th><th></th></tr></thead>
+      <tbody id="fs-rows"><tr><td colspan="6" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div></section>
+    <p class="text-muted text-sm">{% trans %}Format a disk as btrfs and mount it on the <a href="/filesystems/">Filesystems</a> page; it shows up here. A <b>scrub</b> reads everything and repairs bad data from the other copy (with two or more disks kept as raid1). A <b>balance</b> hands back space held by nearly empty chunks, or moves the data to another layout.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-disks">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control fs-pick" data-fs onchange="loadDisks()"></select>
+      <button class="needs-manage btn btn-primary" onclick="openAddDisk()"><i class="fa fa-plus"></i> {{ _("Add disk") }}</button>
+      <button class="needs-manage btn btn-secondary" onclick="resetStats()"><i class="fa fa-eraser"></i> {{ _("Reset error counts") }}</button>
+    </div>
+    <section class="card mb-3"><div class="table-wrap"><table>
+      <thead><tr><th>#</th><th>{{ _("Disk") }}</th><th>{{ _("Size") }}</th><th>{{ _("Used") }}</th><th>{{ _("Errors") }}</th><th></th></tr></thead>
+      <tbody id="disk-rows"></tbody></table></div></section>
+    <div class="output-box report" id="usage-box"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-subvols">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control fs-pick" data-fs onchange="loadSubvols()"></select>
+      <button class="needs-manage btn btn-primary" onclick="openSubvol()"><i class="fa fa-plus"></i> {{ _("Create subvolume") }}</button>
+      <select class="form-control" id="quota" style="max-width:260px" onchange="setQuota()" title="{{ _('Quotas show how much space each snapshot holds by itself') }}">
+        <option value="off">{{ _("Sizes: off") }}</option><option value="simple">{{ _("Sizes: simple quotas (fast)") }}</option><option value="full">{{ _("Sizes: full quotas") }}</option></select>
+    </div>
+    <section class="card mb-3"><div class="table-wrap"><table>
+      <thead><tr><th>{{ _("Subvolume") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Size") }}</th><th>{{ _("Only in it") }}</th><th></th></tr></thead>
+      <tbody id="sv-rows"></tbody></table></div></section>
+    <p class="text-muted text-sm">{% trans %}A subvolume is a folder that can be snapshotted on its own (shares are best made on one). Snapshots are kept in <span class="font-mono">.snapshots/&lt;subvolume&gt;/</span> at the top of the filesystem: copy files out of one to get them back, or let Windows show them under Previous Versions (turn that on for the share on the Samba page). A snapshot doesn't include the subvolumes inside the one it was taken of.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-jobs">
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Snapshots") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('btrfs-snapshot', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Subvolume") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Keep") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-btrfs-snapshot-rows"></tbody></table></div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Send to another disk or machine") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('btrfs-send', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Subvolume") }}</th><th>{{ _("To") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-btrfs-send-rows"></tbody></table></div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Scrubs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('btrfs-scrub', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-btrfs-scrub-rows"></tbody></table></div>
+    </section>
+    <section class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Balances") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('btrfs-balance', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Filesystem") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <tbody id="job-btrfs-balance-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm">{% trans %}A send job keeps a copy of a subvolume's snapshots on another btrfs disk, here or on another machine, sending only what changed since the last one. For another machine, add this NAS's key to that machine's <span class="font-mono">~/.ssh/authorized_keys</span> (the user needs to be allowed to run <span class="font-mono">btrfs receive</span>):{% endtrans %} <button class="needs-manage btn btn-sm btn-secondary" onclick="showKey()"><i class="fa fa-key"></i> {{ _("Show key") }}</button></p>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2"><button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm" translate="no">/var/log/thothnas-btrfs.log</span></div>
+    <div class="output-box report" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Balance -->
+<div class="modal-backdrop" id="balance-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="bal-title">{{ _("Balance") }}</span>
+      <button class="modal-close" onclick="closeModal('balance-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="output-box mb-3" id="bal-status" style="white-space:pre-wrap"></div>
+      <div class="flex gap-2 mb-3" id="bal-running">
+        <button class="needs-manage btn btn-secondary" onclick="balance('pause')"><i class="fa fa-pause"></i> {{ _("Pause") }}</button>
+        <button class="needs-manage btn btn-secondary" onclick="balance('resume')"><i class="fa fa-play"></i> {{ _("Resume") }}</button>
+        <button class="needs-manage btn btn-danger" onclick="balance('cancel')"><i class="fa fa-stop"></i> {{ _("Cancel") }}</button></div>
+      <h4 class="mb-2">{{ _("Reclaim space") }}</h4>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Data chunks used less than (%%)") }}</label><input class="form-control" id="b-dusage" type="number" value="50" min="0" max="100"></div>
+        <div class="form-group"><label class="form-label">{{ _("Metadata chunks used less than (%%)") }}</label><input class="form-control" id="b-musage" type="number" value="30" min="0" max="100"></div>
+      </div>
+      <button class="needs-manage btn btn-primary mb-3" onclick="balance('start')">{{ _("Start") }}</button>
+      <h4 class="mb-2">{{ _("Change how data is kept") }}</h4>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Data") }}</label>
+          <select class="form-control" id="b-data"><option value="">{{ _("unchanged") }}</option>{% for p in profiles %}<option translate="no">{{ p }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Metadata") }}</label>
+          <select class="form-control" id="b-metadata"><option value="">{{ _("unchanged") }}</option>{% for p in profiles %}<option translate="no">{{ p }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="text-muted text-sm mb-2">{{ _("raid1 keeps two copies on different disks (needs 2); raid1c3 three; single one copy; dup two copies on the same disk. raid5 and raid6 are not safe in btrfs yet.") }}</div>
+      <button class="needs-manage btn btn-primary" onclick="balance('convert')">{{ _("Convert") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add disk / replace -->
+<div class="modal-backdrop" id="disk-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="disk-title">{{ _("Add a disk") }}</span>
+      <button class="modal-close" onclick="closeModal('disk-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Disk (everything on it is erased)") }}</label><select class="form-control" id="k-device"></select></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer" id="k-balance-row"><input type="checkbox" id="k-balance" checked> {{ _("Then spread the data over every disk (balance)") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('disk-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" id="k-ok">{{ _("OK") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Create subvolume -->
+<div class="modal-backdrop" id="sv-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title">{{ _("Create a subvolume") }}</span>
+      <button class="modal-close" onclick="closeModal('sv-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("In the folder") }}</label><input class="form-control font-mono" id="sv-parent" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control font-mono" id="sv-name"></div>
+      <div class="form-group"><label class="form-label">{{ _("Compression") }}</label>
+        <select class="form-control" id="sv-compression"><option value="">{{ _("as mounted") }}</option>{% for c in compression %}<option translate="no">{{ c }}</option>{% endfor %}</select></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('sv-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="createSubvol()">{{ _("Create") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Job -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div data-kinds="btrfs-snapshot btrfs-send" class="form-group"><label class="form-label">{{ _("Subvolume") }}</label><select class="form-control font-mono" id="j-subvolume"></select></div>
+      <div data-kinds="btrfs-scrub btrfs-balance" class="form-group"><label class="form-label">{{ _("Filesystem") }}</label><select class="form-control" id="j-fs_uuid"></select></div>
+      <div data-kinds="btrfs-balance" class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Data chunks used less than (%%)") }}</label><input class="form-control" id="j-dusage" type="number" min="0" max="100"></div>
+        <div class="form-group"><label class="form-label">{{ _("Metadata chunks used less than (%%)") }}</label><input class="form-control" id="j-musage" type="number" min="0" max="100"></div>
+      </div>
+      <div data-kinds="btrfs-send">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Send to") }}</label>
+            <select class="form-control" id="j-mode" onchange="modeToggle()"><option value="local">{{ _("A btrfs disk on this NAS") }}</option><option value="remote">{{ _("Another machine (SSH)") }}</option></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Into the folder") }}</label><input class="form-control font-mono" id="j-dest" data-pick="dir"></div>
+        </div>
+        <div class="grid-3" id="j-remote">
+          <div class="form-group"><label class="form-label">{{ _("Host") }}</label><input class="form-control font-mono" id="j-host"></div>
+          <div class="form-group"><label class="form-label">{{ _("User") }}</label><input class="form-control font-mono" id="j-ssh_user"></div>
+          <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="j-ssh_port" type="number"></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Keep here (0 = all)") }}</label><input class="form-control" id="j-retention_send" type="number" min="0"></div>
+          <div class="form-group"><label class="form-label">{{ _("Keep there (0 = all)") }}</label><input class="form-control" id="j-keep_dest" type="number" min="0"></div>
+        </div>
+        <div class="checks mb-3"><label><input type="checkbox" id="j-nosnapshot"> {% trans %}Send the snapshot job's snapshots (same prefix) instead of making new ones{% endtrans %}</label></div>
+      </div>
+      <div data-kinds="btrfs-snapshot btrfs-send" class="grid-3">
+        <div class="form-group"><label class="form-label">{{ _("Name prefix") }}</label><input class="form-control font-mono" id="j-prefix"></div>
+        <div class="form-group" data-kinds="btrfs-snapshot"><label class="form-label">{{ _("Keep") }}</label><input class="form-control" id="j-retention" type="number" min="1"></div>
+        <div class="form-group" data-kinds="btrfs-snapshot"><label class="form-label">&nbsp;</label>
+          <select class="form-control" id="j-retention_unit"><option value="count">{{ _("snapshots") }}</option><option>{{ _("days") }}</option><option>{{ _("weeks") }}</option><option>{{ _("months") }}</option><option>{{ _("years") }}</option></select></div>
+      </div>
+      <div data-kinds="btrfs-snapshot">
+        <div class="form-group"><label class="form-label">{{ _("Keep at least this much free (%%)") }}</label>
+          <input class="form-control" id="j-min_free" type="number" min="0" max="90" style="max-width:120px">
+          <div class="text-muted text-sm mt-1">{% trans %}When the disk is fuller, this job's older snapshots go first (the newest is always kept). 0 = off.{% endtrans %}</div></div>
+        <div class="checks mb-3"><label><input type="checkbox" id="j-readonly"> {{ _("Read-only snapshots") }}</label></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron)") }}</label><input class="form-control font-mono" id="j-cron" placeholder="0 * * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="never">{{ _("never") }}</option><option value="onerror">{{ _("when it fails") }}</option><option value="always">{{ _("always") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled" checked> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Text -->
+<div class="modal-backdrop" id="text-modal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header"><span class="modal-title" id="text-title">{{ _("Report") }}</span>
+      <button class="modal-close" onclick="closeModal('text-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box report" id="text-box"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let fss = null, balFs = null;
+const EMAIL_LABEL = { never: '—', onerror: _('on failure'), always: _('always') };
+// How many snapshots a job keeps, by snapshots.UNITS
+const KEPT = {
+  count: n => _n('{n} snapshot', '{n} snapshots', n), days: n => _n('{n} day', '{n} days', n),
+  weeks: n => _n('{n} week', '{n} weeks', n), months: n => _n('{n} month', '{n} months', n), years: n => _n('{n} year', '{n} years', n),
+};
+const CHANGE_TEXT = { added: _('added'), removed: _('removed'), changed: _('changed') };
+const KIND_TITLE = { 'btrfs-snapshot': _('Btrfs snapshot'), 'btrfs-send': _('Btrfs send'), 'btrfs-scrub': _('Btrfs scrub'), 'btrfs-balance': _('Btrfs balance') };
+
+function el(html) { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; }
+function fail(e) { showToast(e.message, 'error'); }
+function fsName(f) { return f.label || f.uuid.slice(0, 8); }
+function mounted() { return (fss || []).filter(f => f.mountpoint); }
+function currentFs() { return document.querySelector('.tab-panel.active [data-fs]')?.value || mounted()[0]?.uuid; }
+function showText(title, text) {
+  document.getElementById('text-title').textContent = title;
+  document.getElementById('text-box').textContent = text;
+  openModal('text-modal');
+}
+async function act(promise, ok, reload) {
+  try { const r = await promise; showToast(ok || _('Done'), 'success'); if (reload) reload(); return r; } catch (e) { fail(e); }
+}
+
+// ---- Filesystems ----
+async function loadFs() {
+  try { fss = await get('/btrfs/api/filesystems'); } catch (e) { return fail(e); }
+  document.querySelectorAll('[data-fs]').forEach(s => {
+    const v = s.value;
+    s.innerHTML = mounted().map(f => `<option value="${esc(f.uuid)}" translate="no">${esc(fsName(f))} (${esc(f.mountpoint)})</option>`).join('');
+    if (v) s.value = v;
+  });
+  const tb = document.getElementById('fs-rows');
+  tb.innerHTML = fss.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No btrfs filesystem. Format a disk as btrfs on the Filesystems page.'))}</td></tr>`;
+  fss.forEach(f => {
+    const pct = f.size ? Math.round(f.used / f.size * 100) : 0;
+    const prof = f.profiles ? [...new Set([f.profiles.data, f.profiles.metadata].filter(Boolean))].join(' / ') : '';
+    const tr = el(`<tr><td><b class="nm" translate="no"></b>${f.system ? ` <span class="badge badge-muted">${esc(_('system'))}</span>` : ''}${f.missing ? ` <span class="badge badge-danger">${esc(_('a disk is missing'))}</span>` : ''}
+        ${f.errors ? ` <span class="badge badge-danger" title="${esc(_('Read, write or checksum errors counted; see Disks'))}">${esc(_n('{n} error', '{n} errors', f.errors))}</span>` : ''}
+        <div class="text-muted text-sm font-mono" translate="no">${esc(f.uuid)}</div></td>
+      <td class="font-mono text-sm mp" translate="no"></td><td>${f.devices.length}</td><td class="text-sm" title="${esc(_('data / metadata'))}" translate="no">${esc(prof)}</td>
+      <td>${f.mountpoint ? `${progressBar(pct)}<div class="text-sm text-muted">${esc(_('{used} of {size}, ~{free} free', { used: fmtBytes(f.used), size: fmtBytes(f.size), free: fmtBytes(f.free) }))}</div>` : ''}</td>
+      <td><div class="row-actions">${f.mountpoint ? `
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Usage'))}" data-a="usage"><i class="fa fa-chart-simple"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Scrub'))}" data-a="scrub"><i class="fa fa-stethoscope"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Balance'))}" data-a="balance"><i class="fa fa-scale-balanced"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Label'))}" data-a="label"><i class="fa fa-tag"></i></button>` : `<span class="text-muted text-sm">${esc(_('not mounted'))}</span>`}</div></td></tr>`);
+    tr.querySelector('.nm').textContent = fsName(f);
+    tr.querySelector('.mp').textContent = f.mounts.map(m => m.target + (m.fsroot !== '/' ? ` (${m.fsroot})` : '')).join(', ');
+    tr.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ usage: () => usage(f), scrub: () => scrub(f), balance: () => openBalance(f),
+      label: () => label(f) })[b.dataset.a]());
+    tb.appendChild(tr);
+  });
+}
+async function usage(f) {
+  try { showText(_('Usage of {name}', { name: fsName(f) }), (await get(`/btrfs/api/fs/${f.uuid}/usage`)).text); } catch (e) { fail(e); }
+}
+async function scrub(f) {
+  let st;
+  try { st = await get(`/btrfs/api/fs/${f.uuid}/scrub`); } catch (e) { return fail(e); }
+  if (st.running) {
+    if (confirmAction(`${st.text}\n\n${_('A scrub is running. Cancel it?')}`)) await act(post(`/btrfs/api/fs/${f.uuid}/scrub/cancel`, {}), _('Canceled'));
+    return;
+  }
+  if (!confirmAction(`${st.text}\n\n${_('Start a scrub of {name}? It runs in the background and slows the disks while it does.', { name: fsName(f) })}`)) return;
+  await act(post(`/btrfs/api/fs/${f.uuid}/scrub/start`, {}), _('Scrub started'));
+}
+async function openBalance(f) {
+  balFs = f;
+  document.getElementById('bal-title').textContent = _('Balance {name}', { name: fsName(f) });
+  try {
+    const st = await get(`/btrfs/api/fs/${f.uuid}/balance`);
+    document.getElementById('bal-status').textContent = st.text;
+    document.getElementById('bal-running').classList.toggle('hidden', !st.running);
+  } catch (e) { return fail(e); }
+  openModal('balance-modal');
+}
+async function balance(action) {
+  const body = { dusage: document.getElementById('b-dusage').value, musage: document.getElementById('b-musage').value,
+                 data: document.getElementById('b-data').value, metadata: document.getElementById('b-metadata').value };
+  if (action === 'convert' && !confirmAction(_('Rewrite every chunk in the new layout? This can take many hours; the filesystem stays usable.'))) return;
+  await act(post(`/btrfs/api/fs/${balFs.uuid}/balance/${action}`, body), action === 'cancel' ? _('Canceled') : _('Started in the background'), () => openBalance(balFs));
+}
+async function label(f) {
+  const l = prompt(_('Label for {name}:', { name: f.uuid }), f.label);
+  if (l !== null) await act(post(`/btrfs/api/fs/${f.uuid}/label`, { label: l }), _('Saved'), loadFs);
+}
+
+// ---- Disks ----
+async function loadDisks() {
+  if (!fss) await loadFs();
+  const uuid = currentFs(), tb = document.getElementById('disk-rows');
+  if (!uuid) { tb.innerHTML = `<tr><td colspan="6" class="text-muted">${esc(_('No mounted btrfs filesystem.'))}</td></tr>`; return; }
+  let r;
+  try { r = await get(`/btrfs/api/fs/${uuid}/devices`); } catch (e) { return fail(e); }
+  tb.innerHTML = '';
+  r.devices.forEach(d => {
+    const tr = el(`<tr><td>${d.devid}</td><td class="font-mono text-sm p" translate="no"></td><td>${fmtBytes(d.size)}</td><td>${fmtBytes(d.used)}</td>
+      <td>${d.errors ? `<span class="badge badge-danger" title="${esc(Object.entries(d.stats).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n'))}">${d.errors}</span>` : '0'}</td>
+      <td><div class="row-actions"><button class="needs-manage btn btn-sm btn-secondary rp">${esc(_('Replace'))}</button>
+        ${r.devices.length > 1 ? `<button class="needs-manage btn btn-sm btn-secondary rm">${esc(_('Remove'))}</button>` : ''}</div></td></tr>`);
+    tr.querySelector('.p').textContent = d.path;
+    tr.querySelector('.rp').onclick = () => pickDisk(_('Replace disk {id} ({path})', { id: d.devid, path: d.path }), false, r.devices.length > 1, dev => runTask(`/btrfs/api/fs/${uuid}/devices/replace`, { devid: d.devid, new: dev }, _('Replace disk'), loadDisks));
+    tr.querySelector('.rm')?.addEventListener('click', () => {
+      if (confirmAction(_('Remove {path}? Its data is moved to the other disks first, which can take hours.', { path: d.path })))
+        runTask(`/btrfs/api/fs/${uuid}/devices/remove`, { devid: d.devid }, _('Remove disk'), loadDisks);
+    });
+    tb.appendChild(tr);
+  });
+  document.getElementById('usage-box').textContent = r.usage.text;
+}
+// noUsb: the disk joins others, which USB disks can't (they drop off now and then)
+async function pickDisk(title, withBalance, noUsb, then) {
+  let devs;
+  try { devs = (await get('/filesystems/api/devices')).filter(d => d.type === 'disk' && !d.busy && !(d.children || []).length && !d.fstype); } catch (e) { return fail(e); }
+  const usb = noUsb ? devs.filter(d => d.usb) : [];
+  devs = devs.filter(d => !usb.includes(d));
+  if (!devs.length) return showToast(usb.length ? _("No empty disk. USB disks can't be used with other disks.") : _('No empty disk. Clear one on the Filesystems page first.'), 'error');
+  document.getElementById('disk-title').textContent = title;
+  document.getElementById('k-device').innerHTML = devs.map(d => `<option value="${esc(d.path || '/dev/' + d.name)}">${esc(d.path || '/dev/' + d.name)} ${esc(d.size || '')} ${esc(d.model || '')}</option>`).join('');
+  document.getElementById('k-balance-row').classList.toggle('hidden', !withBalance);
+  document.getElementById('k-ok').onclick = () => { closeModal('disk-modal'); then(document.getElementById('k-device').value); };
+  openModal('disk-modal');
+}
+function openAddDisk() {
+  const uuid = currentFs();
+  if (!uuid) return;
+  pickDisk(_('Add a disk'), true, true, dev => runTask(`/btrfs/api/fs/${uuid}/devices`, { device: dev, balance: document.getElementById('k-balance').checked }, _('Add disk'), loadDisks));
+}
+async function resetStats() {
+  const uuid = currentFs();
+  if (uuid && confirmAction(_('Set the error counts of every disk back to 0?'))) await act(post(`/btrfs/api/fs/${uuid}/devices/stats-reset`, {}), _('Reset'), loadDisks);
+}
+
+// ---- Subvolumes ----
+let subvols = [];
+async function loadSubvols() {
+  if (!fss) await loadFs();
+  const uuid = currentFs(), tb = document.getElementById('sv-rows');
+  if (!uuid) { tb.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('No mounted btrfs filesystem.'))}</td></tr>`; return; }
+  tb.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('Loading…'))}</td></tr>`;
+  let r;
+  try { r = await get(`/btrfs/api/fs/${uuid}/subvolumes`); } catch (e) { return fail(e); }
+  document.getElementById('quota').value = r.quota;
+  const top = { path: r.mountpoint, relpath: '', name: _('(the top)'), snapshot: false, readonly: false, top: true };
+  subvols = [top, ...r.subvolumes.filter(s => s.path)];
+  const others = r.subvolumes.filter(s => !s.path);
+  // Each snapshot under the subvolume it was taken of
+  const origin = s => { const m = s.relpath.match(/^\.snapshots\/(.+)\/[^\/]+$/); return m ? (m[1] === 'root' ? '' : m[1]) : null; };
+  const plain = subvols.filter(s => origin(s) === null).sort((a, b) => a.relpath.localeCompare(b.relpath));
+  tb.innerHTML = '';
+  plain.forEach(s => {
+    tb.appendChild(svRow(s, false));
+    subvols.filter(x => origin(x) === s.relpath).sort((a, b) => b.name.localeCompare(a.name)).forEach(x => tb.appendChild(svRow(x, true)));
+  });
+  others.forEach(s => {
+    const tr = el(`<tr><td class="font-mono text-sm text-muted p" translate="no"></td><td colspan="4" class="text-muted text-sm">${esc(_('not reachable from where this filesystem is mounted'))}</td></tr>`);
+    tr.querySelector('.p').textContent = s.toppath;
+    tb.appendChild(tr);
+  });
+}
+function svRow(s, isSnap) {
+  const kind = s.top ? _('top of the filesystem') : isSnap ? _('snapshot') : s.received ? _('received copy') : s.snapshot ? _('snapshot') : _('subvolume');
+  const tr = el(`<tr class="${isSnap ? 'snap-row' : ''}"${isSnap ? ' data-sort-child' : ''}><td class="font-mono text-sm"><span class="p" translate="no"></span></td>
+    <td>${esc(kind)}${s.readonly ? ` <span class="badge badge-muted">${esc(_('read-only'))}</span>` : ''}</td>
+    <td>${s.referenced != null ? fmtBytes(s.referenced) : ''}</td><td>${s.exclusive != null ? fmtBytes(s.exclusive) : ''}</td>
+    <td><div class="row-actions">
+      ${isSnap ? `<button class="btn btn-sm btn-secondary" title="${esc(_('What changed since'))}" data-a="diff"><i class="fa fa-code-compare"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Restore as a new subvolume'))}" data-a="restore"><i class="fa fa-copy"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>`
+      : `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshot now'))}" data-a="snap"><i class="fa fa-camera"></i></button>`}
+      ${s.top ? '' : `<select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more"><option value="">${esc(_('More…'))}</option>
+        <option value="ro">${esc(s.readonly ? _('Make writable') : _('Make read-only'))}</option>
+        ${isSnap ? '' : `<option value="compression">${esc(_('Compression'))}</option>`}<option value="delete">${esc(_('Delete'))}</option></select>`}</div></td></tr>`);
+  tr.querySelector('.p').textContent = s.top ? s.path : isSnap ? s.name : s.relpath;
+  tr.title = s.path;
+  const run = a => ({
+    snap: () => runTask('/btrfs/api/subvolumes/snapshot', { path: s.path, readonly: true }, _('Snapshot {name}', { name: s.path }), loadSubvols),
+    diff: () => snapDiff(s), restore: () => restore(s), rollback: () => rollback(s),
+    ro: () => setProp(s, 'ro', s.readonly ? 'false' : 'true'),
+    compression: () => { const v = prompt(_('Compression for new files (zstd, lzo, zlib, none):'), 'zstd'); if (v !== null) setProp(s, 'compression', v); },
+    delete: () => deleteSv(s, isSnap),
+  })[a]?.();
+  tr.querySelectorAll('[data-a]').forEach(b => {
+    if (b.tagName === 'SELECT') b.onchange = () => { const a = b.value; b.value = ''; if (a) run(a); };
+    else b.onclick = () => run(b.dataset.a);
+  });
+  return tr;
+}
+async function setProp(s, property, value) {
+  if (property === 'ro' && value === 'false' && s.received && !confirmAction(_('A received copy made writable can no longer take the next send. Go on?'))) return;
+  await act(post('/btrfs/api/subvolumes/property', { path: s.path, property, value }), _('Saved'), loadSubvols);
+}
+async function deleteSv(s, isSnap) {
+  const msg = isSnap ? _('Delete the snapshot {name}?', { name: s.name }) : _('Delete {path} and everything in it? Its snapshots in .snapshots are kept.', { path: s.path });
+  if (!confirmAction(msg)) return;
+  try { const r = await post('/btrfs/api/subvolumes/delete', { path: s.path }); followTask(r.task, _('Delete {name}', { name: s.path }), loadSubvols); } catch (e) { fail(e); }
+}
+async function snapDiff(s) {
+  showText(_('Changes since {name}', { name: s.name }), _('Comparing…'));
+  try {
+    const r = await get(`/btrfs/api/subvolumes/diff?snapshot=${encodeURIComponent(s.path)}`);
+    document.getElementById('text-box').textContent = r.changes.length
+      ? r.changes.map(c => `${(CHANGE_TEXT[c.change] || c.change).padEnd(10)} ${c.path}`).join('\n') + (r.truncated ? '\n…' : '') : _('Nothing changed in {path} since.', { path: r.against });
+  } catch (e) { document.getElementById('text-box').textContent = e.message; }
+}
+async function restore(s) {
+  const n = prompt(_('Name of the new subvolume made from {name} (next to the original):', { name: s.name }), `restored-${s.name}`);
+  if (n) await act(post('/btrfs/api/subvolumes/restore', { snapshot: s.path, name: n }), _('Restored'), loadSubvols);
+}
+async function rollback(s) {
+  if (!confirmAction(_('Put the subvolume back as it was in {name}? The current one is kept as <name>.before-<date> until you delete it.', { name: s.name }))) return;
+  try { const r = await post('/btrfs/api/subvolumes/restore', { snapshot: s.path, rollback: true }); followTask(r.task, _('Roll back'), loadSubvols); } catch (e) { fail(e); }
+}
+function openSubvol() {
+  const f = mounted().find(x => x.uuid === currentFs());
+  if (!f) return;
+  document.getElementById('sv-parent').value = f.mountpoint;
+  document.getElementById('sv-name').value = '';
+  openModal('sv-modal');
+}
+async function createSubvol() {
+  const body = { parent: document.getElementById('sv-parent').value, name: document.getElementById('sv-name').value,
+                 compression: document.getElementById('sv-compression').value };
+  try { await post(`/btrfs/api/fs/${currentFs()}/subvolumes`, body); closeModal('sv-modal'); showToast(_('Created'), 'success'); loadSubvols(); } catch (e) { fail(e); }
+}
+async function setQuota() {
+  const mode = document.getElementById('quota').value;
+  if (mode === 'full' && !confirmAction(_('Full quotas can slow a filesystem with many snapshots down a lot. Simple quotas cost much less (kernel 6.7 or newer). Go on?'))) return loadSubvols();
+  await act(post(`/btrfs/api/fs/${currentFs()}/quota`, { mode }), _('Saved'), loadSubvols);
+}
+
+// ---- Jobs ----
+const KINDS = ['btrfs-snapshot', 'btrfs-send', 'btrfs-scrub', 'btrfs-balance'];
+let jobs = {}, jobKind = null, jobEditing = null;
+async function allSubvols() {
+  const out = [];
+  for (const f of mounted()) {
+    out.push(f.mountpoint);
+    try { (await get(`/btrfs/api/fs/${f.uuid}/subvolumes`)).subvolumes.filter(s => s.path && !s.snapshot).forEach(s => out.push(s.path)); } catch {}
+  }
+  return out;
+}
+async function loadJobs() {
+  if (!fss) await loadFs();
+  for (const kind of KINDS) {
+    try { jobs[kind] = await get(`/btrfs/api/jobs/${kind}`); } catch (e) { return fail(e); }
+    const tb = document.getElementById(`job-${kind}-rows`);
+    tb.innerHTML = jobs[kind].length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('None yet.'))}</td></tr>`;
+    jobs[kind].forEach(j => {
+      const fs = (fss || []).find(f => f.uuid === j.fs_uuid);
+      const tr = el(`<tr><td><span class="font-mono text-sm w" translate="no"></span><div class="text-muted text-sm c" translate="no"></div></td>
+        ${kind === 'btrfs-send' ? '<td class="font-mono text-sm to" translate="no"></td>' : ''}
+        <td class="font-mono text-sm">${esc(j.cron)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+        ${kind === 'btrfs-snapshot' ? `<td>${esc((KEPT[j.retention_unit] || (n => `${n} ${j.retention_unit}`))(j.retention))}${j.min_free ? esc(', ' + _('{percent}% free', { percent: j.min_free })) : ''}</td>` : ''}
+        <td class="text-sm">${esc(EMAIL_LABEL[j.email])}</td>
+        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+      tr.querySelector('.w').textContent = j.subvolume || (fs ? `${fsName(fs)} (${fs.mountpoint || _('not mounted')})` : j.fs_uuid);
+      tr.querySelector('.c').textContent = j.comment || '';
+      const to = tr.querySelector('.to');
+      if (to) to.textContent = j.mode === 'remote' ? `${j.ssh_user}@${j.host}:${j.dest}` : j.dest;
+      tr.querySelector('.r').onclick = () => runTask(`/btrfs/api/jobs/${kind}/${j.id}/run`, {}, KIND_TITLE[kind], loadJobs);
+      tr.querySelector('.e').onclick = () => editJob(kind, j);
+      tr.querySelector('.d').onclick = async () => {
+        if (!confirmAction(_('Delete this job? Snapshots it made are kept.'))) return;
+        try { await del(`/btrfs/api/jobs/${kind}/${j.id}`); loadJobs(); } catch (e) { fail(e); }
+      };
+      tb.appendChild(tr);
+    });
+  }
+}
+const JOB_FIELDS = ['subvolume', 'fs_uuid', 'dusage', 'musage', 'mode', 'dest', 'host', 'ssh_user', 'ssh_port', 'keep_dest', 'prefix',
+                    'retention', 'retention_unit', 'min_free', 'cron', 'email', 'comment'];
+const JOB_CHECKS = ['nosnapshot', 'readonly', 'enabled'];
+function modeToggle() { document.getElementById('j-remote').classList.toggle('hidden', document.getElementById('j-mode').value !== 'remote'); }
+async function editJob(kind, j) {
+  jobKind = kind; jobEditing = j;
+  document.getElementById('job-title').textContent = ({
+    'btrfs-snapshot': j ? _('Edit snapshot job') : _('New snapshot job'), 'btrfs-send': j ? _('Edit send job') : _('New send job'),
+    'btrfs-scrub': j ? _('Edit scrub job') : _('New scrub job'), 'btrfs-balance': j ? _('Edit balance job') : _('New balance job'),
+  })[kind];
+  document.querySelectorAll('#job-modal [data-kinds]').forEach(x => x.classList.toggle('hidden', !x.dataset.kinds.split(' ').includes(kind)));
+  document.getElementById('j-fs_uuid').innerHTML = mounted().map(f => `<option value="${esc(f.uuid)}">${esc(fsName(f))} (${esc(f.mountpoint)})</option>`).join('');
+  if (kind === 'btrfs-snapshot' || kind === 'btrfs-send') {
+    const opts = await allSubvols();
+    if (j && !opts.includes(j.subvolume)) opts.push(j.subvolume);
+    document.getElementById('j-subvolume').innerHTML = opts.map(p => `<option>${esc(p)}</option>`).join('');
+  }
+  const v = j || { prefix: kind === 'btrfs-send' ? 'send' : 'auto', retention: kind === 'btrfs-send' ? 0 : 7, retention_unit: 'count', min_free: 0,
+    keep_dest: 0, dusage: 50, musage: 30, mode: 'local', ssh_user: 'root', ssh_port: 22, readonly: 1,
+    cron: { 'btrfs-scrub': '0 3 1 * *', 'btrfs-balance': '0 4 * * 0', 'btrfs-send': '30 2 * * *' }[kind] || '0 * * * *',
+    email: kind === 'btrfs-snapshot' ? 'never' : 'onerror', comment: '', enabled: 1 };
+  JOB_FIELDS.forEach(k => { const e = document.getElementById(`j-${k}`); if (v[k] !== undefined) e.value = v[k]; });
+  document.getElementById('j-retention_send').value = kind === 'btrfs-send' ? v.retention : 0;
+  if (j?.subvolume) document.getElementById('j-subvolume').value = j.subvolume;
+  if (j?.fs_uuid) document.getElementById('j-fs_uuid').value = j.fs_uuid;
+  JOB_CHECKS.forEach(k => document.getElementById(`j-${k}`).checked = !!v[k]);
+  modeToggle();
+  openModal('job-modal');
+}
+async function saveJob() {
+  const body = {};
+  JOB_FIELDS.forEach(k => body[k] = document.getElementById(`j-${k}`).value);
+  JOB_CHECKS.forEach(k => body[k] = document.getElementById(`j-${k}`).checked);
+  if (jobKind === 'btrfs-send') body.retention = document.getElementById('j-retention_send').value;
+  try {
+    if (jobEditing) await put(`/btrfs/api/jobs/${jobKind}/${jobEditing.id}`, body); else await post(`/btrfs/api/jobs/${jobKind}`, body);
+    closeModal('job-modal'); loadJobs();
+  } catch (e) { fail(e); }
+}
+async function showKey() {
+  try { showText(_("This NAS's replication key"), (await get('/btrfs/api/replication-key')).key); } catch (e) { fail(e); }
+}
+async function loadLog() {
+  try { await loadLogInto('/btrfs/api/log'); }
+  catch (e) { fail(e); }
+}
+
+loadFs();
+</script>
+{% endblock %}

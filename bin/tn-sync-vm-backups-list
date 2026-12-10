@@ -1,0 +1,186 @@
+#!/bin/bash
+#
+# shellcheck disable=SC2086
+#
+# Copyright (c) 2022-2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# version: 0.1.1
+#
+# Reconciles /etc/thothnas/backup-vm.list against what actually exists on disk.
+# A list row is valid if either:
+#   - <path>/<vmname>/<date> exists as a directory (a legacy full backup, or
+#     the root of an incremental chain), or
+#   - <date> appears as a restore-point in some chain's manifest under
+#     <path>/<vmname>/*/manifest (an incremental member of a chain that is
+#     still on disk).
+# Any row matching neither is an orphan - typically left behind when a chain
+# was pruned by retention but not every restore-point row belonging to it was
+# removed (see tn-backup-vm chain-aware retention) - and is dropped.
+#
+# With -a, backups found under those folders but missing from the list (made
+# before the list existed, or the list was lost) are added back.
+
+if [[ $(id -u) -ne 0 ]]; then
+  echo "This script must be executed as root or using sudo."
+  exit 99
+fi
+
+export LC_ALL=C.UTF-8
+
+logDir="/var/log/"
+logFile="${logDir}/tn-backup-vm.log"
+listFile="/etc/thothnas/backup-vm.list"
+
+syncVm=""
+syncPath=""
+scanPaths=()
+dateRe='^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}$'
+
+_log()
+{
+  msg=${1}
+  echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [sync] ${msg}" | tee -a ${logFile} >&2
+}
+
+while getopts "a:d:hv:" opt; do
+  case "${opt}" in
+    a)
+      scanPaths+=("${OPTARG%/}")
+      ;;
+    d)
+      syncPath="${OPTARG}"
+      ;;
+    h)
+      echo "Usage: tn-sync-vm-backups-list [-v vmname] [-d path] [-a path]..."
+      echo "  Reconcile the backup list file against what actually exists on disk,"
+      echo "  dropping rows left behind by prior retention pruning."
+      echo ""
+      echo "  -v vmname    limit to a single VM"
+      echo "  -d path      limit to a single VM's backup path (used with -v)"
+      echo "  -a path      also add backups found under this backup path (repeatable)"
+      echo "  -h           this help text"
+      exit 0
+      ;;
+    v)
+      syncVm="${OPTARG}"
+      ;;
+    *)
+      echo "Invalid option: -${OPTARG}"
+      exit 1
+      ;;
+  esac
+done
+
+if [ ! -f "${listFile}" ]; then
+  if [ ${#scanPaths[@]} -eq 0 ]; then
+    _log "No list file at '${listFile}', nothing to sync."
+    exit 0
+  fi
+  mkdir -p "$(dirname "${listFile}")"
+  touch "${listFile}"
+fi
+
+backupFile="${listFile}.bak"
+cp -a "${listFile}" "${backupFile}"
+_log "Backed up '${listFile}' to '${backupFile}'"
+
+tmpFile=$(mktemp)
+trap 'rm -f "${tmpFile}"' EXIT
+
+declare -i scanned=0
+declare -i kept=0
+declare -i removed=0
+declare -i added=0
+declare -A known=()
+
+while IFS=, read -r uuid path vmname date used; do
+  [ -z "${uuid}" ] && continue
+  scanned+=1
+
+  if [ -n "${syncVm}" ] && [ "${vmname}" != "${syncVm}" ]; then
+    echo "${uuid},${path},${vmname},${date},${used}" >> "${tmpFile}"
+    kept+=1
+    continue
+  fi
+  if [ -n "${syncPath}" ] && [ "${path%/}" != "${syncPath%/}" ]; then
+    echo "${uuid},${path},${vmname},${date},${used}" >> "${tmpFile}"
+    kept+=1
+    continue
+  fi
+
+  vmDir="${path%/}/${vmname}"
+  valid=0
+
+  if [ -d "${vmDir}/${date}" ]; then
+    valid=1
+  else
+    for manifest in "${vmDir}"/*/manifest; do
+      [ -f "${manifest}" ] || continue
+      if awk -F'|' -v d="${date}" '$2 == d { found=1 } END { exit !found }' "${manifest}"; then
+        valid=1
+        break
+      fi
+    done
+  fi
+
+  if [ ${valid} -eq 1 ]; then
+    echo "${uuid},${path},${vmname},${date},${used}" >> "${tmpFile}"
+    known["${path%/}|${vmname}|${date}"]=1
+    kept+=1
+  else
+    _log "Removing orphaned entry :: ${vmname} ${date} (${path})"
+    removed+=1
+  fi
+done < "${listFile}"
+
+# add restore points found on disk that the list doesn't have. A backup is
+# <path>/<vm>/<date>/ holding the <vm>_<date>.xml tn-backup-vm dumps; with a
+# manifest it is an incremental chain whose every row is a restore point.
+_add_row() {
+  local path="$1" vm="$2" date="$3" used="$4"
+  [ -n "${known["${path}|${vm}|${date}"]}" ] && return
+  known["${path}|${vm}|${date}"]=1
+  echo "$(cat /proc/sys/kernel/random/uuid),${path},${vm},${date},${used:-0}" >> "${tmpFile}"
+  _log "Adding found backup :: ${vm} ${date} (${path})"
+  added+=1
+}
+
+for base in "${scanPaths[@]}"; do
+  [ -d "${base}" ] || continue
+  for vmDir in "${base}"/*/; do
+    [ -d "${vmDir}" ] || continue
+    vm="$(basename "${vmDir}")"
+    if [ -n "${syncVm}" ] && [ "${vm}" != "${syncVm}" ]; then
+      continue
+    fi
+    for dir in "${vmDir}"*/; do
+      date="$(basename "${dir}")"
+      [[ "${date}" =~ ${dateRe} ]] || continue
+      [ -f "${dir}${vm}_${date}.xml" ] || continue
+      if [ -f "${dir}manifest" ]; then
+        while IFS='|' read -r _ pdate _; do
+          [[ "${pdate}" =~ ${dateRe} ]] || continue
+          used=$(du -c --apparent-size --block-size=1 "${dir}"*"_${pdate}_"*.qcow2 2>/dev/null \
+            | tail -n1 | awk '{ print $1 }')
+          _add_row "${base}" "${vm}" "${pdate}" "${used}"
+        done < "${dir}manifest"
+      else
+        used=$(du --apparent-size --block-size=1 "${dir}" | tail -n1 | awk '{ print $1 }')
+        _add_row "${base}" "${vm}" "${date}" "${used}"
+      fi
+    done
+  done
+done
+
+# rewrite in place so the list file keeps its owner and mode
+cat "${tmpFile}" > "${listFile}"
+rm -f "${tmpFile}"
+trap - EXIT
+
+_log "Synced list file :: scanned ${scanned}, kept ${kept}, removed ${removed}, added ${added}"

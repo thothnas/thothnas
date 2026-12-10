@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Adds an archive component (e.g. contrib) to the existing Debian apt entries.
+# Used by features whose packages live outside main, such as ZFS.
+#
+# Existing entries are edited in place rather than a new sources file added:
+# a second entry for the same archive with different options (Signed-By...)
+# makes apt refuse to run. Only entries that look like the Debian archive are
+# touched: a URI ending in /debian or /debian-security (or a mirror list
+# named debian.list or debian-security.list, as cloud images use), a suite of this
+# release (trixie, trixie-updates, trixie-security...), and "main" already
+# among the components, which leaves third-party repositories alone.
+#
+# With --backports, also makes sure <release>-backports is configured: when no
+# Debian entry has that suite, BACKPORTS_FILE is written using the URI and
+# Signed-By of the existing Debian archive entry (a new suite is a separate
+# source, so it can't clash with the entries already there).
+#
+# Usage: tn-apt-enable-component [--backports] <component>
+# Prints each change. Exit status 0 when every Debian entry has the component
+# afterwards, 1 when no Debian entry was found.
+
+import glob
+import re
+import sys
+
+BACKPORTS_FILE = "/etc/apt/sources.list.d/thothnas-backports.sources"
+
+
+def codename():
+    with open("/etc/os-release") as f:
+        for line in f:
+            if line.startswith("VERSION_CODENAME="):
+                return line.split("=", 1)[1].strip().strip('"')
+    sys.exit("no VERSION_CODENAME in /etc/os-release")
+
+
+def archive(uri):
+    """"debian", "debian-security" or something else, for a URI or an apt
+    mirror list (mirror+file:///etc/apt/mirrors/debian.list)."""
+    name = uri.rstrip("/").rsplit("/", 1)[-1]
+    if uri.startswith(("mirror:", "mirror+")):
+        name = re.sub(r"\.(list|txt)$", "", name)
+    return name
+
+
+def is_debian_uri(uri):
+    return archive(uri) in ("debian", "debian-security")
+
+
+def wanted(uris, suites, components, release):
+    ok_suites = {release} | {f"{release}-{s}" for s in ("updates", "security", "backports", "proposed-updates")}
+    return (any(is_debian_uri(u) for u in uris)
+            and any(s in ok_suites for s in suites)
+            and "main" in components)
+
+
+def fix_deb822(path, comp, release, entries):
+    """Returns (debian entries found, changed lines); appends what it finds to entries."""
+    with open(path) as f:
+        lines = f.read().split("\n")
+    found, changes = 0, []
+    # Stanzas are separated by blank lines; continuation lines start with whitespace
+    start = 0
+    for i in range(len(lines) + 1):
+        if i < len(lines) and lines[i].strip():
+            continue
+        fields = {}
+        for j in range(start, i):
+            m = re.match(r"^([A-Za-z-]+):\s*(.*)$", lines[j])
+            if m:
+                fields[m.group(1).lower()] = (j, m.group(2))
+        start = i + 1
+        if "components" not in fields or fields.get("enabled", (0, "yes"))[1].lower() == "no":
+            continue
+        if "deb" not in fields.get("types", (0, ""))[1].split():
+            continue
+        comps = fields["components"][1].split()
+        if not wanted(fields.get("uris", (0, ""))[1].split(), fields.get("suites", (0, ""))[1].split(),
+                      comps, release):
+            continue
+        found += 1
+        entries.append({"uris": fields["uris"][1].split(), "suites": fields["suites"][1].split(),
+                        "signed_by": fields["signed-by"][1].strip() if "signed-by" in fields else ""})
+        if comp not in comps:
+            j = fields["components"][0]
+            old = lines[j]
+            lines[j] = f"Components: {' '.join(comps + [comp])}"
+            changes.append(f"{path}: {old.strip()}  ->  {lines[j]}")
+    if changes:
+        with open(path, "w") as f:
+            f.write("\n".join(lines))
+    return found, changes
+
+
+def fix_list(path, comp, release, entries):
+    with open(path) as f:
+        lines = f.read().split("\n")
+    found, changes = 0, []
+    for i, line in enumerate(lines):
+        # deb [options] uri suite component...
+        m = re.match(r"^(\s*deb\s+(?:\[[^\]]*\]\s+)?)(\S+)\s+(\S+)((?:\s+\S+)*)\s*$", line)
+        if not m:
+            continue
+        comps = m.group(4).split()
+        if not wanted([m.group(2)], [m.group(3)], comps, release):
+            continue
+        found += 1
+        opts = re.search(r"\[([^\]]*)\]", m.group(1))
+        signed = re.search(r"signed-by=(\S+)", opts.group(1)) if opts else None
+        entries.append({"uris": [m.group(2)], "suites": [m.group(3)],
+                        "signed_by": signed.group(1) if signed else ""})
+        if comp not in comps:
+            lines[i] = line.rstrip() + f" {comp}"
+            changes.append(f"{path}: {line.strip()}  ->  {lines[i].strip()}")
+    if changes:
+        with open(path, "w") as f:
+            f.write("\n".join(lines))
+    return found, changes
+
+
+def ensure_backports(comp, release, entries):
+    """Returns a description of the change, or None when backports was already there."""
+    suite = f"{release}-backports"
+    if any(suite in e["suites"] for e in entries):
+        return None
+    # The main archive entry, not security
+    base = next((e for e in entries if release in e["suites"]
+                 and any(archive(u) == "debian" for u in e["uris"])), None)
+    if not base:
+        raise SystemExit(f"no Debian archive entry for {release} to base {suite} on")
+    uri = next(u for u in base["uris"] if archive(u) == "debian")
+    # Trust it the same way as the entry it is based on when that names a key
+    # file; without Signed-By apt uses the keys in trusted.gpg.d
+    signed_by = base["signed_by"] if base["signed_by"].startswith("/") else ""
+    text = f"Types: deb\nURIs: {uri}\nSuites: {suite}\nComponents: main {comp}\n"
+    if signed_by:
+        text += f"Signed-By: {signed_by}\n"
+    with open(BACKPORTS_FILE, "w") as f:
+        f.write("# Added by ThothNAS for a feature installed from backports\n" + text)
+    return f"Added {suite} ({uri}) in {BACKPORTS_FILE}"
+
+
+def main():
+    args = sys.argv[1:]
+    backports = "--backports" in args
+    args = [a for a in args if a != "--backports"]
+    if len(args) != 1 or not re.match(r"^[a-z][a-z-]*$", args[0]):
+        sys.exit("usage: tn-apt-enable-component [--backports] <component>")
+    comp, release = args[0], codename()
+    found, changes, entries = 0, [], []
+    for path in sorted(glob.glob("/etc/apt/sources.list.d/*.sources")):
+        n, c = fix_deb822(path, comp, release, entries)
+        found, changes = found + n, changes + c
+    for path in ["/etc/apt/sources.list"] + sorted(glob.glob("/etc/apt/sources.list.d/*.list")):
+        try:
+            n, c = fix_list(path, comp, release, entries)
+        except FileNotFoundError:
+            continue
+        found, changes = found + n, changes + c
+    for c in changes:
+        print(f"Enabled {comp}: {c}")
+    if not found:
+        print(f"No Debian archive entries for {release} found in the apt sources")
+        return 1
+    if not changes:
+        print(f"{comp} is already enabled on all {found} Debian entries")
+    if backports:
+        added = ensure_backports(comp, release, entries)
+        print(added or f"{release}-backports is already configured")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

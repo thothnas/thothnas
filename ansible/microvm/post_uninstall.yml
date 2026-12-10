@@ -1,0 +1,49 @@
+---
+# MicroVMs feature post-uninstall tasks: remove what post_install.yml added
+# outside the packages, and the NAT networks' bridges and firewall table.
+# Uninstalling is refused while a VM runs, so none are in use. VM, image and
+# backup files in the storage folder, and ThothNAS's settings for them, are
+# kept, like a package's configuration.
+- name: Find the microVM network bridges
+  shell: >-
+    ip -o link show type bridge | awk -F': ' '{print $2}' | grep '^mvm-nat-' || true
+  register: mvm_bridges
+  changed_when: false
+
+- name: Stop the DHCP servers
+  shell: systemctl stop 'tn-microvm-dhcp@*.service' || true
+  changed_when: false
+
+- name: Remove the bridges
+  command: ip link del {{ item }}
+  loop: "{{ mvm_bridges.stdout_lines }}"
+  failed_when: false
+
+- name: Remove the NAT firewall table
+  command: nft delete table ip mvm_nat
+  register: nft_del
+  changed_when: nft_del.rc == 0
+  failed_when: false
+
+# Their links, as `systemctl disable` would remove them; the template they
+# point to goes below
+- name: Disable the VMs' autostart
+  shell: rm -f /etc/systemd/system/multi-user.target.wants/tn-microvm@*.service
+  changed_when: false
+
+- name: Remove Firecracker, the units and the logrotate file
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /usr/local/bin/firecracker
+    - /usr/local/bin/jailer
+    - /etc/systemd/system/tn-microvm@.service
+    - /etc/systemd/system/tn-microvm-dhcp@.service
+    - /etc/logrotate.d/thothnas-microvm
+    - /run/thothnas-microvm
+    - /run/thothnas-microvm-dhcp
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true

@@ -1,0 +1,464 @@
+{% extends "base.html" %}
+{% block title %}{{ _("rsync") }}{% endblock %}
+{% block page_title %}{{ _("rsync") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+  .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .pubkey { word-break: break-all; font-family: var(--font-mono); font-size: .8rem; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-jobs">{{ _("Jobs") }}</button>
+    <button class="tab" data-tab="tab-server">{{ _("Server") }}</button>
+    <button class="tab" data-tab="tab-log">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-jobs">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Jobs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("From") }}</th><th>{{ _("To") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+        <tbody id="jobs"></tbody></table></div>
+    </section>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("SSH key") }}</span></div>
+      <div class="card-body">
+        <p class="text-sm text-muted mb-3">{% trans %}Jobs that copy to or from another machine over SSH log in with this key. Add it to <span class="font-mono">~/.ssh/authorized_keys</span> of the account they use there.{% endtrans %}</p>
+        <div id="key-box"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-server">
+    <div class="grid-2" style="align-items:start">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("rsync server") }}</span><span id="status"></span></div>
+        <div class="card-body">
+          <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+          <div class="form-group" style="max-width:160px"><label class="form-label">{{ _("Port") }}</label>
+            <input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+          <p class="text-sm text-muted mb-3" id="s-listen"></p>
+          <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Extra options") }}</summary>
+            <textarea class="form-control font-mono mt-2" id="s-extra" rows="3" placeholder="{{ _('timeout = 600') }}"></textarea></details>
+          <button class="needs-manage btn btn-primary" onclick="saveServer()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <p class="text-sm text-muted mt-3" id="server-hint"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Server users") }}</span>
+          <button class="needs-manage btn btn-sm btn-primary" onclick="editUser(null)"><i class="fa fa-plus"></i> {{ _("Add user") }}</button></div>
+        <div class="card-body">
+          <p class="text-sm text-muted mb-3">{{ _("The rsync server has its own users and passwords, separate from logins. Modules without users let anyone connect.") }}</p>
+          <div class="table-wrap"><table>
+            <thead><tr><th>{{ _("User") }}</th><th></th></tr></thead>
+            <tbody id="users"></tbody></table></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("Modules") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editModule(null)"><i class="fa fa-plus"></i> {{ _("Add module") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Access") }}</th><th>{{ _("Files owned by") }}</th><th></th></tr></thead>
+        <tbody id="modules"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Job log") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+      <div class="card-body"><div class="output-box" id="log-box"></div></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="j-name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Copy") }}</label>
+          <select class="form-control" id="j-mode" onchange="modeChanged()">
+            {% for k, v in modes.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label" id="l-source">{{ _("Source") }}</label>
+        <input class="form-control font-mono" id="j-source" data-pick="dir" oninput="remoteChanged()"></div>
+      <div class="form-group"><label class="form-label" id="l-dest">{{ _("Destination") }}</label>
+        <input class="form-control font-mono" id="j-dest" data-pick="dir" oninput="remoteChanged()"></div>
+      <p class="text-sm text-muted mb-3" id="remote-hint"></p>
+      <div class="grid-2" id="remote-auth">
+        <div class="form-group" id="g-password"><label class="form-label">{{ _("rsync server password") }}</label>
+          <input class="form-control" id="j-password" type="password" autocomplete="new-password"></div>
+        <div class="form-group" id="g-port"><label class="form-label">{{ _("SSH port") }}</label>
+          <input class="form-control" id="j-ssh_port" type="number" min="1" max="65535"></div>
+      </div>
+      <div class="checks mb-3">
+        <label title="{{ _('Keeps owners, permissions, times and links') }}"><input type="checkbox" id="j-archive"> {{ _("Keep owners and permissions") }}</label>
+        <label title="{{ _('Files that are gone from the source are deleted from the copy too') }}"><input type="checkbox" id="j-delete_missing"> {% trans %}Delete what's gone from the source{% endtrans %}</label>
+        <label title="{{ _('Saves bandwidth on slow links; costs CPU') }}"><input type="checkbox" id="j-compress"> {{ _("Compress over the network") }}</label>
+        <label><input type="checkbox" id="j-hardlinks"> {{ _("Keep hard links") }}</label>
+        <label><input type="checkbox" id="j-acls"> {{ _("Keep ACLs") }}</label>
+        <label><input type="checkbox" id="j-xattrs"> {{ _("Keep extended attributes") }}</label>
+        <label title="{{ _('An interrupted copy continues where it stopped') }}"><input type="checkbox" id="j-partial"> {{ _("Keep partly copied files") }}</label>
+        <label title="{{ _('Show what would change without changing anything') }}"><input type="checkbox" id="j-dryrun"> {{ _("Trial run only") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty = only by hand)") }}</label>
+          <input class="form-control font-mono" id="j-cron" placeholder="0 3 * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="never">{{ _("Never") }}</option>
+            <option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Extra rsync options") }}</label>
+        <input class="form-control font-mono" id="j-extra" placeholder="{{ _("--exclude='*.tmp' --bwlimit=20M") }}"></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <div class="checks mb-3">
+        <label><input type="checkbox" id="j-enabled"> {{ _("Enabled") }}</label>
+        <label title="{{ _('Scheduled runs only log errors') }}"><input type="checkbox" id="j-quiet"> {{ _("Quiet") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="module-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="module-title">{{ _("Module") }}</span>
+      <button class="modal-close" onclick="closeModal('module-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="m-name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="m-comment"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="m-path" data-pick="dir"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Can read and write") }}</label>
+          <input class="form-control" id="m-users_rw" placeholder="{{ _('anyone, when both are empty') }}">
+          <div class="text-sm text-muted mt-1">{{ _("server users, separated by commas") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Can only read") }}</label><input class="form-control" id="m-users_ro"></div>
+        <div class="form-group"><label class="form-label">{{ _("Files are written as user") }}</label>
+          <input class="form-control" id="m-uid" list="local-users" placeholder="{{ _('nobody') }}" data-account="user"></div>
+        <div class="form-group"><label class="form-label">{{ _("and group") }}</label>
+          <input class="form-control" id="m-gid" placeholder="{{ _('nogroup') }}" data-account="group"></div>
+        <div class="form-group"><label class="form-label">{{ _("Only these machines") }}</label>
+          <input class="form-control font-mono" id="m-hosts_allow" placeholder="192.168.1.0/24"></div>
+        <div class="form-group"><label class="form-label">{{ _("Never these machines") }}</label>
+          <input class="form-control font-mono" id="m-hosts_deny"></div>
+        <div class="form-group"><label class="form-label">{{ _("Connections at once (0 = no limit)") }}</label>
+          <input class="form-control" id="m-maxconn" type="number" min="0" max="1000"></div>
+      </div>
+      <datalist id="local-users"></datalist>
+      <div class="checks mb-3">
+        <label><input type="checkbox" id="m-enabled"> {{ _("Enabled") }}</label>
+        <label><input type="checkbox" id="m-readonly"> {{ _("Read only") }}</label>
+        <label title="{{ _("Others can copy to it but not see or copy what's there") }}"><input type="checkbox" id="m-writeonly"> {{ _("Write only") }}</label>
+        <label title="{{ _("Shown when someone lists the server's modules") }}"><input type="checkbox" id="m-list"> {{ _("Visible in lists") }}</label>
+      </div>
+      <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Extra module options") }}</summary>
+        <textarea class="form-control font-mono mt-2" id="m-extra" rows="3" placeholder="{{ _('exclude = *.tmp') }}"></textarea></details>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('module-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveModule()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="user-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title" id="user-title">{{ _("Server user") }}</span>
+      <button class="modal-close" onclick="closeModal('user-modal')">&times;</button></div>
+    <div class="modal-body">
+      <form onsubmit="saveUser(event)">
+        <div class="form-group"><label class="form-label">{{ _("User name") }}</label><input class="form-control" id="u-name" required></div>
+        <div class="form-group"><label class="form-label">{{ _("Password") }}</label><input class="form-control" id="u-pw1" type="password" autocomplete="new-password" minlength="8" required data-genpass data-genpass-confirm="u-pw2"></div>
+        <div class="form-group"><label class="form-label">{{ _("Again") }}</label><input class="form-control" id="u-pw2" type="password" autocomplete="new-password" required></div>
+        <div class="flex gap-2" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('user-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="needs-manage btn btn-primary">{{ _("Save") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const MODES = {{ modes|tojson }};
+const JOB_TEXT = ['name', 'source', 'dest', 'ssh_port', 'cron', 'extra', 'comment'];
+const JOB_CHECKS = ['archive', 'delete_missing', 'compress', 'hardlinks', 'acls', 'xattrs', 'partial', 'dryrun', 'enabled', 'quiet'];
+const MOD_TEXT = ['name', 'path', 'comment', 'users_rw', 'users_ro', 'uid', 'gid', 'hosts_allow', 'hosts_deny', 'maxconn', 'extra'];
+const MOD_CHECKS = ['enabled', 'readonly', 'writeonly', 'list'];
+let st = null, editing = null, editingModule = null;
+const $ = id => document.getElementById(id);
+
+function actions(buttons) {
+  const div = document.createElement('div');
+  div.className = 'row-actions';
+  buttons.forEach(([icon, title, cls, fn]) => {
+    const b = document.createElement('button');
+    // Running a job is operate; the rest changes something (roles, main.css)
+    const level = ['fa-play', 'fa-list', 'fa-flask'].includes(icon) ? 'needs-operate' : 'needs-manage';
+    b.className = `btn btn-sm ${cls} ${level}`;
+    b.title = title;
+    b.setAttribute('aria-label', title);
+    b.innerHTML = `<i class="fa ${icon}"></i>`;
+    b.onclick = fn;
+    div.appendChild(b);
+  });
+  return div;
+}
+
+function cell(tr, text, cls) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.textContent = text;
+  tr.appendChild(td);
+  return td;
+}
+
+async function load() {
+  try { st = await get('/rsync/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  renderJobs();
+  renderKey();
+  renderServer();
+  const log = $('log-box');
+  setCode(log, st.log || _('No runs yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+function renderJobs() {
+  const tb = $('jobs');
+  tb.innerHTML = st.jobs.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No jobs yet.'))}</td></tr>`;
+  st.jobs.forEach(j => {
+    const tr = document.createElement('tr');
+    const name = cell(tr, j.name);
+    name.translate = false;
+    if (!j.enabled) name.insertAdjacentHTML('beforeend', ` <span class="badge badge-muted" translate="yes">${esc(_('disabled'))}</span>`);
+    if (j.dryrun) name.insertAdjacentHTML('beforeend', ` <span class="badge badge-warning" translate="yes">${esc(_('trial run'))}</span>`);
+    name.title = j.command;
+    cell(tr, j.source, 'font-mono text-sm').translate = false;
+    cell(tr, j.dest, 'font-mono text-sm').translate = false;
+    cell(tr, j.cron || _('by hand'), 'font-mono text-sm' + (j.cron ? '' : ' text-muted'));
+    const last = cell(tr, j.last_run ? `${jobResultText(j.last_result)} (${j.last_run})` : '', 'text-sm');
+    if (j.last_result && !j.last_result.startsWith('OK')) last.style.color = 'var(--danger)';
+    const td = document.createElement('td');
+    td.appendChild(actions([
+      ['fa-play', _('Run now'), 'btn-secondary', () => runTask(`/rsync/api/jobs/${j.id}/run`, {}, `rsync: ${j.name}`, load)],
+      ['fa-list', _('Run now, listing each file'), 'btn-secondary',
+        () => runTask(`/rsync/api/jobs/${j.id}/run`, { verbose: true }, `rsync: ${j.name}`, load)],
+      ['fa-flask', _('Trial run: show what would change'), 'btn-secondary',
+        () => runTask(`/rsync/api/jobs/${j.id}/run`, { dryrun: true }, _('rsync (trial run): {name}', { name: j.name }), load)],
+      ['fa-pencil', _('Edit'), 'btn-secondary', () => editJob(j)],
+      ['fa-trash', _('Delete'), 'btn-danger', async () => {
+        if (!confirmAction(_('Delete the job {name}? Files already copied stay.', { name: j.name }))) return;
+        try { await del(`/rsync/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+      }],
+    ]));
+    tr.appendChild(td);
+    tb.appendChild(tr);
+  });
+}
+
+function renderKey() {
+  const box = $('key-box');
+  if (!st.public_key) {
+    box.innerHTML = `<button class="btn btn-secondary" onclick="makeKey()"><i class="fa fa-key"></i> ${esc(_('Make the key'))}</button>`;
+    return;
+  }
+  box.innerHTML = `<div class="output-box pubkey mb-2"></div>
+    <button class="btn btn-sm btn-secondary"><i class="fa fa-copy"></i> ${esc(_('Copy'))}</button>`;
+  box.querySelector('.pubkey').textContent = st.public_key;
+  box.querySelector('button').onclick = () => copyText(st.public_key);
+}
+
+async function makeKey() {
+  try { await post('/rsync/api/key', {}); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+function renderServer() {
+  const s = st.settings;
+  $('s-enabled').checked = s.enabled === '1';
+  $('s-port').value = s.port;
+  $('s-extra').value = s.extra;
+  $('s-listen').innerHTML = listenHint(st.listen);
+  $('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const ip = st.interfaces.flatMap(i => i.ips)[0] || 'this-nas';
+  const port = s.port === '873' ? '' : `:${s.port}`;
+  const first = st.modules.find(m => m.enabled);
+  $('server-hint').textContent = st.active && first
+    ? _('From another machine: {command}', { command: `rsync -av folder/ rsync://${first.users_rw ? first.users_rw.split(',')[0].trim() + '@' : ''}${ip}${port}/${first.name}/` })
+    : _('Other machines copy to and from the modules below with {address}.', { address: 'rsync://this-nas/module' });
+
+  const ub = $('users');
+  ub.innerHTML = st.users.length ? '' : `<tr><td colspan="2" class="text-muted">${esc(_('No users.'))}</td></tr>`;
+  st.users.forEach(u => {
+    const tr = document.createElement('tr');
+    cell(tr, u).translate = false;
+    const td = document.createElement('td');
+    td.appendChild(actions([
+      ['fa-key', _('Set password'), 'btn-secondary', () => editUser(u)],
+      ['fa-trash', _('Delete'), 'btn-danger', async () => {
+        if (!confirmAction(_('Delete the rsync server user {name}?', { name: u }))) return;
+        try { await followTask((await del(`/rsync/api/users/${encodeURIComponent(u)}`)).task, _('rsync server'), load); }
+        catch (e) { showToast(e.message, 'error'); }
+      }],
+    ]));
+    tr.appendChild(td);
+    ub.appendChild(tr);
+  });
+
+  const mb = $('modules');
+  mb.innerHTML = st.modules.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No modules yet.'))}</td></tr>`;
+  st.modules.forEach(m => {
+    const tr = document.createElement('tr');
+    const name = cell(tr, m.name, 'font-mono');
+    name.translate = false;
+    if (!m.enabled) name.insertAdjacentHTML('beforeend', ` <span class="badge badge-muted" translate="yes">${esc(_('disabled'))}</span>`);
+    cell(tr, m.path, 'font-mono text-sm').translate = false;
+    const who = m.users_rw || m.users_ro
+      ? [m.users_rw && _('read/write: {users}', { users: m.users_rw }), m.users_ro && _('read: {users}', { users: m.users_ro })].filter(Boolean).join('; ')
+      : _('anyone');
+    cell(tr, m.readonly ? _('{who} (read only)', { who }) : m.writeonly ? _('{who} (write only)', { who }) : who, 'text-sm');
+    cell(tr, `${m.uid || 'nobody'}:${m.gid || 'nogroup'}`, 'font-mono text-sm').translate = false;
+    const td = document.createElement('td');
+    td.appendChild(actions([
+      ['fa-pencil', _('Edit'), 'btn-secondary', () => editModule(m)],
+      ['fa-trash', _('Delete'), 'btn-danger', async () => {
+        if (!confirmAction(_('Delete the module {name}? The folder and its files stay.', { name: m.name }))) return;
+        try { await followTask((await del(`/rsync/api/modules/${m.id}`)).task, _('rsync server'), load); }
+        catch (e) { showToast(e.message, 'error'); }
+      }],
+    ]));
+    tr.appendChild(td);
+    mb.appendChild(tr);
+  });
+  $('local-users').innerHTML = st.local_users.map(u => `<option value="${esc(u)}">`).join('');
+}
+
+// --- Jobs ---
+
+// An IPv6 address in brackets has colons of its own, so it's left out
+function isDaemon(v) { return /^rsync:\/\//.test(v) || /^[^/]*::/.test(v.replace(/\[[^\]]*\]/, '')); }
+function isSsh(v) { return !isDaemon(v) && /^[^/]+:/.test(v.replace(/\[[^\]]*\]/, 'h')); }
+
+function modeChanged() {
+  const mode = $('j-mode').value;
+  const srcRemote = mode === 'pull', destRemote = mode === 'push';
+  $('l-source').textContent = srcRemote ? _('Source on the other machine') : _('Source folder');
+  $('l-dest').textContent = destRemote ? _('Destination on the other machine') : _('Destination folder');
+  // The folder button only makes sense for folders here
+  [['j-source', srcRemote], ['j-dest', destRemote]].forEach(([id, remote]) => {
+    const btn = $(id).parentNode.querySelector('button');
+    if (btn) btn.hidden = remote;
+    $(id).placeholder = remote ? _('user@host:/folder  or  user@host::module') : '/srv/...';
+  });
+  remoteChanged();
+}
+
+function remoteChanged() {
+  const mode = $('j-mode').value;
+  const remote = mode === 'pull' ? $('j-source').value : mode === 'push' ? $('j-dest').value : '';
+  $('remote-auth').hidden = mode === 'local';
+  $('g-password').hidden = !remote || isSsh(remote);
+  $('g-port').hidden = !!remote && !isSsh(remote);
+  $('remote-hint').textContent = mode === 'local'
+    ? _('Copies what is inside the source folder into the destination folder.')
+    : _("user@host:/folder copies over SSH with this NAS's key (see SSH key below the jobs). "
+      + 'user@host::module or rsync://user@host/module uses an rsync server and its password.');
+}
+
+function editJob(j) {
+  editing = j;
+  const v = j || { mode: 'local', ssh_port: 22, email: 'onerror', enabled: 1, archive: 1 };
+  $('job-title').textContent = j ? _('Edit {name}', { name: j.name }) : _('New job');
+  $('j-mode').value = v.mode;
+  JOB_TEXT.forEach(k => { $(`j-${k}`).value = v[k] ?? ''; });
+  JOB_CHECKS.forEach(k => { $(`j-${k}`).checked = !!v[k]; });
+  $('j-email').value = v.email;
+  $('j-password').value = '';
+  $('j-password').placeholder = j && j.has_password ? _('unchanged') : '';
+  modeChanged();
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const body = { mode: $('j-mode').value, email: $('j-email').value };
+  JOB_TEXT.forEach(k => { body[k] = $(`j-${k}`).value; });
+  JOB_CHECKS.forEach(k => { body[k] = $(`j-${k}`).checked; });
+  if ($('j-password').value || !editing) body.password = $('j-password').value;
+  try {
+    if (editing) await put(`/rsync/api/jobs/${editing.id}`, body); else await post('/rsync/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// --- Server ---
+
+async function saveServer() {
+  try {
+    const r = await put('/rsync/api/settings', { enabled: $('s-enabled').checked, port: $('s-port').value, extra: $('s-extra').value });
+    followTask(r.task, _('rsync server'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editModule(m) {
+  editingModule = m;
+  const v = m || { enabled: 1, list: 1, maxconn: 0 };
+  $('module-title').textContent = m ? _('Edit {name}', { name: m.name }) : _('New module');
+  MOD_TEXT.forEach(k => { $(`m-${k}`).value = v[k] ?? ''; });
+  MOD_CHECKS.forEach(k => { $(`m-${k}`).checked = !!v[k]; });
+  openModal('module-modal');
+}
+
+async function saveModule() {
+  const body = {};
+  MOD_TEXT.forEach(k => { body[k] = $(`m-${k}`).value; });
+  MOD_CHECKS.forEach(k => { body[k] = $(`m-${k}`).checked; });
+  try {
+    const r = editingModule ? await put(`/rsync/api/modules/${editingModule.id}`, body) : await post('/rsync/api/modules', body);
+    closeModal('module-modal');
+    followTask(r.task, _('rsync server'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editUser(name) {
+  $('user-title').textContent = name ? _('New password for {name}', { name }) : _('New server user');
+  $('u-name').value = name || '';
+  $('u-name').readOnly = !!name;
+  $('u-pw1').value = $('u-pw2').value = '';
+  openModal('user-modal');
+}
+
+async function saveUser(ev) {
+  ev.preventDefault();
+  if ($('u-pw1').value !== $('u-pw2').value) { showToast(_('The passwords are not the same'), 'error'); return; }
+  try {
+    const r = await post('/rsync/api/users', { name: $('u-name').value, password: $('u-pw1').value });
+    closeModal('user-modal');
+    followTask(r.task, _('rsync server'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

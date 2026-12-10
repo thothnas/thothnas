@@ -1,0 +1,602 @@
+{% extends "base.html" %}
+{% block title %}{{ _("restic") }}{% endblock %}
+{% block page_title %}{{ _("restic") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .row-actions select { width: auto; padding: 3px 8px; font-size: .84rem; }
+  .section-label { font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+                   color: var(--text-muted); margin: 16px 0 8px; }
+  .section-label:first-child { margin-top: 0; }
+  .keeps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  @media (max-width: 640px) { .keeps { grid-template-columns: repeat(2, 1fr); } }
+  .env-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-jobs">{{ _("Backup jobs") }}</button>
+    <button class="tab" data-tab="tab-tests">{{ _("Restore tests") }}</button>
+    <button class="tab" data-tab="tab-repos">{{ _("Repositories") }}</button>
+    <button class="tab" data-tab="tab-snaps" onclick="snapTab()">{{ _("Snapshots") }}</button>
+    <button class="tab" data-tab="tab-rest">{{ _("REST server") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-jobs">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Backup jobs") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('backup', null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Repository") }}</th><th>{{ _("Folders") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+        <tbody id="job-rows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-tests">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Restore tests") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('restoretest', null)"><i class="fa fa-plus"></i> {{ _("Add restore test") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Repository") }}</th><th>{{ _("Mode") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+        <tbody id="test-rows"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{{ _("A restore test restores the latest snapshot to prove it can be: a dry run reads what would be restored, a verified restore writes the files and checks them.") }}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-repos">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Repositories") }}</span>
+        <button class="needs-manage btn btn-sm btn-primary" onclick="editRepo(null)"><i class="fa fa-plus"></i> {{ _("Add repository") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Type") }}</th><th>{{ _("Location") }}</th><th>{{ _("Check") }}</th><th>{{ _("Retention") }}</th><th></th></tr></thead>
+        <tbody id="repo-rows"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-snaps">
+    <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control" id="snap-repo" style="max-width:280px" onchange="loadSnaps()"></select>
+      <button class="btn btn-sm btn-secondary" onclick="loadSnaps()"><i class="fa fa-refresh"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="compareSelected()" title="{{ _('Show what changed between two selected snapshots') }}"><i class="fa fa-code-compare"></i> {{ _("Compare") }}</button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="forgetSelected()"><i class="fa fa-trash"></i> {{ _("Delete selected snapshots") }}</button>
+    </div>
+    <section class="card"><div class="table-wrap"><table>
+      <thead><tr><th style="width:28px"><input type="checkbox" onchange="document.querySelectorAll('.snap-check').forEach(c => c.checked = this.checked)"></th>
+        <th>{{ _("ID") }}</th><th>{{ _("Time") }}</th><th>{{ _("Host") }}</th><th>{{ _("Paths") }}</th><th>{{ _("Tags") }}</th><th></th></tr></thead>
+      <tbody id="snap-rows"><tr><td colspan="7" class="text-muted">{{ _("Choose a repository") }}</td></tr></tbody></table></div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-rest">
+    <section class="card" style="max-width:760px">
+      <div class="card-header"><span class="card-title">{{ _("REST server") }}</span><span id="rest-status"></span></div>
+      <div class="card-body">
+        <p class="text-muted text-sm">{% trans %}Lets other machines back up to this one with restic, using <span class="font-mono">rest:http://user:password@this-nas:port/</span> as their repository. Installed the first time it's turned on.{% endtrans %}</p>
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="rest-enabled"> {{ _("Enabled") }}</label>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Folder to serve") }}</label>
+            <input class="form-control font-mono" id="rest-path" data-pick="dir"></div>
+          <div class="form-group"><label class="form-label">{{ _("Port") }}</label>
+            <input class="form-control" id="rest-port" type="number" min="1" max="65535"></div>
+        </div>
+        <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+          <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="rest-auth"> {{ _("Require a login") }}</label>
+          <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Each user only sees the repositories under a folder with their name') }}">
+            <input type="checkbox" id="rest-private"> {{ _("Private repository per user") }}</label>
+          <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('Clients can add backups but never delete them') }}">
+            <input type="checkbox" id="rest-appendonly"> {{ _("Append only") }}</label>
+          <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="rest-tls" onchange="syncTls()"> {{ _("TLS") }}</label>
+        </div>
+        <div class="grid-2" id="rest-tls-fields">
+          <div class="form-group"><label class="form-label">{{ _("Certificate file") }}</label>
+            <input class="form-control font-mono" id="rest-cert" data-pick="file" data-pick-start="/etc/ssl"></div>
+          <div class="form-group"><label class="form-label">{{ _("Key file") }}</label>
+            <input class="form-control font-mono" id="rest-key" data-pick="file" data-pick-start="/etc/ssl/private"></div>
+        </div>
+        <button class="needs-manage btn btn-primary" onclick="saveRest()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <div class="section-label mt-4">{{ _("Users") }}</div>
+        <div id="rest-users" class="mb-2"></div>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <input class="form-control" id="ru-name" placeholder="{{ _('username') }}" style="max-width:180px">
+          <input class="form-control" id="ru-pass" type="password" placeholder="{{ _('password') }}" style="max-width:260px" autocomplete="new-password" data-genpass>
+          <button class="needs-manage btn btn-secondary" onclick="addRestUser()"><i class="fa fa-plus"></i> {{ _("Add or reset user") }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <section class="card" style="max-width:760px"><div class="card-body">
+      <div class="form-group"><label class="form-label">{{ _("Cache folder") }}</label>
+        <input class="form-control font-mono" id="set-cachedir" data-pick="dir">
+        <div class="text-muted text-sm mt-1">{% trans %}Speeds up repeated runs; empty uses restic's default{% endtrans %}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Exclude in every backup (one pattern per line)") }}</label>
+        <textarea class="form-control font-mono" id="set-exclude" rows="4" placeholder="{{ _('*.tmp') }}"></textarea></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="set-excludecaches"> {{ _("Skip folders marked as caches (CACHEDIR.TAG)") }}</label>
+      <div class="form-group"><label class="form-label">{{ _("Skip folders that hold one of these files in every backup (one per line)") }}</label>
+        <textarea class="form-control font-mono" id="set-exclude_if_present" rows="2" placeholder="{{ _('.nobackup') }}"></textarea>
+        <div class="text-muted text-sm mt-1">{{ _("Put an empty file with this name in a folder to leave the folder out") }}</div></div>
+      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div></section>
+  </div>
+
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2"><button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm">{{ _("/var/log/restic/restic.log") }}</span></div>
+    <div class="output-box" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Repository -->
+<div class="modal-backdrop" id="repo-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title" id="repo-title">{{ _("Repository") }}</span>
+      <button class="modal-close" onclick="closeModal('repo-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-r="name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Type") }}</label>
+          <select class="form-control" data-r="type" onchange="syncRepoType()">
+            <option value="local">{{ _("Local folder") }}</option><option value="s3" translate="no">S3</option><option value="b2">{{ _("Backblaze B2") }}</option>
+            <option value="sftp">{{ _("SFTP") }}</option><option value="rest">{{ _("REST server") }}</option><option value="rclone">{{ _("rclone remote") }}</option>
+          </select></div>
+      </div>
+      <div class="form-group"><label class="form-label" id="r-loc-label">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" data-r="location" id="r-location">
+        <div class="text-muted text-sm mt-1" id="r-loc-hint"></div></div>
+      <div class="grid-2" id="r-keys">
+        <div class="form-group"><label class="form-label" id="r-ak-label">{{ _("Access key ID") }}</label><input class="form-control" data-r="access_key" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" id="r-sk-label">{{ _("Secret access key") }}</label>
+          <input class="form-control" data-r="secret_key" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Repository password") }}</label>
+        <input class="form-control" data-r="passphrase" type="password" autocomplete="new-password">
+        <div class="text-muted text-sm mt-1" id="r-pass-hint">{{ _("Encrypts the backups. Without it they cannot be restored: keep a copy elsewhere.") }}</div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer" id="r-existing-wrap">
+        <input type="checkbox" data-r="existing"> {% trans %}It already exists (don't initialize a new one){% endtrans %}</label>
+
+      <div class="section-label">{{ _("Scheduled check") }}</div>
+      <div class="grid-2">
+        <div class="form-group"><label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-r="check_enabled"> {{ _("Enabled") }}</label>
+          <input class="form-control font-mono mt-1" data-r="check_cron" placeholder="0 4 * * 0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Also read back this share of the data") }}</label>
+          <input class="form-control font-mono" data-r="check_read_data" placeholder="{{ _('5%% or 1/10') }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+        <select class="form-control" data-r="check_email"><option value="onerror">{{ _("On errors") }}</option><option value="always">{{ _("Always") }}</option><option value="never">{{ _("Never") }}</option></select></div>
+
+      <div class="section-label">{{ _("Retention (scheduled, and the Apply retention action)") }}</div>
+      <div class="keeps mb-2">
+        <div><label class="form-label">{{ _("Last") }}</label><input class="form-control" type="number" min="0" data-r="keep_last"></div>
+        <div><label class="form-label">{{ _("Daily") }}</label><input class="form-control" type="number" min="0" data-r="keep_daily"></div>
+        <div><label class="form-label">{{ _("Weekly") }}</label><input class="form-control" type="number" min="0" data-r="keep_weekly"></div>
+        <div><label class="form-label">{{ _("Monthly") }}</label><input class="form-control" type="number" min="0" data-r="keep_monthly"></div>
+        <div><label class="form-label">{{ _("Yearly") }}</label><input class="form-control" type="number" min="0" data-r="keep_yearly"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-r="forget_enabled"> {{ _("Scheduled") }}</label>
+          <input class="form-control font-mono mt-1" data-r="forget_cron" placeholder="0 5 * * *"></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" data-r="forget_email"><option value="onerror">{{ _("On errors") }}</option><option value="always">{{ _("Always") }}</option><option value="never">{{ _("Never") }}</option></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Only snapshots from host") }}</label><input class="form-control" data-r="forget_host"></div>
+        <div class="form-group"><label class="form-label">{{ _("Only snapshots with tag") }}</label><input class="form-control" data-r="forget_tag"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" data-r="forget_prune"> {{ _("Prune (free the space) afterwards") }}</label>
+
+      <div class="section-label">{{ _("Advanced") }}</div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Connections") }}</label><input class="form-control" type="number" min="0" data-r="connections">
+          <div class="text-muted text-sm mt-1">{% trans %}0 is restic's default{% endtrans %}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Extended options (-o, one per line)") }}</label>
+          <textarea class="form-control font-mono" rows="2" data-r="options" placeholder="{{ _('s3.region=eu-west-1') }}"></textarea></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Environment variables") }}</label>
+        <div id="env-rows"></div>
+        <button class="btn btn-sm btn-secondary" type="button" onclick="addEnvRow('', '')"><i class="fa fa-plus"></i> {{ _("Add variable") }}</button></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('repo-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveRepo()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Job / restore test -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-j="name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Repository") }}</label><select class="form-control" data-j="repo_id" id="j-repo"></select></div>
+      </div>
+      <div data-kind="backup">
+        <div class="form-group"><label class="form-label">{{ _("Folders to back up (one per line)") }}</label>
+          <textarea class="form-control font-mono" rows="3" data-j="paths" id="j-paths" placeholder="{{ _('/srv/data/documents') }}"></textarea>
+          <input class="form-control font-mono mt-1" data-pick="dir" data-pick-join="&#10;" data-pick-title="{{ _('Add a folder') }}" id="j-paths-pick" placeholder="{{ _('Browse to add a folder') }}"
+                 onchange="addPickedPath()"></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Exclude (one pattern per line)") }}</label>
+            <textarea class="form-control font-mono" rows="2" data-j="exclude"></textarea></div>
+          <div class="form-group"><label class="form-label">{{ _("Tags (comma separated)") }}</label><input class="form-control" data-j="tags"></div>
+        </div>
+        <div class="form-group"><label class="form-label">{{ _("Skip folders that hold one of these files (one per line)") }}</label>
+          <textarea class="form-control font-mono" rows="2" data-j="exclude_if_present" placeholder="{{ _('.nobackup') }}"></textarea>
+          <div class="text-muted text-sm mt-1">{{ _("Added to the ones in Settings") }}</div></div>
+        <div class="section-label">{% trans %}Keep after each backup (this job's snapshots only){% endtrans %}</div>
+        <div class="keeps mb-3">
+          <div><label class="form-label">{{ _("Last") }}</label><input class="form-control" type="number" min="0" data-j="keep_last"></div>
+          <div><label class="form-label">{{ _("Daily") }}</label><input class="form-control" type="number" min="0" data-j="keep_daily"></div>
+          <div><label class="form-label">{{ _("Weekly") }}</label><input class="form-control" type="number" min="0" data-j="keep_weekly"></div>
+          <div><label class="form-label">{{ _("Monthly") }}</label><input class="form-control" type="number" min="0" data-j="keep_monthly"></div>
+          <div><label class="form-label">{{ _("Yearly") }}</label><input class="form-control" type="number" min="0" data-j="keep_yearly"></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Run before") }}</label>
+            <textarea class="form-control font-mono" rows="2" data-j="prescript" placeholder="{{ _('docker stop db') }}"></textarea>
+            <div class="text-muted text-sm mt-1">{{ _("Failing skips the backup") }}</div></div>
+          <div class="form-group"><label class="form-label">{{ _("Run after") }}</label>
+            <textarea class="form-control font-mono" rows="2" data-j="postscript" placeholder="{{ _('docker start db') }}"></textarea>
+            <div class="text-muted text-sm mt-1">{% trans %}Always runs; $RESTIC_JOB_EXIT is the backup's exit code{% endtrans %}</div></div>
+        </div>
+      </div>
+      <div data-kind="restoretest">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Mode") }}</label>
+            <select class="form-control" data-j="restore_mode" onchange="syncJobKind()">
+              <option value="dryrun">{{ _("Dry run (reads, writes nothing)") }}</option><option value="verify">{{ _("Restore and verify") }}</option></select></div>
+          <div class="form-group"><label class="form-label">{{ _("Only this path") }}</label><input class="form-control font-mono" data-j="restore_include" placeholder="{{ _('/srv/data/documents') }}"></div>
+        </div>
+        <div data-mode="verify">
+          <div class="form-group"><label class="form-label">{{ _("Restore into") }}</label><input class="form-control font-mono" data-j="restore_target" data-pick="dir"></div>
+          <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" data-j="restore_cleanup"> {{ _("Delete the restored files afterwards") }}</label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Schedule (cron)") }}</label><input class="form-control font-mono" data-j="cron" placeholder="0 2 * * *">
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" data-j="enabled"> {{ _("Enabled") }}</label></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" data-j="email"><option value="never">{{ _("Never") }}</option><option value="onerror">{{ _("On errors") }}</option><option value="always">{{ _("Always") }}</option></select></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Restore -->
+<div class="modal-backdrop" id="restore-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header"><span class="modal-title" id="restore-title">{{ _("Restore") }}</span>
+      <button class="modal-close" onclick="closeModal('restore-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Restore into") }}</label><input class="form-control font-mono" id="rs-target" data-pick="dir">
+        <div class="text-muted text-sm mt-1">{{ _("Files keep their full paths under this folder") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Only this path (optional)") }}</label><input class="form-control font-mono" id="rs-include"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="rs-dry"> {{ _("Dry run: show what would be restored") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('restore-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="doRestore()">{{ _("Restore") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = { repos: [], jobs: [] };
+let editing = null, jobKind = 'backup', restoreSnap = null;
+const repoName = id => (st.repos.find(r => r.id === id) || {}).name || '?';
+const lastRun = j => j.last_run ? `${esc(j.last_run)} ${j.last_rc === 0 ? `<span class="badge badge-success">${esc(_('ok'))}</span>`
+  : `<span class="badge badge-danger">${esc(_('failed ({rc})', { rc: j.last_rc }))}</span>`}` : `<span class="text-muted">${esc(_('never'))}</span>`;
+const sched = (on, cron) => on && cron ? `<span class="font-mono text-sm">${esc(cron)}</span>` : `<span class="text-muted">${esc(_('manual'))}</span>`;
+const opt = (value, text) => `<option value="${value}">${esc(text)}</option>`;
+const REPO_TYPES = { local: _('Local folder'), sftp: 'SFTP', s3: 'S3', b2: 'Backblaze B2', rest: _('REST server'), rclone: 'rclone' };
+
+async function load() {
+  try { st = await get('/restic/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const jobRow = j => `<tr><td translate="no">${esc(j.name)}</td><td translate="no">${esc(repoName(j.repo_id))}</td>
+    ${j.kind === 'backup' ? `<td class="font-mono text-sm" translate="no">${esc((j.paths || '').split('\n').join(', '))}</td>`
+      : `<td class="text-sm">${esc(j.restore_mode === 'verify' ? _('restore and verify') : _('dry run'))}</td>`}
+    <td>${sched(j.enabled, j.cron)}</td><td>${lastRun(j)}${j.last_snapshot ? `<div class="text-muted text-sm font-mono">${esc(j.last_snapshot.slice(0, 8))}</div>` : ''}</td>
+    <td><div class="row-actions">
+      <button class="needs-operate btn btn-sm btn-primary" onclick="runJob(${j.id})"><i class="fa fa-play"></i> ${esc(_('Run'))}</button>
+      ${j.kind === 'backup' ? `<button class="needs-operate btn btn-sm btn-secondary" onclick="runJob(${j.id}, true)" title="${esc(_('Dry run: list what would be backed up, save nothing'))}"><i class="fa fa-flask"></i></button>` : ''}
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editJob('${j.kind}', ${j.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteJob(${j.id}, ${jsq(j.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`;
+  const backups = st.jobs.filter(j => j.kind === 'backup'), tests = st.jobs.filter(j => j.kind === 'restoretest');
+  document.getElementById('job-rows').innerHTML = backups.map(jobRow).join('') ||
+    `<tr><td colspan="6" class="text-muted">${esc(st.repos.length ? _('No backup jobs yet.') : _('Add a repository first.'))}</td></tr>`;
+  document.getElementById('test-rows').innerHTML = tests.map(jobRow).join('') || `<tr><td colspan="6" class="text-muted">${esc(_('No restore tests.'))}</td></tr>`;
+  document.getElementById('repo-rows').innerHTML = st.repos.map(r => `<tr>
+    <td translate="no">${esc(r.name)}</td><td>${esc(REPO_TYPES[r.type] || r.type)}</td><td class="font-mono text-sm" translate="no">${esc(r.location)}</td>
+    <td>${sched(r.check_enabled, r.check_cron)}</td><td>${sched(r.forget_enabled, r.forget_cron)}</td>
+    <td><div class="row-actions">
+      <select onchange="repoAction(${r.id}, this)">${opt('', _('Run…'))}
+        ${opt('test', _('Test access'))}${opt('check', _('Check'))}${opt('check-read', _('Check and read 5% of data'))}
+        ${opt('stats', _('Stats'))}${opt('forget-dry', _('Retention (dry run)'))}${opt('forget-policy', _('Apply retention'))}
+        ${opt('prune', _('Prune'))}${opt('unlock', _('Remove stale locks'))}</select>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editRepo(${r.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteRepo(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+    `<tr><td colspan="6" class="text-muted">${esc(_('No repositories yet.'))}</td></tr>`;
+  const snapSel = document.getElementById('snap-repo'), cur = snapSel.value;
+  snapSel.innerHTML = st.repos.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  if (cur) snapSel.value = cur;
+  renderRest();
+  const s = st.settings;
+  document.getElementById('set-cachedir').value = s.cachedir;
+  document.getElementById('set-exclude').value = s.exclude;
+  document.getElementById('set-excludecaches').checked = s.excludecaches === '1';
+  document.getElementById('set-exclude_if_present').value = s.exclude_if_present;
+}
+
+// ---- Repositories ----
+function syncRepoType() {
+  const t = document.querySelector('[data-r="type"]').value;
+  const info = { local: [_('Folder'), _('An absolute path, e.g. /srv/backup/restic')],
+    s3: [_('Bucket URL'), _('s3.amazonaws.com/bucket or https://minio.example/bucket')],
+    b2: [_('Bucket'), 'bucketname:path/to/repo'], sftp: [_('Location'), _("user@host:/srv/restic-repo (uses root's SSH keys)") + ' ' + _('For another SSH port: sftp://user@host:2222//srv/restic-repo')],
+    rest: ['URL', 'http://user:pass@host:8000/'], rclone: [_('Remote'), _('remote:path (a remote set up with rclone config)')] }[t];
+  document.getElementById('r-loc-label').textContent = info[0];
+  document.getElementById('r-loc-hint').textContent = info[1];
+  document.getElementById('r-location').dataset.pick = t === 'local' ? 'dir' : '';
+  document.getElementById('r-keys').classList.toggle('hidden', !['s3', 'b2'].includes(t));
+  document.getElementById('r-ak-label').textContent = t === 'b2' ? _('Account ID') : _('Access key ID');
+  document.getElementById('r-sk-label').textContent = t === 'b2' ? _('Account key') : _('Secret access key');
+}
+
+function addEnvRow(k, v) {
+  const row = document.createElement('div');
+  row.className = 'env-row';
+  row.innerHTML = `<input class="form-control font-mono" placeholder="NAME" value="${esc(k)}">
+    <input class="form-control font-mono" placeholder="${esc(_('value'))}" value="${esc(v)}">
+    <button class="btn btn-sm btn-secondary" type="button" onclick="this.parentElement.remove()">&times;</button>`;
+  document.getElementById('env-rows').appendChild(row);
+}
+
+function editRepo(id) {
+  editing = id ? st.repos.find(r => r.id === id) : null;
+  const r = editing || { type: 'local', keep_daily: 7, keep_weekly: 4, keep_monthly: 12, forget_prune: 1,
+                          check_email: 'onerror', forget_email: 'onerror', env: {} };
+  document.getElementById('repo-title').textContent = editing ? _('Edit {name}', { name: r.name }) : _('Add repository');
+  document.querySelectorAll('[data-r]').forEach(el => {
+    const v = r[el.dataset.r];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  document.querySelector('[data-r="type"]').disabled = !!editing;
+  document.getElementById('r-existing-wrap').classList.toggle('hidden', !!editing);
+  document.getElementById('r-pass-hint').textContent = editing ? _("Leave empty to keep it. This only changes what ThothNAS uses, not the repository's own key.")
+    : _('Encrypts the backups. Without it they cannot be restored: keep a copy elsewhere.');
+  document.getElementById('env-rows').innerHTML = '';
+  Object.entries(r.env || {}).forEach(([k, v]) => addEnvRow(k, v));
+  syncRepoType();
+  openModal('repo-modal');
+}
+
+async function saveRepo() {
+  const body = {};
+  document.querySelectorAll('[data-r]').forEach(el => { body[el.dataset.r] = el.type === 'checkbox' ? el.checked : el.value; });
+  body.env = {};
+  document.querySelectorAll('#env-rows .env-row').forEach(row => {
+    const [k, v] = row.querySelectorAll('input');
+    if (k.value.trim()) body.env[k.value.trim()] = v.value;
+  });
+  try {
+    if (editing) { await put(`/restic/api/repos/${editing.id}`, body); closeModal('repo-modal'); load(); }
+    else { const r = await post('/restic/api/repos', body); closeModal('repo-modal'); followTask(r.task, _('Repository {name}', { name: body.name }), load); }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteRepo(id) {
+  const r = st.repos.find(x => x.id === id);
+  if (!confirmAction(_('Remove repository {name} from ThothNAS?', { name: r.name }))) return;
+  const data = r.type === 'local' && confirm(_('Also delete the backups in {path}? (OK deletes them, Cancel keeps them)', { path: r.location }));
+  try { await del(`/restic/api/repos/${id}${data ? '?data=1' : ''}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function repoAction(id, sel) {
+  const a = sel.value; sel.value = '';
+  if (!a) return;
+  const r = st.repos.find(x => x.id === id);
+  if (a === 'test') {
+    try { const res = await post(`/restic/api/repos/${id}/test`); showToast(res.message, res.ok ? 'success' : 'error'); }
+    catch (e) { showToast(e.message, 'error'); }
+    return;
+  }
+  if (a === 'forget-policy' && !confirmAction(_("Apply the retention policy to {name}? Snapshots it doesn't keep are removed.", { name: r.name }))) return;
+  if (a === 'prune' && !confirmAction(_('Prune {name}? It can take a long time and locks the repository meanwhile.', { name: r.name }))) return;
+  const map = { 'check-read': ['check', { read_data: '5%' }], 'forget-dry': ['forget-policy', { dry_run: true }] };
+  const [action, body] = map[a] || [a, {}];
+  runTask(`/restic/api/repos/${id}/${action}`, body, `${sel.querySelector(`option[value="${a}"]`).textContent}: ${r.name}`, load);
+}
+
+// ---- Jobs ----
+function syncJobKind() {
+  document.querySelectorAll('#job-modal [data-kind]').forEach(el => el.classList.toggle('hidden', el.dataset.kind !== jobKind));
+  const verify = document.querySelector('[data-j="restore_mode"]').value === 'verify';
+  document.querySelectorAll('#job-modal [data-mode]').forEach(el => el.classList.toggle('hidden', !verify));
+}
+
+function addPickedPath() {
+  const pick = document.getElementById('j-paths-pick'), ta = document.getElementById('j-paths');
+  if (!pick.value) return;
+  ta.value = [...new Set([...ta.value.split('\n'), ...pick.value.split('\n')].map(s => s.trim()).filter(Boolean))].join('\n');
+  pick.value = '';
+}
+
+function editJob(kind, id) {
+  if (!st.repos.length) { showToast(_('Add a repository first'), 'error'); return; }
+  jobKind = kind;
+  editing = id ? st.jobs.find(j => j.id === id) : null;
+  const j = editing || { kind, enabled: 1, email: 'never', restore_mode: 'dryrun', restore_cleanup: 1, repo_id: st.repos[0].id };
+  document.getElementById('job-title').textContent = editing ? _('Edit {name}', { name: j.name }) : (kind === 'backup' ? _('Add backup job') : _('Add restore test'));
+  document.getElementById('j-repo').innerHTML = st.repos.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  document.querySelectorAll('[data-j]').forEach(el => {
+    const v = j[el.dataset.j];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  syncJobKind();
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  addPickedPath();
+  const body = { kind: jobKind };
+  document.querySelectorAll('[data-j]').forEach(el => { body[el.dataset.j] = el.type === 'checkbox' ? el.checked : el.value; });
+  try {
+    if (editing) await put(`/restic/api/jobs/${editing.id}`, body); else await post('/restic/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runJob(id, dry = false) {
+  const j = st.jobs.find(x => x.id === id);
+  runTask(`/restic/api/jobs/${id}/run`, { dry_run: dry },
+          j.kind !== 'backup' ? _('Restore test: {name}', { name: j.name })
+            : dry ? _('Backup (dry run): {name}', { name: j.name }) : _('Backup: {name}', { name: j.name }), load);
+}
+
+async function deleteJob(id, name) {
+  if (!confirmAction(_('Delete {name}? Its snapshots stay in the repository.', { name }))) return;
+  try { await del(`/restic/api/jobs/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Snapshots ----
+let snaps = [];
+function snapTab() { if (st.repos.length && !snaps.length) loadSnaps(); }
+
+async function loadSnaps() {
+  const id = document.getElementById('snap-repo').value;
+  const rows = document.getElementById('snap-rows');
+  if (!id) return;
+  rows.innerHTML = `<tr><td colspan="7" class="text-muted">${esc(_('Loading…'))}</td></tr>`;
+  try { snaps = await get(`/restic/api/repos/${id}/snapshots`); }
+  catch (e) { rows.innerHTML = `<tr><td colspan="7"><div class="alert alert-danger">${esc(e.message)}</div></td></tr>`; return; }
+  rows.innerHTML = snaps.map((s, i) => `<tr>
+    <td><input type="checkbox" class="snap-check" value="${esc(s.id)}"></td>
+    <td class="font-mono" translate="no">${esc(s.short_id)}</td><td class="text-sm">${esc((s.time || '').replace('T', ' ').slice(0, 19))}</td>
+    <td translate="no">${esc(s.hostname)}</td><td class="font-mono text-sm" translate="no">${esc(s.paths.join(', '))}</td><td translate="no">${esc(s.tags.join(', '))}</td>
+    <td><div class="row-actions">
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'files')" title="${esc(_('List files'))}"><i class="fa fa-folder-tree"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'inspect')" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
+      <button class="needs-manage btn btn-sm btn-primary" onclick="openRestore(${i})"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button></div></td></tr>`).join('') ||
+    `<tr><td colspan="7" class="text-muted">${esc(_('No snapshots.'))}</td></tr>`;
+}
+
+function snapAction(i, action) {
+  const id = document.getElementById('snap-repo').value, s = snaps[i];
+  runTask(`/restic/api/repos/${id}/snapshots/${action}`, { id: s.id },
+    action === 'files' ? _('Files in {name}', { name: s.short_id }) : _('Snapshot {name}', { name: s.short_id }));
+}
+
+function compareSelected() {
+  const ids = [...document.querySelectorAll('.snap-check:checked')].map(c => c.value);
+  if (ids.length !== 2) { showToast(_('Select two snapshots to compare'), 'info'); return; }
+  const id = document.getElementById('snap-repo').value;
+  runTask(`/restic/api/repos/${id}/snapshots/diff`, { ids }, _('Compare {a} and {b}', { a: ids[0].slice(0, 8), b: ids[1].slice(0, 8) }));
+}
+
+function forgetSelected() {
+  const ids = [...document.querySelectorAll('.snap-check:checked')].map(c => c.value);
+  if (!ids.length) { showToast(_('Select snapshots first'), 'info'); return; }
+  if (!confirmAction(_n('Delete {n} snapshot and free the space it used?', 'Delete {n} snapshots and free the space they used?', ids.length))) return;
+  const id = document.getElementById('snap-repo').value;
+  runTask(`/restic/api/repos/${id}/snapshots/forget`, { ids, prune: true }, _('Delete snapshots'), loadSnaps);
+}
+
+function openRestore(i) {
+  restoreSnap = snaps[i];
+  document.getElementById('restore-title').textContent = _('Restore {name}', { name: restoreSnap.short_id });
+  document.getElementById('rs-target').value = '';
+  document.getElementById('rs-include').value = '';
+  document.getElementById('rs-dry').checked = false;
+  openModal('restore-modal');
+}
+
+function doRestore() {
+  const id = document.getElementById('snap-repo').value;
+  const body = { id: restoreSnap.id, target: document.getElementById('rs-target').value,
+                 include: document.getElementById('rs-include').value, dry_run: document.getElementById('rs-dry').checked };
+  if (!body.dry_run && !body.target) { showToast(_('Choose a folder to restore into'), 'error'); return; }
+  closeModal('restore-modal');
+  runTask(`/restic/api/repos/${id}/snapshots/restore`, body, _('Restore {name}', { name: restoreSnap.short_id }));
+}
+
+// ---- REST server ----
+function syncTls() { document.getElementById('rest-tls-fields').classList.toggle('hidden', !document.getElementById('rest-tls').checked); }
+
+function renderRest() {
+  const s = st.settings;
+  document.getElementById('rest-enabled').checked = s.rest_enabled === '1';
+  document.getElementById('rest-path').value = s.rest_path;
+  document.getElementById('rest-port').value = s.rest_port;
+  ['auth', 'private', 'appendonly', 'tls'].forEach(k => { document.getElementById(`rest-${k}`).checked = s[`rest_${k}`] === '1'; });
+  document.getElementById('rest-cert').value = s.rest_cert;
+  document.getElementById('rest-key').value = s.rest_key;
+  syncTls();
+  document.getElementById('rest-status').innerHTML = !st.rest_installed ? `<span class="badge badge-muted">${esc(_('not installed'))}</span>`
+    : st.rest_active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  document.getElementById('rest-users').innerHTML = st.rest_users.map(u => `<span class="badge badge-info" style="margin-right:6px">
+    <span translate="no">${esc(u.username)}</span> <a href="#" onclick="delRestUser(${u.id}); return false" title="${esc(_('Remove'))}">&times;</a></span>`).join('') ||
+    `<span class="text-muted text-sm">${esc(_('No users'))}</span>`;
+}
+
+async function saveRest() {
+  const body = { enabled: document.getElementById('rest-enabled').checked, path: document.getElementById('rest-path').value,
+                 port: document.getElementById('rest-port').value, cert: document.getElementById('rest-cert').value,
+                 key: document.getElementById('rest-key').value };
+  Object.assign(body, readForm('rest-', ['auth', 'private', 'appendonly', 'tls']));
+  try { const r = await put('/restic/api/rest', body); followTask(r.task, _('restic REST server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function addRestUser() {
+  const username = document.getElementById('ru-name').value, password = document.getElementById('ru-pass').value;
+  try {
+    const r = await post('/restic/api/rest/users', { username, password });
+    document.getElementById('ru-pass').value = '';
+    followTask(r.task, _('REST server users'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delRestUser(id) {
+  if (!confirmAction(_('Remove this user?'))) return;
+  try { const r = await del(`/restic/api/rest/users/${id}`); r.task ? followTask(r.task, _('REST server users'), load) : load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Settings / log ----
+async function saveSettings() {
+  try {
+    await put('/restic/api/settings', { cachedir: document.getElementById('set-cachedir').value,
+      exclude: document.getElementById('set-exclude').value, excludecaches: document.getElementById('set-excludecaches').checked,
+      exclude_if_present: document.getElementById('set-exclude_if_present').value });
+    showToast(_('Saved'), 'success'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadLog() {
+  try { await loadLogInto('/restic/api/log'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

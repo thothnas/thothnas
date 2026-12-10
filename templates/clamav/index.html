@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Antivirus") }}{% endblock %}
+{% block page_title %}{{ _("Antivirus") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 16px; }
+  .opts label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="grid-2">
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-freshclam"> {{ _("Update signatures automatically") }}</label>
+        <div class="form-group"><label class="form-label">{{ _("Checks per day") }}</label><input class="form-control" id="s-checks" type="number" min="1" max="50"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Quarantine folder") }}</label>
+        <input class="form-control font-mono" id="s-quarantine" data-pick="dir" placeholder="{{ _('needed for scans that move what they find') }}"></div>
+      <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="s-alert"> {{ _("Send a notification about every virus found") }}</label>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer" title="{{ _('Programs get an error when they open an infected file in a folder scanned on access') }}">
+        <input type="checkbox" id="s-onaccess_block"> {{ _("Block access to infected files in folders scanned on access") }}</label>
+      <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("What to scan") }}</summary>
+        <div class="opts mt-2">
+          {% for key, opt in opts.items() %}<label><input type="checkbox" id="s-{{ key }}"> <span class="text-sm">{{ _(opt[2]) }}</span></label>{% endfor %}
+        </div>
+        <div class="form-group mt-3"><label class="form-label">{{ _("Extra clamd.conf lines") }}</label>
+          <textarea class="form-control font-mono" id="s-extra" rows="2"></textarea></div>
+      </details>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Signatures") }}</span>
+      <button class="btn btn-sm btn-secondary" onclick="runTask('/clamav/api/update', {}, _('Update virus signatures'), load)"><i class="fa fa-download"></i> {{ _("Update now") }}</button></div>
+    <div class="card-body">
+      <div class="text-sm mb-2" id="version"></div>
+      <div id="dbs"></div>
+      <details class="mt-3"><summary class="text-sm" style="cursor:pointer">{{ _("Update log") }}</summary>
+        <pre class="output-box mt-2" id="freshclam-log" style="max-height:300px;overflow:auto;font-size:.8rem"></pre></details>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Scans") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add scan") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Folder") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("When found") }}</th><th>{{ _("Last result") }}</th><th></th></tr></thead>
+    <tbody id="jobs"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Scan on access") }}</span><span id="onaccess-status"></span></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-3">{{ _("Files in these folders are scanned when they are opened or saved.") }}</p>
+    <div id="onaccess" class="mb-3"></div>
+    <div class="flex gap-2">
+      <input class="form-control font-mono" id="oa-path" data-pick="dir" placeholder="/srv/uploads" translate="no" style="flex:1">
+      <button class="btn btn-secondary" onclick="addOnaccess()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+  <div class="card-body"><pre class="output-box" id="log" style="max-height:360px;overflow:auto;font-size:.8rem"></pre></div>
+</section>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Scan") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="j-path" data-pick="dir"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("When something is found") }}</label>
+          <select class="form-control" id="j-action">{% for k, v in actions.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email">{% for k, v in emails.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty to run by hand only)") }}</label>
+        <input class="form-control font-mono" id="j-cron" placeholder="0 3 * * 0"></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="j-enabled"> {{ _("Scheduled scan enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="scanOnce()"><i class="fa fa-play"></i> {{ _("Scan once without saving") }}</button>
+        <button class="btn btn-primary" onclick="saveJob()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Results are stored in English: "clean", "error" or "N infected"
+function scanResult(r) {
+  const m = /^(\d+) infected$/.exec(r);
+  if (m) return _n('{n} infected file', '{n} infected files', +m[1]);
+  return r === 'clean' ? _('clean') : r === 'error' ? _('error') : r;
+}
+const ACTIONS = { {% for k, v in actions.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+const KEYS = ['checks', 'quarantine', 'extra'];
+const CHECKS = ['enabled', 'freshclam', 'alert', 'onaccess_block', ...{{ opts.keys()|list|tojson }}];
+let st = null, editing = null;
+
+async function load() {
+  try { st = await get('/clamav/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  CHECKS.forEach(k => { document.getElementById(`s-${k}`).checked = st.settings[k] === '1'; });
+  document.getElementById('status').innerHTML = st.active
+    ? (st.ready ? statusBadge(true) : `<span class="badge badge-warning badge-dot">${esc(_('loading signatures'))}</span>`)
+    : statusBadge(false);
+  document.getElementById('version').textContent = st.version || '';
+  document.getElementById('dbs').innerHTML = st.databases.length
+    ? `<table>` + st.databases.map(d => `<tr><td class="font-mono text-sm" style="padding-right:16px">${esc(d.name)}</td>
+        <td class="text-sm text-muted" style="padding-right:16px">${fmtBytes(d.size)}</td><td class="text-sm">${esc(d.updated)}</td></tr>`).join('') + `</table>`
+    : `<span class="text-muted text-sm">${esc(_('No signatures yet. They are downloaded when ClamAV is turned on.'))}</span>`;
+  setCode('freshclam-log', st.freshclam_log || '—', 'log');
+  setCode('log', st.log || '—', 'log');
+
+  document.getElementById('jobs').innerHTML = st.jobs.length ? st.jobs.map(j => `<tr>
+      <td><span class="font-mono text-sm" translate="no">${esc(j.path)}</span>${j.comment ? `<div class="text-sm text-muted" translate="no">${esc(j.comment)}</div>` : ''}</td>
+      <td class="font-mono text-sm">${j.cron ? esc(j.cron) + (j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`) : `<span class="text-muted">${esc(_('by hand'))}</span>`}</td>
+      <td>${esc(ACTIONS[j.action])}</td>
+      <td>${j.last_result ? `<span class="badge ${j.last_result === 'clean' ? 'badge-success' : 'badge-danger'}">${esc(scanResult(j.last_result))}</span>
+        <div class="text-sm text-muted">${esc(j.last_run)}</div>` : `<span class="text-muted">${esc(_('never run'))}</span>`}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" onclick="runTask('/clamav/api/jobs/${j.id}/run', {}, ${jsq(_('Virus scan of {path}', { path: j.path }))}, load)"><i class="fa fa-play"></i> ${esc(_('Run'))}</button>
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Edit'))}" onclick="editJob(${j.id})"><i class="fa fa-pen"></i></button>
+        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteJob(${j.id})"><i class="fa fa-trash"></i></button>
+      </div></td></tr>`).join('') : `<tr><td colspan="5" class="text-muted">${esc(_('No scans yet.'))}</td></tr>`;
+
+  document.getElementById('onaccess-status').innerHTML = st.onaccess.length ? statusBadge(st.onaccess_active, _('Watching'), _('Not watching')) : '';
+  const box = document.getElementById('onaccess');
+  box.innerHTML = st.onaccess.length ? '' : `<span class="text-muted text-sm">${esc(_('No folders.'))}</span>`;
+  st.onaccess.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-2';
+    row.innerHTML = `<span class="font-mono text-sm" style="flex:1"></span><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>`;
+    row.querySelector('span').textContent = p.path;
+    row.querySelector('button').onclick = () => delOnaccess(p.id);
+    box.appendChild(row);
+  });
+}
+
+async function save() {
+  const body = {};
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
+  try { const r = await put('/clamav/api/settings', body); followTask(r.task, _('Antivirus'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function editJob(id) {
+  editing = id;
+  const j = st.jobs.find(x => x.id === id) || { path: '', action: 'report', email: '', cron: '', comment: '', enabled: 1 };
+  document.getElementById('job-title').textContent = id ? _('Edit scan') : _('Add scan');
+  ['path', 'action', 'email', 'cron', 'comment'].forEach(k => { document.getElementById(`j-${k}`).value = j[k] || ''; });
+  document.getElementById('j-action').value = j.action;
+  document.getElementById('j-enabled').checked = !!j.enabled;
+  openModal('job-modal');
+}
+
+function jobBody() {
+  const body = {};
+  Object.assign(body, readForm('j-', ['path', 'action', 'email', 'cron', 'comment']));
+  body.enabled = document.getElementById('j-enabled').checked;
+  return body;
+}
+
+async function saveJob() {
+  try {
+    if (editing) await put(`/clamav/api/jobs/${editing}`, jobBody()); else await post('/clamav/api/jobs', jobBody());
+    closeModal('job-modal');
+    showToast(_('Saved'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function scanOnce() {
+  const body = jobBody();
+  closeModal('job-modal');
+  runTask('/clamav/api/scan', body, _('Virus scan of {path}', { path: body.path }), load);
+}
+
+async function deleteJob(id) {
+  if (!confirmAction(_('Delete this scan?'))) return;
+  try { await del(`/clamav/api/jobs/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function addOnaccess() {
+  try {
+    const r = await post('/clamav/api/onaccess', { path: document.getElementById('oa-path').value });
+    document.getElementById('oa-path').value = '';
+    followTask(r.task, _('Antivirus'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delOnaccess(id) {
+  try { const r = await del(`/clamav/api/onaccess/${id}`); followTask(r.task, _('Antivirus'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

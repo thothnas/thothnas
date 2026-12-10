@@ -1,0 +1,11 @@
+# Copyright (c) 2026 Aaron Murray
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Gitleaks' own rules, less the scan's own baseline: its keys are hashes and
+# fingerprints, which look like keys to the generic rule.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "the security scan's baseline"
+paths = ['''^tests/security/baseline\.json$''']

@@ -1,0 +1,55 @@
+#!/usr/bin/python3
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Restores, clears or saves the NVMe target (nvmet) configuration, with the
+# nvmet library from nvmetcli bundled in vendor/nvmet. The restore and clear
+# behave like `nvmetcli restore` and `nvmetcli clear`; thothnas-nvmet.service
+# runs them at boot and shutdown.
+#
+# Usage: tn-nvmet restore|save [file] | clear
+
+import errno
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(__file__))), "vendor"))
+
+import nvmet  # noqa: E402
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("restore", "clear", "save"):
+        print(f"Usage: {sys.argv[0]} restore|save [file] | clear")
+        return 2
+    action = sys.argv[1]
+    path = sys.argv[2] if len(sys.argv) > 2 else nvmet.DEFAULT_SAVE_FILE
+    if action == "clear":
+        nvmet.Root().clear_existing()
+        return 0
+    if action == "save":
+        nvmet.Root().save_to_file(path)
+        return 0
+    try:
+        errors = nvmet.Root().restore_from_file(path)
+    except IOError as e:
+        if e.errno == errno.ENOENT:
+            # Not an error if there is no saved configuration yet
+            print(f"No saved config file at {path}, ok, exiting")
+            return 0
+        print(f"Error processing config file at {path}, error {e}, exiting")
+        return 1
+    # These errors are non-fatal, as with nvmetcli
+    for error in errors:
+        print(error)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,26 @@
+---
+# Reverse proxy feature post-uninstall tasks: nginx may be gone, so remove
+# the proxy's unit. Its hosts and settings stay.
+# Vars: proxy_unit
+- name: Stop the reverse proxy
+  systemd:
+    name: "{{ proxy_unit }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Remove its unit and configuration
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ proxy_unit }}.service"
+    - "/etc/systemd/system/{{ proxy_unit }}.service.d"
+    - /etc/thothnas/proxy/nginx.conf
+    - /etc/thothnas/proxy/key.conf
+  register: proxy_removed
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: proxy_removed is changed

@@ -1,0 +1,31 @@
+---
+# CPU power feature pre-install tasks. On Ubuntu, /usr/bin/cpupower (from
+# linux-tools-common) only runs the copy built for the running kernel, which
+# comes in linux-tools-<kernel>. linux-tools-generic follows the generic
+# kernel to new versions, so cpupower keeps working after a kernel update.
+# Debian's linux-cpupower works with any kernel and needs nothing more.
+- block:
+    - name: Find the tools packages for this kernel
+      shell: |
+        for p in linux-tools-{{ ansible_facts.kernel | quote }} linux-tools-generic; do
+          apt-cache policy "$p" | grep -q 'Candidate: [^(]' || continue
+          [ "$p" != linux-tools-generic ] || dpkg-query -W -f='${db:Status-Abbrev}' linux-image-generic 2>/dev/null | grep -q '^ii' || continue
+          echo "$p"
+        done
+      environment:
+        LC_ALL: C
+      register: cpupower_tools
+      changed_when: false
+      check_mode: false
+
+    - name: Stop if this kernel has no tools package
+      fail:
+        msg: >-
+          Kernel {{ ansible_facts.kernel }} has no linux-tools package in the configured apt
+          sources, so cpupower can't run on it. Boot an Ubuntu kernel, then install again.
+      when: ('linux-tools-' + ansible_facts.kernel) not in cpupower_tools.stdout_lines
+
+    - name: Add the kernel's tools to the feature
+      set_fact:
+        extra_packages: "{{ cpupower_tools.stdout_lines }}"
+  when: ansible_facts.distribution == "Ubuntu"

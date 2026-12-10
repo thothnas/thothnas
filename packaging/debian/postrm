@@ -1,0 +1,34 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove)
+        # The boot family snippet calls a script removed with the package
+        if [ -f /etc/default/grub.d/thothnas-kernel-family.cfg ]; then
+            rm -f /etc/default/grub.d/thothnas-kernel-family.cfg
+            [ -x /usr/sbin/update-grub ] && update-grub || true
+        fi
+        # Bytecode generated at runtime isn't tracked by dpkg
+        rm -rf /opt/thothnas
+        rm -f /etc/cron.d/thothnas /etc/issue.d/thothnas.issue
+        command -v agetty > /dev/null && agetty --reload > /dev/null 2>&1 || true
+        ;;
+    purge)
+        rm -rf /opt/thothnas /etc/thothnas
+        rm -f /etc/thothnas.conf /etc/thothnas.secret /etc/thothnas.db /var/log/thothnas.log /var/log/thothnas-jobs.log /etc/cron.d/thothnas \
+            /etc/issue.d/thothnas.issue
+        if getent group thothnas > /dev/null 2>&1; then
+            groupdel thothnas || true
+        fi
+        rm -rf /var/lib/thothnas-share /var/lib/thothnas/config-history /var/lib/thothnas/config-history.lock
+        if getent passwd thothnas-share > /dev/null 2>&1; then
+            userdel thothnas-share || true
+        fi
+        ;;
+esac
+
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+fi
+
+exit 0

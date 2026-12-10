@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Encryption") }}{% endblock %}
+{% block page_title %}{{ _("Encryption") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .row-actions select { width: auto; padding: 3px 8px; font-size: .84rem; }
+  .key-input { border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; margin-bottom: 14px; }
+  .key-input legend { font-size: .84rem; font-weight: 600; padding: 0 4px; }
+  .key-input .choice { display: flex; gap: 16px; margin-bottom: 8px; }
+  .key-input .choice label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .dump { max-height: 520px; overflow: auto; white-space: pre; font-family: var(--font-mono); font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Encrypted devices") }}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="loadContainers()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-primary" onclick="openCreate()"><i class="fa fa-plus"></i> {{ _("Encrypt a device") }}</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Device") }}</th><th>{{ _("Label") }}</th><th>{{ _("Size") }}</th><th>{{ _("Status") }}</th><th>{{ _("Keys") }}</th><th>{{ _("Unlock at boot") }}</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="7" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+    </table>
+  </div>
+</section>
+<p class="text-muted text-sm mt-3"> {% trans %}After encrypting a device, unlock it and create a filesystem on its <span class="font-mono">/dev/mapper/…-crypt</span> device on the Filesystems page. Filesystems with an fstab entry are mounted whenever the device is unlocked. Keep a header backup somewhere safe: a damaged header makes the data unreadable even with the right key.{% endtrans %} </p>
+
+<!-- One modal, filled per action -->
+<div class="modal-backdrop" id="act-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title" id="act-title"></span>
+      <button class="modal-close" onclick="closeModal('act-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="act-form" onsubmit="submitAct(event)">
+        <div id="act-body"></div>
+        <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('act-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="btn btn-primary" id="act-submit">{{ _("OK") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="dump-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header">
+      <span class="modal-title" id="dump-title">{{ _("Details") }}</span>
+      <button class="modal-close" onclick="closeModal('dump-modal')">&times;</button>
+    </div>
+    <div class="modal-body"><pre class="output-box dump" id="dump-text"></pre></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const CIPHERS = {{ ciphers|tojson }};
+let state = { containers: [] };
+let act = null;   // {url, task, title, done}
+
+async function loadContainers() {
+  try { state = await get('/luks/api/containers'); }
+  catch (e) { showToast(e.message, 'error'); return; }
+  const rows = document.getElementById('rows');
+  if (!state.containers.length) {
+    rows.innerHTML = `<tr><td colspan="7" class="text-muted">${esc(_('No encrypted devices.'))}</td></tr>`;
+    return;
+  }
+  rows.innerHTML = state.containers.map((c, i) => {
+    if (c.stale) return `<tr>
+      <td class="font-mono text-muted" translate="no">${esc(c.device)}</td><td colspan="4" class="text-muted">
+        ${esc(_('Container {uuid} is gone, but /etc/crypttab still unlocks it at boot', { uuid: c.uuid }))}</td>
+      <td><span class="badge badge-warning">${esc(_('stale'))}</span></td>
+      <td><div class="row-actions"><button class="btn btn-sm btn-danger" onclick="disableAuto(${i})">${esc(_('Remove entry'))}</button></div></td></tr>`;
+    const status = c.unlocked
+      ? `<span class="badge badge-dot badge-success">${esc(_('unlocked'))}</span><div class="text-muted text-sm font-mono mt-1" translate="no">${esc(c.decrypted)}</div>`
+      : `<span class="badge badge-dot badge-muted">${esc(_('locked'))}</span>`;
+    const auto = c.autounlock ? `<span class="badge badge-info">${c.autounlock_method === 'clevis' ? '<span translate="no">Clevis</span>' : esc(_('key file'))}</span>` : '';
+    return `<tr>
+      <td class="font-mono"><span translate="no">${esc(c.device)}</span><div class="text-muted text-sm" translate="no">LUKS${esc(c.version)}</div></td>
+      <td translate="no">${esc(c.label)}</td>
+      <td>${fmtBytes(c.size)}</td>
+      <td>${status}</td>
+      <td>${c.slots.length} <span class="text-muted text-sm">${esc(_n('(slot {slots})', '(slots {slots})', c.slots.length, { slots: c.slots.join(', ') }))}</span></td>
+      <td>${auto}</td>
+      <td><div class="row-actions">
+        ${c.unlocked
+          ? `<button class="btn btn-sm btn-secondary" onclick="lock(${i})"><i class="fa fa-lock"></i> ${esc(_('Lock'))}</button>`
+          : `<button class="btn btn-sm btn-primary" onclick="unlock(${i})"><i class="fa fa-lock-open"></i> ${esc(_('Unlock'))}</button>`}
+        <select onchange="menu(${i}, this)">
+          <option value="">${esc(_('More…'))}</option>
+          <option value="add">${esc(_('Add a key'))}</option>
+          <option value="change">${esc(_('Change a key'))}</option>
+          <option value="remove">${esc(_('Remove a key'))}</option>
+          <option value="test">${esc(_('Test a key'))}</option>
+          <option value="kill">${esc(_('Erase a key slot'))}</option>
+          <option value="${c.autounlock ? 'auto-off' : 'auto-on'}">${esc(c.autounlock ? _('Turn off unlock at boot') : _('Unlock at boot…'))}</option>
+          <option value="backup">${esc(_('Download header backup'))}</option>
+          <option value="restore">${esc(_('Restore header…'))}</option>
+          <option value="details">${esc(_('Details'))}</option>
+          <option value="delete">${esc(_('Delete container'))}</option>
+        </select>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ---- Shared form pieces ----
+function keyInput(prefix, legend) {
+  return `<fieldset class="key-input"><legend>${esc(legend)}</legend>
+    <div class="choice">
+      <label><input type="radio" name="${prefix}kind" value="pass" checked onchange="keyKind('${prefix}')"> ${esc(_('Passphrase'))}</label>
+      <label><input type="radio" name="${prefix}kind" value="file" onchange="keyKind('${prefix}')"> ${esc(_('Key file'))}</label>
+    </div>
+    <input class="form-control" type="password" name="${prefix}passphrase" id="${prefix}pass" autocomplete="new-password">
+    <input class="form-control hidden" type="file" name="${prefix}keyfile" id="${prefix}file">
+  </fieldset>`;
+}
+
+function keyKind(prefix) {
+  const file = document.querySelector(`input[name="${prefix}kind"]:checked`).value === 'file';
+  document.getElementById(`${prefix}pass`).classList.toggle('hidden', file);
+  document.getElementById(`${prefix}file`).classList.toggle('hidden', !file);
+  if (file) document.getElementById(`${prefix}pass`).value = '';
+  else document.getElementById(`${prefix}file`).value = '';
+}
+
+function openAct(title, body, submit, opts) {
+  act = opts;
+  document.getElementById('act-title').textContent = title;
+  document.getElementById('act-body').innerHTML = body;
+  document.getElementById('act-submit').textContent = submit;
+  document.getElementById('act-submit').className = `btn ${opts.danger ? 'btn-danger' : 'btn-primary'}`;
+  openModal('act-modal');
+}
+
+async function submitAct(ev) {
+  ev.preventDefault();
+  const fd = new FormData(document.getElementById('act-form'));
+  if (act.device) fd.append('device', act.device);
+  if (act.confirm && !confirmAction(act.confirm)) return;
+  let res, data;
+  try {
+    res = await fetch(act.url, { method: 'POST', body: fd });
+    data = await res.json().catch(() => ({}));
+  } catch (e) { showToast(e.message, 'error'); return; }
+  if (!res.ok) { showToast(data.error || `HTTP ${res.status}`, 'error'); return; }
+  closeModal('act-modal');
+  if (data.task) followTask(data.task, act.title, loadContainers);
+  else { showToast(data.message || _('Done'), data.ok === false ? 'error' : 'success'); loadContainers(); }
+}
+
+// ---- Actions ----
+async function openCreate() {
+  let cands = [];
+  try { cands = await get('/luks/api/candidates'); } catch (e) { showToast(e.message, 'error'); return; }
+  if (!cands.length) { showToast(_('No unused disks or partitions found'), 'error'); return; }
+  openAct(_('Encrypt a device'), `
+    <div class="form-group"><label class="form-label">${esc(_('Device'))}</label>
+      <select class="form-control" name="device" translate="no">${cands.map(c => `<option value="${esc(c.device)}">${esc(c.description)}</option>`).join('')}</select>
+      <div class="text-muted text-sm mt-1">${esc(_('Only devices with nothing on them are listed. Everything on it is erased.'))}</div></div>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">${esc(_('Label'))}</label><input class="form-control" name="label" maxlength="47"></div>
+      <div class="form-group"><label class="form-label">${esc(_('Cipher'))}</label>
+        <select class="form-control" name="cipher" translate="no">${CIPHERS.map(c => `<option>${c}</option>`).join('')}</select></div>
+    </div>
+    ${keyInput('', _('Key'))}`, _('Encrypt'),
+    { url: '/luks/api/create', title: _('Encrypt device'), danger: true,
+      confirm: _('This erases everything on the selected device. Continue?') });
+}
+
+function unlock(i) {
+  const c = state.containers[i];
+  openAct(_('Unlock {device}', { device: c.device }), keyInput('', _('Key')) +
+    `<label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" name="discards" value="1"> ${esc(_('Allow discards (TRIM)'))}</label>`,
+    _('Unlock'), { url: '/luks/api/unlock', device: c.device, title: _('Unlock {device}', { device: c.device }) });
+}
+
+function lock(i) {
+  const c = state.containers[i];
+  if (!confirmAction(_('Lock {device}? Filesystems on it are unmounted first.', { device: c.device }))) return;
+  runTask('/luks/api/lock', { device: c.device }, _('Lock {device}', { device: c.device }), loadContainers);
+}
+
+async function disableAuto(i) {
+  const c = state.containers[i];
+  if (!confirmAction(c.stale ? _('Remove the stale /etc/crypttab entry?')
+      : _('Stop unlocking {device} at boot? Its auto-unlock key (or Clevis binding) is removed.', { device: c.device }))) return;
+  try { await post('/luks/api/autounlock/disable', { uuid: c.uuid }); showToast(_('Done'), 'success'); loadContainers(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function menu(i, sel) {
+  const what = sel.value;
+  sel.value = '';
+  const c = state.containers[i];
+  const dev = c.device;
+  if (what === 'add') openAct(_('Add a key to {device}', { device: dev }), keyInput('old_', _('A current key')) + keyInput('new_', _('The new key')),
+    _('Add'), { url: '/luks/api/keys/add', device: dev, title: _('Add key') });
+  else if (what === 'change') openAct(_('Change a key of {device}', { device: dev }), keyInput('old_', _('The key to change')) + keyInput('new_', _('Its replacement')),
+    _('Change'), { url: '/luks/api/keys/change', device: dev, title: _('Change key') });
+  else if (what === 'remove') openAct(_('Remove a key from {device}', { device: dev }), keyInput('', _('The key to remove')),
+    _('Remove'), { url: '/luks/api/keys/remove', device: dev, title: _('Remove key'), danger: true });
+  else if (what === 'test') openAct(_('Test a key for {device}', { device: dev }), keyInput('', _('Key')),
+    _('Test'), { url: '/luks/api/keys/test', device: dev, title: _('Test key') });
+  else if (what === 'kill') openAct(_('Erase a key slot of {device}', { device: dev }), `
+    <div class="form-group"><label class="form-label">${esc(_('Slot'))}</label>
+      <select class="form-control" name="slot">${c.slots.map(s => `<option>${s}</option>`).join('')}</select>
+      <div class="text-muted text-sm mt-1">${esc(_('Erases the slot without needing its key. Make sure another key works first.'))}</div></div>`,
+    _('Erase'), { url: '/luks/api/keys/kill', device: dev, title: _('Erase key slot'), danger: true,
+               confirm: _('Erase this key slot? Its key stops working for good.') });
+  else if (what === 'auto-on') openAct(_('Unlock {device} at boot', { device: dev }), `
+    <div class="form-group"><label class="form-label">${esc(_('How'))}</label>
+      <select class="form-control" name="method" onchange="document.getElementById('tang-fields').classList.toggle('hidden', !this.value.includes('tang'))">
+        <option value="keyfile">${esc(_('Stored key file (on this system)'))}</option>
+        <option value="tang">${esc(_('Tang server (network-bound)'))}</option>
+        ${state.tpm2 ? `<option value="tpm2">${esc(_('TPM2 (this machine)'))}</option><option value="tangtpm2">${esc(_('Tang server and TPM2'))}</option>` : ''}
+      </select>
+      <div class="text-muted text-sm mt-1">${esc(state.clevis
+        ? _('A stored key file unlocks the disk anywhere this system disk goes. Tang and TPM2 tie it to the network or this machine instead.')
+        : _('A stored key file unlocks the disk anywhere this system disk goes. Tang and TPM2 tie it to the network or this machine instead; Clevis is installed the first time.'))}</div></div>
+    <div id="tang-fields" class="hidden">
+      <div class="form-group"><label class="form-label">${esc(_('Tang server URL'))}</label><input class="form-control font-mono" name="tang_url" placeholder="http://tang.example:7500" translate="no"></div>
+      <div class="form-group"><label class="form-label">${esc(_('Key thumbprint (optional)'))}</label><input class="form-control font-mono" name="tang_thp">
+        <div class="text-muted text-sm mt-1">${esc(_('Empty trusts the keys the server advertises'))}</div></div>
+    </div>
+    ${keyInput('', _('A current key'))}
+    <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" name="discards" value="1"> ${esc(_('Allow discards (TRIM)'))}</label>`,
+    _('Enable'), { url: '/luks/api/autounlock', device: dev, title: _('Unlock {device} at boot', { device: dev }) });
+  else if (what === 'auto-off') disableAuto(i);
+  else if (what === 'backup') window.location.href = tnUrl(`/luks/api/header?device=${encodeURIComponent(dev)}`);
+  else if (what === 'restore') openAct(_('Restore header of {device}', { device: dev }), `
+    <div class="form-group"><label class="form-label">${esc(_('Header backup file'))}</label><input class="form-control" type="file" name="header"></div>
+    <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" name="force" value="1">
+      ${esc(_('Force, even if the backup is for a different container'))}</label>`,
+    _('Restore'), { url: '/luks/api/header', device: dev, title: _('Restore header'), danger: true,
+                 confirm: _("Overwrite this device's LUKS header with the backup? Keys added since the backup stop working.") });
+  else if (what === 'details') {
+    try {
+      const r = await get(`/luks/api/details?device=${encodeURIComponent(dev)}`);
+      document.getElementById('dump-title').textContent = _('Details: {device}', { device: dev });
+      document.getElementById('dump-text').textContent = r.dump;
+      openModal('dump-modal');
+    } catch (e) { showToast(e.message, 'error'); }
+  }
+  else if (what === 'delete') {
+    if (!confirmAction(_('Delete the container on {device}? Its keys and header are destroyed and the data on it is gone for good.', { device: dev }))) return;
+    if (!confirmAction(_('Really? This cannot be undone.'))) return;
+    runTask('/luks/api/delete', { device: dev }, _('Delete container on {device}', { device: dev }), loadContainers);
+  }
+}
+
+loadContainers();
+</script>
+{% endblock %}

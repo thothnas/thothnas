@@ -1,0 +1,14 @@
+---
+# APT mirror feature post-install tasks: the mirror is served by a nginx of
+# its own (thothnas-aptmirror.service, written by modules/aptmirror.py), so
+# the nginx.service the package just started with its default site is
+# stopped. Not when nginx was installed before: then it's the owner's.
+# Vars: fresh_install, aptmirror_nginx_before (from aptmirror_pre.yml)
+- name: Stop the system's nginx, which the mirror doesn't use
+  systemd:
+    name: nginx
+    state: stopped
+    enabled: false
+  when:
+    - fresh_install | default(true)
+    - not (aptmirror_nginx_before.stdout | default('')).startswith('ii')

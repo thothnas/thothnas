@@ -1,0 +1,2779 @@
+{% extends "base.html" %}
+{% block title %}{{ _("KVM") }}{% endblock %}
+{% block page_title %}{{ _("KVM / Virtual Machines") }}{% endblock %}
+
+{% block head %}
+<style>
+  .state-running { color: var(--live); font-weight: 500; }
+  .state-paused  { color: var(--warning); font-weight: 500; }
+  .state-off     { color: var(--text-muted); }
+  table td, table th { vertical-align: middle; }
+  table td.mono { font-family: var(--font-mono); font-size: 12px; }
+  table td.nowrap { white-space: nowrap; }
+  td.path { font-family: var(--font-mono); font-size: 11px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .inline-unit { display: flex; gap: 6px; }
+  .inline-unit input { flex: 1; }
+  .inline-unit select { width: 90px; }
+  .tabs { overflow-x: auto; }
+  fieldset.box { border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin-bottom: 12px; }
+  fieldset.box legend { font-size: 12px; color: var(--text-muted); padding: 0 6px; }
+  .kv-grid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; font-size: 13px; margin-bottom: 14px; }
+  .kv-grid div:nth-child(odd) { color: var(--text-muted); }
+  /* The textarea's text is transparent and sits over a <pre> holding the highlighted copy. */
+  .xml-wrap { position: relative; }
+  .xml-wrap textarea.xml-editor, .xml-hl { font-family: var(--font-mono); font-size: 12px; line-height: 1.5;
+              white-space: pre; tab-size: 2; padding: 6px 10px; }
+  .xml-wrap textarea.xml-editor { display: block; height: 65vh; min-height: 420px; overflow: auto;
+              position: relative; background: transparent; color: transparent; caret-color: var(--text); }
+  .xml-hl { position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none;
+            border: 1px solid transparent; border-radius: var(--radius); background: var(--surface); color: var(--text); }
+  /* Line-number gutter over the left padding; opaque so text scrolled sideways slides under it. */
+  .xml-wrap textarea.xml-editor, .xml-hl { padding-left: 58px; }
+  .xml-gutter { position: absolute; top: 1px; bottom: 1px; left: 1px; width: 48px; z-index: 1; overflow: hidden;
+                padding: 6px 8px 6px 0; text-align: right; white-space: pre; pointer-events: none; user-select: none;
+                font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: var(--text-muted);
+                background: var(--surface); border-right: 1px solid var(--border);
+                border-radius: var(--radius) 0 0 var(--radius); }
+  .xml-copy { position: absolute; top: 6px; right: 22px; opacity: .8; }
+  .xml-copy:hover { opacity: 1; }
+  .x-tag { color: var(--info); }
+  .x-attr { color: var(--accent-text); }
+  .x-val { color: var(--success); }
+  .x-punc, .x-pi { color: var(--text-muted); }
+  .x-com { color: var(--text-muted); font-style: italic; }
+  .empty { padding: 24px; text-align: center; color: var(--text-muted); }
+  .hidden { display: none !important; }
+  .vm-thumb { display: block; width: 120px; max-height: 90px; object-fit: contain; background: #000;
+              border-radius: 3px; cursor: pointer; }
+  @media (max-width: 700px) { .form-row, .form-row-3 { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-secondary" onclick="openAppliance()">
+  <i class="fa fa-box-open"></i> {{ _("Install Appliance") }} </button>
+<button class="btn btn-sm btn-primary" onclick="openCreateVM()">
+  <i class="fa fa-plus"></i> {{ _("New VM") }} </button>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-vms">{{ _("Virtual Machines") }}</button>
+    <button class="tab" data-tab="tab-lxc" onclick="loadLxc()">{{ _("LXC Containers") }}</button>
+    <button class="tab" data-tab="tab-networks" onclick="loadNetworks()">{{ _("Networks") }}</button>
+    <button class="tab" data-tab="tab-pools" onclick="loadPools()">{{ _("Storage Pools") }}</button>
+    <button class="tab" data-tab="tab-volumes" onclick="ensurePools().then(loadVolumes)">{{ _("Volumes &amp; ISOs") }}</button>
+    <button class="tab" data-tab="tab-backups" onclick="loadRestorePoints()">{{ _("Backups") }}</button>
+    <button class="tab" data-tab="tab-monitor" onclick="startMonitor()">{{ _("Monitor") }}</button>
+    <button class="tab" data-tab="tab-settings" onclick="loadSettings()">{{ _("Settings") }}</button>
+  </div>
+
+  <!-- VMs -->
+  <div class="tab-panel active" id="tab-vms">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Virtual Machines") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadVMs()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>{{ _("Name") }}</th><th>{{ _("Screen") }}</th><th>{{ _("State") }}</th><th>{{ _("vCPUs") }}</th><th>{{ _("Memory") }}</th><th>{{ _("Snapshots") }}</th><th>{{ _("Display") }}</th><th>{{ _("Autostart") }}</th><th>{{ _("Actions") }}</th>
+          </tr></thead>
+          <tbody id="vm-tbody">
+            <tr><td colspan="9" style="text-align:center;padding:24px"><span class="spinner"></span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- LXC Containers -->
+  <div class="tab-panel" id="tab-lxc">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("LXC Containers") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadLxc()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openCreateLxc()"><i class="fa fa-plus"></i> {{ _("New Container") }}</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>{{ _("Name") }}</th><th>{{ _("State") }}</th><th>{{ _("vCPUs") }}</th><th>{{ _("Memory") }}</th><th>{{ _("Autostart") }}</th><th>{{ _("Rootfs") }}</th><th>{{ _("Actions") }}</th>
+          </tr></thead>
+          <tbody id="lxc-tbody">
+            <tr><td colspan="7" class="empty">{{ _("Click Refresh to load") }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Networks -->
+  <div class="tab-panel" id="tab-networks">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Virtual Networks") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadNetworks()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openCreateNetwork()"><i class="fa fa-plus"></i> {{ _("New Network") }}</button>
+        </div>
+      </div>
+      <div id="networks-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Storage Pools -->
+  <div class="tab-panel" id="tab-pools">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Storage Pools") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadPools()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openModal('pool-modal')"><i class="fa fa-plus"></i> {{ _("New Pool") }}</button>
+        </div>
+      </div>
+      <div id="pools-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Volumes -->
+  <div class="tab-panel" id="tab-volumes">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Storage Volumes") }}</span>
+        <div class="flex gap-2">
+          <select class="form-control" id="vol-pool-select" style="width:180px" onchange="loadVolumes()">
+            <option value="/all">{{ _("All volumes &amp; ISOs") }}</option>
+          </select>
+          <button class="btn btn-sm btn-secondary" onclick="loadVolumes()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="openIsoDownload()"><i class="fa fa-download"></i> {{ _("Download ISO") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="openVirtioDownload()" title="{{ _('Windows drivers for VirtIO disks and network cards') }}"><i class="fa fa-download"></i> {{ _("Download virtio-win.iso") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openVolumeCreate()"><i class="fa fa-plus"></i> {{ _("New Volume") }}</button>
+        </div>
+      </div>
+      <div id="volumes-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Backups -->
+  <div class="tab-panel" id="tab-backups">
+    <div class="card mb-4">
+      <div class="card-header">
+        <span class="card-title">{{ _("Scheduled Backup Jobs") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openBackupJob()"><i class="fa fa-plus"></i> {{ _("Add Job") }}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("VM") }}</th><th>{{ _("Backup Path") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Keep") }}</th><th>{{ _("Mode") }}</th><th>{{ _("Enabled") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="backups-tbody">
+            {% for b in backups %}
+            <tr>
+              <td><strong>{{ b.name }}</strong></td>
+              <td>{{ b.vm_name }}</td>
+              <td class="mono">{{ b.backup_path }}</td>
+              <td class="mono">{{ b.cron or '—' }}</td>
+              <td>{{ b.keep_count or '∞' }}</td>
+              <td>{{ 'Incremental' if b.incremental else 'Full' }}{{ ', compressed' if b.compress else '' }}</td>
+              <td>{{ '✓' if b.enabled else '—' }}</td>
+              <td class="nowrap">
+                <button class="btn btn-sm btn-success" onclick="runBackupJob({{ b.id }})" title="{{ _('Run now') }}"><i class="fa fa-play"></i></button>
+                <button class="btn btn-sm btn-secondary" data-job='{{ b|tojson }}' onclick="openBackupJob(JSON.parse(this.dataset.job))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
+                <button class="btn btn-sm btn-danger" onclick="deleteBackupJob({{ b.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="empty">{{ _("No backup jobs") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Restore Points") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadRestorePoints()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="runTask('/kvm/api/restorepoints/sync', {}, _('Sync backup list'), loadRestorePoints)" title="{{ _("Remove entries whose files are gone, and add backups found in the backup jobs' folders") }}"><i class="fa fa-rotate"></i> {{ _("Sync list") }}</button>
+        </div>
+      </div>
+      <div id="restore-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Monitor -->
+  <div class="tab-panel" id="tab-monitor">
+    <div class="card mb-4">
+      <div class="card-header"><span class="card-title">{{ _("Memory sharing (KSM)") }}</span><span id="ksm-status"></span></div>
+      <div class="card-body">
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="ksm-enabled" onchange="saveKsm()"> {{ _("Share identical memory between VMs when RAM runs short") }}</label>
+        <p class="text-muted text-sm">{% trans %}VMs running the same system hold many identical memory pages. Sharing them lets more VMs fit in the same RAM, at the cost of some CPU time while it scans. It only starts when free memory gets low. Turn it off if you run VMs you don't trust: in rare cases one VM can learn about another's memory through it.{% endtrans %}</p>
+        <p class="text-sm" id="ksm-saved"></p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Guest Resource Usage") }}</span>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="mon-auto" checked onchange="startMonitor()"> {{ _("Auto-refresh (5s)") }}</label>
+      </div>
+      <div id="monitor-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="card">
+      <div class="card-header"><span class="card-title">{{ _("Starting at boot") }}</span></div>
+      <div class="card-body">
+        <p class="text-muted text-sm mb-3">{% trans %}VMs and containers set to start with the server wait until the disks holding the storage pools' folders are mounted, so one whose disk is on a data disk doesn't fail to start.{% endtrans %}</p>
+        <p class="text-sm mb-3" id="startup-pools"></p>
+        <div class="form-group" style="max-width:420px">
+          <label for="startup-delay">{{ _("Start delay (seconds after the server starts)") }}</label>
+          <div class="flex gap-2">
+            <input class="form-control" type="number" id="startup-delay" min="0" max="3600" step="1" style="max-width:140px">
+            <button class="btn btn-primary btn-sm" onclick="saveStartup()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          </div>
+          <div class="text-muted text-sm mt-1">{% trans %}0 starts them as soon as possible. Set a delay when they need something slower to be up first, such as a network share or another server. It only applies after the server starts, not when you start one yourself.{% endtrans %}</div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("Web consoles") }}</span></div>
+      <div class="card-body">
+        <div class="form-group" style="max-width:420px">
+          <label for="console-idle">{{ _("Close after this many minutes without keyboard or mouse use") }}</label>
+          <div class="flex gap-2">
+            <input class="form-control" type="number" id="console-idle" min="0" max="1440" step="1" style="max-width:140px">
+            <button class="btn btn-primary btn-sm" onclick="saveConsoleSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          </div>
+          <div class="text-muted text-sm mt-1">{% trans %}A VM's screen in the browser closes when nobody has typed or used the mouse in any of its windows for this long, so one left open in a forgotten tab doesn't stay open. 0 keeps it open. It also closes when the VM stops or you sign out.{% endtrans %}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Create VM Modal -->
+<div class="modal-backdrop" id="vm-create-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Virtual Machine") }}</span>
+      <button class="modal-close" onclick="closeModal('vm-create-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="vm-name" placeholder="my-vm" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vm-os">{{ _("OS Variant") }}</label>
+          <input class="form-control" id="vm-os" list="vm-os-list" placeholder="{{ _('generic: type to search, such as debian13') }}"
+                 autocomplete="off" spellcheck="false" oninput="vmOsChanged()">
+          <datalist id="vm-os-list"></datalist>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">{{ _("vCPUs") }}</label>
+          <input class="form-control" type="number" id="vm-vcpus" value="2" min="1" max="256">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Memory") }}</label>
+          <div class="inline-unit">
+            <input class="form-control" type="number" id="vm-memory" value="2" min="1">
+            <select class="form-control" id="vm-memory-unit">
+              <option value="GiB" translate="no">GiB</option>
+              <option value="MiB" translate="no">MiB</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("CPU Model") }}</label>
+          <select class="form-control" id="vm-cpu-mode">
+            {% if emulated %}<option value="host-passthrough">{{ _("Emulated (this machine has no KVM)") }}</option>{% else %}
+            <option value="host-passthrough" translate="no">host-passthrough</option>
+            {% if not arm %}<option value="host-model" translate="no">host-model</option>{% endif %}{% endif %}
+          </select>
+        </div>
+      </div>
+      <fieldset class="box">
+        <legend>{{ _("Storage") }}</legend>
+        <div class="form-row">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Pool") }}</label>
+            <select class="form-control" id="vm-disk-pool"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Disk Size") }}</label>
+            <div class="inline-unit">
+              <input class="form-control" type="number" id="vm-disk-size" value="20" min="1">
+              <select class="form-control" id="vm-disk-unit">
+                <option value="G" translate="no">GB</option>
+                <option value="T" translate="no">TB</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:8px">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Format") }}</label>
+            <select class="form-control" id="vm-disk-format">
+              <option value="qcow2" translate="no">qcow2</option>
+              <option value="raw" translate="no">raw</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Bus") }}</label>
+            <select class="form-control" id="vm-disk-bus">
+              <option value="virtio" translate="no">virtio</option>
+              <option value="scsi" translate="no">scsi</option>
+              <option value="sata" translate="no">sata</option>
+              <option value="ide" translate="no">ide</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:8px;margin-bottom:0">
+          <label class="form-label">{{ _("Existing disk path (leave blank to create new)") }}</label>
+          <input class="form-control font-mono" id="vm-disk-path" data-pick="file" data-pick-ext=".qcow2,.img,.raw,.vmdk,.vdi" data-pick-start="/var/lib/libvirt/images" list="dl-disk-volumes" placeholder="/var/lib/libvirt/images/existing.qcow2" translate="no">
+        </div>
+      </fieldset>
+      <fieldset class="box">
+        <legend>{{ _("Network &amp; Display") }}</legend>
+        <div class="form-row-3">
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Type") }}</label>
+            <select class="form-control" id="vm-net-type" onchange="fillNetSelect('vm-network', this.value)">
+              <option value="network">{{ _("Virtual network") }}</option>
+              <option value="bridge">{{ _("Host bridge") }}</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("Network") }}</label>
+            <select class="form-control" id="vm-network"><option value="default">{{ _("default") }}</option></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0">
+            <label class="form-label">{{ _("NIC Model") }}</label>
+            <select class="form-control" id="vm-net-model">
+              <option value="virtio" translate="no">virtio</option>
+              <option value="e1000e" translate="no">e1000e</option>
+              <option value="e1000" translate="no">e1000</option>
+              <option value="rtl8139" translate="no">rtl8139</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:8px;margin-bottom:0">
+          <label class="form-label">{{ _("Display") }}</label>
+          <select class="form-control" id="vm-graphics">
+            <option value="vnc" translate="no">VNC</option>
+            <option value="spice" translate="no">SPICE</option>
+            <option value="none">{{ _("None (serial console only)") }}</option>
+          </select>
+        </div>
+      </fieldset>
+      <div class="form-group">
+        <label class="form-label">{{ _("Install ISO (optional)") }}</label>
+        <input class="form-control font-mono" id="vm-iso" data-pick="file" data-pick-ext=".iso" data-pick-start="/var/lib/libvirt/images" list="dl-isos" placeholder="/var/lib/libvirt/images/debian.iso" translate="no">
+      </div>
+      <div class="form-group hidden" id="vm-iso2-group">
+        <label class="form-label">{{ _("Drivers ISO (optional)") }}</label>
+        <input class="form-control font-mono" id="vm-iso2" data-pick="file" data-pick-ext=".iso" data-pick-start="/var/lib/libvirt/images" list="dl-isos" placeholder="/var/lib/libvirt/images/virtio-win.iso" translate="no">
+        <div class="text-muted text-sm mt-1"> {% trans %}A second disc for Windows, usually virtio-win.iso. Windows setup needs its drivers to see a VirtIO disk. <a href="#" onclick="closeModal('vm-create-modal'); openVirtioDownload(); return false">Download virtio-win.iso</a>{% endtrans %}
+        </div>
+      </div>
+      <div class="flex gap-4" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2"><input type="checkbox" id="vm-uefi" onchange="document.getElementById('vm-secure').disabled=!this.checked"> {{ _("UEFI boot") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="vm-secure" disabled> {{ _("Secure boot") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="vm-tpm"> {{ _("TPM 2.0") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="vm-autostart"> {{ _("Autostart") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="vm-start"> {{ _("Start after creation") }}</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('vm-create-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createVM()"><i class="fa fa-plus"></i> {{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+<datalist id="dl-isos"></datalist>
+<datalist id="dl-disk-volumes"></datalist>
+
+<!-- Manage VM / container modal -->
+<div class="modal-backdrop" id="vm-modal">
+  <div class="modal" style="max-width:980px">
+    <div class="modal-header">
+      <span class="modal-title">{% trans %}<span id="vmm-kind">VM</span> –{% endtrans %} <span id="vmm-name"></span> <span id="vmm-state" class="text-sm"></span></span>
+      <button class="modal-close" onclick="closeManage()">&times;</button>
+    </div>
+    <div class="modal-body" data-tabs id="vmm-tabs">
+      <div class="tabs">
+        <button class="tab active" data-tab="vmm-overview">{{ _("Overview") }}</button>
+        <button class="tab vm-only" data-tab="vmm-disks">{{ _("Disks") }}</button>
+        <button class="tab" data-tab="vmm-network">{{ _("Network") }}</button>
+        <button class="tab vm-only" data-tab="vmm-devices">{{ _("Devices") }}</button>
+        <button class="tab" data-tab="vmm-fs">{{ _("Filesystems") }}</button>
+        <button class="tab vm-only" data-tab="vmm-display">{{ _("Display") }}</button>
+        <button class="tab vm-only" data-tab="vmm-boot">{{ _("Boot") }}</button>
+        <button class="tab vm-only" data-tab="vmm-snapshots" onclick="refreshSnapList()">{{ _("Snapshots") }}</button>
+        <button class="tab vm-only" data-tab="vmm-backup">{{ _("Backup / Move") }}</button>
+        <button class="tab" data-tab="vmm-xml" onclick="loadXml()">{{ _("XML") }}</button>
+      </div>
+
+      <div class="tab-panel active" id="vmm-overview">
+        <div class="kv-grid" id="vmm-info"></div>
+        <fieldset class="box">
+          <legend>{{ _("CPU &amp; Memory (applies on next boot)") }}</legend>
+          <div class="form-row-3">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">{{ _("vCPUs") }}</label>
+              <input class="form-control" type="number" id="vmm-vcpus" min="1">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">{{ _("Memory") }}</label>
+              <div class="inline-unit">
+                <input class="form-control" type="number" id="vmm-memory" min="1">
+                <select class="form-control" id="vmm-memory-unit"><option translate="no">MiB</option><option translate="no">GiB</option></select>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0;align-self:end">
+              <button class="btn btn-primary" onclick="saveCpuMem()"><i class="fa fa-save"></i> {{ _("Apply") }}</button>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 mt-2 vm-only" id="vmm-migratable-wrap">
+            <input type="checkbox" id="vmm-migratable" onchange="setMigratable(this.checked)"> {{ _("CPU migratable (needed for snapshots of a running VM with host-passthrough)") }} </label>
+          <label class="flex items-center gap-2 mt-2 vm-only">
+            <input type="checkbox" id="vmm-sharepages" onchange="setSharePages(this.checked)"> {{ _("Share identical memory with other VMs (memory sharing on the Monitor tab; applies on next boot)") }} </label>
+        </fieldset>
+        <div class="flex gap-4 mb-2">
+          <label class="flex items-center gap-2"><input type="checkbox" id="vmm-autostart" onchange="setAutostart(this.checked)"> {{ _("Start on host boot") }}</label>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Notes") }}</label>
+          <textarea class="form-control" id="vmm-notes" rows="3" style="font-family:inherit"></textarea>
+          <button class="btn btn-sm btn-secondary mt-2" onclick="saveNotes()"><i class="fa fa-save"></i> {{ _("Save notes") }}</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="vmm-disks">
+        <div id="vmm-disk-list" class="mb-4"></div>
+        <fieldset class="box">
+          <legend>{{ _("Add storage") }}</legend>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("Type") }}</label>
+              <select class="form-control" id="ad-mode" onchange="updateAddDisk()">
+                <option value="new">{{ _("New disk image") }}</option>
+                <option value="existing">{{ _("Existing disk image") }}</option>
+                <option value="host">{{ _("Host disk (passthrough)") }}</option>
+                <option value="cdrom">{{ _("CD-ROM with ISO") }}</option>
+                <option value="hostcdrom">{{ _("Host optical drive") }}</option>
+              </select>
+            </div>
+            <div class="form-group" id="ad-bus-wrap">
+              <label class="form-label">{{ _("Bus") }}</label>
+              <select class="form-control" id="ad-bus">
+                <option value="virtio" translate="no">virtio</option>
+                <option value="scsi" translate="no">scsi</option>
+                <option value="sata" translate="no">sata</option>
+                <option value="ide" translate="no">ide</option>
+                <option value="usb" translate="no">usb</option>
+              </select>
+            </div>
+          </div>
+          <div class="ad-f" data-modes="new">
+            <div class="form-row-3">
+              <div class="form-group">
+                <label class="form-label">{{ _("Pool") }}</label>
+                <select class="form-control pool-select" id="ad-pool"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ _("Size") }}</label>
+                <div class="inline-unit">
+                  <input class="form-control" type="number" id="ad-size" value="20" min="1">
+                  <select class="form-control" id="ad-unit"><option value="G" translate="no">GB</option><option value="T" translate="no">TB</option><option value="M" translate="no">MB</option></select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">{{ _("Format") }}</label>
+                <select class="form-control" id="ad-format"><option translate="no">qcow2</option><option translate="no">raw</option></select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("Volume name (optional)") }}</label>
+              <input class="form-control" id="ad-volname" placeholder="{{ _('auto') }}">
+            </div>
+          </div>
+          <div class="ad-f" data-modes="existing">
+            <div class="form-group">
+              <label class="form-label">{{ _("Disk image path") }}</label>
+              <input class="form-control font-mono" id="ad-path" data-pick="file" data-pick-ext=".qcow2,.img,.raw,.vmdk,.vdi" data-pick-start="/var/lib/libvirt/images" list="dl-disk-volumes">
+            </div>
+          </div>
+          <div class="ad-f" data-modes="host">
+            <div class="form-group">
+              <label class="form-label">{{ _("Host device") }}</label>
+              <select class="form-control font-mono" id="ad-hostdisk"></select>
+              <div class="text-sm text-muted mt-1">{{ _("Never pass through a disk the host is using. /dev/disk/by-id names are stable across reboots.") }}</div>
+            </div>
+          </div>
+          <div class="ad-f" data-modes="cdrom">
+            <div class="form-group">
+              <label class="form-label">{{ _("ISO (optional – leave empty for an empty drive)") }}</label>
+              <input class="form-control font-mono" id="ad-iso" data-pick="file" data-pick-ext=".iso" data-pick-start="/var/lib/libvirt/images" list="dl-isos">
+            </div>
+          </div>
+          <div class="ad-f" data-modes="hostcdrom">
+            <div class="form-group">
+              <label class="form-label">{{ _("Host optical drive") }}</label>
+              <select class="form-control font-mono" id="ad-hostcd"></select>
+            </div>
+          </div>
+          <div class="ad-f form-row" data-modes="new existing">
+            <div class="form-group">
+              <label class="form-label">{{ _("Serial (optional)") }}</label>
+              <input class="form-control" id="ad-serial">
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("WWN (optional)") }}</label>
+              <input class="form-control font-mono" id="ad-wwn">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addDisk()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+        </fieldset>
+      </div>
+
+      <div class="tab-panel" id="vmm-network">
+        <div id="vmm-nic-list" class="mb-4"></div>
+        <fieldset class="box">
+          <legend>{{ _("Add network adapter") }}</legend>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("Type") }}</label>
+              <select class="form-control" id="an-type" onchange="fillNetSelect('an-source', this.value)">
+                <option value="network">{{ _("Virtual network") }}</option>
+                <option value="bridge">{{ _("Host bridge") }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("Network / Bridge") }}</label>
+              <select class="form-control" id="an-source"></select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("Model") }}</label>
+              <select class="form-control" id="an-model">
+                <option translate="no">virtio</option><option translate="no">e1000e</option><option translate="no">e1000</option><option translate="no">rtl8139</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("MAC address (optional)") }}</label>
+              <input class="form-control font-mono" id="an-mac" placeholder="{{ _('auto') }}">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addNic()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+        </fieldset>
+      </div>
+
+      <div class="tab-panel" id="vmm-devices">
+        <div id="vmm-hostdev-list" class="mb-4"></div>
+        <fieldset class="box">
+          <legend>{{ _("USB passthrough") }}</legend>
+          <div class="flex gap-2">
+            <select class="form-control font-mono" id="usb-select" style="flex:1"></select>
+            <label class="flex items-center gap-2 text-sm" title="{{ _('Bind to bus/device address instead of vendor:product') }}"><input type="checkbox" id="usb-byaddr"> {{ _("By address") }}</label>
+            <button class="btn btn-primary btn-sm" onclick="addUsb()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+          </div>
+        </fieldset>
+        <fieldset class="box">
+          <legend>{{ _("PCI passthrough") }}</legend>
+          <div class="flex gap-2">
+            <select class="form-control font-mono" id="pci-select" style="flex:1"></select>
+            <button class="btn btn-primary btn-sm" onclick="addPci()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+          </div>
+          <div class="text-sm text-muted mt-1">{{ _("Requires IOMMU (intel_iommu=on / amd_iommu=on). The device is detached from the host.") }}</div>
+        </fieldset>
+      </div>
+
+      <div class="tab-panel" id="vmm-fs">
+        <div id="vmm-fs-list" class="mb-4"></div>
+        <fieldset class="box">
+          <legend>{{ _("Add filesystem passthrough") }}</legend>
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">{{ _("Host directory") }}</label>
+              <input class="form-control font-mono" id="fs-src" data-pick="dir" placeholder="/srv/data" translate="no">
+            </div>
+            <div class="form-group">
+              <label class="form-label" id="fs-tgt-label">{{ _("Mount tag") }}</label>
+              <input class="form-control font-mono" id="fs-tgt" placeholder="data" translate="no">
+            </div>
+            <div class="form-group vm-only">
+              <label class="form-label">{{ _("Driver") }}</label>
+              <select class="form-control" id="fs-driver">
+                <option value="virtiofs" translate="no">virtiofs</option>
+                <option value="9p" translate="no">9p</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="addFs()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+          <div class="text-sm text-muted mt-1 vm-only">{{ _("In the guest: <code>mount -t virtiofs &lt;tag&gt; /mnt</code> (or <code>-t 9p -o trans=virtio</code>).") }}</div>
+        </fieldset>
+      </div>
+
+      <div class="tab-panel" id="vmm-display">
+        <div id="vmm-graphics-list" class="mb-4"></div>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" id="vmm-add-vnc" onclick="addGraphics('vnc')"><i class="fa fa-plus"></i> {{ _("Add VNC") }}</button>
+          <button class="btn btn-sm btn-secondary" id="vmm-add-spice" onclick="addGraphics('spice')"><i class="fa fa-plus"></i> {{ _("Add SPICE") }}</button>
+        </div>
+        <div class="text-sm text-muted mt-2">{{ _("The web console (noVNC or spice-html5) opens here in ThothNAS, behind its login. A display added here is only reachable that way, not from other computers.") }}</div>
+      </div>
+
+      <div class="tab-panel" id="vmm-boot">
+        <div id="vmm-boot-selects"></div>
+        <label class="flex items-center gap-2 mb-2"><input type="checkbox" id="vmm-bootmenu"> {{ _("Show boot menu") }}</label>
+        <button class="btn btn-primary btn-sm" onclick="saveBoot()"><i class="fa fa-save"></i> {{ _("Save boot order") }}</button>
+      </div>
+
+      <div class="tab-panel" id="vmm-snapshots">
+        <div id="snap-list" class="mb-4"></div>
+        <div class="form-row">
+          <input class="form-control" id="snap-name-input" placeholder="Snapshot name (optional)" translate="no">
+          <input class="form-control" id="snap-desc-input" placeholder="{{ _('Description (optional)') }}">
+        </div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-primary btn-sm" onclick="createSnapshot()"><i class="fa fa-camera"></i> {{ _("Create snapshot") }}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteAllSnaps()"><i class="fa fa-trash"></i> {{ _("Delete all") }}</button>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="vmm-backup">
+        <fieldset class="box">
+          <legend>{{ _("Back up now") }}</legend>
+          <div class="form-group">
+            <label class="form-label">{{ _("Backup directory *") }}</label>
+            <input class="form-control font-mono" id="bn-path" data-pick="dir" placeholder="/srv/backup/kvm" translate="no">
+          </div>
+          <div class="flex gap-4 mb-2" style="flex-wrap:wrap">
+            <label class="flex items-center gap-2"><input type="checkbox" id="bn-compress"> {{ _("Compress") }}</label>
+            <label class="flex items-center gap-2"><input type="checkbox" id="bn-incr"> {{ _("Incremental (needs qcow2 + libvirt checkpoints)") }}</label>
+            <label class="flex items-center gap-2">{{ _("Full every") }} <input class="form-control" type="number" id="bn-full" value="0" min="0" style="width:70px"> {{ _("runs") }}</label>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="backupNow()"><i class="fa fa-box-archive"></i> {{ _("Start backup") }}</button>
+        </fieldset>
+        <fieldset class="box">
+          <legend>{{ _("Move disks to another pool") }}</legend>
+          <div class="flex gap-2 items-center">
+            <select class="form-control pool-select" id="mv-pool" style="flex:1"></select>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" id="mv-poweroff"> {{ _("Power off if running") }}</label>
+            <button class="btn btn-primary btn-sm" onclick="moveVm()"><i class="fa fa-truck-moving"></i> {{ _("Move") }}</button>
+          </div>
+        </fieldset>
+        <fieldset class="box">
+          <legend>{{ _("Linked clone") }}</legend>
+          <div class="flex gap-2">
+            <input class="form-control" id="lc-name" placeholder="{{ _('New VM name') }}" style="flex:1">
+            <button class="btn btn-primary btn-sm" onclick="linkedClone()"><i class="fa fa-link"></i> {{ _("Create") }}</button>
+          </div>
+          <div class="text-sm text-muted mt-1">{% trans %}Creates qcow2 overlays backed by this VM's disks. The source VM must stay unchanged afterwards.{% endtrans %}</div>
+        </fieldset>
+      </div>
+
+      <div class="tab-panel" id="vmm-xml">
+        <div class="text-sm text-muted mb-2">{{ _("Persistent (inactive) definition. Changes apply on next boot. Invalid XML is rejected by libvirt.") }}</div>
+        <div class="xml-wrap"><div class="xml-gutter" aria-hidden="true"></div><pre class="xml-hl" aria-hidden="true"></pre>
+          <textarea class="form-control xml-editor" id="vmm-xml-text" spellcheck="false" wrap="off"></textarea>
+          <button type="button" class="btn btn-sm btn-secondary xml-copy" onclick="copyXml('vmm-xml-text')" title="{{ _('Copy to clipboard') }}"><i class="fa fa-copy"></i></button></div>
+        <button class="btn btn-primary btn-sm mt-2" onclick="saveXml()"><i class="fa fa-save"></i> {{ _("Save XML") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Clone VM Modal -->
+<div class="modal-backdrop" id="clone-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Clone VM –") }} <span id="clone-src-name"></span></span>
+      <button class="modal-close" onclick="closeModal('clone-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("New VM Name *") }}</label>
+        <input class="form-control" id="clone-new-name" placeholder="my-vm-clone" translate="no">
+      </div>
+      <div class="text-muted text-sm">{{ _("The VM must be shut off. All disks are copied, which may take several minutes.") }}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('clone-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doClone()"><i class="fa fa-copy"></i> {{ _("Clone") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Network Modal -->
+<div class="modal-backdrop" id="net-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Network") }}</span>
+      <button class="modal-close" onclick="closeModal('net-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="net-name" placeholder="my-network" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Type") }}</label>
+          <select class="form-control" id="net-type" onchange="updateNetFields()">
+            <option value="nat" translate="no">NAT</option>
+            <option value="route">{{ _("Routed") }}</option>
+            <option value="isolated">{{ _("Isolated") }}</option>
+            <option value="bridge">{{ _("Host bridge") }}</option>
+            <option value="macvtap" translate="no">macvtap</option>
+          </select>
+        </div>
+      </div>
+      <div class="nf" data-types="bridge">
+        <div class="form-group">
+          <label class="form-label">{{ _("Host bridge *") }}</label>
+          <select class="form-control" id="net-bridge"></select>
+        </div>
+      </div>
+      <div class="nf form-row" data-types="macvtap">
+        <div class="form-group">
+          <label class="form-label">{{ _("Host interface *") }}</label>
+          <select class="form-control" id="net-dev"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Mode") }}</label>
+          <select class="form-control" id="net-mode">
+            <option translate="no">bridge</option><option translate="no">vepa</option><option translate="no">private</option><option translate="no">passthrough</option>
+          </select>
+        </div>
+      </div>
+      <div class="nf" data-types="nat route isolated">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">{{ _("Gateway IP") }}</label>
+            <input class="form-control font-mono" id="net-gateway" value="192.168.100.1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Netmask") }}</label>
+            <select class="form-control" id="net-netmask">
+              <option value="255.255.255.0">/24 (255.255.255.0)</option>
+              <option value="255.255.254.0">/23 (255.255.254.0)</option>
+              <option value="255.255.0.0">/16 (255.255.0.0)</option>
+              <option value="255.255.255.128">/25 (255.255.255.128)</option>
+              <option value="255.255.255.192">/26 (255.255.255.192)</option>
+              <option value="255.255.255.224">/27 (255.255.255.224)</option>
+              <option value="255.255.255.240">/28 (255.255.255.240)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Bridge MAC address (optional)") }}</label>
+          <input class="form-control font-mono" id="net-mac" placeholder="{{ _('auto') }}">
+        </div>
+        <div class="form-group">
+          <label class="flex items-center gap-2">
+            <input type="checkbox" id="net-dhcp" checked onchange="toggleDhcp()"> {{ _("Enable DHCP") }} </label>
+        </div>
+        <div id="net-dhcp-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("DHCP Start") }}</label>
+              <input class="form-control font-mono" id="net-dhcp-start" value="192.168.100.100">
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("DHCP End") }}</label>
+              <input class="form-control font-mono" id="net-dhcp-end" value="192.168.100.200">
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('net-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createNetwork()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Network XML Modal -->
+<div class="modal-backdrop" id="netxml-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Network XML –") }} <span id="netxml-name"></span></span>
+      <button class="modal-close" onclick="closeModal('netxml-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="xml-wrap"><div class="xml-gutter" aria-hidden="true"></div><pre class="xml-hl" aria-hidden="true"></pre>
+        <textarea class="form-control xml-editor" id="netxml-text" spellcheck="false" wrap="off"></textarea>
+        <button type="button" class="btn btn-sm btn-secondary xml-copy" onclick="copyXml('netxml-text')" title="{{ _('Copy to clipboard') }}"><i class="fa fa-copy"></i></button></div>
+      <label class="flex items-center gap-2 mt-2"><input type="checkbox" id="netxml-restart"> {{ _("Restart network to apply now (disconnects running guests)") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('netxml-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveNetXml()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Pool Modal -->
+<div class="modal-backdrop" id="pool-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Storage Pool") }}</span>
+      <button class="modal-close" onclick="closeModal('pool-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="pool-name" placeholder="my-pool" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Type") }}</label>
+          <select class="form-control" id="pool-type" onchange="updatePoolFields()">
+            <option value="dir">{{ _("Directory") }}</option>
+            <option value="zfs" translate="no">ZFS</option>
+            <option value="logical">{{ _("Logical (LVM)") }}</option>
+            <option value="netfs">{{ _("Network Filesystem") }}</option>
+            <option value="fs">{{ _("Filesystem") }}</option>
+            <option value="iscsi" translate="no">iSCSI</option>
+            <option value="disk">{{ _("Disk") }}</option>
+          </select>
+        </div>
+      </div>
+      <div id="pool-path-field" class="form-group">
+        <label class="form-label">{{ _("Path *") }}</label>
+        <input class="form-control font-mono" id="pool-path" data-pick="dir" placeholder="/var/lib/libvirt/images/mypool" translate="no">
+      </div>
+      <div id="pool-host-field" class="form-group" style="display:none">
+        <label class="form-label">{{ _("Host") }}</label>
+        <input class="form-control" id="pool-host" placeholder="nfs-server.local" translate="no">
+      </div>
+      <div id="pool-source-field" class="form-group" style="display:none">
+        <label class="form-label">{{ _("Source Path / Device / IQN") }}</label>
+        <input class="form-control font-mono" id="pool-source" placeholder="/exports/kvm" translate="no">
+      </div>
+      <div id="pool-vg-field" class="form-group" style="display:none">
+        <label class="form-label">{{ _("Volume Group Name") }}</label>
+        <input class="form-control" id="pool-vg" placeholder="vg_kvm" translate="no">
+      </div>
+      <div id="pool-zpool-field" class="form-group" style="display:none">
+        <label class="form-label">{{ _("ZPool Name") }}</label>
+        <input class="form-control" id="pool-zpool" placeholder="tank" translate="no">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('pool-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createPool()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create Volume Modal -->
+<div class="modal-backdrop" id="vol-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Volume") }}</span>
+      <button class="modal-close" onclick="closeModal('vol-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Pool *") }}</label>
+        <select class="form-control pool-select" id="vol-pool"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Name *") }}</label>
+        <input class="form-control" id="vol-name" placeholder="my-disk" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Backing image (optional – creates a qcow2 overlay)") }}</label>
+        <input class="form-control font-mono" id="vol-backing" list="dl-disk-volumes" oninput="document.getElementById('vol-size-row').style.display=this.value?'none':''">
+      </div>
+      <div class="form-row" id="vol-size-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Size") }}</label>
+          <div class="inline-unit">
+            <input class="form-control" type="number" id="vol-size" value="20" min="1">
+            <select class="form-control" id="vol-unit">
+              <option value="G" translate="no">GB</option>
+              <option value="T" translate="no">TB</option>
+              <option value="M" translate="no">MB</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Format") }}</label>
+          <select class="form-control" id="vol-format">
+            <option value="qcow2" translate="no">qcow2</option>
+            <option value="raw" translate="no">raw</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('vol-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createVolume()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="vol-move-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Move ISO") }}</span>
+      <button class="modal-close" onclick="closeModal('vol-move-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="mono" id="vol-move-name"></p>
+      <div class="form-group">
+        <label class="form-label">{{ _("Move to pool") }}</label>
+        <select class="form-control" id="vol-move-dest"></select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('vol-move-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="moveVolume()">{{ _("Move") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ISO Download Modal -->
+<div class="modal-backdrop" id="iso-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Download ISO") }}</span>
+      <button class="modal-close" onclick="closeModal('iso-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("URL *") }}</label>
+        <input class="form-control font-mono" id="iso-url" placeholder="https://cdimage.debian.org/…/debian-13.iso" translate="no">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Pool *") }}</label>
+          <select class="form-control pool-select" id="iso-pool"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Filename (optional)") }}</label>
+          <input class="form-control font-mono" id="iso-filename">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Checksum (optional – md5/sha1/sha256/sha512, detected by length)") }}</label>
+        <input class="form-control font-mono" id="iso-checksum">
+      </div>
+      <label class="flex items-center gap-2"><input type="checkbox" id="iso-overwrite"> {{ _("Overwrite if it exists") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('iso-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="downloadIso()"><i class="fa fa-download"></i> {{ _("Download") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Backup Job Modal -->
+<div class="modal-backdrop" id="backup-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="bkp-title">{{ _("Add Backup Job") }}</span>
+      <button class="modal-close" onclick="closeModal('backup-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="bkp-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Job Name *") }}</label>
+          <input class="form-control" id="bkp-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("VM *") }}</label>
+          <select class="form-control" id="bkp-vm"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Backup Directory *") }}</label>
+        <input class="form-control font-mono" id="bkp-path" data-pick="dir" placeholder="/srv/backup/kvm" translate="no">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Cron Schedule (blank = manual only)") }}</label>
+          <input class="form-control font-mono" id="bkp-cron" placeholder="{{ _('0 3 * * *  or  @daily') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Keep (0 = keep all)") }}</label>
+          <input class="form-control" type="number" id="bkp-keep" value="3" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="bkp-email">
+            <option value="">{{ _("Never") }}</option>
+            <option value="onerror">{{ _("On error") }}</option>
+            <option value="always">{{ _("Always") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Full backup every N runs (incremental)") }}</label>
+          <input class="form-control" type="number" id="bkp-full" value="0" min="0">
+        </div>
+      </div>
+      <div class="flex gap-4" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2"><input type="checkbox" id="bkp-enabled" checked> {{ _("Enabled") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="bkp-compress"> {{ _("Compress") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="bkp-incr"> {{ _("Incremental") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="bkp-poweroff"> {{ _("Power off during backup") }}</label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="bkp-samefmt"> {{ _("Keep source disk format") }}</label>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('backup-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveBackupJob()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Restore Modal -->
+<div class="modal-backdrop" id="restore-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Restore –") }} <span id="rs-desc"></span></span>
+      <button class="modal-close" onclick="closeModal('restore-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("VM name (blank = original; an existing VM with this name is replaced)") }}</label>
+        <input class="form-control" id="rs-newname">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Restore disks to directory (blank = original location)") }}</label>
+        <input class="form-control font-mono" id="rs-newpath" data-pick="dir">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('restore-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doRestore()"><i class="fa fa-rotate-left"></i> {{ _("Restore") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fix pool permissions Modal -->
+<div class="modal-backdrop" id="perms-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Fix permissions –") }} <span id="perms-pool"></span></span>
+      <button class="modal-close" onclick="closeModal('perms-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <label class="flex items-center gap-2 mb-2"><input type="radio" name="perms-mode" value="owner" checked> {{ _("chown pool directory to libvirt-qemu:kvm") }}</label>
+      <label class="flex items-center gap-2 mb-2" style="margin-left:24px"><input type="checkbox" id="perms-recursive"> {{ _("Recursive") }}</label>
+      <label class="flex items-center gap-2"><input type="radio" name="perms-mode" value="parents"> {{ _("Add o+x to all parent directories (lets qemu traverse the path)") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('perms-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doFixPerms()">{{ _("Apply") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Appliance Modal -->
+<div class="modal-backdrop" id="app-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Install Appliance") }}</span>
+      <button class="modal-close" onclick="closeModal('app-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Appliance") }}</label>
+        <select class="form-control" id="app-name" onchange="updateAppliance()">
+          <option value="homeassistant" translate="no">Home Assistant OS</option>
+          <option value="omv8">{{ _("OpenMediaVault 8 (installer ISO)") }}</option>
+          <option value="ipfire">{{ _("IPFire (installer ISO)") }}</option>
+          <option value="talos" translate="no">Talos Linux</option>
+          <option value="redox" translate="no">Redox OS</option>
+        </select>
+        <div class="text-sm text-muted mt-1" id="app-desc"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("VM name *") }}</label>
+          <input class="form-control" id="app-vmname">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Storage pool *") }}</label>
+          <select class="form-control pool-select" id="app-pool"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Network type") }}</label>
+          <select class="form-control" id="app-nettype" onchange="fillNetSelect('app-netname', this.value)">
+            <option value="network">{{ _("Virtual network") }}</option>
+            <option value="bridge">{{ _("Host bridge") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Network / Bridge *") }}</label>
+          <select class="form-control" id="app-netname"></select>
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group app-f" data-apps="homeassistant omv8 ipfire talos">
+          <label class="form-label">{{ _("Version") }}</label>
+          <input class="form-control" id="app-version">
+        </div>
+        <div class="form-group app-f" data-apps="ipfire">
+          <label class="form-label">{{ _("Core update") }}</label>
+          <input class="form-control" id="app-core" value="201">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Memory (MiB)") }}</label>
+          <input class="form-control" type="number" id="app-memory">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("vCPUs") }}</label>
+          <input class="form-control" type="number" id="app-vcpus" value="2">
+        </div>
+        <div class="form-group app-f" data-apps="omv8 ipfire talos">
+          <label class="form-label">{{ _("Disk (GB)") }}</label>
+          <input class="form-control" type="number" id="app-disksize">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('app-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="installAppliance()"><i class="fa fa-download"></i> {{ _("Install") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create LXC Modal -->
+<div class="modal-backdrop" id="lxc-create-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New LXC Container") }}</span>
+      <button class="modal-close" onclick="closeModal('lxc-create-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="lxc-name" placeholder="my-container" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Rootfs Path *") }}</label>
+          <input class="form-control font-mono" id="lxc-rootfs" placeholder="/var/lib/lxc/my-container/rootfs" translate="no">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("vCPUs") }}</label>
+          <input class="form-control" type="number" id="lxc-vcpus" value="1" min="1" max="64">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Memory") }}</label>
+          <div class="inline-unit">
+            <input class="form-control" type="number" id="lxc-memory" value="512" min="1">
+            <select class="form-control" id="lxc-memory-unit">
+              <option value="MiB" translate="no">MiB</option>
+              <option value="GiB" translate="no">GiB</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Network type") }}</label>
+          <select class="form-control" id="lxc-net-type" onchange="fillNetSelect('lxc-network', this.value)">
+            <option value="network">{{ _("Virtual network") }}</option>
+            <option value="bridge">{{ _("Host bridge") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Network") }}</label>
+          <select class="form-control" id="lxc-network"><option value="default">{{ _("default") }}</option></select>
+        </div>
+      </div>
+      <fieldset class="box">
+        <legend>{{ _("Bootstrap Image (optional)") }}</legend>
+        <div class="form-group" style="margin-bottom:8px">
+          <label class="form-label">{{ _("Distribution Image") }}</label>
+          <select class="form-control" id="lxc-image">
+            <option value="">{{ _("None (use existing rootfs)") }}</option>
+          </select>
+        </div>
+        <button class="btn btn-sm btn-secondary" type="button" onclick="loadLxcImages()"><i class="fa fa-refresh"></i> {{ _("Load images from linuxcontainers.org") }}</button>
+        <div id="lxc-images-status" class="text-sm text-muted" style="margin-top:4px"></div>
+      </fieldset>
+      <label class="flex items-center gap-2"><input type="checkbox" id="lxc-autostart"> {{ _("Autostart") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('lxc-create-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createLxc()"><i class="fa fa-plus"></i> {{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- LXC Snapshot Modal -->
+<div class="modal-backdrop" id="lxc-snap-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Snapshots –") }} <span id="lxc-snap-ct-name"></span></span>
+      <button class="modal-close" onclick="closeModal('lxc-snap-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="lxc-snap-list" style="margin-bottom:14px"></div>
+      <div class="flex gap-2">
+        <input class="form-control" id="lxc-snap-name-input" placeholder="Snapshot name (optional)" translate="no">
+        <button class="btn btn-primary" onclick="createLxcSnap()"><i class="fa fa-camera"></i> {{ _("Create") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Output Modal -->
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+let cloneVM = null;
+let poolList = [];
+let netCache = null;
+let bridgeCache = null;
+let mg = { name: null, type: 'vm', details: null };   // VM / container being managed
+let restorePoints = [];
+let restoreSel = null;
+let permsPool = null;
+
+const enc = encodeURIComponent;
+
+// libvirt's and LXC's state words, as virsh and lxc-ls print them
+const STATE_WORDS = { running: _('running'), 'shut off': _('shut off'), paused: _('paused'), pmsuspended: _('suspended'),
+  idle: _('idle'), crashed: _('crashed'), 'in shutdown': _('shutting down'), blocked: _('blocked'), stopped: _('stopped'),
+  starting: _('starting'), stopping: _('stopping'), frozen: _('frozen') };
+const stateWord = s => STATE_WORDS[(s || '').toLowerCase()] || s;
+
+function stateClass(s) {
+  if (!s) return '';
+  s = s.toLowerCase();
+  if (s === 'running') return 'state-running';
+  if (s === 'paused' || s === 'pmsuspended') return 'state-paused';
+  return 'state-off';
+}
+
+function showOutput(title, text) {
+  document.getElementById('output-title').textContent = title;
+  document.getElementById('output-box').textContent = text;
+  openModal('output-modal');
+}
+
+// Show the result of a {ok, stdout, stderr} call: toast on success, output on failure
+function handleResult(r, okMsg, title) {
+  if (r.ok) {
+    showToast(okMsg || _('Done'), 'success');
+  } else {
+    showToast(_('Failed'), 'error');
+    showOutput(title || _('Error'), r.stderr || r.stdout || _('Unknown error'));
+  }
+  return r.ok;
+}
+
+async function call(method, url, body, okMsg, title) {
+  try {
+    return handleResult(await api(method, url, body), okMsg, title);
+  } catch (e) {
+    showToast(e.message, 'error');
+    return false;
+  }
+}
+
+function fmtSize(b) { return b == null || b === '' ? '—' : fmtBytes(+b); }
+
+function opts(list, sel) {
+  return list.map(o => {
+    const [v, t] = Array.isArray(o) ? o : [o, o];
+    return `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(t)}</option>`;
+  }).join('');
+}
+
+// ---- shared selectors ----
+
+async function getNetworks(force) {
+  if (!netCache || force) {
+    try { netCache = (await get('/kvm/api/networks')).map(n => n.Name); } catch (e) { netCache = ['default']; }
+  }
+  return netCache;
+}
+
+async function getBridges() {
+  if (!bridgeCache) {
+    try { bridgeCache = await get('/kvm/api/host/bridges'); } catch (e) { bridgeCache = []; }
+  }
+  return bridgeCache;
+}
+
+async function fillNetSelect(id, type) {
+  const list = type === 'bridge' ? await getBridges() : await getNetworks();
+  document.getElementById(id).innerHTML = list.length ? opts(list) : `<option value="">(none)</option>`;
+}
+
+async function ensurePools(force) {
+  if (!poolList.length || force) {
+    try { poolList = await get('/kvm/api/pools'); } catch (e) { poolList = []; }
+  }
+  refreshPoolSelectors();
+  return poolList;
+}
+
+function refreshPoolSelectors() {
+  const names = poolList.map(p => p.name);
+  const volSel = document.getElementById('vol-pool-select');
+  const cur = volSel.value;
+  // The "/" values can't clash with pool names: libvirt refuses "/" in them
+  volSel.innerHTML = opts(VOL_VIEWS, cur) +
+    (names.length ? `<optgroup label="Pools">${opts(names, cur)}</optgroup>` : '');
+  document.querySelectorAll('.pool-select').forEach(s => { const v = s.value; s.innerHTML = opts(names, v); });
+  document.getElementById('vm-disk-pool').innerHTML = opts(names);
+}
+
+async function loadVolumeLists() {
+  try {
+    const vols = await get('/kvm/api/volumes');
+    document.getElementById('dl-isos').innerHTML =
+      vols.filter(v => v.name.toLowerCase().endsWith('.iso')).map(v => `<option value="${esc(v.path)}">`).join('');
+    document.getElementById('dl-disk-volumes').innerHTML =
+      vols.filter(v => !v.name.toLowerCase().endsWith('.iso')).map(v => `<option value="${esc(v.path)}">`).join('');
+  } catch (e) { /* datalists are optional */ }
+}
+
+// ---- VMs ----
+
+async function loadVMs() {
+  const tbody = document.getElementById('vm-tbody');
+  tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:24px"><span class="spinner"></span></td></tr>`;
+  try {
+    const vms = await get('/kvm/api/vms');
+    if (!vms.length) {
+      tbody.innerHTML = `<tr><td colspan="9" class="empty">${esc(_('No VMs found'))}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = vms.map(v => {
+      const n = jsq(v.name);
+      const running = v.state === 'running';
+      const paused = v.state === 'paused' || v.state === 'pmsuspended';
+      const gtypes = Object.keys(v.graphics || {});
+      const display = gtypes.length ? gtypes.map(g => {
+        const live = running && v.graphics[g];
+        return live
+          ? `<button class="btn btn-sm btn-secondary" onclick="openConsole(${n},'${g}')" title="${esc(_('Open {name} web console', { name: g.toUpperCase() }))}"><i class="fa fa-display"></i> ${g.toUpperCase()}</button>`
+          : `<span class="text-muted text-sm">${g.toUpperCase()}</span>`;
+      }).join(' ') : '—';
+      const serial = running && v.serial
+        ? ` <button class="btn btn-sm btn-secondary" onclick="openSerialConsole(${n})" title="${esc(_('Serial console: text only; the guest must send its console there (Linux: console=ttyS0). Leave with Ctrl+]'))}"><i class="fa fa-terminal"></i> ${esc(_('Serial'))}</button>`
+        : '';
+      const shown = gtypes.find(g => running && v.graphics[g]);
+      const thumb = running
+        ? `<img class="vm-thumb" alt="Screen of ${esc(v.name)}" data-thumb="/kvm/api/vms/${enc(v.name)}/thumbnail"
+             ${shown ? `onclick="openConsole(${n},'${shown}')" title="${esc(_('Open console'))}"` : ''}
+             onerror="this.replaceWith(Object.assign(document.createElement('span'), {className: 'text-muted', textContent: '—'}))">`
+        : '—';
+      return `<tr>
+        <td><strong>${esc(v.name)}</strong></td>
+        <td>${thumb}</td>
+        <td class="nowrap"><span class="${stateClass(v.state)}">${esc(stateWord(v.state))}</span></td>
+        <td>${esc(v.vcpus || '—')}</td>
+        <td class="nowrap">${esc(v.memory || '—')}</td>
+        <td><a href="#" onclick="openManage(${n},'vm','vmm-snapshots');return false">${v.snapshots || 0}</a></td>
+        <td class="nowrap">${display === '—' && serial ? '' : display}${serial}</td>
+        <td>${v.autostart === 'enable' ? `<span style="color:var(--success)">✓</span>` : '—'}</td>
+        <td class="nowrap">
+          ${running
+            ? `<button class="btn btn-sm btn-warning" onclick="vmCmd(${n},'shutdown')" title="${esc(_('Shutdown'))}"><i class="fa fa-power-off"></i></button>
+               <button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'destroy')" title="${esc(_('Force off'))}"><i class="fa fa-bolt"></i></button>
+               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'reboot')" title="${esc(_('Reboot'))}"><i class="fa fa-rotate-right"></i></button>
+               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'reset')" title="${esc(_('Reset'))}"><i class="fa fa-arrows-rotate"></i></button>
+               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'suspend')" title="${esc(_('Pause'))}"><i class="fa fa-pause"></i></button>`
+            : paused
+              ? `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'resume')" title="${esc(_('Resume'))}"><i class="fa fa-play"></i></button>
+                 <button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'destroy')" title="${esc(_('Force off'))}"><i class="fa fa-bolt"></i></button>`
+              : `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'vm')" title="${esc(_('Manage'))}"><i class="fa fa-sliders"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="openClone(${n})" title="${esc(_('Clone'))}"><i class="fa fa-copy"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="deleteVM(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join('');
+    // After the column layout is applied, so hidden thumbnails aren't fetched
+    setTimeout(loadThumbs);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="9" style="padding:16px;color:var(--danger)">${esc(e.message)}</td></tr>`;
+  }
+}
+
+// Power actions that interrupt a running guest ask first; start, pause and resume don't.
+const POWER_CONFIRM = {
+  shutdown: n => _('Shut down {name}?', { name: n }),
+  reboot: n => _('Reboot {name}?', { name: n }),
+  destroy: n => _('Force off {name}? This is like pulling the power cord: unsaved data in it is lost.', { name: n }),
+  reset: n => _('Reset {name}? This is like pressing the reset button: unsaved data in it is lost.', { name: n }),
+};
+
+async function vmCmd(name, cmd) {
+  if (POWER_CONFIRM[cmd] && !confirmAction(POWER_CONFIRM[cmd](name))) return;
+  try {
+    const r = await post(`/kvm/api/vms/${enc(name)}/command`, { command: cmd });
+    showToast(r.ok ? _('{command} sent to {name}', { command: cmd, name }) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    setTimeout(loadVMs, 1500);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteVM(name) {
+  if (!confirm(_('Delete VM "{name}"? Snapshots and NVRAM are removed too.', { name }))) return;
+  const withStorage = confirm(_('Also delete the disk images of "{name}"?', { name }) + '\n\n' + _('OK = delete disks (ISOs are kept), Cancel = keep disks.'));
+  try {
+    const r = await del(`/kvm/api/vms/${enc(name)}?storage=${withStorage}`);
+    if (handleResult(r, _('VM deleted'), _('Delete VM'))) loadVMs();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Thumbnails are only fetched for a visible Screen column, and refreshed
+// while the page is in view; the server keeps each for 30s anyway.
+function loadThumbs() {
+  document.querySelectorAll('#vm-tbody img[data-thumb]').forEach(img => {
+    if (img.closest('td').classList.contains('col-hidden')) return;
+    img.src = tnUrl(`${img.dataset.thumb}?t=${Date.now()}`);
+  });
+}
+document.addEventListener('colschange', loadThumbs);
+poll(loadThumbs, 30000);
+
+// The VNC/SPICE console page comes from ThothNAS, behind its login, and is
+// shown in the shared console dialog (main.js), which can move it to a tab
+async function openConsole(name, type) {
+  let url;
+  try {
+    url = (await post(`/kvm/api/vms/${enc(name)}/console`, { type })).url;
+  } catch (e) {
+    showToast(e.message, 'error');
+    return;
+  }
+  openConsoleDialog(`${name} – ${type.toUpperCase()} console`, url);
+}
+
+// A VM's serial console (virsh console), through the Terminal's console page
+function openSerialConsole(name) {
+  openConsoleDialog(_('{name} – serial console', { name }), `/terminal/console?type=kvm&target=${enc(name)}`);
+}
+
+// An LXC container's console, through the Terminal's console page
+function openLxcConsole(name) {
+  openConsoleDialog(`${name} – console`, `/terminal/console?type=lxc&target=${enc(name)}`);
+}
+
+// ---- Create VM ----
+
+async function openCreateVM() {
+  try {
+    // A searchable list: the value is the short ID virt tools use, the label its full name
+    const oses = await get('/kvm/api/oslist');
+    document.getElementById('vm-os-list').innerHTML = oses.map(o => `<option value="${esc(o.id)}" label="${esc(o.name)}">`).join('');
+  } catch (e) { /* keep default */ }
+  await ensurePools();
+  await fillNetSelect('vm-network', document.getElementById('vm-net-type').value);
+  await loadVolumeLists();
+  vmOsChanged();
+  openModal('vm-create-modal');
+}
+
+// Windows gets a second disc for its drivers, filled in when virtio-win.iso is in a pool
+function vmOsChanged() {
+  const win = document.getElementById('vm-os').value.trim().startsWith('win');
+  document.getElementById('vm-iso2-group').classList.toggle('hidden', !win);
+  const iso2 = document.getElementById('vm-iso2');
+  if (win && !iso2.value) {
+    const found = [...document.querySelectorAll('#dl-isos option')].find(o => /virtio-win[^\/]*\.iso$/i.test(o.value));
+    if (found) iso2.value = found.value;
+  }
+}
+
+async function createVM() {
+  const val = id => document.getElementById(id).value;
+  const chk = id => document.getElementById(id).checked;
+  const data = {
+    name: val('vm-name').trim(),
+    os: val('vm-os'),
+    vcpus: +val('vm-vcpus'),
+    memory: +val('vm-memory'),
+    memory_unit: val('vm-memory-unit'),
+    cpu_mode: val('vm-cpu-mode'),
+    disk_pool: val('vm-disk-pool'),
+    disk_size: +val('vm-disk-size'),
+    disk_unit: val('vm-disk-unit'),
+    disk_format: val('vm-disk-format'),
+    disk_bus: val('vm-disk-bus'),
+    disk_path: val('vm-disk-path').trim(),
+    net_type: val('vm-net-type'),
+    network: val('vm-network'),
+    net_model: val('vm-net-model'),
+    graphics: val('vm-graphics'),
+    iso: val('vm-iso').trim(),
+    iso2: val('vm-os').trim().startsWith('win') ? val('vm-iso2').trim() : '',
+    uefi: chk('vm-uefi'),
+    secure_boot: chk('vm-secure'),
+    tpm: chk('vm-tpm'),
+    autostart: chk('vm-autostart'),
+    start: chk('vm-start'),
+  };
+  if (!data.name) { showToast(_('Name required'), 'error'); return; }
+  try {
+    showToast(_('Creating VM…'), 'info');
+    const r = await post('/kvm/api/vms', data);
+    if (handleResult(r, _('VM created'), _('Create VM error'))) {
+      closeModal('vm-create-modal');
+      loadVMs();
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Clone ----
+
+function openClone(name) {
+  cloneVM = name;
+  document.getElementById('clone-src-name').textContent = name;
+  document.getElementById('clone-new-name').value = name + '-clone';
+  openModal('clone-modal');
+}
+
+async function doClone() {
+  const newname = document.getElementById('clone-new-name').value.trim();
+  if (!newname) { showToast(_('Name required'), 'error'); return; }
+  closeModal('clone-modal');
+  runTask(`/kvm/api/vms/${enc(cloneVM)}/clone`, { newname }, `Clone ${cloneVM}`, ok => ok && loadVMs());
+}
+
+// ---- Manage modal ----
+
+function q() { return mg.type === 'lxc' ? '?type=lxc' : ''; }
+function vmUrl(suffix) { return `/kvm/api/vms/${enc(mg.name)}${suffix || ''}${q()}`; }
+
+function selectManageTab(id) {
+  const root = document.getElementById('vmm-tabs');
+  root.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
+  root.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === id));
+}
+
+async function openManage(name, type, tab) {
+  mg = { name, type: type || 'vm', details: null };
+  const isVm = mg.type === 'vm';
+  document.getElementById('vmm-kind').textContent = isVm ? _('VM') : _('Container');
+  document.getElementById('vmm-name').textContent = name;
+  document.querySelectorAll('#vm-modal .vm-only').forEach(el => el.classList.toggle('hidden', !isVm));
+  document.getElementById('fs-tgt-label').textContent = isVm ? _('Mount tag') : _('Mount point in container');
+  document.getElementById('fs-tgt').placeholder = isVm ? 'data' : '/mnt/data';
+  selectManageTab(tab || 'vmm-overview');
+  openModal('vm-modal');
+  await refreshManage();
+  if (tab === 'vmm-snapshots') refreshSnapList();
+  if (isVm) {
+    ensurePools();
+    loadVolumeLists();
+  }
+  fillNetSelect('an-source', document.getElementById('an-type').value);
+}
+
+function closeManage() {
+  closeModal('vm-modal');
+  if (mg.type === 'lxc') loadLxc(); else loadVMs();
+}
+
+async function refreshManage() {
+  let d;
+  try {
+    d = await get(vmUrl('/details'));
+  } catch (e) {
+    document.getElementById('vmm-info').innerHTML = `<div style="color:var(--danger)">${esc(e.message)}</div>`;
+    return;
+  }
+  mg.details = d;
+  document.getElementById('vmm-state').innerHTML = `<span class="${stateClass(d.state)}">(${esc(stateWord(d.state))})</span>`;
+  const info = [
+    ['UUID', d.uuid], [_('Architecture'), d.arch], [_('Machine'), d.machine || '—'],
+    [_('Firmware'), mg.type === 'vm' ? d.firmware.toUpperCase() : '—'], [_('CPU mode'), d.cpu_mode || '—'],
+    [_('vCPUs'), d.vcpus], [_('Memory'), fmtBytes(d.memory_kib * 1024)],
+  ];
+  document.getElementById('vmm-info').innerHTML = info.map(([k, v]) => `<div>${k}</div><div class="font-mono">${esc(v)}</div>`).join('');
+  document.getElementById('vmm-vcpus').value = d.vcpus;
+  const mib = Math.round(d.memory_kib / 1024);
+  const gib = mib % 1024 === 0;
+  document.getElementById('vmm-memory').value = gib ? mib / 1024 : mib;
+  document.getElementById('vmm-memory-unit').value = gib ? 'GiB' : 'MiB';
+  document.getElementById('vmm-migratable').checked = d.migratable;
+  document.getElementById('vmm-migratable-wrap').classList.toggle('hidden', mg.type !== 'vm' || d.cpu_mode !== 'host-passthrough');
+  document.getElementById('vmm-sharepages').checked = d.sharepages;
+  document.getElementById('vmm-autostart').checked = d.autostart;
+  document.getElementById('vmm-notes').value = d.description;
+  renderDisks(d);
+  renderNics(d);
+  renderHostdevs(d);
+  renderFs(d);
+  renderGraphics(d);
+  renderBoot(d);
+}
+
+async function saveCpuMem() {
+  const body = {
+    vcpus: +document.getElementById('vmm-vcpus').value,
+    memory: +document.getElementById('vmm-memory').value,
+    memory_unit: document.getElementById('vmm-memory-unit').value,
+  };
+  if (await call('POST', vmUrl('/cpumem'), body, _('Saved – applies on next boot'), _('CPU / memory'))) refreshManage();
+}
+
+async function setMigratable(on) {
+  await call('POST', vmUrl('/migratable'), { migratable: on }, on ? _('Migratable on') : _('Migratable off'));
+}
+
+async function setSharePages(on) {
+  await call('POST', vmUrl('/sharepages'), { share: on }, on ? _('Memory sharing on – applies on next boot') : _('Memory sharing off – applies on next boot'));
+}
+
+async function setAutostart(on) {
+  const url = mg.type === 'lxc' ? `/kvm/api/lxc/${enc(mg.name)}/autostart` : vmUrl('/autostart');
+  try {
+    const r = await post(url, { enable: on });
+    showToast(r.ok ? (on ? _('Autostart enabled') : _('Autostart disabled')) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveNotes() {
+  await call('PUT', vmUrl('/notes'), { notes: document.getElementById('vmm-notes').value }, _('Notes saved'));
+}
+
+// Disks
+function renderDisks(d) {
+  const el = document.getElementById('vmm-disk-list');
+  if (!d.disks.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No disks'))}</div>`; return; }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Target'))}</th><th>${esc(_('Device'))}</th><th>${esc(_('Bus'))}</th><th>${esc(_('Format'))}</th><th>${esc(_('Source'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+    <tbody>${d.disks.map(k => {
+      const t = jsq(k.target);
+      const cd = k.device === 'cdrom';
+      return `<tr>
+        <td class="mono">${esc(k.target)}</td><td>${esc(k.device)}</td><td>${esc(k.bus)}</td><td>${esc(k.format)}</td>
+        <td class="path" title="${esc(k.source)}">${esc(k.source || '—')}</td>
+        <td class="nowrap">
+          ${cd ? `<button class="btn btn-sm btn-secondary" onclick="changeMedia(${t})" title="${esc(_('Change disc'))}"><i class="fa fa-compact-disc"></i></button>
+                  <button class="btn btn-sm btn-secondary" onclick="ejectMedia(${t})" title="${esc(_('Eject'))}"><i class="fa fa-eject"></i></button>`
+               : `<button class="btn btn-sm btn-secondary" onclick="resizeDisk(${t})" title="${esc(_('Resize'))}"><i class="fa fa-up-right-and-down-left-from-center"></i></button>`}
+          <button class="btn btn-sm btn-danger" onclick="detachDisk(${t})" title="${esc(_('Remove from VM'))}"><i class="fa fa-minus"></i></button>
+        </td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+}
+
+async function updateAddDisk() {
+  const mode = document.getElementById('ad-mode').value;
+  document.querySelectorAll('.ad-f').forEach(el => el.classList.toggle('hidden', !el.dataset.modes.split(' ').includes(mode)));
+  document.getElementById('ad-bus-wrap').classList.toggle('hidden', mode === 'cdrom' || mode === 'hostcdrom');
+  if (mode === 'host') {
+    const list = await get('/kvm/api/host/disks').catch(() => []);
+    document.getElementById('ad-hostdisk').innerHTML = list.length ? opts(list) : `<option value="">(none)</option>`;
+  } else if (mode === 'hostcdrom') {
+    const list = await get('/kvm/api/host/optical').catch(() => []);
+    document.getElementById('ad-hostcd').innerHTML = list.length ? opts(list) : `<option value="">(none)</option>`;
+  }
+}
+
+async function addDisk() {
+  const val = id => document.getElementById(id).value.trim();
+  const mode = val('ad-mode');
+  const body = { mode, bus: val('ad-bus'), serial: val('ad-serial'), wwn: val('ad-wwn') };
+  if (mode === 'new') Object.assign(body, { pool: val('ad-pool'), size: +val('ad-size'), unit: val('ad-unit'), format: val('ad-format'), volname: val('ad-volname') });
+  if (mode === 'existing') body.path = val('ad-path');
+  if (mode === 'host') body.path = val('ad-hostdisk');
+  if (mode === 'cdrom') body.path = val('ad-iso');
+  if (mode === 'hostcdrom') body.path = val('ad-hostcd');
+  if (await call('POST', vmUrl('/disks'), body, _('Storage added'), _('Add storage'))) refreshManage();
+}
+
+async function detachDisk(target) {
+  if (!confirmAction(_('Remove {target} from {name}? The image file is kept.', { target, name: mg.name }))) return;
+  if (await call('DELETE', vmUrl(`/disks/${enc(target)}`), undefined, _('Removed'), _('Remove disk'))) refreshManage();
+}
+
+async function resizeDisk(target) {
+  const v = prompt(_('Resize {target} by how many GB? (negative shrinks – the VM must be off and the guest filesystem shrunk first)', { target }), '10');
+  if (!v || isNaN(+v)) return;
+  if (await call('POST', vmUrl(`/disks/${enc(target)}/resize`), { amount: +v, unit: 'G' }, _('Resized – grow the partition inside the guest'), _('Resize'))) refreshManage();
+}
+
+async function changeMedia(target) {
+  await loadVolumeLists();
+  const isos = [...document.querySelectorAll('#dl-isos option')].map(o => o.value);
+  const v = prompt(_('ISO path for {target}:', { target }) + '\n\n' + _('Available:') + '\n' + (isos.join('\n') || _('(no ISOs in pools)')), isos[0] || '');
+  if (!v) return;
+  if (await call('POST', vmUrl(`/disks/${enc(target)}/media`), { source: v }, _('Disc changed'), _('Change disc'))) refreshManage();
+}
+
+async function ejectMedia(target) {
+  if (await call('POST', vmUrl(`/disks/${enc(target)}/media`), { eject: true, force: true }, _('Ejected'), _('Eject'))) refreshManage();
+}
+
+// NICs
+function renderNics(d) {
+  const el = document.getElementById('vmm-nic-list');
+  if (!d.nics.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No network adapters'))}</div>`; return; }
+  el.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Type'))}</th><th>${esc(_('Source'))}</th><th>${esc(_('Model'))}</th><th>MAC</th><th>${esc(_('Host device'))}</th><th></th></tr></thead>
+    <tbody>${d.nics.map(n => `<tr>
+      <td>${esc(n.type)}</td><td class="mono">${esc(n.source)}</td><td>${esc(n.model)}</td>
+      <td class="mono">${esc(n.mac)}</td><td class="mono">${esc(n.target || '—')}</td>
+      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeNic(${jsq(n.mac)})"><i class="fa fa-minus"></i></button></td>
+    </tr>`).join('')}</tbody></table></div>`;
+}
+
+async function addNic() {
+  const type = document.getElementById('an-type').value;
+  const source = document.getElementById('an-source').value;
+  const body = { type, model: document.getElementById('an-model').value, mac: document.getElementById('an-mac').value.trim() };
+  body[type === 'bridge' ? 'bridge' : 'network'] = source;
+  if (await call('POST', vmUrl('/nics'), body, _('Adapter added'), _('Add adapter'))) {
+    document.getElementById('an-mac').value = '';
+    refreshManage();
+  }
+}
+
+async function removeNic(mac) {
+  if (!confirmAction(_('Remove adapter {mac}?', { mac }))) return;
+  if (await call('DELETE', vmUrl(`/nics/${enc(mac)}`), undefined, _('Adapter removed'), _('Remove adapter'))) refreshManage();
+}
+
+// Host devices
+async function renderHostdevs(d) {
+  const el = document.getElementById('vmm-hostdev-list');
+  el.innerHTML = d.hostdevs.length ? `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Type'))}</th><th>${esc(_('Device'))}</th><th></th></tr></thead>
+    <tbody>${d.hostdevs.map(h => `<tr>
+      <td>${esc(h.type.toUpperCase())}</td><td class="mono">${esc(h.description)}</td>
+      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeHostdev(${h.index})"><i class="fa fa-minus"></i></button></td>
+    </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No passthrough devices'))}</div>`;
+  if (mg.type !== 'vm') return;
+  const [usb, pci] = await Promise.all([get('/kvm/api/host/usb').catch(() => []), get('/kvm/api/host/pci').catch(() => [])]);
+  document.getElementById('usb-select').innerHTML = usb.map((u, i) =>
+    `<option value="${i}" data-u='${esc(JSON.stringify(u))}'>${esc(u.description)}</option>`).join('');
+  document.getElementById('pci-select').innerHTML = opts(pci.map(p => [p.address, p.description]));
+}
+
+async function addUsb() {
+  const sel = document.getElementById('usb-select');
+  const opt = sel.options[sel.selectedIndex];
+  if (!opt) return;
+  const u = JSON.parse(opt.dataset.u);
+  const body = { ...u, byaddress: document.getElementById('usb-byaddr').checked };
+  if (await call('POST', vmUrl('/usb'), body, _('USB device added'), _('Add USB'))) refreshManage();
+}
+
+async function addPci() {
+  const address = document.getElementById('pci-select').value;
+  if (!address || !confirmAction(_('Pass through PCI device {address}? It will be detached from the host.', { address }))) return;
+  if (await call('POST', vmUrl('/pci'), { address }, _('PCI device added'), _('Add PCI'))) refreshManage();
+}
+
+async function removeHostdev(index) {
+  if (!confirmAction(_('Remove this passthrough device?'))) return;
+  if (await call('DELETE', vmUrl(`/hostdevs/${index}`), undefined, _('Device removed'), _('Remove device'))) refreshManage();
+}
+
+// Filesystems
+function renderFs(d) {
+  const el = document.getElementById('vmm-fs-list');
+  el.innerHTML = d.filesystems.length ? `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Host directory'))}</th><th>${mg.type === 'vm' ? esc(_('Tag')) : esc(_('Mount point'))}</th><th>${esc(_('Driver'))}</th><th></th></tr></thead>
+    <tbody>${d.filesystems.map(f => `<tr>
+      <td class="mono">${esc(f.source)}</td><td class="mono">${esc(f.target)}</td><td>${esc(f.driver)}</td>
+      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeFs(${jsq(f.source)}, ${jsq(f.target)})"><i class="fa fa-minus"></i></button></td>
+    </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No shared filesystems'))}</div>`;
+}
+
+async function addFs() {
+  const body = {
+    source: document.getElementById('fs-src').value.trim(),
+    target: document.getElementById('fs-tgt').value.trim(),
+    driver: document.getElementById('fs-driver').value,
+  };
+  if (await call('POST', vmUrl('/filesystems'), body, _('Filesystem added'), _('Add filesystem'))) refreshManage();
+}
+
+async function removeFs(source, target) {
+  if (!confirmAction(_('Remove {source} → {target}?', { source, target }))) return;
+  if (await call('POST', vmUrl('/filesystems/remove'), { source, target }, _('Removed'), _('Remove filesystem'))) refreshManage();
+}
+
+// Display
+function renderGraphics(d) {
+  const el = document.getElementById('vmm-graphics-list');
+  const running = d.state === 'running';
+  // libvirt allows only one display of each type
+  for (const t of ['vnc', 'spice'])
+    document.getElementById(`vmm-add-${t}`).style.display = d.graphics.some(g => g.type === t) ? 'none' : '';
+  el.innerHTML = d.graphics.length ? `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Type'))}</th><th>${esc(_('Port'))}</th><th>${esc(_('Listen'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+    <tbody>${d.graphics.map(g => `<tr>
+      <td>${esc(g.type.toUpperCase())}</td><td class="mono">${esc(running && +g.port > 0 ? g.port : 'auto')}</td><td class="mono">${esc(g.listen)}</td>
+      <td class="nowrap">
+        ${running && (g.type === 'vnc' || g.type === 'spice') ? `<button class="btn btn-sm btn-primary" onclick="openConsole(${jsq(mg.name)}, '${g.type}')"><i class="fa fa-display"></i> ${esc(_('Console'))}</button>` : ''}
+        <button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeGraphics('${esc(g.type)}')"><i class="fa fa-minus"></i></button>
+      </td>
+    </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No graphical display'))}</div>`;
+}
+
+async function addGraphics(type) {
+  if (await call('POST', vmUrl('/graphics'), { type }, _('{name} added – applies on next boot', { name: type.toUpperCase() }), _('Add display'))) refreshManage();
+}
+
+async function removeGraphics(type) {
+  if (!confirmAction(_('Remove {name} display?', { name: type.toUpperCase() }))) return;
+  if (await call('DELETE', vmUrl(`/graphics/${type}`), undefined, _('Display removed'), _('Remove display'))) refreshManage();
+}
+
+// Boot
+function renderBoot(d) {
+  const devs = [['', _('None')], ...d.boot.devices.map(x => [x.id, x.description])];
+  const n = Math.max(4, d.boot.order.length);
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    html += `<div class="form-group"><label class="form-label">Boot device ${i + 1}</label>
+      <select class="form-control boot-sel">${opts(devs, d.boot.order[i] || '')}</select></div>`;
+  }
+  document.getElementById('vmm-boot-selects').innerHTML = html;
+  document.getElementById('vmm-bootmenu').checked = d.boot.bootmenu;
+}
+
+async function saveBoot() {
+  const order = [...document.querySelectorAll('.boot-sel')].map(s => s.value).filter(Boolean);
+  const body = { order, bootmenu: document.getElementById('vmm-bootmenu').checked };
+  if (await call('PUT', vmUrl('/boot'), body, _('Boot order saved'), _('Boot order'))) refreshManage();
+}
+
+// Snapshots
+async function refreshSnapList() {
+  const el = document.getElementById('snap-list');
+  el.innerHTML = `<span class="spinner"></span>`;
+  try {
+    const snaps = await get(vmUrl('/snapshots'));
+    if (!snaps.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No snapshots'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Created'))}</th><th>${esc(_('State'))}</th><th>${esc(_('Actions'))}</th></tr></thead><tbody>` +
+      snaps.map(s => `<tr>
+        <td class="mono">${esc(s.name)}</td><td class="nowrap">${esc(s.created)}</td><td>${esc(s.state)}</td>
+        <td class="nowrap">
+          <button class="btn btn-sm btn-secondary" onclick="revertSnap(${jsq(s.name)})">${esc(_('Revert'))}</button>
+          <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteSnap(${jsq(s.name)})"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`).join('') + `</tbody></table></div>`;
+  } catch (e) { el.innerHTML = `<div style="color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function createSnapshot() {
+  const body = {
+    name: document.getElementById('snap-name-input').value.trim(),
+    description: document.getElementById('snap-desc-input').value.trim(),
+  };
+  showToast(_('Creating snapshot…'), 'info');
+  if (await call('POST', vmUrl('/snapshots'), body, _('Snapshot created'), _('Snapshot'))) {
+    document.getElementById('snap-name-input').value = '';
+    document.getElementById('snap-desc-input').value = '';
+    refreshSnapList();
+  }
+}
+
+async function deleteSnap(snap) {
+  if (!confirmAction(_('Delete snapshot {name}?', { name: snap }))) return;
+  if (await call('DELETE', vmUrl(`/snapshots/${enc(snap)}`), undefined, _('Snapshot deleted'), _('Delete snapshot'))) refreshSnapList();
+}
+
+async function deleteAllSnaps() {
+  if (!confirmAction(_('Delete ALL snapshots of {name}?', { name: mg.name }))) return;
+  if (await call('DELETE', vmUrl('/snapshots'), undefined, _('All snapshots deleted'), _('Delete snapshots'))) refreshSnapList();
+}
+
+async function revertSnap(snap) {
+  if (!confirmAction(_('Revert {name} to snapshot {snap}? Current state is lost.', { name: mg.name, snap }))) return;
+  if (await call('POST', vmUrl(`/snapshots/${enc(snap)}/revert`), undefined, _('Reverted'), _('Revert snapshot'))) refreshManage();
+}
+
+// Backup / move / linked clone
+function backupNow() {
+  const path = document.getElementById('bn-path').value.trim();
+  if (!path) { showToast(_('Backup directory required'), 'error'); return; }
+  runTask(vmUrl('/backup'), {
+    path,
+    compression: document.getElementById('bn-compress').checked,
+    incremental: document.getElementById('bn-incr').checked,
+    full_interval: +document.getElementById('bn-full').value,
+  }, _('Backup {name}', { name: mg.name }));
+}
+
+function moveVm() {
+  const pool = document.getElementById('mv-pool').value;
+  if (!pool || !confirmAction(_('Move the disks of {name} to pool {pool}?', { name: mg.name, pool }))) return;
+  runTask(vmUrl('/move'), { pool, poweroff: document.getElementById('mv-poweroff').checked }, _('Move {name}', { name: mg.name }), refreshManage);
+}
+
+function linkedClone() {
+  const newname = document.getElementById('lc-name').value.trim();
+  if (!newname) { showToast(_('Name required'), 'error'); return; }
+  runTask(vmUrl('/clone'), { newname, linked: true }, _('Linked clone {name}', { name: mg.name }), ok => ok && loadVMs());
+}
+
+// XML
+// Small highlighter for the XML editors: comments, <?...?>, CDATA, tags and their attributes.
+const XML_RE = /(<!--[\s\S]*?(?:-->|$))|(<\?[\s\S]*?(?:\?>|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$))|(<\/?)([\w:.-]+)((?:[^<>"'\/]|\/(?!>)|"[^"]*"|'[^']*')*)(\/?>)?|([^<]+|<)/g;
+const xspan = (cls, t) => `<span class="x-${cls}">${esc(t)}</span>`;
+function hlXml(src) {
+  return src.replace(XML_RE, (m, com, pi, open, name, attrs, close, text) => {
+    if (com) return xspan('com', com);
+    if (pi) return xspan('pi', pi);
+    if (name) {
+      const a = attrs.replace(/([\w:.-]+)(\s*=\s*)("[^"]*"|'[^']*')|[\s\S]/g,
+        (t, n, eq, v) => n ? xspan('attr', n) + esc(eq) + xspan('val', v) : esc(t));
+      return xspan('punc', open) + xspan('tag', name) + a + (close ? xspan('punc', close) : '');
+    }
+    return esc(m);
+  });
+}
+
+function scrollXml(ta) {
+  const pre = ta.previousElementSibling;
+  pre.scrollTop = pre.previousElementSibling.scrollTop = ta.scrollTop;
+  pre.scrollLeft = ta.scrollLeft;
+}
+
+function syncXml(ta) {
+  const pre = ta.previousElementSibling, gutter = pre.previousElementSibling;
+  pre.innerHTML = hlXml(ta.value) + '\n';
+  const lines = ta.value.split('\n').length;
+  if (gutter.dataset.lines != lines) {
+    gutter.dataset.lines = lines;
+    gutter.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n') + '\n\n';
+  }
+  scrollXml(ta);
+}
+
+function setXml(id, text) {
+  const ta = document.getElementById(id);
+  ta.value = text;
+  ta.scrollTop = ta.scrollLeft = 0;
+  syncXml(ta);
+}
+
+document.querySelectorAll('textarea.xml-editor').forEach(ta => {
+  ta.addEventListener('input', () => syncXml(ta));
+  ta.addEventListener('scroll', () => scrollXml(ta));
+});
+
+async function copyXml(id) {
+  try {
+    await copyText(document.getElementById(id).value);
+    showToast(_('Copied to clipboard'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadXml() {
+  setXml('vmm-xml-text', _('Loading…'));
+  try {
+    const r = await get(`/kvm/api/vms/${enc(mg.name)}/xml?inactive=1${mg.type === 'lxc' ? '&type=lxc' : ''}`);
+    setXml('vmm-xml-text', r.xml);
+  } catch (e) { setXml('vmm-xml-text', e.message); }
+}
+
+async function saveXml() {
+  if (!confirmAction(_('Save the edited XML definition?'))) return;
+  if (await call('PUT', vmUrl('/xml'), { xml: document.getElementById('vmm-xml-text').value }, _('XML saved'), _('Save XML'))) refreshManage();
+}
+
+// ---- Networks ----
+
+async function loadNetworks() {
+  const el = document.getElementById('networks-content');
+  el.innerHTML = `<div style="padding:16px"><span class="spinner"></span></div>`;
+  try {
+    const nets = await get('/kvm/api/networks');
+    netCache = nets.map(n => n.Name);
+    if (!nets.length) { el.innerHTML = `<div class="empty">${esc(_('No networks'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Active'))}</th><th>${esc(_('Autostart'))}</th><th>${esc(_('Mode'))}</th><th>${esc(_('Bridge / Device'))}</th><th>${esc(_('Address'))}</th><th>DHCP</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${nets.map(n => {
+        const nm = jsq(n.Name);
+        const active = n.Active === 'yes';
+        const auto = n.Autostart === 'yes';
+        return `<tr>
+          <td class="mono"><strong>${esc(n.Name || '—')}</strong></td>
+          <td>${statusBadge(active, _('Active'), _('Inactive'))}</td>
+          <td>${auto ? `<span style="color:var(--success)">✓</span>` : '—'}</td>
+          <td>${esc(n.forward)}</td>
+          <td class="mono">${esc(n.Bridge || n.dev || '—')}</td>
+          <td class="mono">${esc(n.ip ? `${n.ip}/${n.netmask}` : '—')}</td>
+          <td class="mono">${esc(n.dhcp || '—')}</td>
+          <td class="nowrap">
+            ${active
+              ? `<button class="btn btn-sm btn-warning" onclick="netCmd(${nm},'destroy')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
+              : `<button class="btn btn-sm btn-success" onclick="netCmd(${nm},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+            <button class="btn btn-sm btn-${auto ? 'warning' : 'secondary'}" onclick="netCmd(${nm},'${auto ? 'noautostart' : 'autostart'}')" title="${esc(_('Toggle autostart'))}"><i class="fa fa-rocket"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="editNetXml(${nm})" title="${esc(_('Edit XML'))}"><i class="fa fa-code"></i></button>
+            <button class="btn btn-sm btn-danger" onclick="deleteNetwork(${nm})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function netCmd(name, cmd) {
+  if (cmd === 'destroy' && !confirmAction(_('Stop network {name}? Running VMs on it lose their network connection.', { name }))) return;
+  if (await call('POST', `/kvm/api/networks/${enc(name)}/command`, { command: cmd }, _('{command}: OK', { command: cmd }), _('Network'))) loadNetworks();
+}
+
+async function deleteNetwork(name) {
+  if (!confirmAction(_('Delete network {name}? This will stop and undefine it.', { name }))) return;
+  if (await call('DELETE', `/kvm/api/networks/${enc(name)}`, undefined, _('Deleted'), _('Delete network'))) loadNetworks();
+}
+
+let netXmlName = null;
+async function editNetXml(name) {
+  netXmlName = name;
+  document.getElementById('netxml-name').textContent = name;
+  setXml('netxml-text', _('Loading…'));
+  document.getElementById('netxml-restart').checked = false;
+  openModal('netxml-modal');
+  try {
+    setXml('netxml-text', (await get(`/kvm/api/networks/${enc(name)}/xml`)).xml);
+  } catch (e) { setXml('netxml-text', e.message); }
+}
+
+async function saveNetXml() {
+  const body = { xml: document.getElementById('netxml-text').value, restart: document.getElementById('netxml-restart').checked };
+  if (await call('PUT', `/kvm/api/networks/${enc(netXmlName)}/xml`, body, _('Network saved'), _('Network XML'))) {
+    closeModal('netxml-modal');
+    loadNetworks();
+  }
+}
+
+function toggleDhcp() {
+  document.getElementById('net-dhcp-fields').style.display =
+    document.getElementById('net-dhcp').checked ? '' : 'none';
+}
+
+async function openCreateNetwork() {
+  updateNetFields();
+  openModal('net-modal');
+  const [bridges, nics] = await Promise.all([getBridges(), get('/kvm/api/host/nics').catch(() => [])]);
+  document.getElementById('net-bridge').innerHTML = bridges.length ? opts(bridges) : `<option value="">${esc(_('(no host bridges)'))}</option>`;
+  document.getElementById('net-dev').innerHTML = opts(nics);
+}
+
+function updateNetFields() {
+  const t = document.getElementById('net-type').value;
+  document.querySelectorAll('#net-modal .nf').forEach(el => el.classList.toggle('hidden', !el.dataset.types.split(' ').includes(t)));
+}
+
+async function createNetwork() {
+  const val = id => document.getElementById(id).value.trim();
+  const dhcp = document.getElementById('net-dhcp').checked;
+  const data = {
+    name: val('net-name'), type: val('net-type'),
+    gateway: val('net-gateway'), netmask: val('net-netmask'), mac: val('net-mac'),
+    dhcp, dhcp_start: dhcp ? val('net-dhcp-start') : '', dhcp_end: dhcp ? val('net-dhcp-end') : '',
+    bridge: val('net-bridge'), dev: val('net-dev'), mode: val('net-mode'),
+  };
+  if (!data.name) { showToast(_('Name required'), 'error'); return; }
+  if (await call('POST', '/kvm/api/networks', data, _('Network created'), _('Create network'))) {
+    closeModal('net-modal');
+    loadNetworks();
+  }
+}
+
+// ---- Pools ----
+
+async function loadPools() {
+  const el = document.getElementById('pools-content');
+  el.innerHTML = `<div style="padding:16px"><span class="spinner"></span></div>`;
+  try {
+    const pools = await ensurePools(true);
+    if (!pools.length) { el.innerHTML = `<div class="empty">${esc(_('No pools'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('State'))}</th><th>${esc(_('Autostart'))}</th><th>${esc(_('Capacity'))}</th><th>${esc(_('Allocation'))}</th><th>${esc(_('Available'))}</th><th>${esc(_('Path'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${pools.map(p => {
+        const n = jsq(p.name);
+        const running = (p.State || '').toLowerCase() === 'running';
+        const auto = p.Autostart === 'yes';
+        return `<tr>
+          <td class="mono"><strong>${esc(p.name)}</strong></td>
+          <td>${esc(p.type)}</td>
+          <td>${statusBadge(running, _('Active'), p.State ? stateWord(p.State) : _('Inactive'))}</td>
+          <td>${auto ? `<span style="color:var(--success)">✓</span>` : '—'}</td>
+          <td class="nowrap">${esc(p.Capacity || '—')}</td>
+          <td class="nowrap">${esc(p.Allocation || '')}</td>
+          <td class="nowrap">${esc(p.Available || '—')}</td>
+          <td class="path" title="${esc(p['Target Path'])}">${esc(p['Target Path'] || '—')}</td>
+          <td class="nowrap">
+            ${running
+              ? `<button class="btn btn-sm btn-warning" onclick="poolCmd(${n},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
+              : `<button class="btn btn-sm btn-success" onclick="poolCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+            <button class="btn btn-sm btn-secondary" onclick="poolCmd(${n},'refresh')" title="${esc(_('Refresh'))}"><i class="fa fa-refresh"></i></button>
+            <button class="btn btn-sm btn-${auto ? 'warning' : 'secondary'}" onclick="poolCmd(${n},'${auto ? 'noautostart' : 'autostart'}')" title="${esc(_('Toggle autostart'))}"><i class="fa fa-rocket"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="openFixPerms(${n})" title="${esc(_('Fix permissions'))}"><i class="fa fa-user-lock"></i></button>
+            <button class="btn btn-sm btn-danger" onclick="deletePool(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function poolCmd(name, cmd) {
+  if (await call('POST', `/kvm/api/pools/${enc(name)}/command`, { command: cmd }, _('{command}: OK', { command: cmd }), _('Pool'))) loadPools();
+}
+
+async function loadStartup() {
+  let st;
+  try { st = await get('/kvm/api/startup'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('startup-delay').value = st.startdelay;
+  document.getElementById('startup-pools').innerHTML = st.pools.length
+    ? esc(_('Waiting for:')) + ' ' + st.pools.map(p => `<code translate="no">${esc(p)}</code>`).join(', ')
+    : esc(_('No pools with folders yet.'));
+}
+
+async function saveStartup() {
+  try {
+    await put('/kvm/api/startup', { startdelay: document.getElementById('startup-delay').value });
+    showToast(_('Saved. It applies from the next start.'), 'success');
+    loadStartup();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function loadSettings() {
+  loadStartup();
+  loadConsoleSettings();
+}
+
+async function loadConsoleSettings() {
+  try {
+    document.getElementById('console-idle').value = (await get('/kvm/api/consoles')).idle;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveConsoleSettings() {
+  try {
+    await put('/kvm/api/consoles', { idle: document.getElementById('console-idle').value });
+    showToast(_('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deletePool(name) {
+  if (!confirmAction(_('Remove pool "{name}" from libvirt?', { name }))) return;
+  const wipe = confirm(_("Also DELETE the pool's storage (directory / volume group / dataset)?") + '\n\n' + _('OK = delete data, Cancel = keep data.'));
+  try {
+    await post(`/kvm/api/pools/${enc(name)}/command`, { command: 'stop' });
+    if (wipe) {
+      const r = await post(`/kvm/api/pools/${enc(name)}/command`, { command: 'delete' });
+      if (!handleResult(r, _('Storage deleted'), _('Delete pool storage'))) return;
+    }
+    if (await call('POST', `/kvm/api/pools/${enc(name)}/command`, { command: 'undefine' }, _('Pool removed'), _('Remove pool'))) loadPools();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function openFixPerms(name) {
+  permsPool = name;
+  document.getElementById('perms-pool').textContent = name;
+  openModal('perms-modal');
+}
+
+async function doFixPerms() {
+  const mode = document.querySelector('input[name=perms-mode]:checked').value;
+  const body = mode === 'parents' ? { parents: true } : { recursive: document.getElementById('perms-recursive').checked };
+  if (await call('POST', `/kvm/api/pools/${enc(permsPool)}/fixperms`, body, _('Permissions fixed'), _('Fix permissions'))) closeModal('perms-modal');
+}
+
+function updatePoolFields() {
+  const t = document.getElementById('pool-type').value;
+  document.getElementById('pool-path-field').style.display   = ['dir','netfs','fs','disk'].includes(t) ? '' : 'none';
+  document.getElementById('pool-host-field').style.display   = ['netfs','iscsi'].includes(t) ? '' : 'none';
+  document.getElementById('pool-source-field').style.display = ['netfs','fs','iscsi','disk'].includes(t) ? '' : 'none';
+  document.getElementById('pool-vg-field').style.display     = t === 'logical' ? '' : 'none';
+  document.getElementById('pool-zpool-field').style.display  = t === 'zfs' ? '' : 'none';
+}
+
+async function createPool() {
+  const val = id => document.getElementById(id).value.trim();
+  const data = {
+    name: val('pool-name'), type: val('pool-type'), path: val('pool-path'),
+    host: val('pool-host'), source: val('pool-source'), vg: val('pool-vg'), zpool: val('pool-zpool'),
+  };
+  if (!data.name) { showToast(_('Name required'), 'error'); return; }
+  if (await call('POST', '/kvm/api/pools', data, _('Pool created'), _('Create pool'))) {
+    closeModal('pool-modal');
+    loadPools();
+  }
+}
+
+// ---- Volumes ----
+
+const VOL_VIEWS = [['/all', _('All volumes & ISOs')], ['/disks', _('All volumes')], ['/iso', _('All ISOs')]];
+
+// The pool picked in the Volumes tab, or '' when it shows one of the "All" views
+function selectedVolPool() {
+  const v = document.getElementById('vol-pool-select').value;
+  return v.startsWith('/') ? '' : v;
+}
+
+async function loadVolumes() {
+  const view = document.getElementById('vol-pool-select').value || '/all';
+  const pool = selectedVolPool();
+  const el = document.getElementById('volumes-content');
+  el.innerHTML = `<div style="padding:16px"><span class="spinner"></span></div>`;
+  try {
+    const url = pool ? `/kvm/api/volumes/${enc(pool)}`
+      : '/kvm/api/volumes' + (view === '/iso' ? '?iso=1' : view === '/disks' ? '?disks=1' : '');
+    const vols = await get(url);
+    if (!vols.length) {
+      el.innerHTML = `<div class="empty">${esc(view === '/iso' ? _('No ISOs') : _('No volumes'))}</div>`;
+      return;
+    }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th>${pool ? '' : `<th>${esc(_('Pool'))}</th>`}<th>${esc(_('Type'))}</th><th>${esc(_('Capacity'))}</th><th>${esc(_('Allocation'))}</th><th>${esc(_('Path'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${vols.map(v => {
+        const p = jsq(v.path);
+        const img = !v.name.toLowerCase().endsWith('.iso') && v.type === 'file';
+        return `<tr>
+          <td class="mono"><strong>${esc(v.name)}</strong></td>
+          ${pool ? '' : `<td>${esc(v.pool)}</td>`}
+          <td>${esc(v.type || '—')}</td>
+          <td class="nowrap">${esc(v.capacity || '—')}</td>
+          <td class="nowrap">${esc(v.allocation || '—')}</td>
+          <td class="path" title="${esc(v.path)}">${esc(v.path)}</td>
+          <td class="nowrap">
+            ${img ? `<button class="btn btn-sm btn-secondary" onclick="volInfo(${p})" title="${esc(_('Info'))}"><i class="fa fa-info"></i></button>
+                     <button class="btn btn-sm btn-secondary" onclick="volTask(${p},'check')" title="${esc(_('Check'))}"><i class="fa fa-stethoscope"></i></button>
+                     <button class="btn btn-sm btn-secondary" onclick="volConvert(${p})" title="${esc(_('Convert'))}"><i class="fa fa-shuffle"></i></button>
+                     <button class="btn btn-sm btn-secondary" onclick="volTask(${p},'shrink')" title="${esc(_('Shrink (sparsify)'))}"><i class="fa fa-compress"></i></button>
+                     <button class="btn btn-sm btn-secondary" onclick="volBacking(${p})" title="${esc(_('New overlay backed by this image'))}"><i class="fa fa-layer-group"></i></button>` : ''}
+            ${v.name.toLowerCase().endsWith('.iso') ? `<button class="btn btn-sm btn-secondary" onclick="openVolMove(${jsq(v.pool)}, ${jsq(v.name)})" title="${esc(_('Move to another pool'))}"><i class="fa fa-right-left"></i></button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick="deleteVolume(${jsq(v.pool)}, ${jsq(v.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+      }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function volInfo(path) {
+  showOutput(`qemu-img info ${path}`, _('Loading…'));
+  try {
+    const r = await post('/kvm/api/volume/command', { path, command: 'info' });
+    // qemu-img's "key: value" text reads better than its JSON, and highlights as YAML
+    setCode('output-box', r.stdout || r.stderr, r.stdout ? 'yaml' : 'plain');
+  } catch (e) { document.getElementById('output-box').textContent = e.message; }
+}
+
+function volTask(path, command) {
+  if (command === 'shrink' && !confirmAction(_('Shrink {path}? The VM using it must be powered off.', { path }))) return;
+  runTask('/kvm/api/volume/command', { path, command }, `${command} ${path.split('/').pop()}`, () => loadVolumes());
+}
+
+function volConvert(path) {
+  const format = prompt(_('Convert to format (qcow2, raw, vmdk, vdi, vhdx):'), path.endsWith('.qcow2') ? 'raw' : 'qcow2');
+  if (!format) return;
+  runTask('/kvm/api/volume/command', { path, command: 'convert', format }, `Convert ${path.split('/').pop()}`, () => loadVolumes());
+}
+
+function volBacking(path) {
+  openVolumeCreate();
+  document.getElementById('vol-backing').value = path;
+  document.getElementById('vol-size-row').style.display = 'none';
+}
+
+let volMoving = null;
+async function openVolMove(pool, name) {
+  const others = (await ensurePools()).map(p => p.name).filter(n => n !== pool);
+  if (!others.length) { showToast(_('There is no other pool to move it to'), 'error'); return; }
+  volMoving = { pool, name };
+  document.getElementById('vol-move-name').textContent = `${name} (in ${pool})`;
+  document.getElementById('vol-move-dest').innerHTML = opts(others);
+  openModal('vol-move-modal');
+}
+
+function moveVolume() {
+  const { pool, name } = volMoving;
+  const dest = document.getElementById('vol-move-dest').value;
+  closeModal('vol-move-modal');
+  runTask(`/kvm/api/volumes/${enc(pool)}/${enc(name)}/move`, { dest }, `Move ${name}`, () => { loadVolumes(); loadVolumeLists(); });
+}
+
+async function deleteVolume(pool, name) {
+  if (!confirmAction(_('Delete volume {name}? This permanently deletes the disk image.', { name }))) return;
+  if (await call('DELETE', `/kvm/api/volumes/${enc(pool)}/${enc(name)}`, undefined, _('Deleted'), _('Delete volume'))) loadVolumes();
+}
+
+async function openVolumeCreate() {
+  await ensurePools();
+  const cur = selectedVolPool();
+  if (cur) document.getElementById('vol-pool').value = cur;
+  document.getElementById('vol-backing').value = '';
+  document.getElementById('vol-size-row').style.display = '';
+  loadVolumeLists();
+  openModal('vol-modal');
+}
+
+async function createVolume() {
+  const val = id => document.getElementById(id).value.trim();
+  const pool = val('vol-pool');
+  const data = { name: val('vol-name'), size: +val('vol-size'), unit: val('vol-unit'), format: val('vol-format'), backing: val('vol-backing') };
+  if (!data.name || !pool) { showToast(_('Pool and name required'), 'error'); return; }
+  if (await call('POST', `/kvm/api/volumes/${enc(pool)}`, data, _('Volume created'), _('Create volume'))) {
+    closeModal('vol-modal');
+    document.getElementById('vol-pool-select').value = pool;
+    loadVolumes();
+  }
+}
+
+async function openIsoDownload() {
+  await ensurePools();
+  const cur = selectedVolPool();
+  if (cur) document.getElementById('iso-pool').value = cur;
+  openModal('iso-modal');
+}
+
+const VIRTIO_WIN_URL = 'https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso';
+
+async function openVirtioDownload() {
+  await openIsoDownload();
+  document.getElementById('iso-url').value = VIRTIO_WIN_URL;
+  document.getElementById('iso-filename').value = 'virtio-win.iso';
+  document.getElementById('iso-checksum').value = '';
+}
+
+function downloadIso() {
+  const val = id => document.getElementById(id).value.trim();
+  const body = { url: val('iso-url'), pool: val('iso-pool'), filename: val('iso-filename'),
+                 checksum: val('iso-checksum'), overwrite: document.getElementById('iso-overwrite').checked };
+  if (!body.url || !body.pool) { showToast(_('URL and pool required'), 'error'); return; }
+  closeModal('iso-modal');
+  runTask('/kvm/api/iso/download', body, _('Download ISO'), () => { loadVolumes(); loadVolumeLists(); });
+}
+
+// ---- Backup jobs ----
+
+async function openBackupJob(job) {
+  job = job || {};
+  document.getElementById('bkp-title').textContent = job.id ? _('Edit Backup Job') : _('Add Backup Job');
+  const names = await get('/kvm/api/vmnames').catch(() => []);
+  if (job.vm_name && !names.includes(job.vm_name)) names.push(job.vm_name);
+  document.getElementById('bkp-vm').innerHTML = opts(names, job.vm_name);
+  const set = (id, v) => { document.getElementById(id).value = v ?? ''; };
+  const chk = (id, v) => { document.getElementById(id).checked = !!v; };
+  set('bkp-id', job.id);
+  set('bkp-name', job.name);
+  set('bkp-path', job.backup_path);
+  set('bkp-cron', job.cron);
+  set('bkp-keep', job.keep_count ?? 3);
+  set('bkp-email', job.email || '');
+  set('bkp-full', job.full_interval ?? 0);
+  chk('bkp-enabled', job.id ? job.enabled : true);
+  chk('bkp-compress', job.compress);
+  chk('bkp-incr', job.incremental);
+  chk('bkp-poweroff', job.poweroff);
+  chk('bkp-samefmt', job.samefmt);
+  openModal('backup-modal');
+}
+
+async function saveBackupJob() {
+  const val = id => document.getElementById(id).value.trim();
+  const chk = id => document.getElementById(id).checked;
+  const id = val('bkp-id');
+  const data = {
+    name: val('bkp-name'), vm_name: val('bkp-vm'), backup_path: val('bkp-path'), cron: val('bkp-cron'),
+    keep_count: +val('bkp-keep'), email: val('bkp-email'), full_interval: +val('bkp-full'),
+    enabled: chk('bkp-enabled'), compress: chk('bkp-compress'), incremental: chk('bkp-incr'),
+    poweroff: chk('bkp-poweroff'), samefmt: chk('bkp-samefmt'),
+  };
+  try {
+    if (id) await put(`/kvm/api/backups/${id}`, data);
+    else await post('/kvm/api/backups', data);
+    showToast(_('Backup job saved'), 'success');
+    closeModal('backup-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runBackupJob(id) {
+  runTask(`/kvm/api/backups/${id}/run`, {}, _('Backup job'), loadRestorePoints);
+}
+
+async function deleteBackupJob(id) {
+  if (!confirmAction(_('Delete backup job? Existing backups are kept.'))) return;
+  await del(`/kvm/api/backups/${id}`);
+  showToast(_('Deleted'), 'success');
+  location.reload();
+}
+
+// ---- Restore points ----
+
+async function loadRestorePoints() {
+  const el = document.getElementById('restore-content');
+  el.innerHTML = `<div style="padding:16px"><span class="spinner"></span></div>`;
+  try {
+    restorePoints = await get('/kvm/api/restorepoints');
+    if (!restorePoints.length) { el.innerHTML = `<div class="empty">${esc(_('No backups recorded yet'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>VM</th><th>${esc(_('Date'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('Chain'))}</th><th>${esc(_('Size'))}</th><th>${esc(_('On disk'))}</th><th>${esc(_('Path'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${restorePoints.map((p, i) => `<tr>
+        <td><strong>${esc(p.vmname)}</strong></td>
+        <td class="mono">${esc(p.date)}</td>
+        <td>${esc(p.type)}</td>
+        <td class="mono">${esc(p.chain)}</td>
+        <td class="nowrap">${fmtSize(p.size)}</td>
+        <td class="nowrap">${fmtSize(p.actual)}</td>
+        <td class="path" title="${esc(p.path)}">${esc(p.path)}</td>
+        <td class="nowrap">
+          <button class="btn btn-sm btn-primary" onclick="openRestore(${i})" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="deleteRestorePoint(${i})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+function openRestore(i) {
+  restoreSel = restorePoints[i];
+  document.getElementById('rs-desc').textContent = `${restoreSel.vmname} @ ${restoreSel.date}`;
+  document.getElementById('rs-newname').value = '';
+  document.getElementById('rs-newpath').value = '';
+  openModal('restore-modal');
+}
+
+function doRestore() {
+  const p = restoreSel;
+  const body = { path: p.path, vmname: p.vmname, date: p.date,
+                 newname: document.getElementById('rs-newname').value.trim(),
+                 newpath: document.getElementById('rs-newpath').value.trim() };
+  if (!confirmAction(body.newname ? _('Restore {name} from {date} as {newname}?', { name: p.vmname, date: p.date, newname: body.newname })
+                                    : _('Restore {name} from {date}?', { name: p.vmname, date: p.date }))) return;
+  closeModal('restore-modal');
+  runTask('/kvm/api/restorepoints/restore', body, `Restore ${p.vmname}`, ok => ok && loadVMs());
+}
+
+async function deleteRestorePoint(i) {
+  const p = restorePoints[i];
+  const chainNote = p.chain !== '-' ? '\n\n' + _('This is part of an incremental chain – the WHOLE chain is deleted.') : '';
+  if (!confirmAction(_('Delete backup {name} @ {date}?', { name: p.vmname, date: p.date }) + chainNote)) return;
+  try {
+    await post('/kvm/api/restorepoints/delete', { path: p.path, vmname: p.vmname, date: p.date });
+    showToast(_('Backup deleted'), 'success');
+    loadRestorePoints();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Monitor ----
+
+let monTimer = null;
+let monPrev = null;
+
+function fmtRate(bytesPerSec) { return bytesPerSec == null ? '—' : fmtBytes(bytesPerSec) + '/s'; }
+
+async function pollMonitor() {
+  const el = document.getElementById('monitor-content');
+  try {
+    const cur = await get('/kvm/api/monitor');
+    const prev = monPrev;
+    monPrev = cur;
+    if (!cur.domains.length) { el.innerHTML = `<div class="empty">${esc(_('No guests'))}</div>`; return; }
+    const rows = cur.domains.map(d => {
+      const p = prev && prev.domains.find(x => x.name === d.name && x.kind === d.kind);
+      const dt = prev ? cur.ts - prev.ts : 0;
+      const rate = k => (p && dt > 0 && d.state === 1) ? Math.max(0, (d[k] - p[k]) / dt) : null;
+      const cpu = (p && dt > 0 && d.state === 1)
+        ? Math.min(100, Math.max(0, (d.cpu_time - p.cpu_time) / (dt * 1e9 * d.vcpus) * 100)) : null;
+      const memUsed = d.mem_rss || d.mem_current;
+      const memPct = d.mem_max ? Math.min(100, memUsed / d.mem_max * 100) : null;
+      return `<tr>
+        <td><strong>${esc(d.name)}</strong></td>
+        <td>${d.kind === 'lxc' ? 'LXC' : 'VM'}</td>
+        <td>${d.state === 1 ? `<span class="state-running">${esc(_('running'))}</span>` : `<span class="state-off">${esc(_('off'))}</span>`}</td>
+        <td>${d.vcpus}</td>
+        <td style="min-width:120px">${cpu == null ? '—' : `${cpu.toFixed(1)}% ${progressBar(cpu)}`}</td>
+        <td style="min-width:140px">${d.state === 1 && memUsed ? `${fmtBytes(memUsed * 1024)} / ${fmtBytes(d.mem_max * 1024)} ${memPct != null ? progressBar(memPct) : ''}` : '—'}</td>
+        <td class="nowrap">${fmtRate(rate('block_rd'))}</td>
+        <td class="nowrap">${fmtRate(rate('block_wr'))}</td>
+        <td class="nowrap">${fmtRate(rate('net_rx'))}</td>
+        <td class="nowrap">${fmtRate(rate('net_tx'))}</td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Kind'))}</th><th>${esc(_('State'))}</th><th>vCPUs</th><th>CPU</th><th>${esc(_('Memory'))}</th><th>${esc(_('Disk read'))}</th><th>${esc(_('Disk write'))}</th><th>${esc(_('Net RX'))}</th><th>${esc(_('Net TX'))}</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      ${prev ? '' : `<div class="text-sm text-muted" style="padding:8px 16px">${esc(_('Rates appear after the second sample.'))}</div>`}`;
+  } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function loadKsm() {
+  let k;
+  try { k = await get('/kvm/api/ksm'); } catch (e) { showToast(e.message, 'error'); return; }
+  const box = document.getElementById('ksm-enabled');
+  box.checked = k.enabled;
+  box.disabled = !k.supported || !k.installed;
+  document.getElementById('ksm-status').innerHTML = !k.supported ? `<span class="badge badge-muted">${esc(_('not in this kernel'))}</span>`
+    : !k.installed ? `<span class="badge badge-warning">${esc(_('update KVM on the Features page'))}</span>`
+    : !k.active ? `<span class="badge badge-muted">${esc(_('off'))}</span>`
+    : k.running ? `<span class="badge badge-dot badge-success">${esc(_('sharing'))}</span>`
+    : `<span class="badge badge-dot badge-info">${esc(_('waiting for low memory'))}</span>`;
+  document.getElementById('ksm-saved').textContent = k.saved ? _('Saving {saved} of RAM right now.', { saved: fmtBytes(k.saved) }) : '';
+}
+
+async function saveKsm() {
+  try { const r = await put('/kvm/api/ksm', { enabled: document.getElementById('ksm-enabled').checked }); followTask(r.task, _('Memory sharing (KSM)'), loadKsm); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function startMonitor() {
+  clearInterval(monTimer);
+  monTimer = null;
+  loadKsm();
+  pollMonitor();
+  if (document.getElementById('mon-auto').checked) {
+    monTimer = setInterval(() => {
+      if (document.getElementById('tab-monitor').classList.contains('active')) pollMonitor();
+    }, 5000);
+  }
+}
+
+// ---- Appliances ----
+
+const APPLIANCES = {
+  homeassistant: { version: '18.0', memory: 2048, desc: _('Downloads the Home Assistant OS image and starts it as a UEFI VM.') },
+  omv8: { version: '8.0.7', memory: 2048, disksize: 32, desc: _('Downloads the OpenMediaVault 8 ISO and creates a VM ready for installation over VNC (amd64 only).') },
+  ipfire: { version: '2.29', memory: 1024, disksize: 20, desc: _('Downloads the IPFire ISO. Consider adding a second NIC for RED/GREEN separation.') },
+  talos: { version: '1.14.2', memory: 4096, disksize: 20, desc: _('Downloads Talos Linux (with QEMU guest agent) and boots it into maintenance mode for talosctl.') },
+  redox: { memory: 2048, desc: _('Downloads the latest Redox OS image (amd64 only).') },
+};
+
+async function openAppliance() {
+  await ensurePools();
+  await fillNetSelect('app-netname', document.getElementById('app-nettype').value);
+  updateAppliance();
+  openModal('app-modal');
+}
+
+function updateAppliance() {
+  const app = document.getElementById('app-name').value;
+  const a = APPLIANCES[app];
+  document.getElementById('app-desc').textContent = a.desc;
+  document.getElementById('app-version').value = a.version || '';
+  document.getElementById('app-memory').value = a.memory;
+  document.getElementById('app-disksize').value = a.disksize || '';
+  document.getElementById('app-vmname').value = app;
+  document.querySelectorAll('#app-modal .app-f').forEach(el => el.classList.toggle('hidden', !el.dataset.apps.split(' ').includes(app)));
+}
+
+function installAppliance() {
+  const val = id => document.getElementById(id).value.trim();
+  const app = val('app-name');
+  const body = {
+    vmname: val('app-vmname'), pool: val('app-pool'), nettype: val('app-nettype'), netname: val('app-netname'),
+    version: val('app-version'), core: val('app-core'), memory: val('app-memory'), vcpus: val('app-vcpus'), disksize: val('app-disksize'),
+  };
+  closeModal('app-modal');
+  runTask(`/kvm/api/appliances/${app}`, body, `Install ${app}`, ok => ok && loadVMs());
+}
+
+// ---- LXC ----
+
+let lxcSnapCt = null;
+
+async function loadLxc() {
+  const tbody = document.getElementById('lxc-tbody');
+  tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px"><span class="spinner"></span></td></tr>`;
+  try {
+    const cts = await get('/kvm/api/lxc');
+    if (!Array.isArray(cts) || !cts.length) {
+      tbody.innerHTML = `<tr><td colspan="7" class="empty">${esc(_('No LXC containers found'))}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = cts.map(c => {
+      const n = jsq(c.name);
+      const running = c.state === 'running';
+      return `<tr>
+        <td><strong>${esc(c.name)}</strong></td>
+        <td class="nowrap"><span class="${stateClass(c.state)}">${esc(stateWord(c.state))}</span></td>
+        <td>${esc(c.vcpus || '—')}</td>
+        <td class="nowrap">${esc(c.memory || '—')}</td>
+        <td>${c.autostart ? `<span style="color:var(--success)">✓</span>` : '—'}</td>
+        <td class="path" title="${esc(c.rootfs || '')}">${esc(c.rootfs || '—')}</td>
+        <td class="nowrap">
+          ${running
+            ? `<button class="btn btn-sm btn-warning" onclick="lxcCmd(${n},'shutdown')" title="${esc(_('Shutdown'))}"><i class="fa fa-power-off"></i></button>
+               <button class="btn btn-sm btn-danger" onclick="lxcCmd(${n},'destroy')" title="${esc(_('Force stop'))}"><i class="fa fa-bolt"></i></button>
+               <button class="btn btn-sm btn-secondary" onclick="lxcCmd(${n},'reboot')" title="${esc(_('Reboot'))}"><i class="fa fa-rotate-right"></i></button>
+               <button class="btn btn-sm btn-secondary" onclick="openLxcConsole(${n})" title="${esc(_('Console (leave with Ctrl+])'))}"><i class="fa fa-terminal"></i></button>`
+            : `<button class="btn btn-sm btn-success" onclick="lxcCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'lxc')" title="${esc(_('Manage'))}"><i class="fa fa-sliders"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="showLxcSnaps(${n})" title="${esc(_('Snapshots'))}"><i class="fa fa-camera"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="deleteLxc(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="7" style="padding:16px;color:var(--danger)">${esc(e.message)}</td></tr>`;
+  }
+}
+
+async function lxcCmd(name, cmd) {
+  const ask = cmd === 'destroy' ? _('Force stop {name}? This is like pulling the power cord: unsaved data in it is lost.', { name })
+            : POWER_CONFIRM[cmd] && POWER_CONFIRM[cmd](name);
+  if (ask && !confirmAction(ask)) return;
+  try {
+    const r = await post(`/kvm/api/lxc/${enc(name)}/command`, { command: cmd });
+    showToast(r.ok ? _('{command} sent to {name}', { command: cmd, name }) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    setTimeout(loadLxc, 1500);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteLxc(name) {
+  if (!confirmAction(_('Delete LXC container "{name}"?', { name }))) return;
+  const rootfs = confirm(_("Also delete the container's rootfs directory?") + '\n\n' + _('OK = delete rootfs, Cancel = keep it.'));
+  try {
+    const r = await del(`/kvm/api/lxc/${enc(name)}?rootfs=${rootfs}`);
+    if (handleResult(r, _('Container deleted'), _('Delete container'))) loadLxc();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function openCreateLxc() {
+  await fillNetSelect('lxc-network', document.getElementById('lxc-net-type').value);
+  openModal('lxc-create-modal');
+}
+
+async function loadLxcImages() {
+  const sel = document.getElementById('lxc-image');
+  const status = document.getElementById('lxc-images-status');
+  status.textContent = _('Loading…');
+  try {
+    const imgs = await get('/kvm/api/lxc/images');
+    sel.innerHTML = `<option value="">${esc(_('None (use existing rootfs)'))}</option>` +
+      imgs.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
+    status.textContent = _n('{n} image loaded', '{n} images loaded', imgs.length);
+  } catch (e) {
+    status.textContent = _('Failed: {error}', { error: e.message });
+  }
+}
+
+async function createLxc() {
+  const val = id => document.getElementById(id).value.trim();
+  const data = {
+    name: val('lxc-name'), rootfs: val('lxc-rootfs'),
+    vcpus: +val('lxc-vcpus'), memory: +val('lxc-memory'), memory_unit: val('lxc-memory-unit'),
+    net_type: val('lxc-net-type'), network: val('lxc-network'), image: val('lxc-image'),
+    autostart: document.getElementById('lxc-autostart').checked,
+  };
+  if (!data.name) { showToast(_('Name required'), 'error'); return; }
+  if (!data.rootfs) { showToast(_('Rootfs path required'), 'error'); return; }
+  try {
+    showToast(_('Creating container…'), 'info');
+    const r = await post('/kvm/api/lxc', data);
+    if (handleResult(r, _('Container created'), _('Create LXC error'))) {
+      closeModal('lxc-create-modal');
+      loadLxc();
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- LXC Snapshots ----
+
+async function showLxcSnaps(name) {
+  lxcSnapCt = name;
+  document.getElementById('lxc-snap-ct-name').textContent = name;
+  document.getElementById('lxc-snap-list').innerHTML = `<span class="spinner"></span>`;
+  openModal('lxc-snap-modal');
+  await refreshLxcSnapList();
+}
+
+async function refreshLxcSnapList() {
+  const el = document.getElementById('lxc-snap-list');
+  try {
+    const snaps = await get(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots`);
+    if (!snaps.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No snapshots'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${snaps.map(s => `<tr>
+        <td class="mono">${esc(s.name)}</td>
+        <td><span class="badge">${esc(s.type || 'tar')}</span></td>
+        <td class="nowrap">
+          <button class="btn btn-sm btn-secondary" onclick="revertLxcSnap(${jsq(s.name)})">${esc(_('Revert'))}</button>
+          <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteLxcSnap(${jsq(s.name)})"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = `<div class="text-sm" style="color:var(--danger)">${esc(e.message)}</div>`; }
+}
+
+async function createLxcSnap() {
+  const name = document.getElementById('lxc-snap-name-input').value.trim();
+  try {
+    showToast(_('Creating snapshot…'), 'info');
+    const r = await post(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots`, { name });
+    showToast(r.ok ? _('Snapshot created') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) { document.getElementById('lxc-snap-name-input').value = ''; refreshLxcSnapList(); }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteLxcSnap(snap) {
+  if (!confirmAction(_('Delete snapshot {name}?', { name: snap }))) return;
+  try {
+    const r = await del(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots/${enc(snap)}`);
+    showToast(r.ok ? _('Deleted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) refreshLxcSnapList();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function revertLxcSnap(snap) {
+  if (!confirmAction(_('Revert container {name} to snapshot {snap}? Container will be stopped.', { name: lxcSnapCt, snap }))) return;
+  try {
+    showToast(_('Reverting…'), 'info');
+    const r = await post(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots/${enc(snap)}/revert`);
+    showToast(r.ok ? _('Reverted successfully') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) setTimeout(loadLxc, 500);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Init ----
+loadVMs();
+updateAddDisk();
+</script>
+{% endblock %}

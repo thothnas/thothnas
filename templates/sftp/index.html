@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ _("SFTP") }}{% endblock %}
+{% block page_title %}{{ _("SFTP") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="form-group" style="max-width:200px"><label class="form-label">{{ _("Port") }}</label>
+        <input class="form-control" id="s-port" type="number" min="1" max="65535"></div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-password"> {{ _("Password logins") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-pubkey"> {{ _("Key logins") }}</label>
+      </div>
+      <p class="text-sm text-muted mb-3" id="s-listen"></p>
+      <div class="form-group"><label class="form-label">{{ _("Extra sshd options") }}</label>
+        <textarea class="form-control font-mono" id="s-extra" rows="2" placeholder="MaxSessions 4" translate="no"></textarea></div>
+      <p class="text-muted text-sm">{% trans %}Users only see the folders shared with them below, under <span class="font-mono">/</span>. Connect with <span class="font-mono" id="connect-hint"></span>.{% endtrans %}</p>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Shares") }}</span></div>
+    <div class="card-body">
+      <div class="table-wrap mb-3"><table><thead><tr><th>{{ _("User") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Appears as") }}</th><th></th></tr></thead>
+        <tbody id="shares"></tbody></table></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("User") }}</label><select class="form-control" id="sh-user"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Name (optional)") }}</label><input class="form-control" id="sh-name" placeholder="{{ _("the folder's name") }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="sh-path" data-pick="dir"></div>
+      <div class="flex gap-4 items-center">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="sh-ro"> {{ _("Read only") }}</label>
+        <button class="btn btn-secondary" onclick="addShare()"><i class="fa fa-plus"></i> {{ _("Add share") }}</button>
+      </div>
+    </div>
+  </section>
+</div>
+<section class="card mt-4" style="max-width:760px">
+  <div class="card-header"><span class="card-title">{{ _("Public keys") }}</span></div>
+  <div class="card-body">
+    <div class="form-group" style="max-width:260px"><label class="form-label">{{ _("User") }}</label>
+      <select class="form-control" id="k-user" onchange="showKeys()"></select></div>
+    <div class="form-group"><label class="form-label">{{ _("Authorized keys (one per line)") }}</label>
+      <textarea class="form-control font-mono" id="k-keys" rows="4" placeholder="ssh-ed25519 AAAA… user@laptop" translate="no"></textarea></div>
+    <button class="btn btn-primary" onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null;
+async function load() {
+  try { st = await get('/sftp/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings;
+  document.getElementById('s-enabled').checked = s.enabled === '1';
+  document.getElementById('s-port').value = s.port;
+  document.getElementById('s-password').checked = s.password === '1';
+  document.getElementById('s-pubkey').checked = s.pubkey === '1';
+  document.getElementById('s-extra').value = s.extra;
+  document.getElementById('s-listen').innerHTML = listenHint(st.listen);
+  document.getElementById('connect-hint').textContent = `sftp -P ${s.port} user@${location.hostname}`;
+  document.getElementById('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  const opts = st.users.map(u => `<option translate="no">${esc(u)}</option>`).join('');
+  const cur = document.getElementById('k-user').value;
+  document.getElementById('sh-user').innerHTML = opts;
+  document.getElementById('k-user').innerHTML = opts;
+  if (cur) document.getElementById('k-user').value = cur;
+  showKeys();
+  const rows = document.getElementById('shares');
+  rows.innerHTML = st.shares.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No shares yet.'))}</td></tr>`;
+  st.shares.forEach(sh => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">${sh.readonly ? `<span class="badge badge-muted">${esc(_('read only'))}</span>` : ''}
+        ${sh.mounted ? '' : `<span class="badge badge-warning" title="${esc(_('The bind mount is not active'))}">${esc(_('not mounted'))}</span>`}
+        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = sh.username;
+    tr.children[1].textContent = sh.path;
+    tr.children[2].textContent = '/' + sh.name;
+    tr.querySelector('button').onclick = () => delShare(sh.id);
+    rows.appendChild(tr);
+  });
+}
+
+function showKeys() {
+  const u = document.getElementById('k-user').value;
+  document.getElementById('k-keys').value = (st?.keys || {})[u] || '';
+}
+
+async function save() {
+  const body = { enabled: document.getElementById('s-enabled').checked, port: document.getElementById('s-port').value,
+                 password: document.getElementById('s-password').checked, pubkey: document.getElementById('s-pubkey').checked,
+                 extra: document.getElementById('s-extra').value };
+  try { const r = await put('/sftp/api/settings', body); followTask(r.task, _('SFTP server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function addShare() {
+  const body = { username: document.getElementById('sh-user').value, path: document.getElementById('sh-path').value,
+                 name: document.getElementById('sh-name').value, readonly: document.getElementById('sh-ro').checked };
+  try {
+    const r = await post('/sftp/api/shares', body);
+    document.getElementById('sh-path').value = ''; document.getElementById('sh-name').value = '';
+    followTask(r.task, _('SFTP shares'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function delShare(id) {
+  if (!confirmAction(_('Remove this share? The folder itself is not touched.'))) return;
+  try { const r = await del(`/sftp/api/shares/${id}`); followTask(r.task, _('SFTP shares'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveKeys() {
+  const u = document.getElementById('k-user').value;
+  try { await put(`/sftp/api/keys/${encodeURIComponent(u)}`, { keys: document.getElementById('k-keys').value }); showToast(_('Keys saved'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

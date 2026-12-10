@@ -1,0 +1,591 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Users & Groups") }}{% endblock %}
+{% block page_title %}{{ _("Users &amp; Groups") }}{% endblock %}
+
+{% block topbar_actions %}
+<label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted);cursor:pointer">
+  <input type="checkbox" id="show-system" onchange="toggleSystemAccounts()"> {{ _("Show system accounts") }} </label>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-users">{{ _("Users") }}</button>
+    <button class="tab" data-tab="tab-groups">{{ _("Groups") }}</button>
+    <button class="tab" data-tab="tab-roles" onclick="loadRoles()">{{ _("Roles") }}</button>
+  </div>
+
+  <!-- Users -->
+  <div class="tab-panel active" id="tab-users">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("System Users") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openAddUser()">
+          <i class="fa fa-plus"></i> {{ _("Add User") }} </button>
+      </div>
+      <div class="table-wrap">
+        <table id="users-table">
+          <thead>
+            <tr>
+              <th>{{ _("Username") }}</th><th>{{ _("UID") }}</th><th>{{ _("Full Name") }}</th><th>{{ _("Primary Group") }}</th>
+              <th>{{ _("Shell") }}</th><th>{{ _("Home") }}</th><th>{{ _("Status") }}</th><th>{{ _("Actions") }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr class="user-row {% if u.system %}system-row{% endif %}" data-user="{{ u.username }}" data-home="{{ u.home }}" {% if u.system %}style="display:none"{% endif %}>
+              <td><strong translate="no">{{ u.username }}</strong></td>
+              <td class="text-muted text-sm">{{ u.uid }}</td>
+              <td translate="no">{{ u.full_name or '—' }}</td>
+              <td><span class="badge badge-muted" translate="no">{{ u.primary_group }}</span></td>
+              <td class="font-mono text-sm" translate="no">{{ u.shell }}</td>
+              <td class="font-mono text-sm" translate="no">{{ u.home }}</td>
+              <td><span class="badge badge-success badge-dot">{{ _("Active") }}</span></td>
+              <td>
+                {% if not u.system %}
+                <button class="btn btn-sm btn-secondary" onclick="editUser('{{ u.username }}')" title="{{ _('Edit') }}">
+                  <i class="fa fa-pencil"></i>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="setPassword('{{ u.username }}')" title="{{ _('Set password') }}">
+                  <i class="fa fa-key"></i>
+                </button>
+                {% endif %}
+                <button class="btn btn-sm btn-secondary" onclick="manageGroups('{{ u.username }}', {{ u.groups|tojson|forceescape }})" title="{{ _('Groups') }}">
+                  <i class="fa fa-users"></i>
+                </button>
+                {% if not u.system %}
+                <button class="btn btn-sm btn-warning" onclick="lockUser('{{ u.username }}')" title="{{ _('Lock') }}">
+                  <i class="fa fa-lock"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteUser('{{ u.username }}')" title="{{ _('Delete') }}">
+                  <i class="fa fa-trash"></i>
+                </button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No users") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Groups -->
+  <div class="tab-panel" id="tab-groups">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("System Groups") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openModal('group-modal')">
+          <i class="fa fa-plus"></i> {{ _("Add Group") }} </button>
+      </div>
+      <div class="table-wrap">
+        <table id="groups-table">
+          <thead>
+            <tr><th>{{ _("Group") }}</th><th>{{ _("GID") }}</th><th>{{ _("Members") }}</th><th>{{ _("Actions") }}</th></tr>
+          </thead>
+          <tbody>
+            {% for g in groups %}
+            <tr class="group-row {% if g.system %}system-row{% endif %}" {% if g.system %}style="display:none"{% endif %}>
+              <td><strong translate="no">{{ g.name }}</strong></td>
+              <td class="text-muted text-sm">{{ g.gid }}</td>
+              <td>
+                {% for m in g.members %}
+                  <span class="badge badge-muted" style="margin:1px" translate="no">{{ m }}</span>
+                {% else %}
+                  <span class="text-muted">—</span>
+                {% endfor %}
+              </td>
+              <td>
+                {% if not g.system %}
+                <button class="btn btn-sm btn-danger" onclick="deleteGroup('{{ g.name }}')" title="{{ _('Delete') }}">
+                  <i class="fa fa-trash"></i>
+                </button>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No groups") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roles: what members of a group may do beyond their own files (modules/roles.py) -->
+  <div class="tab-panel" id="tab-roles">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Roles") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="editRole(null)"><i class="fa fa-plus"></i> {{ _("Add Role") }}</button>
+      </div>
+      <div class="card-body">
+        <p class="text-muted text-sm">{% trans %}A role lets the members of a group see or use some sections without being administrators. <strong>View</strong> shows a page, <strong>operate</strong> runs what's set up there (such as starting a backup) and <strong>manage</strong> changes it. Sections that could change the whole system stay with administrators (the <span class="font-mono" id="roles-admin-group"></span> group). Members also need to be allowed to sign in (Settings › Server).{% endtrans %}</p>
+        <p class="text-muted text-sm" id="roles-none-open"></p>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Role") }}</th><th>{{ _("Groups") }}</th><th>{{ _("Members") }}</th><th>{{ _("May") }}</th><th></th></tr></thead>
+        <tbody id="roles-list"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="role-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="role-title">{{ _("Role") }}</span>
+      <button class="modal-close" onclick="closeModal('role-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="role-name" maxlength="40"></div>
+        <div class="form-group"><label class="form-label">{{ _("Groups") }}</label><input class="form-control" id="role-groups" data-account="groups" placeholder="{{ _('backup-ops') }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Description") }}</label><input class="form-control" id="role-description" maxlength="200"></div>
+      <div id="role-sections" style="max-height:50vh;overflow:auto"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('role-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveRole()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit User Modal -->
+<div class="modal-backdrop" id="user-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="user-modal-title">{{ _("Add User") }}</span>
+      <button class="modal-close" onclick="closeModal('user-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="user-edit-name">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Username *") }}</label>
+          <input class="form-control" id="user-name" placeholder="{{ _('john') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Full Name") }}</label>
+          <input class="form-control" id="user-fullname" placeholder="{{ _('John Smith') }}">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Shell") }}</label>
+          <select class="form-control" id="user-shell" onload="loadShells()">
+            <option value="/bin/bash">{{ _("/bin/bash") }}</option>
+            <option value="/bin/sh">{{ _("/bin/sh") }}</option>
+            <option value="/usr/bin/zsh">{{ _("/usr/bin/zsh") }}</option>
+            <option value="/usr/bin/fish">{{ _("/usr/bin/fish") }}</option>
+            <option value="/sbin/nologin">{{ _("/sbin/nologin") }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Home Directory") }}</label>
+          <input class="form-control font-mono" id="user-home" placeholder="{{ _('/home/john') }}">
+        </div>
+      </div>
+      <div class="form-group" id="user-pw-group">
+        <label class="form-label">{{ _("Password") }}</label>
+        <input class="form-control" type="password" id="user-password" autocomplete="new-password" data-genpass
+          placeholder="{{ _('Leave blank to set later') }}">
+        <div class="text-muted text-sm mt-1">{{ _("Minimum 8 characters.") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Additional Groups") }}</label>
+        <input class="form-control" id="user-groups" data-account="groups">
+        <div class="text-muted text-sm mt-1">{{ _("Leave empty for a normal account. The thothnas group makes the user a ThothNAS administrator, and sudo lets them run anything as root.") }}</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('user-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveUser()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Password Modal -->
+<div class="modal-backdrop" id="password-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Set Password –") }} <span id="pw-username"></span></span>
+      <button class="modal-close" onclick="closeModal('password-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("New Password *") }}</label>
+        <input class="form-control" type="password" id="new-password" autocomplete="new-password" data-genpass data-genpass-confirm="confirm-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Confirm Password *") }}</label>
+        <input class="form-control" type="password" id="confirm-password" autocomplete="new-password">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('password-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="submitPassword()">{{ _("Set Password") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete User Modal -->
+<div class="modal-backdrop" id="delete-user-modal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <span class="modal-title">{% trans %}Delete user <span id="du-username"></span>?{% endtrans %}</span>
+      <button class="modal-close" onclick="closeModal('delete-user-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>{% trans %}The account can't sign in any more, and its Samba password and API tokens go too.{% endtrans %}</p>
+      <label class="flex items-center gap-2" style="cursor:pointer">
+        <input type="checkbox" id="du-remove-home"> {% trans %}Also delete the home folder <span class="font-mono text-sm" id="du-home"></span> and everything in it{% endtrans %} </label>
+      <p class="text-muted text-sm mt-3">{{ _("Left unticked, the folder and its files stay where they are.") }}</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('delete-user-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-danger" id="du-submit" onclick="submitDeleteUser()"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Groups Modal -->
+<div class="modal-backdrop" id="manage-groups-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Groups –") }} <span id="mg-username"></span></span>
+      <button class="modal-close" onclick="closeModal('manage-groups-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="user-group-list" style="margin-bottom:14px"></div>
+      <div class="flex gap-2">
+        <input class="form-control" id="add-group-input" placeholder="{{ _('group name') }}" data-account="group">
+        <button class="btn btn-primary" onclick="addToGroup()"><i class="fa fa-plus"></i> {{ _("Add") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Group Modal -->
+<div class="modal-backdrop" id="group-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Add Group") }}</span>
+      <button class="modal-close" onclick="closeModal('group-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Group Name *") }}</label>
+        <input class="form-control" id="new-group-name" placeholder="{{ _('media') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("GID (optional)") }}</label>
+        <input class="form-control" type="number" id="new-group-gid" placeholder="{{ _('auto') }}">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('group-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createGroup()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentMgUser = '';
+
+function toggleSystemAccounts() {
+  const show = document.getElementById('show-system').checked;
+  document.querySelectorAll('.system-row').forEach(r => r.style.display = show ? '' : 'none');
+}
+
+function openAddUser() {
+  document.getElementById('user-modal-title').textContent = _('Add User');
+  document.getElementById('user-edit-name').value = '';
+  document.getElementById('user-pw-group').style.display = '';
+  ['user-name','user-fullname','user-home','user-password','user-groups'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('user-shell').value = '/bin/bash';
+  document.getElementById('user-name').disabled = false;
+  openModal('user-modal');
+}
+
+async function editUser(username) {
+  const users = await get('/users/api/users?all=true');
+  const u = users.find(x => x.username === username);
+  if (!u) return;
+  document.getElementById('user-modal-title').textContent = _('Edit: {name}', { name: username });
+  document.getElementById('user-edit-name').value = username;
+  document.getElementById('user-name').value = username;
+  document.getElementById('user-name').disabled = true;
+  document.getElementById('user-fullname').value = u.full_name || '';
+  document.getElementById('user-home').value = u.home || '';
+  document.getElementById('user-shell').value = u.shell || '/bin/bash';
+  document.getElementById('user-groups').value = u.groups.join(',');
+  document.getElementById('user-pw-group').style.display = 'none';
+  openModal('user-modal');
+}
+
+async function saveUser() {
+  const editName = document.getElementById('user-edit-name').value;
+  const data = {
+    username: document.getElementById('user-name').value,
+    full_name: document.getElementById('user-fullname').value,
+    home: document.getElementById('user-home').value,
+    shell: document.getElementById('user-shell').value,
+    groups: document.getElementById('user-groups').value.split(',').map(s=>s.trim()).filter(Boolean),
+    password: document.getElementById('user-password').value,
+  };
+  try {
+    if (editName) {
+      await put(`/users/api/users/${editName}`, data);
+    } else {
+      await post('/users/api/users', data);
+    }
+    showToast(_('User saved'), 'success');
+    closeModal('user-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// A dialog, not confirm(): its Cancel used to mean "delete, but keep the home
+// folder", so there was no way out. Removing the files is asked for, never assumed.
+let deletingUser = '';
+function deleteUser(username) {
+  deletingUser = username;
+  document.getElementById('du-username').textContent = username;
+  document.getElementById('du-remove-home').checked = false;
+  const home = document.querySelector(`tr.user-row[data-home][data-user="${CSS.escape(username)}"]`)?.dataset.home || '';
+  document.getElementById('du-home').textContent = home ? `(${home})` : '';
+  openModal('delete-user-modal');
+}
+
+async function submitDeleteUser() {
+  const username = deletingUser;
+  const removeHome = document.getElementById('du-remove-home').checked;
+  const btn = document.getElementById('du-submit');
+  btn.disabled = true;
+  try {
+    const r = await api('DELETE', `/users/api/users/${username}`, { remove_home: removeHome });
+    closeModal('delete-user-modal');
+    afterDelete(r, _('User deleted'), document.querySelector(`button[onclick="deleteUser('${username}')"]`)?.closest('tr'));
+  } catch(e) { showToast(e.message, 'error'); }
+  finally { btn.disabled = false; }
+}
+
+function setPassword(username) {
+  currentMgUser = username;
+  document.getElementById('pw-username').textContent = username;
+  document.getElementById('new-password').value = '';
+  document.getElementById('confirm-password').value = '';
+  openModal('password-modal');
+}
+
+async function submitPassword() {
+  const pw = document.getElementById('new-password').value;
+  const cf = document.getElementById('confirm-password').value;
+  if (pw !== cf) { showToast(_('Passwords do not match'), 'error'); return; }
+  if (pw.length < 8) { showToast(_('Password too short (min 8)'), 'error'); return; }
+  try {
+    await post(`/users/api/users/${currentMgUser}/password`, { password: pw });
+    showToast(_('Password updated'), 'success');
+    closeModal('password-modal');
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function lockUser(username) {
+  if (!confirmAction(_('Lock account: {name}?', { name: username }))) return;
+  const r = await post(`/users/api/users/${username}/lock`);
+  showToast(r.ok ? _('Account locked') : r.stderr, r.ok ? 'success' : 'error');
+}
+
+// The dialog stays open so several groups can be added or removed in a row;
+// the page, which shows the groups, reloads once when it closes.
+let mgGroups = [], mgChanged = false;
+function manageGroups(username, groups) {
+  currentMgUser = username;
+  mgGroups = [...groups];
+  mgChanged = false;
+  document.getElementById('mg-username').textContent = username;
+  document.getElementById('add-group-input').value = '';
+  renderUserGroups();
+  openModal('manage-groups-modal');
+}
+
+function renderUserGroups() {
+  const el = document.getElementById('user-group-list');
+  el.innerHTML = mgGroups.length
+    ? mgGroups.map(g => `<div class="flex items-center justify-between mb-1">
+        <span class="badge badge-muted" translate="no">${esc(g)}</span>
+        <button class="btn btn-sm btn-danger btn-icon" data-group="${esc(g)}" onclick="removeFromGroup(this.dataset.group, this)"
+                title="${esc(_('Remove'))}">
+          <i class="fa fa-times"></i>
+        </button>
+      </div>`).join('')
+    : `<div class="text-muted text-sm">${esc(_('No supplementary groups'))}</div>`;
+}
+
+new MutationObserver(() => {
+  if (mgChanged && !document.getElementById('manage-groups-modal').classList.contains('open')) location.reload();
+}).observe(document.getElementById('manage-groups-modal'), { attributes: true, attributeFilter: ['class'] });
+
+async function addToGroup() {
+  const input = document.getElementById('add-group-input');
+  const group = input.value.trim();
+  if (!group) return;
+  const r = await post(`/users/api/users/${currentMgUser}/groups`, { group });
+  showToast(r.ok ? _('Added to {group}', { group }) : r.stderr, r.ok ? 'success' : 'error');
+  if (!r.ok) return;
+  mgChanged = true;
+  if (!mgGroups.includes(group)) mgGroups.push(group);
+  input.value = '';
+  renderUserGroups();
+  input.focus();
+}
+
+async function removeFromGroup(group, btn) {
+  btn.disabled = true;
+  const r = await del(`/users/api/users/${currentMgUser}/groups/${encodeURIComponent(group)}`);
+  showToast(r.ok ? _('Removed from {group}', { group }) : r.stderr, r.ok ? 'success' : 'error');
+  if (!r.ok) { btn.disabled = false; return; }
+  mgChanged = true;
+  mgGroups = mgGroups.filter(g => g !== group);
+  renderUserGroups();
+}
+
+async function createGroup() {
+  const data = {
+    name: document.getElementById('new-group-name').value,
+    gid: document.getElementById('new-group-gid').value || null,
+  };
+  try {
+    await post('/users/api/groups', data);
+    showToast(_('Group created'), 'success');
+    closeModal('group-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// Shares and roles that let the account in by name are updated; a task
+// applies them, and notes say where a name had to stay. With notes the page
+// isn't reloaded (they'd go with it): the row goes instead.
+function afterDelete(r, done, row) {
+  const notes = r.notes || [];
+  notes.forEach(n => showToast(n, 'warning', 20000));
+  const finish = () => notes.length ? row?.remove() : location.reload();
+  if (r.task) followTask(r.task, _('{done}: updating shares', { done }), finish);
+  else { showToast(done, 'success'); finish(); }
+}
+
+async function deleteGroup(name) {
+  if (!confirmAction(_('Delete group: {name}?', { name }))) return;
+  try {
+    const r = await del(`/users/api/groups/${name}`);
+    afterDelete(r, _('Group deleted'), document.querySelector(`button[onclick="deleteGroup('${name}')"]`)?.closest('tr'));
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// ---- Roles ----
+let rs = null, editingRole = null;
+const LEVEL_RANK = { view: 1, operate: 2, manage: 3 };
+const LEVEL_LABEL = { view: _('View'), operate: _('Operate'), manage: _('Manage') };
+
+async function loadRoles() {
+  try { rs = await get('/roles/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('roles-admin-group').textContent = rs.admin_group;
+  const open = rs.sections.filter(s => s.grantable).length;
+  document.getElementById('roles-none-open').textContent = open ? '' :
+    _('No section can be given to a role yet: they are opened one by one as each is checked to be safe. You can make roles and choose their groups already.');
+  const label = id => (rs.sections.find(s => s.id === id) || { label: id }).label;
+  const tb = document.getElementById('roles-list');
+  tb.innerHTML = rs.roles.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No roles.'))}</td></tr>`;
+  rs.roles.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><strong class="n"></strong><div class="text-muted text-sm d"></div></td><td class="g"></td>
+      <td class="text-sm m"></td><td class="text-sm s"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        ${r.builtin ? '' : `<button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`}</div></td>`;
+    tr.querySelector('.n').textContent = r.name;
+    tr.querySelector('.d').textContent = r.description || '';
+    tr.querySelector('.g').textContent = r.groups.map(g => r.missing_groups.includes(g) ? _('{group} (gone)', { group: g }) : g).join(', ') || '—';
+    tr.querySelector('.m').textContent = r.members.join(', ') || '—';
+    tr.querySelector('.s').textContent = Object.entries(r.grants).map(([s, l]) => `${label(s)}: ${LEVEL_LABEL[l] || l}`).join(', ') || _('nothing yet');
+    tr.querySelector('.e').onclick = () => editRole(r);
+    tr.querySelector('.x')?.addEventListener('click', async () => {
+      if (!confirmAction(_("Delete the role {name}? Its groups' members lose what it gave them at once.", { name: r.name }))) return;
+      try { await del(`/roles/api/roles/${r.id}`); loadRoles(); } catch (e) { showToast(e.message, 'error'); }
+    });
+    tb.appendChild(tr);
+  });
+}
+
+function editRole(r) {
+  editingRole = r;
+  document.getElementById('role-title').textContent = r ? _('Edit role: {name}', { name: r.name }) : _('New role');
+  document.getElementById('role-name').value = r ? r.name : '';
+  document.getElementById('role-description').value = r ? (r.description || '') : '';
+  document.getElementById('role-groups').value = r ? r.groups.join(', ') : '';
+  const box = document.getElementById('role-sections');
+  box.innerHTML = '';
+  const byGroup = {};
+  rs.sections.forEach(s => (byGroup[s.group] = byGroup[s.group] || []).push(s));
+  Object.entries(byGroup).forEach(([group, secs]) => {
+    const h = document.createElement('div');
+    h.className = 'form-label mt-2';
+    h.textContent = group;
+    box.appendChild(h);
+    secs.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2 mb-1';
+      row.innerHTML = '<span style="flex:1" class="text-sm"></span>';
+      row.firstChild.textContent = s.label;
+      if (!s.grantable) {
+        const note = document.createElement('span');
+        note.className = 'text-muted text-sm';
+        note.textContent = _('administrators only');
+        row.appendChild(note);
+      } else {
+        const sel = document.createElement('select');
+        sel.className = 'form-control';
+        sel.style.maxWidth = '160px';
+        sel.dataset.section = s.id;
+        sel.add(new Option(_('No access'), ''));
+        rs.levels.filter(l => LEVEL_RANK[l] <= LEVEL_RANK[s.grantable]).forEach(l => sel.add(new Option(LEVEL_LABEL[l] || l, l)));
+        sel.value = (r && r.grants[s.id]) || '';
+        row.appendChild(sel);
+      }
+      box.appendChild(row);
+    });
+  });
+  openModal('role-modal');
+}
+
+async function saveRole() {
+  const grants = {};
+  document.querySelectorAll('#role-sections select').forEach(sel => { if (sel.value) grants[sel.dataset.section] = sel.value; });
+  const body = { name: document.getElementById('role-name').value, description: document.getElementById('role-description').value,
+                 groups: document.getElementById('role-groups').value.split(',').map(s => s.trim()).filter(Boolean), grants };
+  try {
+    if (editingRole) await put(`/roles/api/roles/${editingRole.id}`, body); else await post('/roles/api/roles', body);
+    closeModal('role-modal');
+    loadRoles();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Load available shells into select
+async function loadShells() {
+  try {
+    const shells = await get('/users/api/shells');
+    const sel = document.getElementById('user-shell');
+    const current = sel.value;
+    sel.innerHTML = shells.map(s => `<option value="${s}">${s}</option>`).join('');
+    sel.value = current || '/bin/bash';
+  } catch(e) {}
+}
+loadShells();
+loadRoles();
+</script>
+{% endblock %}

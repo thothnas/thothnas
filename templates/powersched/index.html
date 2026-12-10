@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Power schedule") }}{% endblock %}
+{% block page_title %}{{ _("Power schedule") }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Turning on by itself") }}</span></div>
+  <div class="card-body">
+    <div id="rtc" class="mb-3"></div>
+    <p class="text-muted text-sm">{{ _("The NAS turns itself on again with the wake alarm of its hardware clock. Not every board can be switched on that way, even when its clock has an alarm: try it once with a short test before you rely on it. Without it, a schedule can still turn the NAS off, and you turn it on with its button or with Wake-on-LAN.") }}</p>
+    <div class="flex gap-2 items-center needs-manage">
+      <select class="form-control" id="t-action" style="max-width:200px"></select>
+      <span class="text-sm">{{ _("and back on after") }}</span>
+      <select class="form-control" id="t-minutes" style="max-width:130px"><option value="3">{{ _("3 minutes") }}</option><option value="5" selected>{{ _("5 minutes") }}</option><option value="10">{{ _("10 minutes") }}</option></select>
+      <button class="btn btn-secondary" id="t-run" onclick="runTest()"><i class="fa fa-flask"></i> {{ _("Test now") }}</button>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Schedules") }}</span>
+    <button class="btn btn-sm btn-primary needs-manage" onclick="editSchedule(null)"><i class="fa fa-plus"></i> {{ _("Add schedule") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Off") }}</th><th>{{ _("On again") }}</th><th>{{ _("Last time") }}</th><th></th></tr></thead>
+    <tbody id="schedules"><tr><td colspan="4" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+  <div class="card-body text-muted text-sm" id="busy"></div>
+</section>
+
+<div class="modal-backdrop" id="sched-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="sched-title">{{ _("Schedule") }}</span>
+      <button class="modal-close" onclick="closeModal('sched-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("What to do") }}</label><select class="form-control" id="s-action"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("At") }}</label><input class="form-control" id="s-off_time" type="time" value="23:30"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("On these days") }}</label><div class="flex gap-3" id="s-off_days"></div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Turn on again at") }}</label><input class="form-control" id="s-on_time" type="time">
+          <div class="text-muted text-sm mt-1">{{ _("Empty: it stays off until you turn it on.") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("If busy, wait up to") }}</label>
+          <select class="form-control" id="s-wait_busy"><option value="0">{% trans %}Don't wait, skip{% endtrans %}</option><option value="15">{{ _("15 minutes") }}</option>
+            <option value="60">{{ _("1 hour") }}</option><option value="120">{{ _("2 hours") }}</option><option value="240">{{ _("4 hours") }}</option></select></div>
+      </div>
+      <div class="form-group" id="g-on_days"><label class="form-label">{{ _("Turn on again on these days") }}</label><div class="flex gap-3" id="s-on_days"></div></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="s-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('sched-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveSchedule()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// cron's days: 0 = Sunday; shown Monday first
+const DAYS = [['1', _('Mon')], ['2', _('Tue')], ['3', _('Wed')], ['4', _('Thu')], ['5', _('Fri')], ['6', _('Sat')], ['0', _('Sun')]];
+let st = null, editing = null;
+
+function dayText(days) {
+  if (!days) return '';
+  if (days.length === 7) return _('every day');
+  if ([...'12345'].every(d => days.includes(d)) && days.length === 5) return _('Mon–Fri');
+  if (days === '06') return _('Sat, Sun');
+  return DAYS.filter(([d]) => days.includes(d)).map(([, n]) => n).join(', ');
+}
+
+function dayBoxes(id, days) {
+  const box = document.getElementById(id);
+  box.innerHTML = '';
+  DAYS.forEach(([d, name]) => {
+    const l = document.createElement('label');
+    l.className = 'flex items-center gap-1';
+    l.style.cursor = 'pointer';
+    l.innerHTML = `<input type="checkbox" value="${d}"${days.includes(d) ? ' checked' : ''}> ${name}`;
+    box.appendChild(l);
+  });
+}
+
+const readDays = id => [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value).join('');
+
+async function load() {
+  try { st = await get('/powersched/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const r = st.rtc;
+  document.getElementById('rtc').innerHTML = r.wakealarm
+    ? `<span class="badge badge-dot badge-success">${esc(_('wake alarm available'))}</span> <span class="text-muted text-sm">${esc(r.name)}</span>`
+    : `<span class="badge badge-warning">${esc(_('no wake alarm'))}</span> <span class="text-sm">${esc(r.present ? _("This machine's clock can't set an alarm, so it can't turn itself on.") : _("This machine has no hardware clock, so it can't turn itself on."))}</span>`;
+  ['t-action', 's-action'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.options.length) Object.entries(st.actions).forEach(([k, v]) => el.add(new Option(v, k)));
+  });
+  document.getElementById('t-run').disabled = !r.wakealarm;
+  document.getElementById('busy').textContent = st.busy ? _('Busy right now: {busy}.', { busy: st.busy }) : '';
+  const tb = document.getElementById('schedules');
+  tb.innerHTML = st.schedules.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No schedules.'))}</td></tr>`;
+  st.schedules.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div class="o"></div><div class="text-muted text-sm c"></div></td><td class="w"></td>
+      <td class="text-sm l"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('.o').textContent = _('{action} at {time}, {days}', { action: st.actions[s.action], time: s.off_time, days: dayText(s.off_days) });
+    tr.querySelector('.c').textContent = [s.enabled ? '' : 'disabled', s.comment].filter(Boolean).join(' · ');
+    tr.querySelector('.w').textContent = s.on_time ? `${s.on_time}, ${dayText(s.on_days)}` : _('stays off');
+    if (s.next_wake) tr.querySelector('.w').title = `Next: ${s.next_wake}`;
+    tr.querySelector('.l').textContent = s.last_run ? `${jobResultText(s.last_result)} (${s.last_run})` : _('not yet');
+    tr.querySelector('.e').onclick = () => editSchedule(s);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete this schedule?'))) return;
+      try { await del(`/powersched/api/schedules/${s.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function editSchedule(s) {
+  editing = s;
+  const v = s || { action: 'poweroff', off_time: '23:30', off_days: '0123456', on_time: st.rtc.wakealarm ? '07:00' : '',
+                   on_days: '0123456', wait_busy: 60, enabled: 1, comment: '' };
+  document.getElementById('sched-title').textContent = s ? _('Edit schedule') : _('New schedule');
+  ['action', 'off_time', 'on_time', 'comment'].forEach(k => { document.getElementById(`s-${k}`).value = v[k] || ''; });
+  document.getElementById('s-wait_busy').value = String(v.wait_busy);
+  document.getElementById('s-enabled').checked = !!v.enabled;
+  dayBoxes('s-off_days', v.off_days);
+  dayBoxes('s-on_days', v.on_days || '0123456');
+  document.getElementById('s-on_time').disabled = !st.rtc.wakealarm && !v.on_time;
+  openModal('sched-modal');
+}
+
+async function saveSchedule() {
+  const body = readForm('s-', ['action', 'off_time', 'on_time', 'wait_busy', 'comment']);
+  body.off_days = readDays('s-off_days');
+  body.on_days = readDays('s-on_days');
+  body.enabled = document.getElementById('s-enabled').checked;
+  try {
+    if (editing) await put(`/powersched/api/schedules/${editing.id}`, body); else await post('/powersched/api/schedules', body);
+    closeModal('sched-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runTest() {
+  const action = document.getElementById('t-action').value, minutes = document.getElementById('t-minutes').value;
+  if (!confirmAction(_("{action} now and on again in {minutes} minutes? Everything on the NAS stops until then. If it doesn't come back, turn it on with its button.", { action: st.actions[action], minutes }))) return;
+  runTask('/powersched/api/test', { action, minutes }, _('Power schedule test'));
+}
+
+load();
+</script>
+{% endblock %}

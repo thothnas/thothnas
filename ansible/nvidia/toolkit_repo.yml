@@ -1,0 +1,60 @@
+---
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# NVIDIA for containers pre-install tasks: add NVIDIA's container toolkit
+# repository (https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html),
+# a flat repository per architecture.
+
+- name: Set container toolkit repository facts
+  set_fact:
+    nvidia_ctk_url: https://nvidia.github.io/libnvidia-container
+    nvidia_ctk_keyring: /etc/apt/keyrings/nvidia-container-toolkit.asc
+    nvidia_ctk_sources: /etc/apt/sources.list.d/nvidia-container-toolkit.sources
+
+- name: Get package architecture
+  command: dpkg --print-architecture
+  register: dpkg_arch
+  changed_when: false
+  check_mode: false
+
+- name: Look for an existing container toolkit repository
+  shell: >-
+    grep -lsE 'nvidia\.github\.io/libnvidia-container' /etc/apt/sources.list /etc/apt/sources.list.d/*
+    | grep -vxF {{ nvidia_ctk_sources | quote }} || true
+  register: nvidia_ctk_other
+  changed_when: false
+  check_mode: false
+
+- name: Keep the existing repository
+  debug:
+    msg: "Using the container toolkit repository already configured in {{ nvidia_ctk_other.stdout_lines | join(', ') }}"
+  when: nvidia_ctk_other.stdout != ""
+
+- name: Add the container toolkit repository
+  when: nvidia_ctk_other.stdout == ""
+  block:
+    - name: Ensure keyring directory exists
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download the repository key
+      get_url:
+        url: "{{ nvidia_ctk_url }}/gpgkey"
+        dest: "{{ nvidia_ctk_keyring }}"
+        mode: '0644'
+        force: true
+
+    - name: Add the repository
+      copy:
+        dest: "{{ nvidia_ctk_sources }}"
+        mode: '0644'
+        content: |
+          # Added by ThothNAS (System > NVIDIA)
+          Types: deb
+          URIs: {{ nvidia_ctk_url }}/stable/deb/{{ dpkg_arch.stdout }}
+          Suites: /
+          Signed-By: {{ nvidia_ctk_keyring }}

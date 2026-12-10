@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-microvm-teardown-nat-network — remove the bridge and NAT/forwarding
+# rules created by tn-microvm-ensure-nat-network, and stop its DHCP server,
+# for a network that is being deleted or whose subnet changed.
+# Not called on ordinary VM stop — like a real host bridge, a NAT network
+# persists across individual VM starts/stops.
+#
+# Usage: tn-microvm-teardown-nat-network <network-name>
+
+set -uo pipefail
+
+NETNAME="${1:?usage: tn-microvm-teardown-nat-network <network-name>}"
+BRIDGE="mvm-nat-$(echo -n "$NETNAME" | md5sum | cut -c1-7)"
+RULE_TAG="mvm-net:${NETNAME}"
+
+systemctl stop "tn-microvm-dhcp@${NETNAME}.service" 2>/dev/null || true
+rm -rf "/run/thothnas-microvm-dhcp/${NETNAME}"
+# Its VMs' address reservations (see tn-microvm-run).
+rm -rf "/var/lib/thothnas-microvm/nat-ips/${NETNAME}"
+
+for chain in postrouting forward; do
+    handles=$(nft -a list chain ip mvm_nat "$chain" 2>/dev/null \
+        | grep -F "\"${RULE_TAG}\"" \
+        | grep -oE 'handle [0-9]+' \
+        | awk '{print $2}')
+    for handle in $handles; do
+        nft delete rule ip mvm_nat "$chain" handle "$handle" 2>/dev/null || true
+    done
+done
+
+if ip link show "$BRIDGE" >/dev/null 2>&1; then
+    ip link del "$BRIDGE" 2>/dev/null || true
+fi
+
+exit 0

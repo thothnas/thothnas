@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Disk power") }}{% endblock %}
+{% block page_title %}{{ _("Disk power") }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Disks") }}</span><span id="status"></span></div>
+  <div class="card-body">
+    <p class="text-muted text-sm">{% trans %}Choose how long a disk may sit unused before it goes to sleep. ThothNAS watches each disk without waking it, and puts it to sleep itself if the disk ignores its own timer (some WD Red disks do). NVMe drives and SD cards look after their own power and aren't listed.{% endtrans %}</p>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Disk") }}</th><th>{{ _("Sleep after") }}</th><th>{{ _("Other settings") }}</th><th>{{ _("Now") }}</th><th></th></tr></thead>
+    <tbody id="disks"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Still awake?") }}</span></div>
+  <div class="card-body text-sm">
+    <p>{% trans %}A disk only sleeps when nothing reads or writes it. If one never stays idle for its time, something is using it: Docker apps or virtual machines with data on that disk, a media server scanning its library, computers browsing a share, or ZFS with <span class="font-mono">atime=on</span>. Keep app data on an SSD and the hard disks for files.{% endtrans %}</p>
+    <p>{{ _("Waking up takes a sleeping disk 5 to 15 seconds, and frequent sleeping and waking wears it. For disks used every few minutes, a longer time (an hour or more) or <em>Never</em> is better.") }}</p>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span></div>
+  <div class="card-body"><div class="output-box" id="log" style="max-height:280px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+
+<div class="modal-backdrop" id="disk-modal">
+  <div class="modal" style="max-width:540px">
+    <div class="modal-header"><span class="modal-title" id="disk-title">{{ _("Disk") }}</span>
+      <button class="modal-close" onclick="closeModal('disk-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Put to sleep after") }}</label>
+        <select class="form-control" id="d-standby"></select>
+        <div class="text-muted text-sm mt-1">{{ _("How long the disk may go without a read or write.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Power level (APM)") }}</label>
+        <select class="form-control" id="d-apm"></select>
+        <div class="text-muted text-sm mt-1">{{ _("Levels below 128 let the disk also save power by itself. Not every disk has this.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Noise level (AAM)") }}</label>
+        <select class="form-control" id="d-aam"></select>
+        <div class="text-muted text-sm mt-1">{{ _("Most newer disks ignore this.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Write cache") }}</label>
+        <select class="form-control" id="d-wcache"></select>
+        <div class="text-muted text-sm mt-1">{{ _("On is faster. Without a UPS, a power cut can lose what was still in the cache.") }}</div></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('disk-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveDisk()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+
+const label = (list, v) => (list.find(c => String(c[0]) === String(v)) || [v, String(v)])[1];
+
+function mins(s) {
+  return s < 60 ? _('{n} s', { n: s }) : s < 5400 ? _('{n} min', { n: Math.round(s / 60) }) : _('{n} h', { n: (s / 3600).toFixed(1) });
+}
+const AAM_SHORT = { 128: _('quiet'), 254: _('fast') };
+
+function nowCell(d) {
+  if (!d.connected) return `<span class="badge badge-muted">${esc(_('not connected'))}</span>`;
+  const s = d.status;
+  if (d.power === 'asleep') {
+    const since = s && s.last_standby ? ` <span class="text-muted text-sm">${esc(_('since {time}', { time: new Date(s.last_standby * 1000).toLocaleTimeString() }))}</span>` : '';
+    return `<span class="badge badge-muted"><i class="fa fa-moon"></i> ${esc(_('asleep'))}</span>${since}`;
+  }
+  if (s && s.state === 'failed') return `<span class="badge badge-danger">${esc(_("couldn't put it to sleep"))}</span>`;
+  if (s && s.timeout && s.idle != null) {
+    const left = s.timeout - s.idle;
+    return `<span class="badge badge-dot badge-success">${esc(_('awake'))}</span> <span class="text-muted text-sm">${esc(
+      left > 0 ? _('idle {idle}, sleeps in {left}', { idle: mins(s.idle), left: mins(left) }) : _('going to sleep'))}</span>`;
+  }
+  if (d.power === 'awake') return `<span class="badge badge-dot badge-success">${esc(_('awake'))}</span>`;
+  return `<span class="text-muted">${esc(_('unknown'))}</span>`;
+}
+
+async function load() {
+  try { st = await get('/spindown/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('watching'))}</span>` : `<span class="badge badge-muted">${esc(_('not running'))}</span>`;
+  const c = st.choices, tb = document.getElementById('disks');
+  tb.innerHTML = st.disks.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No SATA, SAS or USB disks found.'))}</td></tr>`;
+  st.disks.forEach(d => {
+    const s = d.settings, tr = document.createElement('tr');
+    const other = s ? [s.apm ? _('power {level}', { level: +s.apm === 255 ? _('off') : s.apm }) : '',
+                       s.aam ? _('noise {level}', { level: AAM_SHORT[s.aam] || s.aam }) : '',
+                       s.wcache ? (s.wcache === 'on' ? _('write cache on') : _('write cache off')) : ''].filter(Boolean).join(', ') : '';
+    tr.innerHTML = `<td><div class="d-name" translate="no"></div><div class="text-muted text-sm d-info"></div></td>
+      <td>${s ? esc(label(c.standby, s.standby)) : `<span class="text-muted">${esc(_('not set'))}</span>`}</td>
+      <td class="text-sm">${other ? esc(other) : '<span class="text-muted">—</span>'}${s && d.status && d.status.apply_failed
+        ? ` <span class="badge badge-warning" title="${esc(_("This disk doesn't support some of these settings; see the log"))}">${esc(_('some unsupported'))}</span>` : ''}</td>
+      <td>${nowCell(d)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        ${d.connected ? `<button class="btn btn-sm btn-secondary z needs-manage" title="${esc(_('Put to sleep now'))}"><i class="fa fa-moon"></i></button>` : ''}
+        ${d.connected ? `<button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>` : ''}
+        ${s ? `<button class="btn btn-sm btn-danger r needs-manage" title="${esc(_('Remove its settings'))}"><i class="fa fa-rotate-left"></i></button>` : ''}</div></td>`;
+    tr.querySelector('.d-name').textContent = d.model || d.devicefile;
+    tr.querySelector('.d-info').textContent = d.connected
+      ? [d.path, fmtBytes(d.size), d.rotational ? _('hard disk') : 'SSD', d.usb ? 'USB' : ''].filter(Boolean).join(' · ')
+      : d.devicefile;
+    tr.querySelector('.e')?.addEventListener('click', () => editDisk(d));
+    tr.querySelector('.z')?.addEventListener('click', () => sleepNow(d));
+    tr.querySelector('.r')?.addEventListener('click', () => resetDisk(d));
+    tb.appendChild(tr);
+  });
+  const log = document.getElementById('log');
+  setCode(log, st.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+function fillSelect(id, list, value) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  list.forEach(([v, text]) => el.add(new Option(text, v)));
+  el.value = String(value);
+}
+
+function editDisk(d) {
+  editing = d;
+  const s = d.settings || { standby: d.rotational ? 241 : 0, apm: 0, aam: 0, wcache: '' };
+  document.getElementById('disk-title').textContent = d.model || d.devicefile;
+  fillSelect('d-standby', st.choices.standby, s.standby);
+  fillSelect('d-apm', st.choices.apm, s.apm);
+  fillSelect('d-aam', st.choices.aam, s.aam);
+  fillSelect('d-wcache', st.choices.wcache, s.wcache);
+  openModal('disk-modal');
+}
+
+async function saveDisk() {
+  const body = { devicefile: editing.devicefile, ...readForm('d-', ['standby', 'apm', 'aam', 'wcache']) };
+  try {
+    const r = await put('/spindown/api/disks', body);
+    closeModal('disk-modal');
+    followTask(r.task, _('Disk power settings'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function resetDisk(d) {
+  if (!confirmAction(_('Remove the power settings of {disk}? The disk keeps the ones it has until it next loses power.', { disk: d.model || d.devicefile }))) return;
+  try { const r = await del(`/spindown/api/disks/${d.settings.id}`); followTask(r.task, _('Disk power settings'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function sleepNow(d) {
+  try { const r = await post('/spindown/api/sleep', { devicefile: d.devicefile }); showToast(r.message, 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+// The countdown moves; the loop checks the disks every 30 seconds
+poll(() => { if (!document.querySelector('.modal-backdrop.open')) load(); }, 30000);
+</script>
+{% endblock %}

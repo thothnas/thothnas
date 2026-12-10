@@ -1,0 +1,678 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Repositories") }}{% endblock %}
+{% block page_title %}{{ _("Repositories") }}{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-sources">{{ _("Repositories") }}</button>
+    <button class="tab" data-tab="tab-pinning">{{ _("Pinning") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-sources">
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Where this NAS gets its software") }}</span>
+    <div class="flex gap-2" style="flex-wrap:wrap">
+      <button class="btn btn-sm btn-primary" onclick="openRepo()"><i class="fa fa-plus"></i> {{ _("Add repository") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="openUri()" title="{{ _('Point every entry that uses one address at another, such as a mirror') }}"><i class="fa fa-right-left"></i> {{ _("Change an address") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="openFile(null)"><i class="fa fa-file-circle-plus"></i> {{ _("New file") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="runTask('/aptrepos/api/update', {}, 'apt update', reloadAll)" title="{{ _('Ask every repository for its package list') }}"><i class="fa fa-rotate"></i> {{ _("Check") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="cleanApt()" title="{{ _("Clear apt's caches and package lists and fetch the lists again") }}"><i class="fa fa-broom"></i> {{ _("Clean up apt") }}</button>
+    </div></div>
+  <div class="card-body">
+    <p class="text-sm text-muted" id="os"></p>
+    <p class="text-sm mt-2" id="legacy" style="display:none"><i class="fa fa-triangle-exclamation" style="color:var(--warning)"></i>
+      {% trans %}<span class="font-mono">/etc/apt/trusted.gpg</span> exists: keys in it are trusted for every repository. Newer setups keep each key in a file of its own and name it under <b>Key</b>.{% endtrans %}</p>
+    <p class="text-sm text-muted mt-2">{% trans %}Each change is checked by apt before it's kept; anything apt can't read is put back as it was. Earlier versions are listed under <b>Changes</b> at the bottom, and can be put back.{% endtrans %}</p>
+  </div>
+</section>
+
+<div id="files"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-pinning">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Which repository a package comes from") }}</span>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <button class="btn btn-sm btn-primary" onclick="openPin(null, null)"><i class="fa fa-plus"></i> {{ _("Add rule") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="openFile(null, 'pref')"><i class="fa fa-file-circle-plus"></i> {{ _("New file") }}</button>
+        </div></div>
+      <div class="card-body">
+        <p class="text-sm text-muted">{% trans %}When more than one repository has a package, apt installs the version with the highest <b>priority</b>, and the newest one when they're equal. Normally every repository is 500, so the newest version wins. A rule here changes the priority for some packages (or all of them) from one repository: to get only one program from backports, say, or to never take system packages from a program's own repository.{% endtrans %}</p>
+        <p class="text-sm text-muted mt-2">{% trans link=url_for('updates.index') %}To keep one package at the version it is now, hold it on <a href="{{ link }}#tab-held">Updates › Held</a> instead.{% endtrans %}</p>
+        <div class="flex gap-2 mt-3" style="flex-wrap:wrap;max-width:560px">
+          <input class="form-control font-mono" id="pol-name" placeholder="{{ _('package name, such as zfsutils-linux') }}"
+            style="flex:1;min-width:200px" onkeydown="if (event.key === 'Enter') showPolicy()">
+          <button class="btn btn-secondary" onclick="showPolicy()"><i class="fa fa-magnifying-glass"></i> {{ _("Which version would be installed?") }}</button>
+        </div>
+        <div class="output-box mt-3" id="pol-out" style="display:none;max-height:360px;overflow:auto;white-space:pre"></div>
+      </div>
+    </section>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("Repositories and their priority") }}</span></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Repository") }}</th><th>{{ _("Address") }}</th><th>{{ _("Priority") }}</th><th></th></tr></thead>
+        <tbody id="pin-sources"><tr><td colspan="4" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+    </section>
+
+    <div id="pin-files"></div>
+  </div>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Changes") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("When") }}</th><th>{{ _("File") }}</th><th>{{ _("Before the change") }}</th><th></th></tr></thead>
+    <tbody id="history"></tbody></table></div>
+</section>
+
+<datalist id="keyrings"></datalist>
+
+<div class="modal-backdrop" id="entry-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="entry-title">{{ _("Entry") }}</span>
+      <button class="modal-close" onclick="closeModal('entry-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted mb-3 font-mono" id="e-file"></p>
+      <div class="flex gap-4 mb-3">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="e-deb"> {{ _("Packages (deb)") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="e-debsrc"> {{ _("Source code (deb-src)") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="e-enabled"> {{ _("On") }}</label>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Address") }}</label>
+        <input class="form-control font-mono" id="e-uris" placeholder="{{ _('http://deb.debian.org/debian') }}"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Suites (releases)") }}</label>
+          <input class="form-control font-mono" id="e-suites" placeholder="{{ _('trixie trixie-updates') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("Components") }}</label>
+          <input class="form-control font-mono" id="e-components" placeholder="{{ _('main contrib non-free-firmware') }}"></div>
+        <div class="form-group"><label class="form-label">{% trans %}Architectures (empty = this machine's){% endtrans %}</label>
+          <input class="form-control font-mono" id="e-architectures" placeholder="{{ _('amd64') }}"></div>
+        <div class="form-group"><label class="form-label">{{ _("Key (Signed-By)") }}</label>
+          <input class="form-control font-mono" id="e-signed_by" list="keyrings" placeholder="{{ _('/etc/apt/keyrings/example.asc') }}"></div>
+      </div>
+      <p class="text-sm text-muted" id="e-inline" style="display:none">{{ _("The key is written inside this entry and is kept as it is, unless you name a key file instead.") }}</p>
+      <p class="text-sm text-muted" id="e-options"></p>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('entry-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveEntry()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="repo-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">{{ _("Add a repository") }}</span>
+      <button class="modal-close" onclick="closeModal('repo-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted mb-3">{% trans %}The project that publishes the repository says what to fill in, usually as a <span class="font-mono">deb ...</span> line and the address of its key.{% endtrans %}</p>
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label>
+        <input class="form-control font-mono" id="r-name" placeholder="{{ _('example') }}">
+        <div class="text-sm text-muted mt-1">{{ _("Saved as /etc/apt/sources.list.d/thothnas-repo-<i>name</i>.sources") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Paste a deb line to fill in the fields (optional)") }}</label>
+        <input class="form-control font-mono" id="r-line" placeholder="{{ _('deb [arch=amd64] https://example.org/debian stable main') }}" oninput="fromLine()"></div>
+      <div class="form-group"><label class="form-label">{{ _("Address") }}</label>
+        <input class="form-control font-mono" id="r-uris" placeholder="{{ _('https://example.org/debian') }}"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Suites (releases)") }}</label><input class="form-control font-mono" id="r-suites"></div>
+        <div class="form-group"><label class="form-label">{{ _("Components") }}</label><input class="form-control font-mono" id="r-components" placeholder="{{ _('main') }}"></div>
+        <div class="form-group"><label class="form-label">{% trans %}Architectures (empty = this machine's){% endtrans %}</label><input class="form-control font-mono" id="r-architectures"></div>
+        <div class="form-group"><label class="form-label">{{ _("Types") }}</label>
+          <select class="form-control" id="r-types"><option value="deb">{{ _("Packages") }}</option><option value="deb deb-src">{{ _("Packages and source code") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Key") }}</label>
+        <select class="form-control" id="r-keyhow" onchange="keyHow()">
+          <option value="url">{{ _("Download it from an address") }}</option>
+          <option value="text">{{ _("Paste it") }}</option>
+          <option value="file">{{ _("A key file already on this NAS") }}</option>
+          <option value="none">{{ _("No key (trust what the system already trusts)") }}</option>
+        </select></div>
+      <div class="form-group" id="r-key-url"><input class="form-control font-mono" id="r-key_url" placeholder="{{ _('https://example.org/key.asc') }}"></div>
+      <div class="form-group" id="r-key-text" style="display:none"><textarea class="form-control font-mono" id="r-key_text" rows="6"
+        placeholder="{{ _('-----BEGIN PGP PUBLIC KEY BLOCK-----') }}"></textarea></div>
+      <div class="form-group" id="r-key-file" style="display:none"><input class="form-control font-mono" id="r-signed_by" list="keyrings"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('repo-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveRepo()">{{ _("Add") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="file-modal">
+  <div class="modal" style="max-width:900px">
+    <div class="modal-header"><span class="modal-title" id="file-title">{{ _("File") }}</span>
+      <button class="modal-close" onclick="closeModal('file-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group" id="f-new"><label class="form-label">{% trans %}File name in <span id="f-dir">/etc/apt/sources.list.d</span>{% endtrans %}</label>
+        <input class="form-control font-mono" id="f-name" placeholder="{{ _('example.sources') }}">
+        <div class="text-sm text-muted mt-1" id="f-hint">{{ _(".sources for the newer format (fields such as Types: and URIs:), .list for one line per entry.") }}</div></div>
+      <textarea class="form-control font-mono" id="f-text" rows="20" spellcheck="false" style="white-space:pre"></textarea>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('file-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveFile()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="uri-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">{{ _("Change an address") }}</span>
+      <button class="modal-close" onclick="closeModal('uri-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted mb-3">{% trans %}Every entry that uses the address, in every file, is changed. Use it to get updates from an APT mirror on another NAS, such as <span class="font-mono">http://nas.local:8070/debian</span>, or to go back to the original.{% endtrans %}</p>
+      <div class="form-group"><label class="form-label">{{ _("Address now") }}</label><select class="form-control font-mono" id="u-old"></select></div>
+      <div class="form-group"><label class="form-label">{{ _("New address") }}</label><input class="form-control font-mono" id="u-new"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('uri-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveUri()">{{ _("Change") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pin-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="pin-title">{{ _("Rule") }}</span>
+      <button class="modal-close" onclick="closeModal('pin-modal')">&times;</button></div>
+    <div class="modal-body">
+      <p class="text-sm text-muted mb-3 font-mono" id="p-file"></p>
+      <div class="form-group" id="p-name-group"><label class="form-label">{{ _("Name") }}</label>
+        <input class="form-control font-mono" id="p-name" placeholder="{{ _('backports-jellyfin') }}">
+        <div class="text-sm text-muted mt-1">{{ _("Saved as /etc/apt/preferences.d/thothnas-pin-<i>name</i>; a name used before adds the rule to that file.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("Packages") }}</label>
+        <input class="form-control font-mono" id="p-packages" placeholder="{{ _('jellyfin jellyfin-*') }}">
+        <div class="text-sm text-muted mt-1">{{ _("Package names, with * for any characters. * alone means every package.") }}</div></div>
+      <div class="form-group"><label class="form-label">{{ _("From") }}</label>
+        <select class="form-control" id="p-from" onchange="pinFrom()"></select></div>
+      <div class="form-group"><label class="form-label">{{ _("Which versions (Pin)") }}</label>
+        <input class="form-control font-mono" id="p-pin" placeholder="{{ _('release o=Debian,n=trixie-backports') }}"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Use them") }}</label>
+          <select class="form-control" id="p-how" onchange="pinHow()">
+            <option value="990">{{ _("Prefer them (990)") }}</option>
+            <option value="500">{{ _("As normal (500)") }}</option>
+            <option value="100">{{ _("Only when asked for, then keep them up to date (100)") }}</option>
+            <option value="-1">{{ _("Never (-1)") }}</option>
+            <option value="1001">{{ _("Always, even going back to an older version (1001)") }}</option>
+            <option value="">{{ _("Another priority…") }}</option>
+          </select></div>
+        <div class="form-group"><label class="form-label">{{ _("Priority") }}</label>
+          <input class="form-control font-mono" id="p-priority" type="number" min="-32768" max="32767" oninput="pinPrio()"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Note (optional)") }}</label>
+        <input class="form-control" id="p-explanation" placeholder="{{ _('Why this rule is here') }}"></div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('pin-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="savePin()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="history-modal">
+  <div class="modal" style="max-width:1000px">
+    <div class="modal-header"><span class="modal-title" id="history-title">{{ _("Before the change") }}</span>
+      <button class="modal-close" onclick="closeModal('history-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div><div class="text-sm text-muted mb-1">{{ _("Before the change") }}</div><div class="output-box" id="h-old" style="max-height:480px;overflow:auto;white-space:pre"></div></div>
+        <div><div class="text-sm text-muted mb-1">{{ _("Now") }}</div><div class="output-box" id="h-now" style="max-height:480px;overflow:auto;white-space:pre"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null, fileEditing = null;
+
+function badge(text, cls = 'badge-muted', title = '') {
+  return `<span class="badge ${cls}"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</span>`;
+}
+
+// Every change waits for apt to read the sources before and after it, which
+// can take a while: say so, and keep a second click from sending it again.
+async function saving(modal, fn) {
+  const btn = document.querySelector(`#${modal} .btn-primary`);
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner spinner-sm"></span> ${esc(_('Checking with apt…'))}`;
+  try { return await fn(); } finally { btn.disabled = false; btn.innerHTML = label; }
+}
+
+async function load() {
+  try { st = await get('/aptrepos/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('os').textContent = st.os.name ? (st.os.codename ? _('{os} (release name {codename})', { os: st.os.name, codename: st.os.codename }) : st.os.name) : '';
+  document.getElementById('legacy').style.display = st.legacy_keyring ? '' : 'none';
+  document.getElementById('keyrings').innerHTML = st.keyrings.map(k => `<option value="${esc(k)}">`).join('');
+  const box = document.getElementById('files');
+  box.innerHTML = '';
+  if (!st.files.length) box.innerHTML = `<section class="card mt-4"><div class="card-body text-muted">${esc(_('No sources files.'))}</div></section>`;
+  st.files.forEach(f => box.appendChild(fileCard(f)));
+  drawHistory();
+}
+
+function fileCard(f) {
+  const sec = document.createElement('section');
+  sec.className = 'card mt-4';
+  let tags = badge(f.format === 'deb822' ? '.sources' : _('one line per entry'));
+  if (f.own) tags += ' ' + badge(_('added here'), 'badge-info');
+  if (f.managed) tags += ' ' + badge(_('written by a feature'), 'badge-warning', _('Written by {managed}, which may write it again when updated', { managed: f.managed }));
+  sec.innerHTML = `<div class="card-header"><span class="card-title"><span class="font-mono"></span> ${tags}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add an entry to this file'))}"><i class="fa fa-plus"></i></button>
+      <button class="btn btn-sm btn-secondary t" title="${esc(_('Edit as text'))}"><i class="fa fa-file-pen"></i></button>
+      <button class="btn btn-sm btn-danger d" title="${esc(f.path === '/etc/apt/sources.list' ? _('Empty this file') : _('Delete this file'))}"><i class="fa fa-trash"></i></button>
+    </div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('On'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('Address'))}</th><th>${esc(_('Suites'))}</th><th>${esc(_('Components'))}</th><th>${esc(_('Options'))}</th><th></th></tr></thead>
+      <tbody></tbody></table></div>`;
+  sec.querySelector('.card-title .font-mono').textContent = f.path;
+  if (f.managed) sec.querySelector('.card-title').title = _('Written by {name}', { name: f.managed });
+  sec.querySelector('.a').onclick = () => openEntry(f, null);
+  sec.querySelector('.t').onclick = () => openFile(f);
+  sec.querySelector('.d').onclick = () => deleteFile(f);
+  const tb = sec.querySelector('tbody');
+  if (!f.entries.length) tb.innerHTML = `<tr><td colspan="7" class="text-muted">${esc(_('No entries.'))}</td></tr>`;
+  f.entries.forEach((e, i) => {
+    const tr = document.createElement('tr');
+    if (!e.enabled) tr.style.opacity = '.6';
+    tr.innerHTML = `<td><input type="checkbox" ${e.enabled ? 'checked' : ''} title="${esc(_('Turn this entry on or off'))}"></td>
+      <td class="text-sm"></td><td class="font-mono text-sm"></td><td class="font-mono text-sm"></td><td class="font-mono text-sm"></td>
+      <td class="text-sm"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[1].textContent = e.types.join(', ');
+    tr.children[2].textContent = e.uris.join(' ');
+    tr.children[3].textContent = e.suites.join(' ');
+    tr.children[4].textContent = e.components.join(' ');
+    const opts = [];
+    if (e.architectures.length) opts.push(_('arch {list}', { list: e.architectures.join(',') }));
+    if (e.signed_by) opts.push(_('key {name}', { name: e.signed_by.split('/').pop() }));
+    if (e.signed_by_inline) opts.push(_('key inside the entry'));
+    if (e.options) opts.push(e.options.replace(/\n/g, '; '));
+    tr.children[5].textContent = opts.join('; ');
+    if (e.signed_by) tr.children[5].title = e.signed_by;
+    tr.querySelector('input').onchange = ev => {
+      ev.target.disabled = true;
+      send('PUT', { path: f.path, index: i, raw: e.raw, only_enabled: ev.target.checked });
+    };
+    tr.querySelector('.e').onclick = () => openEntry(f, i);
+    tr.querySelector('.x').onclick = () => {
+      if (confirmAction(_('Delete this entry from {name}?\n\n{raw}', { name: f.name, raw: e.raw }))) send('DELETE', { path: f.path, index: i, raw: e.raw });
+    };
+    tb.appendChild(tr);
+  });
+  return sec;
+}
+
+async function send(method, body) {
+  try {
+    await api(method, '/aptrepos/api/entry', body);
+    closeModal('entry-modal');
+    showToast(_('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  await load();
+}
+
+function openEntry(f, index) {
+  const e = index === null ? null : f.entries[index];
+  editing = { file: f, index, entry: e };
+  document.getElementById('entry-title').textContent = e ? _('Edit entry') : _('New entry');
+  document.getElementById('e-file').textContent = f.path;
+  const v = e || { types: ['deb'], uris: [], suites: [st.os.codename].filter(Boolean), components: ['main'], architectures: [], signed_by: '', enabled: true };
+  document.getElementById('e-deb').checked = v.types.includes('deb');
+  document.getElementById('e-debsrc').checked = v.types.includes('deb-src');
+  document.getElementById('e-enabled').checked = v.enabled;
+  ['uris', 'suites', 'components', 'architectures'].forEach(k => { document.getElementById(`e-${k}`).value = v[k].join(' '); });
+  document.getElementById('e-signed_by').value = v.signed_by || '';
+  document.getElementById('e-inline').style.display = e && e.signed_by_inline ? '' : 'none';
+  document.getElementById('e-options').textContent = e && e.options ? _('Kept as they are: {options}', { options: e.options.replace(/\n/g, '; ') }) : '';
+  openModal('entry-modal');
+}
+
+function saveEntry() {
+  const types = [];
+  if (document.getElementById('e-deb').checked) types.push('deb');
+  if (document.getElementById('e-debsrc').checked) types.push('deb-src');
+  const body = { path: editing.file.path, types, enabled: document.getElementById('e-enabled').checked };
+  Object.assign(body, readForm('e-', ['uris', 'suites', 'components', 'architectures', 'signed_by']));
+  if (editing.entry) { body.index = editing.index; body.raw = editing.entry.raw; }
+  saving('entry-modal', () => send(editing.entry ? 'PUT' : 'POST', body));
+}
+
+function openRepo() {
+  ['name', 'line', 'uris', 'suites', 'components', 'architectures', 'key_url', 'key_text', 'signed_by'].forEach(k => { document.getElementById(`r-${k}`).value = ''; });
+  document.getElementById('r-suites').value = st.os.codename || '';
+  document.getElementById('r-components').value = 'main';
+  document.getElementById('r-types').value = 'deb';
+  document.getElementById('r-keyhow').value = 'url';
+  keyHow();
+  openModal('repo-modal');
+}
+
+function keyHow() {
+  const how = document.getElementById('r-keyhow').value;
+  ['url', 'text', 'file'].forEach(k => { document.getElementById(`r-key-${k}`).style.display = how === k ? '' : 'none'; });
+}
+
+// "deb [arch=amd64 signed-by=/x] https://host/path suite comp..." into the fields
+function fromLine() {
+  const m = document.getElementById('r-line').value.trim().match(/^(deb|deb-src)\s+(?:\[([^\]]*)\]\s+)?(\S+)\s+(\S+)((?:\s+\S+)*)$/);
+  if (!m) return;
+  document.getElementById('r-uris').value = m[3];
+  document.getElementById('r-suites').value = m[4];
+  document.getElementById('r-components').value = m[5].trim();
+  const opts = Object.fromEntries((m[2] || '').split(/\s+/).filter(o => o.includes('=')).map(o => o.split('=')));
+  document.getElementById('r-architectures').value = (opts.arch || '').replace(/,/g, ' ');
+  if (opts['signed-by']) { document.getElementById('r-keyhow').value = 'file'; document.getElementById('r-signed_by').value = opts['signed-by']; keyHow(); }
+  const name = document.getElementById('r-name');
+  if (!name.value) {
+    try { name.value = new URL(m[3]).hostname.split('.').filter(p => !['www', 'download', 'packages', 'apt', 'deb', 'repo', 'com', 'org', 'net', 'io'].includes(p))[0] || ''; } catch (e) { /* not a URL */ }
+  }
+}
+
+async function saveRepo() {
+  const how = document.getElementById('r-keyhow').value;
+  const body = { types: document.getElementById('r-types').value, enabled: true };
+  Object.assign(body, readForm('r-', ['name', 'uris', 'suites', 'components', 'architectures']));
+  if (how === 'url') body.key_url = document.getElementById('r-key_url').value;
+  if (how === 'text') body.key_text = document.getElementById('r-key_text').value;
+  if (how === 'file') body.signed_by = document.getElementById('r-signed_by').value;
+  try {
+    const r = await saving('repo-modal', () => post('/aptrepos/api/repos', body));
+    closeModal('repo-modal');
+    showToast(r.fingerprints && r.fingerprints.length ? _('Added. Key fingerprint: {fingerprints}', { fingerprints: r.fingerprints.join(', ') }) : _('Added'), 'success');
+    load();
+    if (confirmAction(_("Get the new repository's package list now (apt update)?"))) runTask('/aptrepos/api/update', {}, _('apt update'), reloadAll);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+const PREFS_DIR = '/etc/apt/preferences.d';
+let newFileDir = '/etc/apt/sources.list.d';
+
+// kind 'pref' for a new preferences (pinning) file
+async function openFile(f, kind) {
+  const pref = kind === 'pref';
+  newFileDir = pref ? PREFS_DIR : '/etc/apt/sources.list.d';
+  document.getElementById('f-new').style.display = f ? 'none' : '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-dir').textContent = newFileDir;
+  document.getElementById('f-name').placeholder = pref ? 'example' : 'example.sources';
+  document.getElementById('f-hint').textContent = pref
+    ? _('Letters, numbers, - and _ only, with no extension or .pref; apt skips any other name.')
+    : _('.sources for the newer format (fields such as Types: and URIs:), .list for one line per entry.');
+  document.getElementById('file-title').textContent = f ? f.path : pref ? _('New pinning file') : _('New sources file');
+  let text = '';
+  if (f) {
+    try { text = (await get(`/aptrepos/api/file?path=${encodeURIComponent(f.path)}`)).text; } catch (e) { showToast(e.message, 'error'); return; }
+  } else if (pref) {
+    text = 'Package: \nPin: release o=Debian,n=\nPin-Priority: 990\n';
+  } else {
+    text = `Types: deb\nURIs: \nSuites: ${st.os.codename || ''}\nComponents: main\nSigned-By: \n`;
+  }
+  document.getElementById('f-text').value = text;
+  fileEditing = f ? { ...f, old: text } : null;
+  openModal('file-modal');
+}
+
+async function saveFile() {
+  const text = document.getElementById('f-text').value;
+  const body = fileEditing ? { path: fileEditing.path, text, old: fileEditing.old }
+    : { path: `${newFileDir}/${document.getElementById('f-name').value.trim()}`, text, new: true };
+  try { await saving('file-modal', () => put('/aptrepos/api/file', body)); closeModal('file-modal'); showToast(_('Saved'), 'success'); reloadAll(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function reloadAll() {
+  load();
+  if (pins) loadPins();
+}
+
+// ---- Pinning ----
+
+let pins = null, pinEditing = null;
+
+function prioWord(p) {
+  if (typeof p !== 'number') return _('not a number: apt ignores this rule');
+  if (p < 0) return _('never');
+  if (p < 100) return _('only when asked for, not kept up to date');
+  if (p < 500) return _('only when asked for');
+  if (p < 990) return _('normal');
+  if (p < 1000) return _('preferred');
+  return _('always, even an older version');
+}
+
+function prioCell(p) {
+  const cls = typeof p !== 'number' ? 'badge-danger' : p < 0 ? 'badge-danger' : p >= 1000 ? 'badge-warning' : p >= 990 ? 'badge-info' : 'badge-muted';
+  return `<span class="font-mono">${esc(String(p))}</span> ${badge(prioWord(p), cls)}`;
+}
+
+function pinLabel(pin) {
+  const norm = p => p.replace(/^origin\s+"(.*)"$/, 'origin $1');
+  const s = (pins && pins.sources || []).find(x => x.pin === norm(pin));
+  return s ? s.label : '';
+}
+
+async function loadPins() {
+  try { pins = await get('/aptrepos/api/pins'); } catch (e) { showToast(e.message, 'error'); return; }
+  const tb = document.getElementById('pin-sources');
+  tb.innerHTML = pins.sources.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('apt knows no repositories yet. Press Check on the Repositories tab.'))}</td></tr>`;
+  pins.sources.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td class="font-mono text-sm"></td><td>${prioCell(s.priority)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Add a rule for this repository'))}"><i class="fa fa-plus"></i> ${esc(_('Rule'))}</button></div></td>`;
+    tr.children[0].innerHTML = `${esc(s.label)}<div class="text-sm text-muted font-mono">${esc(s.pin)}</div>`;
+    tr.children[1].textContent = s.uri;
+    tr.querySelector('button').onclick = () => openPin(null, null, s.pin);
+    tb.appendChild(tr);
+  });
+  const box = document.getElementById('pin-files');
+  box.innerHTML = '';
+  if (!pins.files.length) box.innerHTML = `<section class="card mt-4"><div class="card-body text-muted">${esc(_('No pinning rules: every repository is used as normal.'))}</div></section>`;
+  pins.files.forEach(f => box.appendChild(pinCard(f)));
+}
+
+function pinCard(f) {
+  const sec = document.createElement('section');
+  sec.className = 'card mt-4';
+  let tags = '';
+  if (f.own) tags += ' ' + badge(_('added here'), 'badge-info');
+  if (f.managed) tags += ' ' + badge(_('written by a feature'), 'badge-warning', _('Written by {managed}, which may write it again when updated', { managed: f.managed }));
+  sec.innerHTML = `<div class="card-header"><span class="card-title"><span class="font-mono"></span>${tags}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add a rule to this file'))}"><i class="fa fa-plus"></i></button>
+      <button class="btn btn-sm btn-secondary t" title="${esc(_('Edit as text'))}"><i class="fa fa-file-pen"></i></button>
+      <button class="btn btn-sm btn-danger d" title="${esc(_('Delete this file'))}"><i class="fa fa-trash"></i></button>
+    </div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Packages'))}</th><th>${esc(_('From'))}</th><th>${esc(_('Priority'))}</th><th>${esc(_('Note'))}</th><th></th></tr></thead>
+      <tbody></tbody></table></div>`;
+  sec.querySelector('.card-title .font-mono').textContent = f.path;
+  sec.querySelector('.a').onclick = () => openPin(f, null);
+  sec.querySelector('.t').onclick = () => openFile(f);
+  sec.querySelector('.d').onclick = async () => {
+    if (!confirmAction(_('Delete {path}? Its rules stop being used. It can be put back from Changes.', { path: f.path }))) return;
+    try { await del(`/aptrepos/api/file?path=${encodeURIComponent(f.path)}`); showToast(_('Deleted'), 'success'); }
+    catch (e) { showToast(e.message, 'error'); }
+    reloadAll();
+  };
+  const tb = sec.querySelector('tbody');
+  if (!f.rules.length) tb.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('No rules.'))}</td></tr>`;
+  f.rules.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono text-sm"></td><td class="text-sm"></td><td>${prioCell(r.priority)}</td><td class="text-sm"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = r.packages.join(' ') === '*' ? _('* (every package)') : r.packages.join(' ');
+    const label = pinLabel(r.pin);
+    tr.children[1].innerHTML = `<span class="font-mono">${esc(r.pin)}</span>${label ? `<div class="text-muted">${esc(label)}</div>` : ''}`;
+    tr.children[3].textContent = r.explanation;
+    tr.querySelector('.e').onclick = () => openPin(f, i);
+    tr.querySelector('.x').onclick = async () => {
+      if (!confirmAction(_('Delete this rule from {name}?\n\n{raw}', { name: f.name, raw: r.raw }))) return;
+      try { await api('DELETE', '/aptrepos/api/pin', { path: f.path, index: i, raw: r.raw }); showToast(_('Deleted'), 'success'); }
+      catch (e) { showToast(e.message, 'error'); }
+      reloadAll();
+    };
+    tb.appendChild(tr);
+  });
+  return sec;
+}
+
+function openPin(f, index, pin) {
+  const r = f && index !== null ? f.rules[index] : null;
+  pinEditing = { file: f, index, rule: r };
+  document.getElementById('pin-title').textContent = r ? _('Edit rule') : _('New rule');
+  document.getElementById('p-file').textContent = f ? f.path : '';
+  document.getElementById('p-name-group').style.display = f ? 'none' : '';
+  document.getElementById('p-name').value = '';
+  document.getElementById('p-packages').value = r ? r.packages.join(' ') : '';
+  document.getElementById('p-explanation').value = r ? r.explanation : '';
+  const from = document.getElementById('p-from');
+  from.innerHTML = `<option value="">${esc(_('Type it in below'))}</option>`
+    + pins.sources.map(s => `<option value="${esc(s.pin)}">${esc(s.label)} (${esc(s.host || s.uri)})</option>`).join('')
+    + `<option value="version ">${esc(_('One version (fill in the version number below)'))}</option>`;
+  const p = r ? r.pin : pin || (pins.sources[0] || {}).pin || '';
+  document.getElementById('p-pin').value = p;
+  from.value = [...from.options].some(o => o.value === p) ? p : '';
+  const prio = r ? r.priority : 990;
+  document.getElementById('p-priority').value = typeof prio === 'number' ? prio : '';
+  pinPrio();
+  openModal('pin-modal');
+}
+
+function pinFrom() {
+  const v = document.getElementById('p-from').value;
+  if (v) document.getElementById('p-pin').value = v;
+  if (v === 'version ') document.getElementById('p-pin').focus();
+}
+
+function pinHow() {
+  const v = document.getElementById('p-how').value;
+  if (v) document.getElementById('p-priority').value = v;
+  else document.getElementById('p-priority').focus();
+}
+
+function pinPrio() {
+  const v = document.getElementById('p-priority').value.trim();
+  const how = document.getElementById('p-how');
+  how.value = [...how.options].some(o => o.value === v) ? v : '';
+}
+
+async function savePin() {
+  const body = {
+    packages: document.getElementById('p-packages').value, pin: document.getElementById('p-pin').value,
+    priority: document.getElementById('p-priority').value, explanation: document.getElementById('p-explanation').value,
+  };
+  if (Number(body.priority) >= 1000) {
+    if (!confirmAction(_('A priority of 1000 or more installs these versions even when they are older than the ones '
+      + 'installed now: the next update can put older versions back. Use it?'))) return;
+    body.allow_downgrade = true;
+  }
+  const e = pinEditing;
+  try {
+    await saving('pin-modal', () => e.rule
+      ? put('/aptrepos/api/pin', { ...body, path: e.file.path, index: e.index, raw: e.rule.raw })
+      : post('/aptrepos/api/pin', { ...body, ...(e.file ? { path: e.file.path } : { name: document.getElementById('p-name').value }) }));
+    closeModal('pin-modal');
+    showToast(_('Saved. It counts from the next install or update.'), 'success');
+  } catch (err) { showToast(err.message, 'error'); return; }
+  reloadAll();
+}
+
+async function showPolicy() {
+  const name = document.getElementById('pol-name').value.trim();
+  if (!name) return;
+  const out = document.getElementById('pol-out');
+  try {
+    const r = await get(`/aptrepos/api/policy?package=${encodeURIComponent(name)}`);
+    out.textContent = r.text;
+  } catch (e) { out.textContent = e.message; }
+  out.style.display = '';
+}
+
+document.getElementById('tab-pinning').addEventListener('tabshow', () => { if (!pins) loadPins(); });
+
+function cleanApt() {
+  if (!confirmAction(_('Clean up apt?\n\nThis removes downloaded package files and every package list, then fetches the lists again. '
+    + 'Use it when updates fail after a repository changed. Until the lists are back, nothing can be installed.'))) return;
+  runTask('/aptrepos/api/clean', {}, _('Clean up apt'), reloadAll);
+}
+
+async function deleteFile(f) {
+  const ask = f.path === '/etc/apt/sources.list' ? _('Empty {path}? Its entries stop being used. It can be put back from Changes.', { path: f.path })
+    : f.own ? _('Delete {path} and its key? Its entries stop being used. It can be put back from Changes.', { path: f.path })
+    : _('Delete {path}? Its entries stop being used. It can be put back from Changes.', { path: f.path });
+  if (!confirmAction(ask)) return;
+  try { await del(`/aptrepos/api/file?path=${encodeURIComponent(f.path)}`); showToast(_('Done'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+  load();
+}
+
+function openUri() {
+  const uris = [...new Set(st.files.flatMap(f => f.entries.flatMap(e => e.uris)))].sort();
+  if (!uris.length) { showToast(_('No entries yet'), 'error'); return; }
+  document.getElementById('u-old').innerHTML = uris.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  document.getElementById('u-new').value = '';
+  openModal('uri-modal');
+}
+
+async function saveUri() {
+  try {
+    const r = await saving('uri-modal', () => post('/aptrepos/api/replace-uri', { old: document.getElementById('u-old').value, new: document.getElementById('u-new').value }));
+    closeModal('uri-modal');
+    showToast(_('Changed in {files}', { files: r.changed.join(', ') }), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function drawHistory() {
+  const tb = document.getElementById('history');
+  tb.innerHTML = st.history.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No changes made here yet.'))}</td></tr>`;
+  st.history.forEach(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="text-sm"></td><td class="font-mono text-sm"></td><td class="text-sm"></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary v" title="${esc(_('Compare with now'))}"><i class="fa fa-eye"></i></button>
+        <button class="btn btn-sm btn-secondary r" title="${esc(_('Put this version back'))}"><i class="fa fa-rotate-left"></i></button></div></td>`;
+    tr.children[0].textContent = h.time;
+    tr.children[1].textContent = h.path;
+    tr.children[2].textContent = h.absent ? _("the file didn't exist") : _('kept');
+    tr.querySelector('.v').onclick = async () => {
+      try {
+        const d = await get(`/aptrepos/api/history/${encodeURIComponent(h.id)}`);
+        document.getElementById('history-title').textContent = `${h.path}, ${h.time}`;
+        document.getElementById('h-old').textContent = d.absent ? _('(no file)') : d.text;
+        document.getElementById('h-now').textContent = d.now || _('(no file)');
+        openModal('history-modal');
+      } catch (e) { showToast(e.message, 'error'); }
+    };
+    tr.querySelector('.r').onclick = async () => {
+      if (!confirmAction(h.absent ? _('Delete {path}, as it was before this change?', { path: h.path }) : _('Put {path} back as it was before this change?', { path: h.path }))) return;
+      try { await post('/aptrepos/api/history/restore', { id: h.id }); showToast(_('Put back'), 'success'); }
+      catch (e) { showToast(e.message, 'error'); }
+      reloadAll();
+    };
+    tb.appendChild(tr);
+  });
+}
+
+load();
+</script>
+{% endblock %}

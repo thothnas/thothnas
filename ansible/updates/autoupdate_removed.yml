@@ -1,0 +1,15 @@
+---
+# Feature post-uninstall tasks for unattended-upgrades: the settings
+# modules/autoupdate.py wrote have nothing to configure any more, and the
+# timer goes back to its own schedule.
+- name: Remove the automatic update settings and the timer's drop-in
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/apt/apt.conf.d/90thothnas-unattended-upgrades
+    - /etc/systemd/system/apt-daily-upgrade.timer.d/thothnas.conf
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true

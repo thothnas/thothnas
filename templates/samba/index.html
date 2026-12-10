@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Samba") }}{% endblock %}
+{% block page_title %}{{ _("Samba") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+  .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-shares">{{ _("Shares") }}</button>
+    <button class="tab" data-tab="tab-users">{{ _("Users") }}</button>
+    <button class="tab" data-tab="tab-connected">{{ _("Connected") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-shares">
+    <div class="alert alert-info" id="off-hint" style="display:none"><i class="fa fa-circle-info"></i>
+      <span>{% trans %}Samba is off, so nobody can open these shares. Turn it on in the <a href="#tab-settings" onclick="document.querySelector('.tab[data-tab=tab-settings]').click(); return false">Settings</a> tab.{% endtrans %}</span></div>
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Shares") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="editShare(null)"><i class="fa fa-plus"></i> {{ _("Add share") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Access") }}</th><th>{{ _("Extras") }}</th><th></th></tr></thead>
+        <tbody id="shares"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3"> {% trans %}Open shares as <span class="font-mono" id="unc"></span> on Windows or <span class="font-mono" id="smburl"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group.{% endtrans %} </p>
+  </div>
+
+  <div class="tab-panel" id="tab-users">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Users") }}</span></div>
+      <div class="card-body">
+        <p class="text-sm text-muted mb-3">{% trans %}Samba keeps its own passwords. Setting a user's password on the Users page sets it here too; users who had a password before Samba was installed need one set here.{% endtrans %}</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>{{ _("User") }}</th><th>{{ _("Samba password") }}</th><th></th></tr></thead>
+          <tbody id="users"></tbody></table></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-connected">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Connected now") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Share") }}</th><th>{{ _("User") }}</th><th>{{ _("From") }}</th><th>{{ _("Since") }}</th></tr></thead>
+        <tbody id="connections"></tbody></table></div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-settings">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Server") }}</span><span id="status"></span></div>
+      <div class="card-body">
+        <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Workgroup") }}</label><input class="form-control" id="s-workgroup" maxlength="15"></div>
+          <div class="form-group"><label class="form-label">{{ _("Description") }}</label><input class="form-control" id="s-description" placeholder="{{ _('ThothNAS on %%h') }}"></div>
+          <div class="form-group"><label class="form-label">{{ _("Oldest protocol allowed") }}</label>
+            <select class="form-control" id="s-minprotocol">
+              <option value="SMB3">{{ _("SMB3 (Windows 8 and later)") }}</option>
+              <option value="SMB2">{{ _("SMB2 (Windows Vista and later)") }}</option>
+              <option value="SMB1">{{ _("SMB1 (old devices only; insecure)") }}</option>
+            </select></div>
+          <div class="form-group"><label class="form-label">{{ _("Empty recycle bins after (days, 0 = never)") }}</label>
+            <input class="form-control" id="s-recycle_maxage" type="number" min="0" max="3650">
+            <button class="btn btn-sm btn-secondary mt-2" onclick="emptyRecycle(null)"><i class="fa fa-recycle"></i> {{ _("Empty every recycle bin now") }}</button></div>
+        </div>
+        <div class="checks mb-3">
+          <label title="{{ _('Lets Windows 10 and 11 find this server under Network') }}"><input type="checkbox" id="s-wsdd"> {{ _("Show in Windows Network") }}</label>
+          <label title="{{ _('NetBIOS, for very old Windows versions and some media players') }}"><input type="checkbox" id="s-netbios"> {{ _("NetBIOS name service") }}</label>
+          <label title="{{ _('Faster and more reliable for Macs; also turned on by Time Machine shares') }}"><input type="checkbox" id="s-macos"> {{ _("macOS improvements") }}</label>
+          <label><input type="checkbox" id="s-homes"> {% trans %}Share each user's home folder{% endtrans %}</label>
+          <label><input type="checkbox" id="s-homes_browseable"> {{ _("Home folders visible in lists") }}</label>
+          <label><input type="checkbox" id="s-homes_recycle"> {{ _("Recycle bin in home folders") }}</label>
+        </div>
+        <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Advanced") }}</summary>
+          <div class="form-group mt-2"><label class="form-label">{{ _("Log level") }}</label>
+            <input class="form-control" id="s-loglevel" type="number" min="0" max="10" style="max-width:120px"></div>
+          <p class="text-sm text-muted mb-3" id="s-listen"></p>
+          <div class="form-group"><label class="form-label">{{ _("Extra [global] options") }}</label>
+            <textarea class="form-control font-mono" id="s-extra" rows="3"></textarea></div>
+        </details>
+        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="share-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header"><span class="modal-title" id="share-title">{{ _("Share") }}</span>
+      <button class="modal-close" onclick="closeModal('share-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="h-name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Guests (no password)") }}</label>
+          <select class="form-control" id="h-guest">{% for k, v in guest.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Folder") }}</label><input class="form-control font-mono" id="h-path" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="h-comment"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Can read and write") }}</label>
+          <input class="form-control" id="h-users_rw" list="principals" placeholder="{{ _('everyone with a Samba password') }}" data-account="users+groups" data-account-prefix="@" data-account-sep=", ">
+          <div class="text-sm text-muted mt-1">{{ _("users, or @group, separated by commas") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Can only read") }}</label>
+          <input class="form-control" id="h-users_ro" list="principals" data-account="users+groups" data-account-prefix="@" data-account-sep=", "></div>
+      </div>
+      <datalist id="principals"></datalist>
+      <div class="checks mb-3">
+        <label><input type="checkbox" id="h-enabled"> {{ _("Enabled") }}</label>
+        <label><input type="checkbox" id="h-readonly"> {{ _("Read only for everyone") }}</label>
+        <label><input type="checkbox" id="h-browseable"> {{ _("Visible in lists") }}</label>
+        <label><input type="checkbox" id="h-hidedot"> {{ _("Hide dot files") }}</label>
+        <label title="{{ _('Deleted files go to .recycle in the share instead of disappearing') }}"><input type="checkbox" id="h-recycle"> {{ _("Recycle bin") }}</label>
+        <label title="{{ _('New files and folders take their permissions from the folder they are in') }}"><input type="checkbox" id="h-inherit"> {{ _("Inherit permissions") }}</label>
+        <label><input type="checkbox" id="h-timemachine" onchange="tmToggle()"> {{ _("Time Machine backups") }}</label>
+        <label title="{{ _('Windows shows the snapshots of this folder (Storage › Btrfs, ZFS or bcachefs) under Properties › Previous Versions') }}"><input type="checkbox" id="h-previous_versions"> {{ _("Snapshots as Previous Versions") }}</label>
+      </div>
+      <div class="form-group" id="tm-size"><label class="form-label">{{ _("Time Machine size limit") }}</label>
+        <input class="form-control" id="h-timemachine_size" placeholder="{{ _('no limit, or such as 500G') }}" style="max-width:220px"></div>
+      <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Extra share options") }}</summary>
+        <textarea class="form-control font-mono mt-2" id="h-extra" rows="3" placeholder="{{ _('hosts allow = 192.168.1.') }}"></textarea></details>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('share-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveShare()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pw-modal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><span class="modal-title" id="pw-title">{{ _("Samba password") }}</span>
+      <button class="modal-close" onclick="closeModal('pw-modal')">&times;</button></div>
+    <div class="modal-body">
+      <form onsubmit="savePassword(event)">
+        <div class="form-group"><label class="form-label">{{ _("Password") }}</label><input class="form-control" id="pw-1" type="password" autocomplete="new-password" minlength="8" required data-genpass data-genpass-confirm="pw-2"></div>
+        <div class="form-group"><label class="form-label">{{ _("Again") }}</label><input class="form-control" id="pw-2" type="password" autocomplete="new-password" required></div>
+        <div class="flex gap-2" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('pw-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="btn btn-primary">{{ _("Set password") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const GUEST = {{ guest|tojson }};
+const KEYS = ['workgroup', 'description', 'minprotocol', 'recycle_maxage', 'loglevel', 'extra'];
+const CHECKS = ['enabled', 'wsdd', 'netbios', 'macos', 'homes', 'homes_browseable', 'homes_recycle'];
+const S_TEXT = ['name', 'path', 'comment', 'guest', 'users_rw', 'users_ro', 'timemachine_size', 'extra'];
+const S_CHECKS = ['enabled', 'readonly', 'browseable', 'hidedot', 'recycle', 'inherit', 'timemachine', 'previous_versions'];
+let st = null, editing = null, pwUser = null;
+
+async function load() {
+  try { st = await get('/samba/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  document.getElementById('s-listen').innerHTML = listenHint(st.settings.listen);
+  CHECKS.forEach(k => { document.getElementById(`s-${k}`).checked = st.settings[k] === '1'; });
+  document.getElementById('status').innerHTML = statusBadge(st.active);
+  document.getElementById('off-hint').style.display = st.settings.enabled === '1' ? 'none' : '';
+  document.getElementById('unc').textContent = `\\\\${st.hostname}\\share`;
+  document.getElementById('smburl').textContent = `smb://${location.hostname}/share`;
+  document.getElementById('principals').innerHTML = [...st.users.map(u => u.name), ...st.groups.map(g => '@' + g)]
+    .map(n => `<option value="${esc(n)}">`).join('');
+
+  document.getElementById('users').innerHTML = st.users.length ? st.users.map(u => `<tr>
+      <td translate="no">${esc(u.name)}</td>
+      <td>${u.samba ? `<span class="badge badge-success badge-dot">${esc(_('set'))}</span>` : `<span class="badge badge-muted badge-dot">${esc(_('none'))}</span>`}</td>
+      <td><div class="row-actions">
+        <button class="btn btn-sm btn-secondary" onclick="openPassword(${jsq(u.name)})"><i class="fa fa-key"></i> ${esc(u.samba ? _('Change') : _('Set'))}</button>
+        ${u.samba ? `<button class="btn btn-sm btn-danger" title="${esc(_('Remove Samba access'))}" onclick="removeUser(${jsq(u.name)})"><i class="fa fa-user-slash"></i></button>` : ''}
+      </div></td></tr>`).join('') : `<tr><td colspan="3" class="text-muted">${esc(_('No users yet. Add them on the Users page.'))}</td></tr>`;
+
+  document.getElementById('shares').innerHTML = st.shares.length ? st.shares.map(sh => {
+    const who = sh.guest === 'only' ? _('guests only')
+      : [sh.users_rw ? _('read/write: {users}', { users: sh.users_rw }) : '',
+         sh.users_ro ? _('read: {users}', { users: sh.users_ro }) : ''].filter(Boolean).join('; ')
+        || _('everyone with a Samba password');
+    const extras = [sh.readonly ? _('read only') : '', sh.guest === 'allow' ? _('guests') : '', sh.recycle ? _('recycle bin') : '',
+      sh.timemachine ? _('Time Machine') : '', sh.previous_versions && sh.snapshots ? _('Previous Versions') : '',
+      sh.browseable ? '' : _('hidden')].filter(Boolean)
+      .map(x => `<span class="badge badge-info">${esc(x)}</span>`).join(' ')
+      + (sh.previous_versions && !sh.snapshots ? ` <span class="badge badge-warning" title="${esc(_('Nothing snapshots this folder yet: add a snapshot job on the Btrfs, ZFS or bcachefs page'))}">${esc(_('no snapshots'))}</span>` : '');
+    return `<tr>
+      <td><b translate="no">${esc(sh.name)}</b>${sh.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}${sh.comment ? `<div class="text-sm text-muted">${esc(sh.comment)}</div>` : ''}</td>
+      <td class="font-mono text-sm" translate="no">${esc(sh.path)}</td><td class="text-sm">${esc(who)}</td><td>${extras}</td>
+      <td><div class="row-actions">
+        ${sh.recycle ? `<button class="btn btn-sm btn-secondary" title="${esc(_('Empty recycle bin'))}" onclick="emptyRecycle(${sh.id}, ${jsq(sh.name)})"><i class="fa fa-recycle"></i></button>` : ''}
+        <button class="btn btn-sm btn-secondary" title="${esc(_('Edit'))}" onclick="editShare(${sh.id})"><i class="fa fa-pen"></i></button>
+        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteShare(${sh.id})"><i class="fa fa-trash"></i></button>
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="5" class="text-muted">${esc(_('No shares yet.'))}</td></tr>`;
+
+  document.getElementById('connections').innerHTML = st.connections.length ? st.connections.map(c => `<tr>
+      <td translate="no">${esc(c.share)}</td><td>${c.user ? `<span translate="no">${esc(c.user)}</span>` : esc(_('guest'))}</td><td class="font-mono text-sm" translate="no">${esc(c.machine)}</td>
+      <td class="text-sm">${esc((c.since || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')
+    : `<tr><td colspan="4" class="text-muted">${esc(st.active ? _('Nobody is connected.') : _('Samba is off.'))}</td></tr>`;
+}
+
+async function emptyRecycle(id, name) {
+  let r;
+  try { r = await get(`/samba/api/recycle${id === null ? '' : `?share=${id}`}`); } catch (e) { showToast(e.message, 'error'); return; }
+  if (!r.files) {
+    showToast(id === null ? _('Nothing to empty: every recycle bin is empty')
+      : _('Nothing to empty: the recycle bin of {name} is empty', { name }), 'success');
+    return;
+  }
+  const vars = { name, n: r.files, size: fmtBytes(r.size) };
+  if (!confirmAction(id === null
+    ? _n('Empty every recycle bin? {n} file ({size}) is deleted for good.',
+         'Empty every recycle bin? {n} files ({size}) are deleted for good.', r.files, vars)
+    : _n('Empty the recycle bin of {name}? {n} file ({size}) is deleted for good.',
+         'Empty the recycle bin of {name}? {n} files ({size}) are deleted for good.', r.files, vars))) return;
+  runTask('/samba/api/recycle/empty', { share: id }, _('Empty recycle bins'));
+}
+
+async function save() {
+  const body = {};
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
+  try { const r = await put('/samba/api/settings', body); followTask(r.task, _('Samba'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function tmToggle() {
+  document.getElementById('tm-size').style.display = document.getElementById('h-timemachine').checked ? '' : 'none';
+}
+
+function editShare(id) {
+  editing = id;
+  const sh = st.shares.find(x => x.id === id) || { name: '', path: '', comment: '', guest: 'no', users_rw: '', users_ro: '',
+    timemachine_size: '', extra: '', enabled: 1, readonly: 0, browseable: 1, hidedot: 0, recycle: 0, inherit: 0, timemachine: 0, previous_versions: 0 };
+  document.getElementById('share-title').textContent = id ? _('Edit {name}', { name: sh.name }) : _('Add share');
+  S_TEXT.forEach(k => { document.getElementById(`h-${k}`).value = sh[k] || ''; });
+  document.getElementById('h-guest').value = sh.guest;
+  S_CHECKS.forEach(k => { document.getElementById(`h-${k}`).checked = !!sh[k]; });
+  tmToggle();
+  openModal('share-modal');
+}
+
+async function saveShare() {
+  const body = {};
+  S_TEXT.forEach(k => { body[k] = document.getElementById(`h-${k}`).value; });
+  S_CHECKS.forEach(k => { body[k] = document.getElementById(`h-${k}`).checked; });
+  try {
+    const r = editing ? await put(`/samba/api/shares/${editing}`, body) : await post('/samba/api/shares', body);
+    closeModal('share-modal');
+    followTask(r.task, _('Samba shares'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteShare(id) {
+  const sh = st.shares.find(x => x.id === id);
+  if (!confirmAction(_('Stop sharing {name}? The folder and its files stay.', { name: sh.name }))) return;
+  try { const r = await del(`/samba/api/shares/${id}`); followTask(r.task, _('Samba shares'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function openPassword(user) {
+  pwUser = user;
+  document.getElementById('pw-title').textContent = _('Samba password for {user}', { user });
+  document.getElementById('pw-1').value = document.getElementById('pw-2').value = '';
+  openModal('pw-modal');
+}
+
+async function savePassword(e) {
+  e.preventDefault();
+  const pw = document.getElementById('pw-1').value;
+  if (pw !== document.getElementById('pw-2').value) { showToast(_('the passwords differ'), 'error'); return; }
+  try {
+    await put(`/samba/api/users/${encodeURIComponent(pwUser)}/password`, { password: pw });
+    closeModal('pw-modal');
+    showToast(_('Password set'), 'success');
+    load();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function removeUser(user) {
+  if (!confirmAction(_("Remove {user}'s Samba password? They can't use shares until one is set again.", { user }))) return;
+  try { await del(`/samba/api/users/${encodeURIComponent(user)}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// Who is connected changes all the time; read it again when the tab opens
+document.getElementById('tab-connected').addEventListener('tabshow', load);
+load();
+</script>
+{% endblock %}

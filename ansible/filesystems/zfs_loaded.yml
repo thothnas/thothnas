@@ -1,0 +1,31 @@
+---
+# ZFS feature post-install tasks: load the module and show the versions.
+# When the module is in a kernel that isn't running yet (zfs_running from
+# zfs_prepare.yml), it can only be loaded after a reboot.
+- name: Load the zfs module
+  command: modprobe zfs
+  changed_when: false
+  when: zfs_running or not zfs_vendor
+
+# Installing zfsutils-linux starts zfs-load-module while zfs-dkms is still
+# building the module, so it fails once and would stay reported as a failed
+# service
+- name: Start zfs-load-module again now that the module is there
+  systemd:
+    name: zfs-load-module
+    state: restarted
+  failed_when: false
+  when: zfs_running or not zfs_vendor
+
+- name: Get ZFS version
+  command: zfs version
+  register: zfs_version
+  changed_when: false
+  failed_when: false
+
+- name: Show ZFS version
+  debug:
+    msg: >-
+      {{ zfs_version.stdout_lines if zfs_running or not zfs_vendor else
+         zfs_version.stdout_lines + ['Reboot into kernel ' + zfs_kernels.stdout_lines[-1]
+                                     + ' to use ZFS; the running kernel has no zfs module of its own'] }}

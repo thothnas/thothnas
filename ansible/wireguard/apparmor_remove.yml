@@ -1,0 +1,9 @@
+---
+# WireGuard feature post-uninstall tasks: undo apparmor.yml. Anything the
+# admin added to the local include file stays.
+- name: Remove ThothNAS's block from the wg-quick AppArmor profile
+  blockinfile:
+    path: /etc/apparmor.d/local/wg-quick
+    marker: "# {mark} ThothNAS: WireGuard connection helper"
+    state: absent
+  failed_when: false

@@ -1,0 +1,39 @@
+---
+# Feature post-install tasks for chrony: write the time settings ThothNAS
+# keeps (modules/network.py apply_ntp) and turn on setting the clock.
+# Vars: thothnas_bin
+
+# timedated reads the NTP units when it starts, so one already running
+# answers "NTP not supported" to timedatectl set-ntp until restarted
+- name: Let timedated see chrony
+  systemd:
+    name: systemd-timedated
+    state: restarted
+
+- name: Write the time settings ThothNAS keeps
+  command:
+    argv:
+      - python3
+      - -c
+      - "import sys; sys.path.insert(0, sys.argv[1]); from modules import network; sys.exit(network.apply_ntp(sys.stdout.write))"
+      - "{{ thothnas_bin | dirname }}"
+  changed_when: true
+
+- name: Set the clock from time servers
+  command: timedatectl set-ntp true
+  changed_when: true
+
+# DietPi syncs the time itself at boot and every day by restarting
+# systemd-timesyncd, which chrony replaced; 0 is its setting for when
+# another program keeps the time (dietpi-config shows it as Custom)
+- name: Look for DietPi's settings
+  stat:
+    path: /boot/dietpi.txt
+  register: dietpi_txt
+
+- name: Leave the time to chrony on DietPi
+  lineinfile:
+    path: /boot/dietpi.txt
+    regexp: '^[[:blank:]]*CONFIG_NTP_MODE='
+    line: CONFIG_NTP_MODE=0
+  when: dietpi_txt.stat.exists

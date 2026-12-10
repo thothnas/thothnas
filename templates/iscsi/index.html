@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}{{ _("iSCSI Disks") }}{% endblock %}
+{% block page_title %}{{ _("iSCSI Disks") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .found { display: flex; flex-direction: column; gap: 6px; }
+  .found button { text-align: left; justify-content: flex-start; word-break: break-all; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("This machine") }}</span></div>
+  <div class="card-body">
+    <p class="text-sm text-muted mb-2">{% trans %}A target that only lets some machines in needs this machine's name on its list of allowed initiators:{% endtrans %}</p>
+    <div class="flex gap-2 items-center" style="flex-wrap:wrap">
+      <span class="font-mono" id="initiator"></span>
+      <button class="btn btn-sm btn-secondary" onclick="copyText(document.getElementById('initiator').textContent).then(() => showToast(_('Copied'), 'success'))" title="{{ _('Copy') }}"><i class="fa fa-copy"></i></button>
+    </div>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Targets") }}</span>
+    <button class="btn btn-sm btn-primary" onclick="editTarget(null)"><i class="fa fa-plus"></i> {{ _("Add target") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Target") }}</th><th>{{ _("On") }}</th><th>{{ _("Disks here") }}</th><th>{{ _("At start") }}</th><th></th></tr></thead>
+    <tbody id="targets"></tbody></table></div>
+  <div class="card-body">
+    <p class="text-sm text-muted">{% trans %}Once connected, a target's disks show up on Storage › Filesystems like any other disk. Never connect one disk to two machines at once unless its filesystem is made for that (most aren't): it would be damaged.{% endtrans %}</p>
+  </div>
+</section>
+
+<div class="modal-backdrop" id="target-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="t-title">{{ _("Target") }}</span>
+      <button class="modal-close" onclick="closeModal('target-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="t-host">{{ _("Machine sharing it") }}</label>
+          <input class="form-control font-mono" id="t-host" placeholder="192.168.1.30"></div>
+        <div class="form-group"><label class="form-label" for="t-port">{{ _("Port") }}</label>
+          <input class="form-control" id="t-port" type="number" min="1" max="65535" value="3260"></div>
+      </div>
+      <button class="btn btn-sm btn-secondary mb-3" onclick="discover()"><i class="fa fa-magnifying-glass"></i> {{ _("Find its targets") }}</button>
+      <div class="found mb-3" id="found"></div>
+      <div class="form-group"><label class="form-label" for="t-iqn">{{ _("Target name") }}</label>
+        <input class="form-control font-mono" id="t-iqn" placeholder="iqn.2003-01.org.example:disk1" translate="no"></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="t-username">{{ _("CHAP user (if the target asks for one)") }}</label>
+          <input class="form-control" id="t-username" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label" for="t-password">{{ _("CHAP password") }}</label>
+          <input class="form-control" id="t-password" type="password" autocomplete="new-password"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="t-comment">{{ _("Comment") }}</label><input class="form-control" id="t-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="t-autologin"> {{ _("Connect when this machine starts") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('target-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveTarget()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let editing = null;
+
+async function load() {
+  let st;
+  try { st = await get('/iscsi/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('initiator').textContent = st.initiator || _('(not set)');
+  const tb = document.getElementById('targets');
+  tb.innerHTML = st.targets.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No targets yet.'))}</td></tr>`;
+  st.targets.forEach(t => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div class="font-mono text-sm" translate="no"></div><div class="text-muted text-sm" translate="no"></div></td>
+      <td class="font-mono text-sm" translate="no"></td><td class="text-sm"></td>
+      <td>${t.autologin ? esc(_('connects')) : `<span class="text-muted">${esc(_('by hand'))}</span>`}</td>
+      <td><div class="row-actions">
+        ${t.connected
+          ? `<button class="btn btn-sm btn-secondary c" title="${esc(_('Disconnect'))}"><i class="fa fa-link-slash"></i></button>`
+          : `<button class="btn btn-sm btn-primary c" title="${esc(_('Connect'))}"><i class="fa fa-link"></i></button>`}
+        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('div.font-mono').textContent = t.iqn;
+    tr.querySelector('div.text-muted').textContent = t.comment || '';
+    tr.children[1].textContent = `${t.host}:${t.port}`;
+    const disks = tr.children[2];
+    if (!t.connected) disks.innerHTML = `<span class="badge badge-muted">${esc(_('not connected'))}</span>`;
+    else if (!t.disks.length) disks.innerHTML = `<span class="badge badge-success">${esc(_('connected'))}</span> <span class="text-muted">${esc(_('no disks'))}</span>`;
+    else disks.innerHTML = t.disks.map(d => `<div><span class="font-mono" translate="no">${esc(d.device)}</span> ${fmtBytes(d.size)} <span class="text-muted" translate="no">${esc(d.model)}</span></div>`).join('');
+    tr.querySelector('.c').onclick = () => {
+      if (t.connected && !confirmAction(_('Disconnect {name}? Its disks disappear from this machine.', { name: t.iqn }))) return;
+      runTask(`/iscsi/api/targets/${t.id}/${t.connected ? 'disconnect' : 'connect'}`, {},
+        t.connected ? _('Disconnect {name}', { name: t.iqn }) : _('Connect {name}', { name: t.iqn }), load);
+    };
+    tr.querySelector('.e').onclick = () => editTarget(t);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Remove {name} from the list?', { name: t.iqn }))) return;
+      try { await del(`/iscsi/api/targets/${t.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function editTarget(t) {
+  editing = t;
+  document.getElementById('t-title').textContent = t ? _('Edit target') : _('Add target');
+  ['host', 'iqn', 'username', 'comment'].forEach(k => { document.getElementById(`t-${k}`).value = t ? (t[k] || '') : ''; });
+  document.getElementById('t-port').value = t ? t.port : 3260;
+  document.getElementById('t-password').value = '';
+  document.getElementById('t-password').placeholder = t && t.has_password ? _('unchanged') : '';
+  document.getElementById('t-autologin').checked = t ? !!t.autologin : true;
+  document.getElementById('found').innerHTML = '';
+  openModal('target-modal');
+}
+
+async function discover() {
+  const box = document.getElementById('found');
+  box.innerHTML = `<span class="text-muted text-sm">${esc(_('Asking…'))}</span>`;
+  try {
+    const r = await post('/iscsi/api/discover', { host: document.getElementById('t-host').value, port: document.getElementById('t-port').value });
+    box.innerHTML = r.targets.length ? `<span class="text-sm text-muted">${esc(_('Pick one:'))}</span>` : `<span class="text-muted text-sm">${esc(_('It shares no targets with this machine.'))}</span>`;
+    r.targets.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'btn btn-sm btn-secondary font-mono';
+      b.translate = false;
+      b.textContent = f.iqn;
+      b.onclick = () => { document.getElementById('t-iqn').value = f.iqn; };
+      box.appendChild(b);
+    });
+  } catch (e) { box.innerHTML = ''; showToast(e.message, 'error'); }
+}
+
+async function saveTarget() {
+  const body = { autologin: document.getElementById('t-autologin').checked, connect: !editing };
+  Object.assign(body, readForm('t-', ['host', 'port', 'iqn', 'username', 'password', 'comment']));
+  try {
+    const r = editing ? await put(`/iscsi/api/targets/${editing.id}`, body) : await post('/iscsi/api/targets', body);
+    closeModal('target-modal');
+    followTask(r.task, editing ? _('Save target') : _('Connect'), load);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

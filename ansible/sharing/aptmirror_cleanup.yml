@@ -1,0 +1,25 @@
+---
+# APT mirror feature post-uninstall tasks: nginx may be gone, so remove the
+# mirror's web server unit. The mirrors themselves and their settings stay.
+# Vars: aptmirror_unit
+- name: Stop the mirror's web server
+  systemd:
+    name: "{{ aptmirror_unit }}"
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Remove its unit and configuration
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/etc/systemd/system/{{ aptmirror_unit }}.service"
+    - "/etc/systemd/system/{{ aptmirror_unit }}.service.d"
+    - /etc/thothnas/aptmirror/nginx.conf
+  register: aptmirror_removed
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: aptmirror_removed is changed

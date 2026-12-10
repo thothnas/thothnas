@@ -1,0 +1,650 @@
+{% extends "base.html" %}
+{% block title %}{{ _("WireGuard") }}{% endblock %}
+{% block page_title %}{{ _("WireGuard VPN") }}{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-primary" onclick="openModal('tunnel-modal')">
+  <i class="fa fa-plus"></i> {{ _("Add Tunnel") }} </button>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-tunnels">{{ _("Tunnels") }}</button>
+    <button class="tab" data-tab="tab-clients">{{ _("Clients") }}</button>
+    <button class="tab" data-tab="tab-remotes">{{ _("Connections") }}</button>
+  </div>
+
+  <!-- Tunnels -->
+  <div class="tab-panel active" id="tab-tunnels">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("WireGuard Tunnels (Server)") }}</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Interface") }}</th><th>{{ _("Address") }}</th><th>{{ _("Port") }}</th><th>{{ _("Public Key") }}</th><th>{{ _("Status") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="tunnels-tbody">
+            {% for t in tunnels %}
+            <tr data-id="{{ t.id }}">
+              <td><strong>{{ t.name }}</strong></td>
+              <td class="font-mono">{{ t.interface }}</td>
+              <td class="font-mono">{{ t.address }}</td>
+              <td>{{ t.listen_port }}</td>
+              <td class="font-mono text-sm" style="max-width:140px;overflow:hidden;text-overflow:ellipsis"
+                title="{{ t.public_key }}">{{ t.public_key[:24] if t.public_key else '—' }}…</td>
+              <td id="tun-status-{{ t.id }}">
+                <span class="badge badge-muted badge-dot">{{ _("Checking…") }}</span>
+              </td>
+              <td>
+                <button class="btn btn-sm btn-success" onclick="tunnelCmd({{ t.id }},'up')" title="{{ _('Up') }}">
+                  <i class="fa fa-play"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="tunnelCmd({{ t.id }},'down')" title="{{ _('Down') }}">
+                  <i class="fa fa-stop"></i>
+                </button>
+                <button class="btn btn-sm btn-primary" onclick="applyTunnel({{ t.id }})" title="{{ _('Write config & reload') }}">
+                  <i class="fa fa-upload"></i>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="showConfig({{ t.id }}, '{{ t.name }}')" title="{{ _('View config') }}">
+                  <i class="fa fa-file-code"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteTunnel({{ t.id }})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No tunnels configured") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Clients -->
+  <div class="tab-panel" id="tab-clients">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Client Configurations") }}</span>
+        <div class="flex gap-2">
+          <select class="form-control" id="client-tunnel-filter" style="width:auto" onchange="filterClients()">
+            <option value="">{{ _("All Tunnels") }}</option>
+            {% for t in tunnels %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-sm btn-primary" onclick="openAddClient()">
+            <i class="fa fa-plus"></i> {{ _("Add Client") }} </button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Tunnel") }}</th><th>{{ _("Address") }}</th><th>{{ _("Public Key") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="clients-tbody">
+            {% for c in clients %}
+            <tr class="client-row" data-tunnel="{{ c.tunnel_id }}">
+              <td><strong>{{ c.name }}</strong></td>
+              <td>{{ c.tunnel_name }}</td>
+              <td class="font-mono">{{ c.address }}</td>
+              <td class="font-mono text-sm" style="max-width:140px;overflow:hidden;text-overflow:ellipsis"
+                title="{{ c.public_key }}">{{ c.public_key[:24] if c.public_key else '—' }}…</td>
+              <td>
+                <button class="btn btn-sm btn-secondary" onclick="downloadConfig({{ c.id }}, '{{ c.name }}')" title="{{ _('Download config') }}">
+                  <i class="fa fa-download"></i>
+                </button>
+                <button class="btn btn-sm btn-secondary" onclick="showQR({{ c.id }}, '{{ c.name }}')" title="{{ _('QR Code') }}">
+                  <i class="fa fa-qrcode"></i>
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})">
+                  <i class="fa fa-trash"></i>
+                </button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("No clients configured") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Connections -->
+  <div class="tab-panel" id="tab-remotes">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Connections to Other WireGuard Servers") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openRemote()">
+          <i class="fa fa-plus"></i> {{ _("Add Connection") }} </button>
+      </div>
+      <p class="text-muted text-sm" style="padding:0 16px"> {% trans %}Here the NAS connects out to a WireGuard server somewhere else: a VPN provider, or a friend's or office network. Tunnels and Clients above are the other way round, for devices that connect in.{% endtrans %} </p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Server") }}</th><th>{{ _("Sends") }}</th><th>{{ _("Status") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="remotes-tbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">{{ _("Loading…") }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Connection Modal -->
+<div class="modal-backdrop" id="remote-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title" id="rem-title">{{ _("Add Connection") }}</span>
+      <button class="modal-close" onclick="closeModal('remote-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" id="rem-import">
+        <label class="form-label">{{ _("WireGuard file from the server or VPN provider") }}</label>
+        <textarea class="form-control font-mono" id="rem-conf" rows="5"
+          placeholder="{{ _('Paste the .conf file here, or pick it below. You can also fill in the fields by hand.') }}"></textarea>
+        <div class="flex gap-2 mt-2">
+          <input type="file" id="rem-file" accept=".conf,text/plain" onchange="readRemoteFile(this)">
+          <button class="btn btn-sm btn-secondary" onclick="importRemote()"><i class="fa fa-file-import"></i> {{ _("Fill in from file") }}</button>
+        </div>
+        <div id="rem-notes" class="alert alert-info hidden mt-2"></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="rem-name" placeholder="mullvad" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Interface *") }}</label>
+          <input class="form-control font-mono" id="rem-iface" placeholder="wgc0" translate="no">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("What goes through the tunnel") }}</label>
+        <label class="flex items-center gap-2 mb-2" style="cursor:pointer">
+          <input type="radio" name="rem-mode" value="networks" checked onchange="remoteModeChanged()"> {% trans %}Only the networks on the other side (reach another site, an offsite backup, a friend's NAS){% endtrans %} </label>
+        <label class="flex items-center gap-2" style="cursor:pointer">
+          <input type="radio" name="rem-mode" value="all" onchange="remoteModeChanged()"> {{ _("All internet traffic from the NAS and its containers (VPN provider)") }} </label>
+      </div>
+      <div class="form-group" id="rem-nets-group">
+        <label class="form-label">{{ _("Networks on the other side *") }}</label>
+        <input class="form-control font-mono" id="rem-allowed" placeholder="192.168.50.0/24, 10.8.0.0/24">
+        <div class="text-muted text-sm mt-1">{{ _("They must not overlap your own home network.") }}</div>
+      </div>
+      <div id="rem-all-group" class="hidden">
+        <div class="text-muted text-sm mb-2"> {{ _("Your home network, this web page and devices connecting in through the Tunnels tab keep working. So do port forwards from your router.") }} </div>
+        <label class="flex items-center gap-2 mb-1" style="cursor:pointer">
+          <input type="checkbox" id="rem-killswitch"> {{ _("Kill switch") }} </label>
+        <div class="text-muted text-sm mb-3"> {% trans %}While the tunnel is down, the NAS and its containers can't reach the internet at all, only the home network. Stays on when you press Disconnect; turn the connection off to lift it.{% endtrans %} </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Server address *") }}</label>
+          <input class="form-control font-mono" id="rem-endpoint" placeholder="vpn.example.com:51820" translate="no">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{% trans %}Server's public key *{% endtrans %}</label>
+          <input class="form-control font-mono" id="rem-peerkey">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Tunnel address of this NAS *") }}</label>
+          <input class="form-control font-mono" id="rem-addr" placeholder="10.8.0.5/32">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("DNS servers") }}</label>
+          <input class="form-control font-mono" id="rem-dns" placeholder="{{ _('Leave empty to keep your usual ones') }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Private key") }}</label>
+        <input class="form-control font-mono" id="rem-privkey" type="password" autocomplete="off">
+        <div class="text-muted text-sm mt-1" id="rem-privkey-hint"> {% trans %}Leave empty to make a new key pair; you'll then get the public key to give the server's admin.{% endtrans %} </div>
+      </div>
+      <details>
+        <summary class="text-sm" style="cursor:pointer">{{ _("More settings") }}</summary>
+        <div class="grid-2 mt-2">
+          <div class="form-group">
+            <label class="form-label">{{ _("Preshared key") }}</label>
+            <input class="form-control font-mono" id="rem-psk" type="password" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Keepalive (seconds, 0 for off)") }}</label>
+            <input class="form-control" type="number" id="rem-keepalive" value="25">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("MTU") }}</label>
+          <input class="form-control" type="number" id="rem-mtu" placeholder="{{ _('Automatic') }}">
+        </div>
+      </details>
+      <label class="flex items-center gap-2 mt-3" style="cursor:pointer">
+        <input type="checkbox" id="rem-enabled" checked> {{ _("On (connect at startup)") }} </label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('remote-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveRemote()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tunnel Modal -->
+<div class="modal-backdrop" id="tunnel-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Add Tunnel") }}</span>
+      <button class="modal-close" onclick="closeModal('tunnel-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="tun-name" placeholder="{{ _('home-vpn') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Interface *") }}</label>
+          <input class="form-control font-mono" id="tun-iface" placeholder="wg0" translate="no">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Server Address (CIDR) *") }}</label>
+          <input class="form-control font-mono" id="tun-addr" placeholder="10.0.0.1/24">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Listen Port") }}</label>
+          <input class="form-control" type="number" id="tun-port" value="51820">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("DNS for clients") }}</label>
+          <input class="form-control" id="tun-dns" placeholder="1.1.1.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("MTU") }}</label>
+          <input class="form-control" type="number" id="tun-mtu" value="1420">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("PostUp") }}</label>
+        <input class="form-control font-mono" id="tun-postup"
+          placeholder="iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("PostDown") }}</label>
+        <input class="form-control font-mono" id="tun-postdown"
+          placeholder="iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Private key") }}</label>
+        <input class="form-control font-mono" id="tun-privkey" type="password" autocomplete="off">
+        <div class="text-muted text-sm mt-1"> {{ _("Leave empty to make a new key pair. To move a tunnel from another server, paste its private key so the devices that already connect to it keep working.") }} </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('tunnel-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveTunnel()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Client Modal -->
+<div class="modal-backdrop" id="client-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Add Client") }}</span>
+      <button class="modal-close" onclick="closeModal('client-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Client Name *") }}</label>
+          <input class="form-control" id="cli-name" placeholder="{{ _('phone') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Tunnel *") }}</label>
+          <select class="form-control" id="cli-tunnel">
+            {% for t in tunnels %}<option value="{{ t.id }}">{{ t.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Client Address *") }}</label>
+          <input class="form-control font-mono" id="cli-addr" placeholder="10.0.0.2">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Endpoint (host:port)") }}</label>
+          <input class="form-control" id="cli-endpoint" placeholder="vpn.example.com:51820" translate="no">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("DNS") }}</label>
+          <input class="form-control" id="cli-dns" placeholder="1.1.1.1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Allowed IPs") }}</label>
+          <input class="form-control font-mono" id="cli-allowed" value="0.0.0.0/0, ::/0">
+        </div>
+      </div>
+      <details>
+        <summary class="text-sm" style="cursor:pointer">{{ _("Keys from another server") }}</summary>
+        <div class="text-muted text-sm mt-2"> {{ _("Leave these empty to make new keys. To move a client from another server without setting up the device again, paste the keys from its old config file.") }} </div>
+        <div class="grid-2 mt-2">
+          <div class="form-group">
+            <label class="form-label">{{ _("Private key") }}</label>
+            <input class="form-control font-mono" id="cli-privkey" type="password" autocomplete="off">
+          </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Preshared key") }}</label>
+            <input class="form-control font-mono" id="cli-psk" type="password" autocomplete="off">
+          </div>
+        </div>
+      </details>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('client-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveClient()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Config / Output Modal -->
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:680px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Config") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:400px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- QR Modal -->
+<div class="modal-backdrop" id="qr-modal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-header">
+      <span class="modal-title" id="qr-title">{{ _("QR Code") }}</span>
+      <button class="modal-close" onclick="closeModal('qr-modal')">&times;</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <img id="qr-img" src="" style="max-width:100%;border-radius:8px">
+      <div id="qr-error" class="alert alert-danger hidden mt-2"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Load tunnel statuses on page load
+async function loadTunnelStatuses() {
+  try {
+    const tunnels = await get('/wireguard/api/tunnels');
+    tunnels.forEach(t => {
+      const el = document.getElementById(`tun-status-${t.id}`);
+      if (el) el.innerHTML = statusBadge(t.active);
+    });
+  } catch(e) {}
+}
+loadTunnelStatuses();
+
+// --- Connections ---
+let remotes = [], editingRemote = null;
+
+function ago(ts) {
+  const s = Math.floor(Date.now() / 1000) - ts;
+  return s < 60 ? _('{n} s ago', { n: s }) : s < 3600 ? _('{n} min ago', { n: Math.floor(s / 60) }) : _('{n} h ago', { n: Math.floor(s / 3600) });
+}
+
+function remoteStatus(r) {
+  if (!r.active) return r.enabled ? statusBadge(false, '', _('Disconnected')) : `<span class="badge badge-muted">${esc(_('Off'))}</span>`;
+  // WireGuard renews the handshake every 2 minutes while there is traffic or a keepalive.
+  if (r.handshake && Date.now() / 1000 - r.handshake < 180)
+    return statusBadge(true, _('Connected')) + `<div class="text-muted text-sm">${esc(_('{rx} in, {tx} out', { rx: fmtBytes(r.rx), tx: fmtBytes(r.tx) }))}</div>`;
+  return `<span class="badge badge-warning badge-dot">${esc(_('No answer'))}</span><div class="text-muted text-sm">${
+    esc(r.handshake ? _('last answer {when}', { when: ago(r.handshake) }) : _("the server hasn't answered yet"))}</div>`;
+}
+
+async function loadRemotes() {
+  try { remotes = await get('/wireguard/api/remotes'); } catch (e) { return; }
+  const tb = document.getElementById('remotes-tbody');
+  if (!remotes.length) {
+    tb.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px">${esc(_('No connections yet'))}</td></tr>`;
+    return;
+  }
+  tb.innerHTML = remotes.map(r => `<tr>
+    <td><strong>${esc(r.name)}</strong><div class="text-muted text-sm font-mono" translate="no">${esc(r.interface)}</div></td>
+    <td class="font-mono">${esc(r.endpoint)}</td>
+    <td>${r.mode === 'all' ? esc(_('All internet traffic')) + (r.killswitch ? ` <span class="badge badge-muted">${esc(_('kill switch'))}</span>` : '')
+                           : `<span class="font-mono">${esc(r.allowed_ips)}</span>`}</td>
+    <td>${remoteStatus(r)}</td>
+    <td style="white-space:nowrap">
+      ${r.active
+        ? `<button class="btn btn-sm btn-danger" onclick="remoteCmd(${r.id},'down')" title="${esc(_('Disconnect'))}"><i class="fa fa-stop"></i></button>`
+        : `<button class="btn btn-sm btn-success" onclick="remoteCmd(${r.id},'up')" title="${esc(_('Connect'))}"><i class="fa fa-play"></i></button>`}
+      <button class="btn btn-sm btn-secondary" onclick="openRemote(${r.id})" title="${esc(_('Edit'))}"><i class="fa fa-pen"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="showRemoteConfig(${r.id})" title="${esc(_('View config'))}"><i class="fa fa-file-code"></i></button>
+      <button class="btn btn-sm btn-danger" onclick="deleteRemote(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+    </td></tr>`).join('');
+}
+loadRemotes();
+poll(loadRemotes, 15000);
+
+const REMOTE_FIELDS = { name: 'rem-name', interface: 'rem-iface', allowed_ips: 'rem-allowed', endpoint: 'rem-endpoint',
+  peer_public_key: 'rem-peerkey', address: 'rem-addr', dns: 'rem-dns', private_key: 'rem-privkey',
+  preshared_key: 'rem-psk', keepalive: 'rem-keepalive', mtu: 'rem-mtu' };
+
+function fillRemote(f) {
+  for (const [k, id] of Object.entries(REMOTE_FIELDS)) if (k in f) document.getElementById(id).value = f[k] ?? '';
+  if (f.mode) document.querySelector(`input[name="rem-mode"][value="${f.mode}"]`).checked = true;
+  if ('killswitch' in f) document.getElementById('rem-killswitch').checked = !!f.killswitch;
+  if ('enabled' in f) document.getElementById('rem-enabled').checked = !!f.enabled;
+  remoteModeChanged();
+}
+
+function remoteModeChanged() {
+  const all = document.querySelector('input[name="rem-mode"]:checked').value === 'all';
+  document.getElementById('rem-nets-group').classList.toggle('hidden', all);
+  document.getElementById('rem-all-group').classList.toggle('hidden', !all);
+}
+
+function openRemote(id) {
+  editingRemote = remotes.find(r => r.id === id) || null;
+  const used = new Set(remotes.map(r => r.interface));
+  let n = 0;
+  while (used.has(`wgc${n}`)) n++;
+  fillRemote(editingRemote ? { ...editingRemote, private_key: '', preshared_key: editingRemote.preshared_key }
+    : { name: '', interface: `wgc${n}`, allowed_ips: '', endpoint: '', peer_public_key: '', address: '', dns: '',
+        private_key: '', preshared_key: '', keepalive: 25, mtu: '', mode: 'networks', killswitch: false, enabled: true });
+  document.getElementById('rem-title').textContent = editingRemote ? _('Edit {name}', { name: editingRemote.name }) : _('Add Connection');
+  document.getElementById('rem-privkey-hint').textContent = editingRemote
+    ? _('Leave empty to keep the current key.')
+    : _("Leave empty to make a new key pair; you'll then get the public key to give the server's admin.");
+  document.getElementById('rem-conf').value = '';
+  document.getElementById('rem-file').value = '';
+  document.getElementById('rem-notes').classList.add('hidden');
+  openModal('remote-modal');
+}
+
+function readRemoteFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  file.text().then(t => {
+    document.getElementById('rem-conf').value = t;
+    if (!document.getElementById('rem-name').value)
+      document.getElementById('rem-name').value = file.name.replace(/\.conf$/i, '');
+    importRemote();
+  });
+}
+
+async function importRemote() {
+  const notes = document.getElementById('rem-notes');
+  try {
+    const r = await post('/wireguard/api/remotes/parse', { config: document.getElementById('rem-conf').value });
+    fillRemote(r.fields);
+    notes.innerHTML = [_('Filled in from the file. Check the fields, then Save.'), ...r.notes].map(esc).join(`<br>`);
+    notes.classList.remove('hidden');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveRemote() {
+  const data = {};
+  for (const [k, id] of Object.entries(REMOTE_FIELDS)) data[k] = document.getElementById(id).value.trim();
+  data.mode = document.querySelector('input[name="rem-mode"]:checked').value;
+  data.killswitch = document.getElementById('rem-killswitch').checked;
+  data.enabled = document.getElementById('rem-enabled').checked;
+  const generated = !data.private_key && !editingRemote;
+  try {
+    const r = editingRemote ? await put(`/wireguard/api/remotes/${editingRemote.id}`, data)
+                            : await post('/wireguard/api/remotes', data);
+    closeModal('remote-modal');
+    loadRemotes();
+    if (generated) {
+      document.getElementById('output-title').textContent = _('Give this key to the server');
+      document.getElementById('output-box').textContent =
+        _("The server's admin needs to add this NAS as a peer with this public key:") + `\n\n${r.public_key}\n\n` +
+        _('Also allow its tunnel address ({address}). Then press Connect.', { address: data.address });
+      openModal('output-modal');
+    } else {
+      showToast(_('Connection saved'), 'success');
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function remoteCmd(id, cmd) {
+  try {
+    await post(`/wireguard/api/remotes/${id}/command`, { command: cmd });
+    showToast(cmd === 'up' ? _('Connecting…') : _('Disconnected'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  setTimeout(loadRemotes, 1500);
+}
+
+async function deleteRemote(id) {
+  if (!confirmAction(_('Disconnect and delete this connection?'))) return;
+  try {
+    await del(`/wireguard/api/remotes/${id}`);
+    showToast(_('Connection deleted'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+  loadRemotes();
+}
+
+async function showRemoteConfig(id) {
+  const r = await get(`/wireguard/api/remotes/${id}/config`);
+  document.getElementById('output-title').textContent = _('Connection config');
+  document.getElementById('output-box').textContent = r.config;
+  openModal('output-modal');
+}
+
+async function saveTunnel() {
+  const data = {
+    name: document.getElementById('tun-name').value,
+    interface: document.getElementById('tun-iface').value,
+    address: document.getElementById('tun-addr').value,
+    listen_port: +document.getElementById('tun-port').value,
+    dns: document.getElementById('tun-dns').value,
+    mtu: +document.getElementById('tun-mtu').value,
+    post_up: document.getElementById('tun-postup').value,
+    post_down: document.getElementById('tun-postdown').value,
+    private_key: document.getElementById('tun-privkey').value,
+  };
+  try {
+    const r = await post('/wireguard/api/tunnels', data);
+    showToast(_('Tunnel created. Public key: {key}…', { key: r.public_key?.slice(0,16) }), 'success');
+    closeModal('tunnel-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteTunnel(id) {
+  if (!confirmAction(_('Delete this tunnel and all its clients?'))) return;
+  await del(`/wireguard/api/tunnels/${id}`);
+  showToast(_('Tunnel deleted'), 'success');
+  location.reload();
+}
+
+async function tunnelCmd(id, cmd) {
+  const r = await post(`/wireguard/api/tunnels/${id}/command`, { command: cmd });
+  showToast(r.ok ? (cmd === 'up' ? _('Tunnel started') : _('Tunnel stopped')) : r.stderr, r.ok ? 'success' : 'error');
+  setTimeout(loadTunnelStatuses, 1000);
+}
+
+async function applyTunnel(id) {
+  document.getElementById('output-title').textContent = _('Applying Config');
+  document.getElementById('output-box').textContent = _('Running Ansible...');
+  openModal('output-modal');
+  setOutputStatus('running');
+  const r = await post(`/wireguard/api/tunnels/${id}/apply`);
+  document.getElementById('output-box').textContent = r.stdout + '\n' + r.stderr;
+  setOutputStatus(r.success ? 'ok' : 'error');
+  showToast(r.success ? _('Config applied') : _('Apply failed'), r.success ? 'success' : 'error');
+}
+
+async function showConfig(id, name) {
+  const r = await get(`/wireguard/api/tunnels/${id}/config`);
+  document.getElementById('output-title').textContent = _('Server config: {name}', { name });
+  document.getElementById('output-box').textContent = r.config;
+  openModal('output-modal');
+}
+
+function openAddClient() {
+  openModal('client-modal');
+}
+
+function filterClients() {
+  const filter = document.getElementById('client-tunnel-filter').value;
+  document.querySelectorAll('.client-row').forEach(row => {
+    row.style.display = !filter || row.dataset.tunnel === filter ? '' : 'none';
+  });
+}
+
+async function saveClient() {
+  const data = {
+    name: document.getElementById('cli-name').value,
+    tunnel_id: document.getElementById('cli-tunnel').value,
+    address: document.getElementById('cli-addr').value,
+    endpoint: document.getElementById('cli-endpoint').value,
+    dns: document.getElementById('cli-dns').value,
+    allowed_ips: document.getElementById('cli-allowed').value,
+    private_key: document.getElementById('cli-privkey').value,
+    preshared_key: document.getElementById('cli-psk').value,
+    use_psk: true,
+  };
+  try {
+    const r = await post('/wireguard/api/clients', data);
+    showToast(_('Client added'), 'success');
+    closeModal('client-modal');
+    location.reload();
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+async function deleteClient(id) {
+  if (!confirmAction(_('Delete this client?'))) return;
+  await del(`/wireguard/api/clients/${id}`);
+  showToast(_('Client deleted'), 'success');
+  location.reload();
+}
+
+async function downloadConfig(id, name) {
+  window.location = tnUrl(`/wireguard/api/clients/${id}/config/download`);
+}
+
+async function showQR(id, name) {
+  document.getElementById('qr-title').textContent = _('QR code: {name}', { name });
+  document.getElementById('qr-img').src = '';
+  document.getElementById('qr-error').classList.add('hidden');
+  openModal('qr-modal');
+  try {
+    const r = await get(`/wireguard/api/clients/${id}/qrcode`);
+    document.getElementById('qr-img').src = r.qrcode;
+  } catch(e) {
+    document.getElementById('qr-error').textContent = e.message;
+    document.getElementById('qr-error').classList.remove('hidden');
+  }
+}
+</script>
+{% endblock %}

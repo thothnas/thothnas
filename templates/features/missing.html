@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ feature.text("name") }}{% endblock %}
+{% block page_title %}{{ feature.text("name") }}{% endblock %}
+
+{% block head %}
+<style>
+  .feature-missing { max-width: 640px; margin: 40px auto; text-align: center; }
+  .feature-missing > i { font-size: 2.6rem; color: var(--text-muted); margin-bottom: 14px; }
+  .feature-missing h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  .feature-missing .pkgs { font-family: var(--font-mono); font-size: .85rem; color: var(--text-muted); margin: 12px 0 18px; }
+  .feature-missing .pkgs .missing { color: var(--warning); }
+  .feature-missing .actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card feature-missing">
+  <div class="card-body">
+    <i class="{{ feature.icon }}"></i>
+    <h2>{{ _("%(name)s is not installed", name=feature.text("name")) }}</h2>
+    <p class="text-muted">{{ feature.text("description") }}</p>
+    <div class="pkgs">
+      {{ _("Needs:") }}
+      <span translate="no">{% for p in feature.packages %}<span class="{{ 'missing' if p in status.missing else '' }}">{{ p }}</span>{{ ' ' }}{% endfor %}</span>
+    </div>
+    {% if unavailable %}
+    <p>{{ _("It can't be installed on this system: %(reason)s.", reason=unavailable) }}</p>
+    {% elif feature.install_note %}<p class="text-sm text-muted">{{ feature.text("install_note") }}</p>{% endif %}
+    <div class="actions">
+      {% if not unavailable %}
+      <button class="btn btn-primary" onclick="installThis()"><i class="fa fa-download"></i> {{ _("Install %(name)s", name=feature.text("name")) }}</button>
+      {% endif %}
+      <a class="btn btn-secondary" href="{{ url_for('features.index') }}"><i class="fa fa-puzzle-piece"></i> {{ _("Features") }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function installThis() {
+  const name = {{ feature.text("name")|tojson }};
+  const note = {{ feature.text("install_note")|tojson }};
+  const packages = {{ feature.packages|join(', ')|tojson }};
+  if (!confirmAction(_('Install {name}? This installs: {packages}', { name, packages }) + (note ? `\n\n${note}` : ''))) return;
+  // Reload on success so the section itself appears
+  runTask({{ url_for('features.install_feature', feature_id=feature.id)|tojson }}, {}, _('Install {name}', { name }),
+          ok => { if (ok) setTimeout(() => location.reload(), 1200); });
+}
+</script>
+{% endblock %}

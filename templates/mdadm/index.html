@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% block title %}{{ _("RAID") }}{% endblock %}
+{% block page_title %}{{ _("RAID") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .disk-list label { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 3px 0; }
+  .dump { max-height: 520px; overflow: auto; white-space: pre; font-family: var(--font-mono); font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("RAID arrays") }}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+      <button class="needs-manage btn btn-sm btn-primary" onclick="openCreate()"><i class="fa fa-plus"></i> {{ _("Create array") }}</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Array") }}</th><th>{{ _("Level") }}</th><th>{{ _("Size") }}</th><th>{{ _("Status") }}</th><th>{{ _("Disks") }}</th><th></th></tr></thead>
+      <tbody id="rows"><tr><td colspan="6" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+    </table>
+  </div>
+</section>
+<p class="text-muted text-sm mt-3"> {{ _("A new array can be used straight away while it syncs. Create a filesystem on it on the Filesystems page, or use it for LVM or encryption. Only disks and partitions with nothing on them are offered. A monthly check of every array is run by the system.") }} </p>
+
+<div class="modal-backdrop" id="act-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title" id="act-title"></span>
+      <button class="modal-close" onclick="closeModal('act-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="act-form" onsubmit="submitAct(event)">
+        <div id="act-body"></div>
+        <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('act-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="needs-manage btn btn-primary" id="act-submit">{{ _("OK") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="dump-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header">
+      <span class="modal-title" id="dump-title">{{ _("Details") }}</span>
+      <button class="modal-close" onclick="closeModal('dump-modal')">&times;</button>
+    </div>
+    <div class="modal-body"><pre class="output-box dump" id="dump-text"></pre></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const LEVELS = { {% for k, v in levels.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+const MINIMUM = {{ minimum|tojson }};
+let st = { arrays: [], candidates: [] };
+let act = null;
+let timer = null;
+
+const HEALTH = { clean: 'badge-success', degraded: 'badge-danger', rebuilding: 'badge-warning', inactive: 'badge-muted' };
+const HEALTH_TEXT = { clean: _('clean'), degraded: _('degraded'), rebuilding: _('rebuilding'), inactive: _('inactive') };
+const ROLE_TEXT = { active: _('active'), spare: _('spare'), faulty: _('faulty') };
+// What the kernel says it's doing (/proc/mdstat)
+const ACTION_TEXT = { resync: _('resyncing'), recovery: _('rebuilding'), reshape: _('reshaping'), check: _('checking'), repair: _('repairing') };
+
+async function load() {
+  try { st = await get('/mdadm/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const rows = document.getElementById('rows');
+  if (!st.arrays.length) {
+    rows.innerHTML = `<tr><td colspan="6" class="text-muted">${esc(_('No RAID arrays yet.'))}</td></tr>`;
+  } else {
+    rows.innerHTML = st.arrays.map(a => {
+      const doing = ACTION_TEXT[a.progress?.action] || a.progress?.action;
+      const prog = a.progress ? `<div class="text-sm text-muted mt-1">${esc(a.progress.finish
+          ? _('{action} {percent}%, {time} left', { action: doing, percent: a.progress.percent, time: a.progress.finish })
+          : _('{action} {percent}%', { action: doing, percent: a.progress.percent }))}</div>${progressBar(a.progress.percent)}` : '';
+      const mism = a.mismatches && a.mismatches !== '0' ? `<div class="text-sm text-muted">${esc(_n('{n} mismatch at the last check', '{n} mismatches at the last check', +a.mismatches))}</div>` : '';
+      const disks = a.members.map(m => `<div class="font-mono text-sm"><span translate="no">${esc(m.device)}</span>${m.role !== 'active' ? ` <span class="badge ${m.role === 'faulty' ? 'badge-danger' : 'badge-muted'}">${esc(ROLE_TEXT[m.role] || m.role)}</span>` : ''}</div>`).join('');
+      const busy = a.progress || a.sync_action !== 'idle';
+      return `<tr>
+        <td translate="no"><b>${esc(a.name || a.md)}</b><div class="font-mono text-sm text-muted">${esc(a.device)}</div></td>
+        <td>${esc(a.level === 'linear' ? _('linear') : 'RAID ' + a.level)}</td>
+        <td>${fmtBytes(a.size)}</td>
+        <td><span class="badge badge-dot ${HEALTH[a.health] || 'badge-muted'}">${esc(HEALTH_TEXT[a.health] || a.health)}</span>${prog}${mism}</td>
+        <td>${disks}</td>
+        <td><div class="row-actions">
+          <button class="btn btn-sm btn-secondary" title="${esc(_('Details'))}" onclick="details(${jsq(a.md)})"><i class="fa fa-circle-info"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="openAdd(${jsq(a.md)})"><i class="fa fa-plus"></i> ${esc(_('Add disks'))}</button>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="openRemove(${jsq(a.md)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
+          ${a.level !== '0' && a.level !== 'linear' ? (busy
+            ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'idle')"><i class="fa fa-stop"></i> ${esc(_('Stop check'))}</button>`
+            : `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'check')"><i class="fa fa-stethoscope"></i> ${esc(_('Check'))}</button>`) : ''}
+          <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteArray(${jsq(a.md)})"><i class="fa fa-trash"></i></button>
+        </div></td></tr>`;
+    }).join('');
+  }
+  clearTimeout(timer);
+  if (st.arrays.some(a => a.progress)) timer = setTimeout(load, 5000);
+}
+
+function diskChoices() {
+  const usb = (st.usb || []).length ? `<p class="text-muted text-sm">${esc(_n("USB disks can't be used in an array, so {disks} is left out.",
+    "USB disks can't be used in an array, so {disks} are left out.", st.usb.length, { disks: st.usb.join(', ') }))}</p>` : '';
+  if (!st.candidates.length) return `<p class="text-muted text-sm">${esc(_('No unused disks or partitions found.'))}</p>` + usb;
+  return '<div class="disk-list">' + st.candidates.map(c =>
+    `<label><input type="checkbox" name="devices" value="${esc(c.device)}"> <span class="font-mono text-sm" translate="no">${esc(c.description)}</span></label>`).join('') + '</div>' + usb;
+}
+
+function openAct(title, html, submit, onSubmit, danger = false) {
+  act = onSubmit;
+  document.getElementById('act-title').textContent = title;
+  document.getElementById('act-body').innerHTML = html;
+  const btn = document.getElementById('act-submit');
+  btn.textContent = submit;
+  btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+  openModal('act-modal');
+}
+
+function checked() {
+  return [...document.querySelectorAll('#act-body input[name=devices]:checked')].map(i => i.value);
+}
+
+async function submitAct(e) {
+  e.preventDefault();
+  if (act && await act() !== false) closeModal('act-modal');
+}
+
+function openCreate() {
+  openAct(_('Create a RAID array'), `
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">${esc(_('Name'))}</label><input class="form-control" id="c-name" placeholder="data" maxlength="32" translate="no"></div>
+      <div class="form-group"><label class="form-label">${esc(_('Level'))}</label><select class="form-control" id="c-level">
+        ${Object.entries(LEVELS).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label class="form-label">${esc(_('Disks'))} <span class="text-muted" id="c-min"></span></label>${diskChoices()}</div>
+    <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Create'), async () => {
+      const devices = checked(), level = document.getElementById('c-level').value;
+      if (devices.length < MINIMUM[level]) { showToast(_('{level} needs at least {n} disks', { level: LEVELS[level], n: MINIMUM[level] }), 'error'); return false; }
+      if (!confirmAction(_('Erase {disks} and create the array?', { disks: devices.join(', ') }))) return false;
+      runTask('/mdadm/api/arrays', { name: document.getElementById('c-name').value, level, devices }, _('Create RAID array'), load);
+    });
+  const lvl = document.getElementById('c-level');
+  const hint = () => { document.getElementById('c-min').textContent = _('(at least {n})', { n: MINIMUM[lvl.value] }); };
+  lvl.onchange = hint; hint();
+}
+
+function openAdd(md) {
+  const a = st.arrays.find(x => x.md === md);
+  openAct(_('Add disks to {name}', { name: a.name || md }), `
+    <div class="form-group">${diskChoices()}</div>
+    ${a.can_grow ? `<label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="a-grow">
+      ${esc(_('Grow the array onto them (otherwise they are kept as spares)'))}</label>` : ''}
+    <p class="text-sm text-muted mt-2">${esc(_('A degraded array rebuilds onto an added disk straight away.'))}
+      ${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Add'), async () => {
+      const devices = checked();
+      if (!devices.length) { showToast(_('choose the disks'), 'error'); return false; }
+      const grow = !!document.getElementById('a-grow')?.checked;
+      runTask(`/mdadm/api/arrays/${md}/add`, { devices, grow }, _('Add disks to {name}', { name: md }), load);
+    });
+}
+
+function openRemove(md) {
+  const a = st.arrays.find(x => x.md === md);
+  openAct(_('Remove a disk from {name}', { name: a.name || md }), `
+    <div class="form-group"><label class="form-label">${esc(_('Disk'))}</label><select class="form-control" id="r-dev">
+      ${a.members.map(m => `<option value="${esc(m.device)}">${esc(m.device)} (${esc(ROLE_TEXT[m.role] || m.role)})</option>`).join('')}</select></div>
+    <p class="text-sm text-muted">${esc(_('Removing an active disk leaves the array degraded until another disk is added.'))}</p>`,
+    _('Remove'), async () => {
+      const device = document.getElementById('r-dev').value;
+      if (!confirmAction(_('Remove {disk} from {name}?', { disk: device, name: a.name || md }))) return false;
+      runTask(`/mdadm/api/arrays/${md}/remove`, { device }, _('Remove {name}', { name: device }), load);
+    }, true);
+}
+
+async function syncAction(md, action) {
+  try { await post(`/mdadm/api/arrays/${md}/sync`, { action }); showToast(action === 'idle' ? _('Stopped') : _('Check started'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function details(md) {
+  try {
+    const r = await get(`/mdadm/api/arrays/${md}/detail`);
+    document.getElementById('dump-title').textContent = `/dev/${md}`;
+    document.getElementById('dump-text').textContent = r.detail;
+    openModal('dump-modal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteArray(md) {
+  const a = st.arrays.find(x => x.md === md);
+  if (!confirmAction(_('Delete {name}? Everything on it is lost and its disks are wiped.', { name: a.name || md }))) return;
+  try { const r = await del(`/mdadm/api/arrays/${md}`); followTask(r.task, _('Delete {name}', { name: md }), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ _("LVM") }}{% endblock %}
+{% block page_title %}{{ _("LVM") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .disk-list label { display: flex; gap: 8px; align-items: center; cursor: pointer; padding: 3px 0; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header">
+    <span class="card-title">{{ _("Volume groups") }}</span>
+    <div class="flex gap-2">
+      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+      <button class="needs-manage btn btn-sm btn-primary" onclick="openCreateVg()"><i class="fa fa-plus"></i> {{ _("Create group") }}</button>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Size") }}</th><th>{{ _("Free") }}</th><th>{{ _("Disks") }}</th><th>{{ _("Volumes") }}</th><th></th></tr></thead>
+      <tbody id="vgs"><tr><td colspan="6" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header">
+    <span class="card-title">{{ _("Volumes") }}</span>
+    <button class="needs-manage btn btn-sm btn-primary" onclick="openCreateLv()"><i class="fa fa-plus"></i> {{ _("Create volume") }}</button>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Group") }}</th><th>{{ _("Size") }}</th><th>{{ _("Device") }}</th><th>{{ _("Filesystem") }}</th><th></th></tr></thead>
+      <tbody id="lvs"></tbody>
+    </table>
+  </div>
+</section>
+<p class="text-muted text-sm mt-3"> {{ _("Create a filesystem on a new volume on the Filesystems page. Growing a volume grows its filesystem too; shrinking works for ext4 but not XFS. A snapshot only keeps changes made after it was taken, up to its size.") }} </p>
+
+<div class="modal-backdrop" id="act-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title" id="act-title"></span>
+      <button class="modal-close" onclick="closeModal('act-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="act-form" onsubmit="submitAct(event)">
+        <div id="act-body"></div>
+        <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('act-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="needs-manage btn btn-primary" id="act-submit">{{ _("OK") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = { pvs: [], vgs: [], lvs: [], candidates: [] };
+let act = null;
+const SIZE_HINT = _('such as 20G, 500M, or 100%FREE for all the free space');
+
+async function load() {
+  try { st = await get('/lvm/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const vgs = document.getElementById('vgs');
+  vgs.innerHTML = st.vgs.length ? st.vgs.map(v => {
+    const disks = st.pvs.filter(p => p.vg_name === v.vg_name)
+      .map(p => `<div class="font-mono text-sm"><span translate="no">${esc(p.pv_name)}</span> <span class="text-muted">${fmtBytes(+p.pv_size)}</span></div>`).join('');
+    return `<tr>
+      <td translate="no"><b>${esc(v.vg_name)}</b></td><td>${fmtBytes(+v.vg_size)}</td><td>${fmtBytes(+v.vg_free)}</td>
+      <td>${disks}</td><td>${esc(v.lv_count)}</td>
+      <td><div class="row-actions">
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="openExtend(${jsq(v.vg_name)})"><i class="fa fa-plus"></i> ${esc(_('Add disks'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="openReduce(${jsq(v.vg_name)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('vg', ${jsq(v.vg_name)})"><i class="fa fa-pen"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteVg(${jsq(v.vg_name)})"><i class="fa fa-trash"></i></button>
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="6" class="text-muted">${esc(_('No volume groups yet.'))}</td></tr>`;
+
+  const lvs = document.getElementById('lvs');
+  lvs.innerHTML = st.lvs.length ? st.lvs.map(l => {
+    const key = `${jsq(l.vg_name)}, ${jsq(l.lv_name)}`;
+    const snap = l.snapshot ? ` <span class="badge badge-info">${esc(l.data_percent
+        ? _('snapshot of {name}, {percent}% used', { name: l.origin, percent: l.data_percent })
+        : _('snapshot of {name}', { name: l.origin }))}</span>` : '';
+    const fs = l.fstype ? `<span translate="no">${esc(l.fstype)}</span>${l.mountpoint ? ` <span class="text-muted font-mono text-sm" translate="no">${esc(l.mountpoint)}</span>` : ''}` : `<span class="text-muted">${esc(_('none'))}</span>`;
+    return `<tr>
+      <td><b translate="no">${esc(l.lv_name)}</b>${snap}${l.active ? '' : ` <span class="badge badge-muted">${esc(_('inactive'))}</span>`}</td>
+      <td translate="no">${esc(l.vg_name)}</td><td>${fmtBytes(+l.lv_size)}</td>
+      <td class="font-mono text-sm" translate="no">${esc(l.lv_path)}</td><td>${fs}</td>
+      <td><div class="row-actions">
+        ${l.snapshot ? '' : `<button class="needs-manage btn btn-sm btn-secondary" onclick="openResize(${key})"><i class="fa fa-up-right-and-down-left-from-center"></i> ${esc(_('Resize'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="openSnapshot(${key})"><i class="fa fa-camera"></i> ${esc(_('Snapshot'))}</button>`}
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('lv', ${key})"><i class="fa fa-pen"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteLv(${key})"><i class="fa fa-trash"></i></button>
+      </div></td></tr>`;
+  }).join('') : `<tr><td colspan="6" class="text-muted">${esc(_('No volumes yet.'))}</td></tr>`;
+}
+
+function diskChoices() {
+  if (!st.candidates.length) return `<p class="text-muted text-sm">${esc(_('No unused disks or partitions found.'))}</p>`;
+  return '<div class="disk-list">' + st.candidates.map(c =>
+    `<label><input type="checkbox" name="devices" value="${esc(c.device)}"> <span class="font-mono text-sm" translate="no">${esc(c.description)}</span></label>`).join('') + '</div>';
+}
+
+function checked() {
+  return [...document.querySelectorAll('#act-body input[name=devices]:checked')].map(i => i.value);
+}
+
+function val(id) { return document.getElementById(id).value.trim(); }
+
+function openAct(title, html, submit, onSubmit, danger = false) {
+  act = onSubmit;
+  document.getElementById('act-title').textContent = title;
+  document.getElementById('act-body').innerHTML = html;
+  const btn = document.getElementById('act-submit');
+  btn.textContent = submit;
+  btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+  openModal('act-modal');
+}
+
+async function submitAct(e) {
+  e.preventDefault();
+  if (!act) return;
+  try {
+    if (await act() === false) return;
+    closeModal('act-modal');
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
+async function done(promise, msg) {
+  await promise;
+  showToast(msg, 'success');
+  load();
+}
+
+function openCreateVg() {
+  openAct(_('Create a volume group'), `
+    <div class="form-group"><label class="form-label">${esc(_('Name'))}</label><input class="form-control" id="v-name" placeholder="data" translate="no" required></div>
+    <div class="form-group"><label class="form-label">${esc(_('Disks'))}</label>${diskChoices()}</div>
+    <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Create'), async () => {
+      const devices = checked();
+      if (!devices.length) { showToast(_('choose the disks'), 'error'); return false; }
+      if (!confirmAction(_('Erase {disks} and create the group?', { disks: devices.join(', ') }))) return false;
+      await done(post('/lvm/api/vgs', { name: val('v-name'), devices }), _('Volume group created'));
+    });
+}
+
+function openExtend(vg) {
+  openAct(_('Add disks to {name}', { name: vg }), `<div class="form-group">${diskChoices()}</div>
+    <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Add'), async () => {
+      const devices = checked();
+      if (!devices.length) { showToast(_('choose the disks'), 'error'); return false; }
+      if (!confirmAction(_('Erase {disks} and add them to {name}?', { disks: devices.join(', '), name: vg }))) return false;
+      await done(post(`/lvm/api/vgs/${encodeURIComponent(vg)}/extend`, { devices }), _('Disks added'));
+    });
+}
+
+function openReduce(vg) {
+  const pvs = st.pvs.filter(p => p.vg_name === vg);
+  openAct(_('Remove a disk from {name}', { name: vg }), `
+    <div class="form-group"><label class="form-label">${esc(_('Disk'))}</label><select class="form-control" id="r-dev">
+      ${pvs.map(p => `<option value="${esc(p.pv_name)}">${esc(_('{disk} ({size} used)', { disk: p.pv_name, size: fmtBytes(+p.pv_used) }))}</option>`).join('')}</select></div>
+    <p class="text-sm text-muted">${esc(_("Data on the disk is moved to the group's other disks first, which needs that much free space there."))}</p>`,
+    _('Remove'), async () => {
+      const device = val('r-dev');
+      runTask(`/lvm/api/vgs/${encodeURIComponent(vg)}/reduce`, { device }, _('Remove {name}', { name: device }), load);
+    }, true);
+}
+
+function openRename(kind, vg, lv) {
+  const cur = kind === 'vg' ? vg : lv;
+  openAct(_('Rename {name}', { name: cur }), `<div class="form-group"><label class="form-label">${esc(_('New name'))}</label>
+    <input class="form-control" id="n-name" value="${esc(cur)}" translate="no" required></div>
+    <p class="text-sm text-muted">${esc(_('Update any mounts that use the old device path.'))}</p>`, _('Rename'), async () => {
+      const url = kind === 'vg' ? `/lvm/api/vgs/${encodeURIComponent(vg)}` : `/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}`;
+      await done(put(url, { name: val('n-name') }), _('Renamed'));
+    });
+}
+
+function vgOptions() {
+  return st.vgs.map(v => `<option value="${esc(v.vg_name)}">${esc(_('{name} ({size} free)', { name: v.vg_name, size: fmtBytes(+v.vg_free) }))}</option>`).join('');
+}
+
+function openCreateLv() {
+  if (!st.vgs.length) { showToast(_('create a volume group first'), 'error'); return; }
+  openAct(_('Create a volume'), `
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">${esc(_('Name'))}</label><input class="form-control" id="l-name" placeholder="media" translate="no" required></div>
+      <div class="form-group"><label class="form-label">${esc(_('Group'))}</label><select class="form-control" id="l-vg">${vgOptions()}</select></div>
+    </div>
+    <div class="form-group"><label class="form-label">${esc(_('Size'))}</label><input class="form-control" id="l-size" value="100%FREE" translate="no" required>
+      <div class="text-sm text-muted mt-1">${esc(SIZE_HINT)}</div></div>`, _('Create'), async () => {
+      await done(post('/lvm/api/lvs', { name: val('l-name'), vg: val('l-vg'), size: val('l-size') }), _('Volume created'));
+    });
+}
+
+function openResize(vg, lv) {
+  const l = st.lvs.find(x => x.vg_name === vg && x.lv_name === lv);
+  const free = st.vgs.find(v => v.vg_name === vg)?.vg_free || 0;
+  openAct(_('Resize {name}', { name: lv }), `
+    <p class="text-sm">${esc(_('Now {size}, {free} free in {group}.', { size: fmtBytes(+l.lv_size), free: fmtBytes(+free), group: vg }))}</p>
+    <div class="form-group"><label class="form-label">${esc(_('New size'))}</label><input class="form-control" id="z-size" translate="no" required>
+      <div class="text-sm text-muted mt-1">${esc(_('such as 50G, or 100%FREE to add all the free space'))}</div></div>
+    ${l.fstype ? `<p class="text-sm text-muted">${esc(_('The {fstype} filesystem is resized with it.', { fstype: l.fstype }))}</p>` : ''}`, _('Resize'), async () => {
+      const size = val('z-size');
+      if (!confirmAction(_('Resize {name}? Shrinking below the space its files use loses data.', { name: `${vg}/${lv}` }))) return false;
+      runTask(`/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}/resize`, { size }, _('Resize {name}', { name: lv }), load);
+    });
+}
+
+function openSnapshot(vg, lv) {
+  const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
+  openAct(_('Snapshot {name}', { name: lv }), `
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label">${esc(_('Name'))}</label><input class="form-control" id="s-name" value="${esc(lv)}-${stamp}" translate="no" required></div>
+      <div class="form-group"><label class="form-label">${esc(_('Space for changes'))}</label><input class="form-control" id="s-size" value="1G" translate="no" required></div>
+    </div>
+    <p class="text-sm text-muted">${esc(_('The snapshot becomes unusable once its space fills up.'))}</p>`, _('Create'), async () => {
+      await done(post(`/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}/snapshot`, { name: val('s-name'), size: val('s-size') }), _('Snapshot created'));
+    });
+}
+
+async function deleteVg(vg) {
+  if (!confirmAction(_('Delete the volume group {name}? Its disks become free again.', { name: vg }))) return;
+  try { await done(del(`/lvm/api/vgs/${encodeURIComponent(vg)}`), _('Volume group deleted')); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteLv(vg, lv) {
+  if (!confirmAction(_('Delete {name}? Everything on it is lost.', { name: `${vg}/${lv}` }))) return;
+  try { await done(del(`/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}`), _('Volume deleted')); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

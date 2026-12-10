@@ -1,0 +1,611 @@
+{% extends "base.html" %}
+{% block title %}{{ _("SnapRAID") }}{% endblock %}
+{% block page_title %}{{ _("SnapRAID") }}{% endblock %}
+
+{% block head %}
+<style>
+  .arrays { display: flex; flex-direction: column; gap: 18px; }
+  .form-control-sm { padding: 3px 8px; font-size: .84rem; width: auto; }
+  .array-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .array-actions select { width: auto; }
+  .roles .badge { margin-right: 4px; }
+  .rules { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rule { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 8px; border: 1px solid var(--border);
+          border-radius: 4px; font-family: var(--font-mono); font-size: .82rem; }
+  .rule .kind { font-size: .7rem; text-transform: uppercase; color: var(--text-muted); }
+  .rule button { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 0 4px; }
+  .rule button:hover { color: var(--danger); }
+  .rule-add { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .rule-add input[type=text] { max-width: 320px; }
+  .section-label { font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+                   color: var(--text-muted); margin: 16px 0 8px; }
+  .section-label:first-child { margin-top: 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  #log-box { max-height: 600px; overflow: auto; white-space: pre-wrap; }
+  .config-pre { max-height: 440px; overflow: auto; white-space: pre; font-family: var(--font-mono); font-size: .82rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-arrays">{{ _("Arrays") }}</button>
+    <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
+    <button class="tab" data-tab="tab-log" onclick="loadLog()">{{ _("Log") }}</button>
+  </div>
+
+  <!-- Arrays -->
+  <div class="tab-panel active" id="tab-arrays">
+    <div class="flex items-center gap-2 mb-4" style="flex-wrap:wrap">
+      <input class="form-control" id="new-array" placeholder="{{ _('New array name') }}" style="max-width:240px"
+             onkeydown="if (event.key === 'Enter') createArray()">
+      <button class="needs-manage btn btn-primary" onclick="createArray()"><i class="fa fa-plus"></i> {{ _("Add array") }}</button>
+      <span class="text-muted text-sm" id="sr-version"></span>
+    </div>
+    <div class="arrays" id="arrays"><div class="text-muted">{{ _("Loading…") }}</div></div>
+  </div>
+
+  <!-- Settings -->
+  <div class="tab-panel" id="tab-settings">
+    <section class="card" style="max-width:760px">
+      <div class="card-header">{% trans %}<span class="card-title">SnapRAID settings</span> <span class="text-muted text-sm">For every array</span>{% endtrans %}</div>
+      <div class="card-body">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="set-blocksize">{{ _("Block size (KiB)") }}</label>
+            <input class="form-control" id="set-blocksize" type="number" min="1">
+            <div class="text-muted text-sm mt-1">{{ _("256 unless you have many small files; changing it needs a new sync") }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-hashsize">{{ _("Hash size (bytes)") }}</label>
+            <input class="form-control" id="set-hashsize" type="number" min="8">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-autosave">{{ _("Autosave every (GB)") }}</label>
+            <input class="form-control" id="set-autosave" type="number" min="0">
+            <div class="text-muted text-sm mt-1">{{ _("Save progress during a long sync or scrub; 0 is off") }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-scrub_percent">{{ _("Manual scrub (%%)") }}</label>
+            <input class="form-control" id="set-scrub_percent" type="number" min="0" max="100">
+            <div class="text-muted text-sm mt-1">{{ _("Share of the array the Scrub command checks") }}</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="set-default_array">{{ _("Default array") }}</label>
+            <select class="form-control" id="set-default_array"></select>
+            <div class="text-muted text-sm mt-1">{% trans %}/etc/snapraid.conf points to it, so plain <span class="font-mono">snapraid</span> commands use it{% endtrans %}</div>
+          </div>
+          <div class="form-group">
+            <label class="flex items-center gap-2" style="cursor:pointer;margin-top:28px">
+              <input type="checkbox" id="set-nohidden"> {{ _("Skip hidden files and folders") }} </label>
+          </div>
+        </div>
+        <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Log -->
+  <div class="tab-panel" id="tab-log">
+    <div class="flex items-center gap-2 mb-2">
+      <button class="btn btn-sm btn-secondary" onclick="loadLog()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      <span class="text-muted text-sm">{{ _("/var/log/snapraid.log, newest last") }}</span>
+    </div>
+    <div class="output-box" id="log-box"></div>
+  </div>
+</div>
+
+<!-- Drive -->
+<div class="modal-backdrop" id="drive-modal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <span class="modal-title" id="drive-title">{{ _("Drive") }}</span>
+      <button class="modal-close" onclick="closeModal('drive-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="drive-mount">{{ _("Filesystem") }}</label>
+        <select class="form-control" id="drive-mount" onchange="pickMount()"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="drive-path">{{ _("Path") }}</label>
+        <input class="form-control font-mono" id="drive-path" data-pick="dir" placeholder="/srv/disk1" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("The root of a mounted disk; parity and content files are written here") }}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="drive-name">{{ _("Name") }}</label>
+        <input class="form-control font-mono" id="drive-name" placeholder="d1" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("How snapraid refers to the disk; keep it once synced") }}</div>
+      </div>
+      <div class="checks mb-3">
+        <label><input type="checkbox" id="drive-data" onchange="syncDriveRoles()"> {{ _("Data") }}</label>
+        <label><input type="checkbox" id="drive-parity" onchange="syncDriveRoles()"> {{ _("Parity") }}</label>
+        <label><input type="checkbox" id="drive-content"> {{ _("Content") }}</label>
+      </div>
+      <div class="grid-2" id="parity-fields">
+        <div class="form-group">
+          <label class="form-label" for="drive-paritynum">{{ _("Parity level") }}</label>
+          <select class="form-control" id="drive-paritynum">
+            {% for n in range(1, 7) %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="flex items-center gap-2" style="cursor:pointer;margin-top:28px">
+            <input type="checkbox" id="drive-paritysplit"> {{ _("Split parity") }} </label>
+          <div class="text-muted text-sm mt-1">{{ _("Spread this parity level over several drives") }}</div>
+        </div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('drive-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveDrive()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Array settings: schedule and AIO script -->
+<div class="modal-backdrop" id="aio-modal">
+  <div class="modal" style="max-width:780px">
+    <div class="modal-header">
+      <span class="modal-title" id="aio-title">{{ _("Schedule and sync settings") }}</span>
+      <button class="modal-close" onclick="closeModal('aio-modal')">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height:72vh;overflow:auto">
+      <div class="section-label">{{ _("Schedule") }}</div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="aio-cron">{{ _("When (cron)") }}</label>
+          <input class="form-control font-mono" id="aio-cron" placeholder="0 3 * * *">
+          <div class="text-muted text-sm mt-1">{{ _("Runs the sync script: diff, sync if within the thresholds, then scrub") }}</div>
+        </div>
+        <div class="form-group">
+          <label class="flex items-center gap-2" style="cursor:pointer;margin-top:28px">
+            <input type="checkbox" id="aio-enabled"> {{ _("Enabled") }} </label>
+        </div>
+      </div>
+
+      <div class="section-label">{{ _("Sync") }}</div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Stop if more files deleted than") }}</label>
+          <input class="form-control" data-aio="del_threshold" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Stop if more files updated than") }}</label>
+          <input class="form-control" data-aio="up_threshold" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Allow deletes up to added × this ratio") }}</label>
+          <input class="form-control" data-aio="add_del_threshold" type="number" min="0" step="0.1">
+          <div class="text-muted text-sm mt-1">{{ _("0 is off") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Force a sync after this many warnings") }}</label>
+          <input class="form-control" data-aio="sync_warn_threshold" type="number" min="-1">
+          <div class="text-muted text-sm mt-1">{{ _("-1 never forces") }}</div></div>
+      </div>
+      <div class="checks mb-3">
+        <label><input type="checkbox" data-aio="prehash"> {{ _("Pre-hash new data") }}</label>
+        <label><input type="checkbox" data-aio="force_zero"> {{ _("Accept files truncated to zero") }}</label>
+      </div>
+
+      <div class="section-label">{{ _("Scrub") }}</div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Scrub (%%)") }}</label>
+          <input class="form-control" data-aio="scrub_percent" type="number" min="0" max="100">
+          <div class="text-muted text-sm mt-1">{{ _("0 skips the scrub") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Of blocks older than (days)") }}</label>
+          <input class="form-control" data-aio="scrub_age" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label">{{ _("Scrub only every Nth run") }}</label>
+          <input class="form-control" data-aio="scrub_delayed_run" type="number" min="0">
+          <div class="text-muted text-sm mt-1">{{ _("0 scrubs every run") }}</div></div>
+      </div>
+      <div class="checks mb-3"><label><input type="checkbox" data-aio="scrub_new"> {{ _("Also scrub newly synced data") }}</label></div>
+
+      <div class="section-label">{{ _("Notifications") }}</div>
+      <div class="checks mb-2"><label><input type="checkbox" data-aio="email"> {{ _("Send each report as a notification") }}</label></div>
+      <div class="text-muted text-sm mb-3">{% trans %}It goes where the <a href="/notifications/">Notifications</a> page sends job results.{% endtrans %}</div>
+      <div class="checks mb-2"><label><input type="checkbox" data-aio="healthchecks"> <span translate="no">Healthchecks.io</span></label></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Healthchecks ID") }}</label>
+          <input class="form-control font-mono" data-aio="healthchecks_id"></div>
+        <div class="form-group"><label class="form-label">{{ _("Healthchecks URL") }}</label>
+          <input class="form-control font-mono" data-aio="healthchecks_url"></div>
+      </div>
+      <div class="checks mb-2">
+        <label><input type="checkbox" data-aio="apprise"> <span translate="no">Apprise</span></label>
+        <label><input type="checkbox" data-aio="apprise_attach"> {{ _("Attach the log") }}</label>
+        <label><input type="checkbox" data-aio="apprise_email"> {{ _("Email through Apprise") }}</label>
+        <label><input type="checkbox" data-aio="apprise_email_attach"> {{ _("Attach to that email") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Apprise URLs (comma separated)") }}</label>
+          <input class="form-control font-mono" data-aio="apprise_url"></div>
+        <div class="form-group"><label class="form-label">{{ _("Apprise email URL") }}</label>
+          <input class="form-control font-mono" data-aio="apprise_email_url"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Notification hook command") }}</label>
+        <input class="form-control font-mono" data-aio="hook_notification">
+        <div class="text-muted text-sm mt-1">{{ _("Called with the subject and message") }}</div></div>
+      <div class="checks mb-3">
+        <label><input type="checkbox" data-aio="smart_log"> {{ _("SMART report") }}</label>
+        <label><input type="checkbox" data-aio="smart_log_notify"> {{ _("Send it") }}</label>
+        <label><input type="checkbox" data-aio="snap_status"> {{ _("Array status") }}</label>
+        <label><input type="checkbox" data-aio="snap_status_notify"> {{ _("Send it") }}</label>
+        <label><input type="checkbox" data-aio="verbosity"> {{ _("Verbose output") }}</label>
+      </div>
+
+      <div class="section-label">{{ _("Containers") }}</div>
+      <div class="checks mb-2"><label><input type="checkbox" data-aio="manage_services"> {{ _("Stop Docker containers during the sync") }}</label></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Containers (comma separated)") }}</label>
+          <input class="form-control font-mono" data-aio="services"></div>
+        <div class="form-group"><label class="form-label">{{ _("How") }}</label>
+          <select class="form-control" data-aio="docker_mode">
+            <option value="1">{{ _("Pause") }}</option><option value="2">{{ _("Stop") }}</option>
+          </select></div>
+      </div>
+
+      <div class="section-label">{{ _("Hooks") }}</div>
+      <div class="checks mb-2">
+        <label><input type="checkbox" data-aio="custom_hook"> {{ _("Run commands before and after") }}</label>
+        <label><input type="checkbox" data-aio="execute_before_spindown"> {{ _("Run the after command before spindown") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Before: name") }}</label><input class="form-control" data-aio="before_hook_name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Before: command") }}</label><input class="form-control font-mono" data-aio="before_hook_cmd"></div>
+        <div class="form-group"><label class="form-label">{{ _("After: name") }}</label><input class="form-control" data-aio="after_hook_name"></div>
+        <div class="form-group"><label class="form-label">{{ _("After: command") }}</label><input class="form-control font-mono" data-aio="after_hook_cmd"></div>
+      </div>
+
+      <div class="section-label">{{ _("Other") }}</div>
+      <div class="checks mb-2"><label><input type="checkbox" data-aio="spindown"> {{ _("Spin down disks afterwards") }}</label></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Keep run logs for (days)") }}</label>
+          <input class="form-control" data-aio="retention_days" type="number" min="0">
+          <div class="text-muted text-sm mt-1">{{ _("0 keeps no separate run logs") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Run log folder") }}</label>
+          <input class="form-control font-mono" data-aio="snapraid_log_dir" data-pick="dir"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Ignore diff lines matching (space separated)") }}</label>
+        <input class="form-control font-mono" data-aio="ignore_pattern"></div>
+      <div class="form-group"><label class="form-label">{{ _("Extra snapraid configuration") }}</label>
+        <textarea class="form-control font-mono" id="aio-extra" rows="3" placeholder="smartctl d1 -d sat %s" translate="no"></textarea>
+        <div class="text-muted text-sm mt-1">{% trans %}Appended to this array's snapraid config{% endtrans %}</div></div>
+
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('aio-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveAio()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Generated configuration -->
+<div class="modal-backdrop" id="config-modal">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header">
+      <span class="modal-title" id="config-title">{{ _("Configuration") }}</span>
+      <button class="modal-close" onclick="closeModal('config-modal')">&times;</button>
+    </div>
+    <div class="modal-body" data-tabs>
+      <div class="tabs">
+        <button class="tab active" data-tab="cfg-snapraid" translate="no">snapraid</button>
+        <button class="tab" data-tab="cfg-aio">{{ _("Sync script") }}</button>
+      </div>
+      <div class="tab-panel active" id="cfg-snapraid"><pre class="output-box config-pre" id="cfg-snapraid-text"></pre></div>
+      <div class="tab-panel" id="cfg-aio"><pre class="output-box config-pre" id="cfg-aio-text"></pre></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ARRAY_COMMANDS = { {% for k, v in array_commands.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+const DRIVE_COMMANDS = { {% for k, v in drive_commands.items() %}{{ k|tojson }}: {{ _(v)|tojson }}, {% endfor %} };
+let sr = null;            // state from the server
+let mounts = [];
+let driveEdit = null;     // {arrayId, drive}
+let aioArray = null;
+
+async function loadState() {
+  try {
+    sr = await get('/snapraid/api/state');
+  } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('sr-version').textContent = sr.version ? `snapraid ${sr.version}` : '';
+  renderArrays();
+  renderSettings();
+}
+
+function roleBadges(d) {
+  const b = [];
+  if (d.data) b.push(d.emptydir ? `<span class="badge badge-warning" title="${esc(_('Replaced by an empty placeholder'))}">${esc(_('data (empty)'))}</span>`
+                                 : `<span class="badge badge-info">${esc(_('data'))}</span>`);
+  if (d.parity) {
+    const level = d.paritynum > 1 ? _('{n}-parity', { n: d.paritynum }) : _('parity');
+    b.push(`<span class="badge badge-success">${esc(d.paritysplit ? _('{parity} (split)', { parity: level }) : level)}</span>`);
+  }
+  if (d.content) b.push(`<span class="badge badge-muted">${esc(_('content'))}</span>`);
+  return b.join('');
+}
+
+function renderArrays() {
+  const el = document.getElementById('arrays');
+  if (!sr.arrays.length) {
+    el.innerHTML = `<div class="text-muted">${esc(_('No arrays yet. Add one, then add its data and parity drives.'))}</div>`;
+    return;
+  }
+  const cmdOptions = Object.entries(ARRAY_COMMANDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  el.innerHTML = sr.arrays.map(a => {
+    const sched = a.enabled && a.cron
+      ? `<span class="badge badge-dot badge-success" title="${esc(_('Sync script schedule'))}">${esc(a.cron)}</span>`
+      : `<span class="badge badge-muted">${esc(_('not scheduled'))}</span>`;
+    const parity = a.drives.filter(d => d.parity).length, data = a.drives.filter(d => d.data).length;
+    const drives = a.drives.length ? `<div class="table-wrap"><table>
+        <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Path'))}</th><th>${esc(_('Roles'))}</th><th></th></tr></thead>
+        <tbody>${a.drives.map(d => `<tr>
+          <td class="font-mono" translate="no">${esc(d.name)}</td>
+          <td class="font-mono text-sm" translate="no">${esc(d.path)}</td>
+          <td class="roles">${roleBadges(d)}</td>
+          <td><div class="array-actions" style="justify-content:flex-end">
+            <select class="form-control form-control-sm" onchange="driveCommand(${d.id}, this)">
+              <option value="">${esc(_('Run…'))}</option>
+              ${Object.entries(DRIVE_COMMANDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
+              ${d.data ? `<option value="__empty">${esc(d.emptydir ? _('Use the real disk again') : _('Replace with empty placeholder'))}</option>` : ''}
+            </select>
+            <button class="needs-manage btn btn-sm btn-secondary" onclick="editDrive(${a.id}, ${d.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+            <button class="needs-manage btn btn-sm btn-danger" onclick="deleteDrive(${d.id}, ${jsq(d.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          </div></td></tr>`).join('')}</tbody></table></div>`
+      : `<div class="text-muted text-sm">${esc(_('No drives yet.'))}</div>`;
+    const rules = a.rules.map(r => `<span class="rule"><span class="kind">${esc(r.include ? _('include') : _('exclude'))}</span><span translate="no">${esc(r.rule)}</span>
+        <button class="needs-manage" onclick="deleteRule(${r.id})" title="${esc(_('Remove'))}">&times;</button></span>`).join('');
+    return `<section class="card">
+      <div class="card-header">
+        <span class="card-title"><span translate="no">${esc(a.name)}</span> <span class="text-muted text-sm">· ${esc(_('{data} data, {parity} parity', { data, parity }))}</span> ${sched}</span>
+        <div class="array-actions">
+          <button class="needs-operate btn btn-sm btn-primary" onclick="runAio(${a.id}, false)" title="${esc(_('Diff, sync within the thresholds, scrub'))}">
+            <i class="fa fa-play"></i> ${esc(_('Run sync script'))}</button>
+          <select class="form-control form-control-sm" onchange="arrayCommand(${a.id}, this)">
+            <option value="">${esc(_('Run snapraid…'))}</option>${cmdOptions}
+            <option value="aio-force">${esc(_('Sync script, ignoring thresholds'))}</option>
+          </select>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="openAio(${a.id})"><i class="fa fa-clock"></i> ${esc(_('Schedule & settings'))}</button>
+          <button class="btn btn-sm btn-secondary" onclick="showConfig(${a.id})" title="${esc(_('Configuration'))}"><i class="fa fa-file-lines"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger" onclick="deleteArray(${a.id}, ${jsq(a.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="flex items-center justify-between mb-2">
+          <strong>${esc(_('Drives'))}</strong>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="editDrive(${a.id}, null)"><i class="fa fa-plus"></i> ${esc(_('Add drive'))}</button>
+        </div>
+        ${drives}
+        <div class="mt-4 mb-2"><strong>${esc(_('Rules'))}</strong> <span class="text-muted text-sm">${esc(_('files and folders to leave out of (or keep in) parity'))}</span></div>
+        <div class="rules">${rules || `<span class="text-muted text-sm">${esc(_('No rules'))}</span>`}</div>
+        <div class="rule-add">
+          <input type="text" class="form-control form-control-sm font-mono" id="rule-${a.id}" placeholder="${esc(_('/downloads/ or *.tmp'))}"
+                 onkeydown="if (event.key === 'Enter') addRule(${a.id})">
+          <label class="flex items-center gap-1 text-sm"><input type="checkbox" id="rule-inc-${a.id}"> ${esc(_('Include'))}</label>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="addRule(${a.id})"><i class="fa fa-plus"></i> ${esc(_('Add rule'))}</button>
+        </div>
+      </div>
+    </section>`;
+  }).join('');
+}
+
+async function createArray() {
+  const input = document.getElementById('new-array');
+  const name = input.value.trim();
+  if (!name) return;
+  try {
+    await post('/snapraid/api/arrays', { name });
+    input.value = '';
+    loadState();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteArray(id, name) {
+  if (!confirmAction(_('Delete array {name} and its schedule? Parity and content files on the disks are left as they are.', { name }))) return;
+  try { await del(`/snapraid/api/arrays/${id}`); loadState(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Drives ----
+async function editDrive(arrayId, driveId) {
+  const array = sr.arrays.find(a => a.id === arrayId);
+  const d = driveId ? array.drives.find(x => x.id === driveId) : null;
+  driveEdit = { arrayId, drive: d };
+  document.getElementById('drive-title').textContent = d ? _('Edit drive {name}', { name: d.name }) : _('Add drive to {name}', { name: array.name });
+  try { mounts = await get('/snapraid/api/mounts'); } catch (e) { mounts = []; }
+  const used = new Set(sr.arrays.flatMap(a => a.drives).map(x => x.path));
+  document.getElementById('drive-mount').innerHTML = `<option value="">${esc(_('Choose a mounted filesystem…'))}</option>` +
+    mounts.map(m => `<option value="${esc(m.path)}"${used.has(m.path) && (!d || d.path !== m.path) ? ' disabled' : ''}>
+      ${esc(m.path)} · ${esc(m.size || '')} ${esc(m.fstype || '')}${m.label ? ' · ' + esc(m.label) : ''}${used.has(m.path) ? ' ' + esc(_('(in use)')) : ''}</option>`).join('');
+  document.getElementById('drive-mount').value = d && mounts.some(m => m.path === d.path) ? d.path : '';
+  document.getElementById('drive-path').value = d ? d.path : '';
+  document.getElementById('drive-name').value = d ? d.name : '';
+  document.getElementById('drive-data').checked = d ? !!d.data : true;
+  document.getElementById('drive-parity').checked = d ? !!d.parity : false;
+  document.getElementById('drive-content').checked = d ? !!d.content : true;
+  document.getElementById('drive-paritynum').value = d ? d.paritynum : 1;
+  document.getElementById('drive-paritysplit').checked = d ? !!d.paritysplit : false;
+  syncDriveRoles();
+  openModal('drive-modal');
+}
+
+function pickMount() {
+  const path = document.getElementById('drive-mount').value;
+  if (!path) return;
+  document.getElementById('drive-path').value = path;
+  const name = document.getElementById('drive-name');
+  if (!name.value) {
+    const m = mounts.find(x => x.path === path);
+    name.value = (m && m.label ? m.label : path.split('/').pop()).replace(/[^A-Za-z0-9_.-]/g, '_');
+  }
+}
+
+// Data and parity exclude each other
+function syncDriveRoles(ev) {
+  const data = document.getElementById('drive-data'), parity = document.getElementById('drive-parity');
+  if (data.checked && parity.checked) (document.activeElement === data ? parity : data).checked = false;
+  document.getElementById('parity-fields').classList.toggle('hidden', !parity.checked);
+}
+
+async function saveDrive() {
+  const body = {
+    name: document.getElementById('drive-name').value,
+    path: document.getElementById('drive-path').value,
+    data: document.getElementById('drive-data').checked,
+    parity: document.getElementById('drive-parity').checked,
+    content: document.getElementById('drive-content').checked,
+    paritynum: +document.getElementById('drive-paritynum').value,
+    paritysplit: document.getElementById('drive-paritysplit').checked,
+  };
+  try {
+    if (driveEdit.drive) await put(`/snapraid/api/drives/${driveEdit.drive.id}`, body);
+    else await post(`/snapraid/api/arrays/${driveEdit.arrayId}/drives`, body);
+    closeModal('drive-modal');
+    loadState();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteDrive(id, name) {
+  if (!confirmAction(_('Remove drive {name} from the array? Files on it are not touched.', { name }))) return;
+  try { await del(`/snapraid/api/drives/${id}`); loadState(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function driveCommand(id, sel) {
+  const command = sel.value;
+  sel.value = '';
+  if (!command) return;
+  const drive = sr.arrays.flatMap(a => a.drives).find(d => d.id === id);
+  if (command === '__empty') {
+    const empty = !drive.emptydir;
+    if (!confirmAction(empty
+        ? _('Replace {name} with an empty placeholder? Use this while its disk is missing or being replaced; then run Fix on the new disk.', { name: drive.name })
+        : _('Point {name} at its real disk again?', { name: drive.name }))) return;
+    try { await post(`/snapraid/api/drives/${id}/empty`, { empty }); loadState(); } catch (e) { showToast(e.message, 'error'); }
+    return;
+  }
+  let audit = false;
+  if (command === 'check') audit = confirm(_('Audit only? (OK: check file hashes only, faster. Cancel: full check with parity.)'));
+  runTask(`/snapraid/api/drives/${id}/command`, { command, audit_only: audit }, `${DRIVE_COMMANDS[command]}: ${drive.name}`);
+}
+
+// ---- Rules ----
+async function addRule(arrayId) {
+  const input = document.getElementById(`rule-${arrayId}`);
+  const rule = input.value.trim();
+  if (!rule) return;
+  try {
+    await post(`/snapraid/api/arrays/${arrayId}/rules`, { rule, include: document.getElementById(`rule-inc-${arrayId}`).checked });
+    loadState();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteRule(id) {
+  try { await del(`/snapraid/api/rules/${id}`); loadState(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Commands ----
+function runAio(arrayId, force) {
+  const a = sr.arrays.find(x => x.id === arrayId);
+  if (force) runTask(`/snapraid/api/arrays/${arrayId}/command`, { command: 'aio-force' }, _('Sync script: {name}', { name: a.name }));
+  else runTask(`/snapraid/api/arrays/${arrayId}/run`, {}, _('Sync script: {name}', { name: a.name }));
+}
+
+function arrayCommand(arrayId, sel) {
+  const command = sel.value;
+  sel.value = '';
+  if (!command) return;
+  const a = sr.arrays.find(x => x.id === arrayId);
+  const body = { command };
+  if (command === 'undelete') {
+    const file = prompt(_('Restore which file or folder? (path inside the array, e.g. /movies/film.mkv; leave empty for every deleted file)'), '');
+    if (file === null) return;
+    body.file = file;
+  } else if (['fix', 'fix-silent', 'force-empty-sync', 'aio-force'].includes(command)
+             && !confirmAction(_('Run "{command}" on {name}?', { command: command === 'aio-force' ? _('sync script, ignoring thresholds') : ARRAY_COMMANDS[command], name: a.name }))) {
+    return;
+  }
+  const label = command === 'aio-force' ? _('Sync script (forced)') : ARRAY_COMMANDS[command];
+  runTask(`/snapraid/api/arrays/${arrayId}/command`, body, `${label}: ${a.name}`);
+}
+
+async function showConfig(arrayId) {
+  const a = sr.arrays.find(x => x.id === arrayId);
+  try {
+    const c = await get(`/snapraid/api/arrays/${arrayId}/config`);
+    document.getElementById('config-title').textContent = _('Configuration: {name}', { name: a.name });
+    document.getElementById('cfg-snapraid-text').textContent = c.snapraid || _('(not written)');
+    document.getElementById('cfg-aio-text').textContent = c.aio || _('(not written)');
+    openModal('config-modal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Schedule and AIO settings ----
+function openAio(arrayId) {
+  const a = sr.arrays.find(x => x.id === arrayId);
+  aioArray = a;
+  document.getElementById('aio-title').textContent = _('Schedule and sync settings: {name}', { name: a.name });
+  document.getElementById('aio-cron').value = a.cron || '';
+  document.getElementById('aio-enabled').checked = !!a.enabled;
+  document.getElementById('aio-extra').value = a.extra || '';
+  document.querySelectorAll('[data-aio]').forEach(el => {
+    const v = a.aio[el.dataset.aio];
+    if (el.type === 'checkbox') el.checked = !!v;
+    else el.value = v ?? '';
+  });
+  openModal('aio-modal');
+}
+
+async function saveAio() {
+  const aio = {};
+  document.querySelectorAll('[data-aio]').forEach(el => {
+    aio[el.dataset.aio] = el.type === 'checkbox' ? el.checked : el.value;
+  });
+  try {
+    await put(`/snapraid/api/arrays/${aioArray.id}`, {
+      aio, cron: document.getElementById('aio-cron').value,
+      enabled: document.getElementById('aio-enabled').checked,
+      extra: document.getElementById('aio-extra').value,
+    });
+    closeModal('aio-modal');
+    showToast(_('Saved'), 'success');
+    loadState();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Settings ----
+const SETTING_KEYS = ['blocksize', 'hashsize', 'autosave', 'scrub_percent'];
+
+function renderSettings() {
+  SETTING_KEYS.forEach(k => { document.getElementById(`set-${k}`).value = sr.settings[k]; });
+  document.getElementById('set-nohidden').checked = sr.settings.nohidden === '1';
+  document.getElementById('set-default_array').innerHTML = `<option value="">${esc(_('None'))}</option>` +
+    sr.arrays.map(a => `<option value="${esc(a.name)}"${a.name === sr.settings.default_array ? ' selected' : ''}>${esc(a.name)}</option>`).join('');
+}
+
+async function saveSettings() {
+  const body = { nohidden: document.getElementById('set-nohidden').checked,
+                 default_array: document.getElementById('set-default_array').value };
+  SETTING_KEYS.forEach(k => { body[k] = document.getElementById(`set-${k}`).value; });
+  try { await put('/snapraid/api/settings', body); showToast(_('Saved'), 'success'); loadState(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Log ----
+async function loadLog() {
+  try { await loadLogInto('/snapraid/api/log?lines=500'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+loadState();
+</script>
+{% endblock %}

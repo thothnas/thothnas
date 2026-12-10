@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-microvm-stop-cleanup — tear down the TAP device, run directory and
+# jailer chroot (if any) for a microVM.
+# Invoked as `ExecStopPost=.../tn-microvm-stop-cleanup %i` by
+# tn-microvm@.service, after firecracker has exited.
+#
+# Usage: tn-microvm-stop-cleanup <vm-name>
+
+set -uo pipefail
+
+VMNAME="${1:?usage: tn-microvm-stop-cleanup <vm-name>}"
+BIN="$(dirname "$(readlink -f "$0")")"
+
+# Must match the derivation in tn-microvm-run.
+TAP_NAME="mvm-$(echo -n "$VMNAME" | md5sum | cut -c1-10)"
+
+if ip link show "$TAP_NAME" >/dev/null 2>&1; then
+    ip link del "$TAP_NAME"
+fi
+
+# Socket files aren't removed by the kernel when their process exits — they
+# just become stale, still passing a bare `-S` check with nothing listening.
+# Remove them so a stopped VM has no leftover API socket or console (the
+# Terminal page lists a VM's console while its dtach socket exists).
+# For a jailed VM the API socket is a symlink into the chroot.
+rm -f "/run/thothnas-microvm/${VMNAME}/firecracker.socket" \
+    "/run/thothnas-microvm/${VMNAME}/console.dtach" \
+    "/run/thothnas-microvm/${VMNAME}/jailed" \
+    "/run/thothnas-microvm/${VMNAME}/ip"
+
+"$BIN/tn-microvm-jail-teardown" "$VMNAME"
+
+exit 0

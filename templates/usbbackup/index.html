@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}{{ _("USB Backup") }}{% endblock %}
+{% block page_title %}{{ _("USB Backup") }}{% endblock %}
+
+{% block head %}
+<style>
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+  .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  #log-box { max-height: 480px; overflow: auto; white-space: pre-wrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Jobs") }}</span>
+    <button class="needs-manage btn btn-sm btn-primary" onclick="editJob(null)"><i class="fa fa-plus"></i> {{ _("Add job") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Drive") }}</th><th>{{ _("Copies") }}</th><th>{{ _("Last run") }}</th><th></th></tr></thead>
+    <tbody id="jobs"></tbody></table></div>
+  <div class="card-body">
+    <p class="text-sm text-muted">{{ _("A job starts by itself when its drive is plugged in. The drive is known by its filesystem, so formatting it again makes it a different drive: edit the job and choose it again.") }}</p>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("USB drives plugged in now") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Drive") }}</th><th>{{ _("Filesystem") }}</th><th>{{ _("Size") }}</th><th>{{ _("Mounted at") }}</th><th></th></tr></thead>
+    <tbody id="drives"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span></div>
+  <div class="card-body"><div class="output-box" id="log-box"></div></div>
+</section>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="j-title">{{ _("Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="j-name">{{ _("Name") }}</label><input class="form-control" id="j-name"></div>
+      <div class="form-group"><label class="form-label" for="j-uuid">{{ _("Drive") }}</label>
+        <select class="form-control" id="j-uuid"></select>
+        <div class="text-muted text-sm mt-1">{{ _("Plug the drive in to see it here.") }}</div></div>
+      <div class="form-group"><label class="form-label" for="j-direction">{{ _("Copy") }}</label>
+        <select class="form-control" id="j-direction" onchange="syncDirection()">
+          {% for k, v in directions.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="form-group"><label class="form-label" for="j-folder">{{ _("Folder on the NAS") }}</label>
+        <input class="form-control font-mono" id="j-folder" data-pick="dir"></div>
+      <div class="form-group"><label class="form-label" for="j-subfolder">{{ _("Folder on the drive") }}</label>
+        <input class="form-control font-mono" id="j-subfolder" placeholder="{{ _('Backups/NAS (empty: the whole drive)') }}"></div>
+      <div class="checks mb-3">
+        <label title="{{ _('Files deleted from the source are deleted from the copy too') }}"><input type="checkbox" id="j-delete_missing"> <span id="l-delete">{% trans %}Delete what's gone from the source{% endtrans %}</span></label>
+        <label><input type="checkbox" id="j-eject"> {{ _("Unmount when done, ready to unplug") }}</label>
+        <label><input type="checkbox" id="j-enabled"> {{ _("Start when plugged in") }}</label>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="j-email">{{ _("Notify") }}</label>
+          <select class="form-control" id="j-email"><option value="always">{{ _("After every run") }}</option>
+            <option value="onerror">{{ _("When it fails") }}</option><option value="never">{{ _("Never") }}</option></select></div>
+        <div class="form-group"><label class="form-label" for="j-comment">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveJob()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+
+function driveName(d) {
+  return [d.label || d.model || _('USB drive'), d.label && d.model ? `(${d.model})` : ''].filter(Boolean).join(' ');
+}
+
+async function load() {
+  try { st = await get('/usbbackup/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const tb = document.getElementById('jobs');
+  tb.innerHTML = st.jobs.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No jobs yet.'))}</td></tr>`;
+  st.jobs.forEach(j => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td></td><td class="text-sm"></td><td class="text-sm"></td>
+      <td><div class="row-actions">
+        <button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"${j.plugged ? '' : ' disabled'}><i class="fa fa-play"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].children[0].textContent = j.name;
+    tr.children[0].children[1].textContent = j.comment || '';
+    tr.children[1].innerHTML = `<span translate="no">${esc(j.label || j.uuid)}</span> ${j.plugged ? `<span class="badge badge-success">${esc(_('plugged in'))}</span>` : ''}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}`;
+    const where = `<span class="font-mono" translate="no">${esc(j.folder)}</span>`;
+    const drive = `<span class="font-mono">${esc(_('drive:/{folder}', { folder: j.subfolder }))}</span>`;
+    tr.children[2].innerHTML = j.direction === 'to' ? `${where} → ${drive}` : `${drive} → ${where}`;
+    tr.children[3].textContent = j.last_run ? `${jobResultText(j.last_result)} (${j.last_run})` : '';
+    tr.querySelector('.r').onclick = () => runTask(`/usbbackup/api/jobs/${j.id}/run`, {}, _('USB backup: {name}', { name: j.name }), load);
+    tr.querySelector('.e').onclick = () => editJob(j);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the job {name}? Nothing on the drive is deleted.', { name: j.name }))) return;
+      try { await del(`/usbbackup/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+  const db = document.getElementById('drives');
+  db.innerHTML = st.drives.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('None.'))}</td></tr>`;
+  st.drives.forEach(d => {
+    const tr = document.createElement('tr');
+    const ours = d.mountpoints.some(m => m.startsWith('/run/thothnas/usb/'));
+    tr.innerHTML = `<td><div translate="no"></div><div class="font-mono text-sm text-muted" translate="no"></div></td><td translate="no">${esc(d.fstype)}</td>
+      <td>${fmtBytes(d.size)}</td><td class="font-mono text-sm" translate="no">${d.mountpoints.map(esc).join('<br>')}</td>
+      <td><div class="row-actions">
+        <button class="needs-manage btn btn-sm btn-primary n" title="${esc(_('Add a job for this drive'))}"><i class="fa fa-plus"></i></button>
+        ${ours ? `<button class="needs-manage btn btn-sm btn-secondary u" title="${esc(_('Unmount, to unplug it'))}"><i class="fa fa-eject"></i></button>` : ''}</div></td>`;
+    tr.children[0].children[0].textContent = driveName(d);
+    tr.children[0].children[1].textContent = d.device;
+    tr.querySelector('.n').onclick = () => editJob(null, d);
+    if (ours) tr.querySelector('.u').onclick = async () => {
+      try { await post('/usbbackup/api/unmount', { uuid: d.uuid }); showToast(_('Unmounted; safe to unplug'), 'success'); load(); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    db.appendChild(tr);
+  });
+  const log = document.getElementById('log-box');
+  setCode(log, st.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+function syncDirection() {
+  document.getElementById('l-delete').textContent = document.getElementById('j-direction').value === 'to'
+    ? _("Delete from the drive what's gone from the NAS") : _("Delete from the NAS what's gone from the drive");
+}
+
+function editJob(j, drive) {
+  editing = j;
+  document.getElementById('j-title').textContent = j ? _('Edit job') : _('Add job');
+  const sel = document.getElementById('j-uuid');
+  const opts = st.drives.map(d => ({ uuid: d.uuid, text: `${driveName(d)} · ${d.fstype} · ${fmtBytes(d.size)}`, label: driveName(d) }));
+  if (j && !opts.some(o => o.uuid === j.uuid)) opts.unshift({ uuid: j.uuid, text: _('{name} (not plugged in)', { name: j.label || j.uuid }), label: j.label });
+  sel.innerHTML = opts.length ? '' : `<option value="">${esc(_('No USB drive is plugged in'))}</option>`;
+  opts.forEach(o => {
+    const op = document.createElement('option');
+    op.value = o.uuid; op.textContent = o.text; op.dataset.label = o.label || '';
+    sel.appendChild(op);
+  });
+  const v = j || { name: drive ? driveName(drive) : '', direction: 'to', folder: '', subfolder: 'NAS backup',
+                   comment: '', delete_missing: 0, eject: 1, enabled: 1, email: 'always', uuid: drive ? drive.uuid : '' };
+  ['name', 'direction', 'folder', 'subfolder', 'comment', 'email'].forEach(k => { document.getElementById(`j-${k}`).value = v[k] ?? ''; });
+  if (v.uuid) sel.value = v.uuid;
+  ['delete_missing', 'eject', 'enabled'].forEach(k => { document.getElementById(`j-${k}`).checked = !!v[k]; });
+  syncDirection();
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const sel = document.getElementById('j-uuid');
+  const body = { uuid: sel.value, label: sel.selectedOptions[0]?.dataset.label || '' };
+  Object.assign(body, readForm('j-', ['name', 'direction', 'folder', 'subfolder', 'comment', 'email']));
+  Object.assign(body, readForm('j-', ['delete_missing', 'eject', 'enabled']));
+  try {
+    if (editing) await put(`/usbbackup/api/jobs/${editing.id}`, body); else await post('/usbbackup/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

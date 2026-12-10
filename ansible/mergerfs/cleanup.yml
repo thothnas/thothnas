@@ -1,0 +1,25 @@
+---
+# MergerFS feature post-uninstall tasks: remove the pools' mount units.
+# Uninstalling is refused while a pool is mounted. The pools stay in the
+# database; ThothNAS writes their units again when it starts, or when a pool
+# is saved or mounted.
+- name: Find the pools' mount units
+  shell: grep -l '^Description=ThothNAS MergerFS pool ' /etc/systemd/system/*.mount 2>/dev/null || true
+  register: mergerfs_units
+  changed_when: false
+
+- name: Disable the pools' mount units
+  command:
+    argv: [systemctl, disable, "{{ item | basename }}"]
+  loop: "{{ mergerfs_units.stdout_lines }}"
+  failed_when: false
+
+- name: Remove the pools' mount units
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ mergerfs_units.stdout_lines }}"
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true

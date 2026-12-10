@@ -1,0 +1,7 @@
+---
+# Feature post-install tasks for smart and system-mail: write their
+# configuration from ThothNAS's settings (modules/notifications.py apply()).
+# Vars: apply_cmd (bin/tn-notify)
+- name: Write the configuration ThothNAS keeps for it
+  command: "{{ apply_cmd }} --apply"
+  changed_when: true

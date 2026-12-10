@@ -1,0 +1,8 @@
+---
+# KVM feature post-install tasks: the VM profiles' AppArmor ABI, then memory
+# sharing. Vars: ksm_enabled, ksm_units.
+- name: Build the VM profiles with the running kernel's AppArmor features
+  include_tasks: "{{ playbook_dir }}/../kvm/apparmor_template.yml"
+
+- name: Memory sharing (KSM)
+  include_tasks: "{{ playbook_dir }}/../kvm/ksm.yml"

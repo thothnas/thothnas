@@ -1,0 +1,32 @@
+---
+# The package and service part of ThothNAS taking over the network
+# (modules/network.py): systemd-resolved for DNS and systemd-networkd, which
+# carries out the netplan settings. Run just before the settings are applied:
+# installing systemd-resolved switches /etc/resolv.conf over to it at once,
+# which only works once networkd tells it the DNS servers.
+- name: Switch the network over to systemd-networkd
+  hosts: localhost
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Install systemd-resolved
+      apt:
+        name: systemd-resolved
+        state: present
+        install_recommends: false
+
+    # Retried: an automatic update of systemd re-executes it, and for a few
+    # seconds it refuses connections ("Failed to connect to system scope bus")
+    - name: Turn on systemd-networkd and systemd-resolved
+      systemd:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop:
+        - systemd-networkd
+        - systemd-resolved
+      register: started
+      until: started is succeeded
+      retries: 5
+      delay: 3

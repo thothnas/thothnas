@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Puts the network back as it was before a change from the Network page that
+# wasn't confirmed in time. The page saves the old files under BEFORE and
+# writes PENDING, then schedules this with systemd-run before it changes
+# anything; confirming removes PENDING and stops the timer.
+#
+# Usage: tn-network-rollback
+
+import glob
+import json
+import os
+import shutil
+import subprocess
+from datetime import datetime
+
+STATE = "/var/lib/thothnas/network"
+PENDING = os.path.join(STATE, "pending.json")
+BEFORE = os.path.join(STATE, "before")
+LOG = "/var/log/tn-network-rollback.log"
+CLOUD_CFG = "/etc/cloud/cloud.cfg.d/99-thothnas-network.cfg"
+
+
+def log(msg):
+    line = f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {msg}"
+    print(line)
+    with open(LOG, "a") as f:
+        f.write(line + "\n")
+
+
+def run(*cmd):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        log(f"{' '.join(cmd)}: {(r.stderr or r.stdout).strip()}")
+    return r.returncode
+
+
+def restore_dir(saved, target, patterns):
+    """Replace the files matching patterns in target with the saved ones."""
+    for pattern in patterns:
+        for f in glob.glob(os.path.join(target, pattern)):
+            os.remove(f)
+    for f in glob.glob(os.path.join(saved, "*")):
+        shutil.copy2(f, target)
+
+
+def ifupdown_active() -> bool:
+    """Whether /etc/network/interfaces brings up anything but lo."""
+    try:
+        with open("/etc/network/interfaces") as f:
+            return any(line.split()[:1] == ["iface"] and line.split()[1:2] != ["lo"] for line in f)
+    except OSError:
+        return False
+
+
+def main():
+    if not os.path.exists(PENDING):
+        log("No pending network change; nothing to roll back.")
+        return 0
+    with open(PENDING) as f:
+        p = json.load(f)
+    full = p.get("full") or p.get("takeover")
+    log("Network change not confirmed; putting the previous settings back")
+
+    # ifupdown brought up by the change (handing the network back) goes down first
+    if full and ifupdown_active() and not p.get("ifupdown"):
+        run("systemctl", "stop", "networking")
+    restore_dir(os.path.join(BEFORE, "netplan"), "/etc/netplan", ("*.yaml", "*.yml"))
+    if full:
+        if os.path.exists(os.path.join(BEFORE, "interfaces")):
+            shutil.copy2(os.path.join(BEFORE, "interfaces"), "/etc/network/interfaces")
+        saved = os.path.join(BEFORE, "interfaces.d")
+        if os.path.isdir(saved):
+            for f in glob.glob("/etc/network/interfaces.d/*"):
+                if not os.path.exists(os.path.join(saved, os.path.basename(f))):
+                    os.remove(f)
+            for f in glob.glob(os.path.join(saved, "*")):
+                shutil.copy2(f, "/etc/network/interfaces.d/")
+        if p.get("cloud_cfg"):
+            shutil.copy2(os.path.join(BEFORE, os.path.basename(CLOUD_CFG)), CLOUD_CFG)
+        elif os.path.exists(CLOUD_CFG):
+            os.remove(CLOUD_CFG)
+        resolv = p.get("resolv") or {}
+        if resolv.get("link") or resolv.get("file"):
+            if os.path.lexists("/etc/resolv.conf"):
+                os.remove("/etc/resolv.conf")
+            if resolv.get("link"):
+                os.symlink(resolv["link"], "/etc/resolv.conf")
+            else:
+                shutil.copy2(os.path.join(BEFORE, "resolv.conf"), "/etc/resolv.conf")
+        for unit, state in (p.get("units") or {}).items():
+            if state == "enabled":
+                run("systemctl", "enable", "--now", unit)
+            elif unit.startswith("NetworkManager") and state != "missing":
+                # Off before netplan applies, or it sets up the interfaces too
+                run("systemctl", "disable", "--now", unit)
+
+    if glob.glob("/etc/netplan/*.yaml") and shutil.which("netplan"):
+        run("netplan", "apply")
+    # Bridges, bonds and VLANs the change made, which netplan leaves behind
+    for dev in p.get("new_devices", []):
+        if os.path.exists(f"/sys/class/net/{dev}"):
+            run("ip", "link", "del", dev)
+    if full:
+        for unit, state in (p.get("units") or {}).items():
+            if state != "enabled" and not unit.startswith("NetworkManager"):
+                run("systemctl", "disable", "--now", unit)
+        if p.get("ifupdown"):
+            # networkd leaves its addresses behind when it stops
+            for dev in p["ifupdown"]:
+                run("ip", "addr", "flush", "dev", dev)
+            run("systemctl", "restart", "networking")
+
+    shutil.rmtree(BEFORE, ignore_errors=True)
+    os.remove(PENDING)
+    log("The previous network settings are back")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,332 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Temperatures") }}{% endblock %}
+{% block page_title %}{{ _("Temperatures") }}{% endblock %}
+
+{% block head %}
+<style>
+  .tm-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .tm-range { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .tm-range button { background: none; border: none; padding: 5px 12px; font-size: .84rem; color: var(--text-muted); cursor: pointer; }
+  .tm-range button.active { background: var(--accent); color: #fff; font-weight: 600; }
+  .tm-filters .spacer { flex: 1; }
+  .tm-group { font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+              color: var(--text-muted); margin: 18px 0 8px; }
+  .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+  .tm-card { padding: 14px 16px 10px; }
+  .tm-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .tm-name { font-weight: 600; font-size: .92rem; }
+  .tm-now { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 600; line-height: 1.1; color: var(--text); }
+  .tm-now small { font-size: .85rem; color: var(--text-muted); margin-left: 2px; }
+  .tm-sub { color: var(--text-muted); font-size: .8rem; margin-top: 2px; }
+  .tm-chart { position: relative; margin-top: 8px; }
+  .tm-chart svg { display: block; width: 100%; height: 130px; overflow: visible; }
+  .tm-chart .grid line { stroke: var(--border); stroke-width: 1; }
+  .tm-chart .grid text { fill: var(--text-muted); font-size: 10px; font-family: var(--font-mono); }
+  .tm-chart .band { fill: var(--accent); opacity: .14; }
+  .tm-chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .tm-chart .hair { stroke: var(--text-muted); stroke-width: 1; }
+  .tm-chart .dot { fill: var(--accent); stroke: var(--card-bg, var(--surface, #fff)); stroke-width: 2; }
+  .tm-tip { position: absolute; pointer-events: none; background: var(--card-bg, var(--surface, #fff)); border: 1px solid var(--border);
+            border-radius: 6px; padding: 6px 9px; font-size: .78rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .tm-tip strong { font-family: var(--font-mono); font-size: .9rem; color: var(--text); }
+  .tm-tip .muted { color: var(--text-muted); }
+  .tm-empty { color: var(--text-muted); font-size: .82rem; padding: 30px 0; text-align: center; }
+  .tm-actions { display: flex; gap: 4px; justify-content: flex-end; margin-top: 6px; }
+  .tm-actions button { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: .8rem; padding: 2px 6px; }
+  .tm-actions button:hover { color: var(--text); }
+  .tm-table { max-height: 200px; overflow: auto; margin-top: 6px; font-size: .8rem; }
+  .tm-table td, .tm-table th { padding: 2px 8px; font-family: var(--font-mono); }
+  .detect-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .detect-row:first-child { border-top: none; }
+  .detect-row .n { flex: 1; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="tm-filters">
+  <div class="tm-range" id="range" role="group" aria-label="{{ _('Time range') }}">
+    <button data-r="1h">{{ _("1 hour") }}</button><button data-r="24h" class="active">{{ _("24 hours") }}</button>
+    <button data-r="7d">{{ _("7 days") }}</button><button data-r="30d">{{ _("30 days") }}</button>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn btn-sm btn-secondary needs-manage" onclick="openDetect()"><i class="fa fa-wand-magic-sparkles"></i> {{ _("Detect sensors") }}</button>
+  <button class="btn btn-sm btn-primary needs-manage" onclick="editSensor(null)"><i class="fa fa-plus"></i> {{ _("Add sensor") }}</button>
+</div>
+<div id="sensors"><div class="text-muted">{{ _("Loading…") }}</div></div>
+
+<!-- Detect -->
+<div class="modal-backdrop" id="detect-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title">{{ _("Detected sensors") }}</span>
+      <button class="modal-close" onclick="closeModal('detect-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="detect-list" style="max-height:55vh;overflow:auto"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('detect-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="addDetected()">{{ _("Add selected") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Sensor -->
+<div class="modal-backdrop" id="sensor-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="sensor-title">{{ _("Sensor") }}</span>
+      <button class="modal-close" onclick="closeModal('sensor-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" data-s="name"></div>
+        <div class="form-group"><label class="form-label">{{ _("Group") }}</label><input class="form-control" data-s="group" placeholder="{{ _('CPU, disks…') }}"></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Command") }}</label>
+        <textarea class="form-control font-mono" rows="3" data-s="script" placeholder="{{ _('cat /sys/class/thermal/thermal_zone0/temp') }}"></textarea>
+        <div class="text-muted text-sm mt-1">{% trans %}Runs as root every minute and prints one number, e.g. <span class="font-mono">smartctl -A /dev/sda | awk '/Temperature_Celsius/ {print $10}'</span>{% endtrans %}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Divide by") }}</label><input class="form-control" type="number" step="any" data-s="divisor">
+          <div class="text-muted text-sm mt-1">{{ _("1000 for millidegrees from /sys") }}</div></div>
+        <div class="form-group"><label class="form-label">{{ _("Unit") }}</label>
+          <select class="form-control" data-s="unit">{% for u in units %}<option value="{{ u }}" translate="no">{{ u }}</option>{% endfor %}</select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Notify above") }}</label>
+        <input class="form-control" type="number" step="any" data-s="alert_above" placeholder="{{ _('no limit') }}" style="max-width:12rem">
+        <div class="text-muted text-sm mt-1">{% trans %}Sends a notification when a reading goes over this (in the unit above), and when it's back under. Set on the <a href="/notifications/">Notifications</a> page whether and when.{% endtrans %}</div></div>
+      <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-s="widget"> {{ _("Show on the dashboard") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" data-s="chart"> {{ _("Show a chart") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:space-between;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="testSensor()"><i class="fa fa-vial"></i> {{ _("Test") }}</button>
+        <div class="flex gap-2">
+          <button class="btn btn-secondary" onclick="closeModal('sensor-modal')">{{ _("Cancel") }}</button>
+          <button class="btn btn-primary" onclick="saveSensor()">{{ _("Save") }}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const UNIT_LABEL = { C: '°C', F: '°F', RPM: 'RPM', V: 'V', mV: 'mV', '%': '%' };
+let sensors = [], hist = { series: {} }, range = '24h', editing = null, detected = [];
+
+function fmtVal(v, unit) {
+  if (v === null || v === undefined) return '–';
+  const d = unit === 'RPM' ? 0 : Math.abs(v) < 10 ? 2 : 1;
+  return Number(v).toFixed(d);
+}
+const fmtTime = t => {
+  const d = new Date(t * 1000);
+  return range === '1h' || range === '24h'
+    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+};
+
+async function load(keepFrame) {
+  const box = document.getElementById('sensors');
+  if (keepFrame) box.style.opacity = .5;   // refetch keeps the frame
+  try {
+    [sensors, hist] = await Promise.all([get('/tempmon/api/sensors'), get(`/tempmon/api/history?range=${range}`)]);
+  } catch (e) { showToast(e.message, 'error'); return; }
+  box.style.opacity = '';
+  render();
+}
+
+function render() {
+  const box = document.getElementById('sensors');
+  if (!sensors.length) {
+    box.innerHTML = `<div class="card"><div class="card-body text-muted">${esc(_('No sensors yet.'))}
+      <span class="needs-manage">${esc(_('{link} or add one with a command.')).replace('{link}', `<a href="#" onclick="openDetect(); return false">${esc(_('Detect the ones this machine has'))}</a>`)}</span></div></div>`;
+    return;
+  }
+  const groups = {};
+  sensors.forEach(s => (groups[s.grp || ''] ||= []).push(s));
+  box.innerHTML = '';
+  Object.entries(groups).forEach(([g, list]) => {
+    if (g || Object.keys(groups).length > 1) {
+      const h = document.createElement('div');
+      h.className = 'tm-group';
+      h.textContent = g || _('Other');
+      box.appendChild(h);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'tm-grid';
+    const cards = list.map(s => card(s));
+    cards.forEach(c => grid.appendChild(c));
+    box.appendChild(grid);
+    // Charts are drawn at their real width, so after they're in the page
+    cards.forEach(c => c.draw && c.draw());
+  });
+}
+
+let resizeTimer = null;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 150); });
+
+function card(s) {
+  const el = document.createElement('section');
+  el.className = 'card tm-card';
+  const unit = UNIT_LABEL[s.unit] || s.unit;
+  const pts = hist.series[String(s.id)] || [];
+  const vals = pts.map(p => p[1]);
+  const span = vals.length ? _('{low} – {high} {unit} in range', { low: fmtVal(Math.min(...pts.map(p => p[2])), s.unit), high: fmtVal(Math.max(...pts.map(p => p[3])), s.unit), unit }) : '';
+  el.innerHTML = `<div class="tm-head"><span class="tm-name"></span>
+      <span class="tm-sub">${esc(s.ts ? _('updated {time}', { time: new Date(s.ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }) : _('no readings yet'))}</span></div>
+    <div class="tm-now">${fmtVal(s.value, s.unit)}<small>${esc(unit)}</small></div>
+    <div class="tm-sub">${esc(span)}</div>
+    ${s.chart ? `<div class="tm-chart"></div><div class="tm-table hidden"></div>` : ''}
+    <div class="tm-actions">
+      ${s.chart ? `<button class="t-toggle" title="${esc(_('Show the readings as a table'))}"><i class="fa fa-table"></i> ${esc(_('Table'))}</button>` : ''}
+      <button class="needs-manage" onclick="editSensor(${s.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+      <button class="needs-manage" title="${esc(_('Delete'))}" onclick="deleteSensor(${s.id})"><i class="fa fa-trash"></i></button>
+    </div>`;
+  el.querySelector('.tm-name').textContent = s.name;   // names are user data
+  if (s.chart) {
+    el.draw = () => drawChart(el.querySelector('.tm-chart'), pts, s.unit);
+    const table = el.querySelector('.tm-table');
+    el.querySelector('.t-toggle').onclick = () => {
+      if (table.classList.toggle('hidden')) return;
+      table.innerHTML = `<table><thead><tr><th>${esc(_('Time'))}</th><th>${esc(_('Average'))}</th><th>${esc(_('Min'))}</th><th>${esc(_('Max'))}</th></tr></thead><tbody>${
+        pts.slice().reverse().map(p => `<tr><td>${esc(fmtTime(p[0]))}</td><td>${fmtVal(p[1], s.unit)}</td><td>${fmtVal(p[2], s.unit)}</td><td>${fmtVal(p[3], s.unit)}</td></tr>`).join('')
+      }</tbody></table>`;
+    };
+  }
+  return el;
+}
+
+// Single-series line with a min–max band, recessive grid, crosshair tooltip
+function drawChart(host, pts, unitKey) {
+  if (pts.length < 2) { host.innerHTML = `<div class="tm-empty">${esc(_('Not enough readings in this range yet'))}</div>`; return; }
+  const W = Math.max(host.clientWidth, 200), H = 130, L = 40, R = 6, T = 6, B = 18;
+  const t0 = hist.from, t1 = hist.to;
+  let lo = Math.min(...pts.map(p => p[2])), hi = Math.max(...pts.map(p => p[3]));
+  const pad = (hi - lo) * 0.15 || 1;
+  lo -= pad; hi += pad;
+  // Rounded tick steps
+  const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw);
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  // Break the line across gaps (missing readings) rather than drawing through them
+  const gap = hist.bucket * 3;
+  let line = '', band = [], segs = [];
+  pts.forEach((p, i) => {
+    const brk = i === 0 || p[0] - pts[i - 1][0] > gap;
+    line += `${brk ? 'M' : 'L'}${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`;
+    if (brk && band.length) { segs.push(band); band = []; }
+    band.push(p);
+  });
+  segs.push(band);
+  const bands = segs.filter(s => s.length > 1).map(s =>
+    'M' + s.map(p => `${x(p[0]).toFixed(1)},${y(p[3]).toFixed(1)}`).join('L') +
+    'L' + s.slice().reverse().map(p => `${x(p[0]).toFixed(1)},${y(p[2]).toFixed(1)}`).join('L') + 'Z').join('');
+  let grid = '';
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 5}" y="${y(v) + 3}" text-anchor="end">${fmtVal(v, unitKey)}</text>`;
+  }
+  [t0, (t0 + t1) / 2, t1].forEach((t, i) => {
+    grid += `<text x="${x(t)}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][i]}">${esc(fmtTime(t))}</text>`;
+  });
+  host.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(_('Readings over the selected range'))}">
+      <g class="grid">${grid}</g><path class="band" d="${bands}"/><path class="line" d="${line}"/>
+      <line class="hair hidden" y1="${T}" y2="${H - B}"/><circle class="dot hidden" r="4"/>
+      <rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent" class="hit"/></svg>
+    <div class="tm-tip hidden"></div>`;
+  const svg = host.querySelector('svg'), hair = svg.querySelector('.hair'), dot = svg.querySelector('.dot'), tip = host.querySelector('.tm-tip');
+  const unit = UNIT_LABEL[unitKey] || unitKey;
+  const move = ev => {
+    const r = svg.getBoundingClientRect();
+    const tx = t0 + ((ev.clientX - r.left) - L) / (W - L - R) * (t1 - t0);
+    const p = pts.reduce((a, b) => Math.abs(b[0] - tx) < Math.abs(a[0] - tx) ? b : a);
+    hair.setAttribute('x1', x(p[0])); hair.setAttribute('x2', x(p[0]));
+    dot.setAttribute('cx', x(p[0])); dot.setAttribute('cy', y(p[1]));
+    [hair, dot, tip].forEach(e => e.classList.remove('hidden'));
+    tip.innerHTML = `<strong>${fmtVal(p[1], unitKey)} ${esc(unit)}</strong> <span class="muted">${esc(_('avg'))}</span><br>
+      <span class="muted">${fmtVal(p[2], unitKey)} – ${fmtVal(p[3], unitKey)} · ${esc(fmtTime(p[0]))}</span>`;
+    const px = x(p[0]);
+    tip.style.left = `${Math.min(Math.max(px - tip.offsetWidth / 2, 0), r.width - tip.offsetWidth)}px`;
+    tip.style.top = `${-tip.offsetHeight - 4}px`;
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerleave', () => [hair, dot, tip].forEach(e => e.classList.add('hidden')));
+}
+
+document.querySelectorAll('#range button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#range button').forEach(x => x.classList.toggle('active', x === b));
+  range = b.dataset.r;
+  load(true);
+});
+
+// ---- Sensors ----
+function editSensor(id) {
+  editing = id ? sensors.find(s => s.id === id) : null;
+  const s = editing ? { ...editing, group: editing.grp } : { divisor: 1000, unit: 'C', widget: 1, chart: 1 };
+  document.getElementById('sensor-title').textContent = editing ? _('Edit {name}', { name: s.name }) : _('Add sensor');
+  document.querySelectorAll('[data-s]').forEach(el => {
+    const v = s[el.dataset.s];
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v ?? '';
+  });
+  openModal('sensor-modal');
+}
+
+const sensorBody = () => {
+  const b = {};
+  document.querySelectorAll('[data-s]').forEach(el => { b[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.value; });
+  return b;
+};
+
+async function testSensor() {
+  const b = sensorBody();
+  try {
+    const r = await post('/tempmon/api/test', { script: b.script, divisor: b.divisor });
+    showToast(r.ok ? _('Reads {value}', { value: `${fmtVal(r.value, b.unit)} ${UNIT_LABEL[b.unit] || b.unit}` }) : _('Failed: {error}', { error: r.error }), r.ok ? 'success' : 'error');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveSensor() {
+  try {
+    if (editing) await put(`/tempmon/api/sensors/${editing.id}`, sensorBody());
+    else await post('/tempmon/api/sensors', sensorBody());
+    closeModal('sensor-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteSensor(id) {
+  if (!confirmAction(_('Delete this sensor and its history?'))) return;
+  try { await del(`/tempmon/api/sensors/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function openDetect() {
+  const list = document.getElementById('detect-list');
+  list.innerHTML = `<span class="text-muted">${esc(_('Looking…'))}</span>`;
+  openModal('detect-modal');
+  try { detected = await get('/tempmon/api/detect'); } catch (e) { list.textContent = e.message; return; }
+  if (!detected.length) { list.innerHTML = `<span class="text-muted">${esc(_('No new sensors found.'))}</span>`; return; }
+  list.innerHTML = '';
+  detected.forEach((d, i) => {
+    const row = document.createElement('label');
+    row.className = 'detect-row';
+    row.innerHTML = `<input type="checkbox" data-i="${i}" ${d.unit === 'C' ? 'checked' : ''}><span class="n"></span>
+      <span class="font-mono">${d.asleep ? 'asleep' : fmtVal(d.value, d.unit) + ' ' + esc(UNIT_LABEL[d.unit] || d.unit)}</span>`;
+    row.querySelector('.n').textContent = d.name;
+    list.appendChild(row);
+  });
+}
+
+async function addDetected() {
+  const pick = [...document.querySelectorAll('#detect-list input:checked')].map(c => detected[+c.dataset.i]);
+  if (!pick.length) { closeModal('detect-modal'); return; }
+  try {
+    await post('/tempmon/api/sensors', pick.map(d => ({ name: d.name, script: d.script, divisor: d.divisor, unit: d.unit,
+                                                        group: d.group, widget: d.unit === 'C', chart: true })));
+    closeModal('detect-modal');
+    showToast(_n('Added {n} sensor; readings start within a minute', 'Added {n} sensors; readings start within a minute', pick.length), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+poll(() => load(true), 60000);
+</script>
+{% endblock %}

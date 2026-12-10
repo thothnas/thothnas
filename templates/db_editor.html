@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ _("DB Editor") }}{% endblock %}
+{% block page_title %}{{ _("Database Editor") }}{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-sm btn-secondary" onclick="toggleQueryPanel()">
+  <i class="fa fa-terminal"></i> {{ _("SQL Query") }} </button>
+{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:200px 1fr;gap:16px;height:calc(100vh - 120px)">
+
+  <!-- Table List -->
+  <div class="card" style="overflow-y:auto">
+    <div class="card-header" style="padding:10px 14px">
+      <span class="card-title" style="font-size:.82rem">{{ _("Tables") }}</span>
+    </div>
+    <div style="padding:6px 0" id="table-list">
+      {% for t in tables %}
+      <button
+        class="nav-item"
+        style="border-radius:0;padding:8px 14px;font-size:.83rem"
+        onclick="loadTable('{{ t }}')"
+        id="tbl-btn-{{ t }}"
+      >
+        <i class="fa fa-table nav-icon" style="width:14px"></i>
+        <span translate="no">{{ t }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Table Content -->
+  <div style="display:flex;flex-direction:column;gap:12px;overflow:hidden">
+
+    <!-- SQL Query Panel (hidden by default) -->
+    <div class="card hidden" id="query-panel">
+      <div class="card-header">
+        <span class="card-title">{{ _("Raw SQL Query (SELECT only)") }}</span>
+      </div>
+      <div class="card-body">
+        <textarea class="form-control font-mono" id="sql-input" rows="3"
+          placeholder="{{ _('SELECT * FROM borg_repos LIMIT 10') }}"></textarea>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-primary btn-sm" onclick="runQuery()">
+            <i class="fa fa-play"></i> {{ _("Run") }} </button>
+          <div id="query-status" class="text-sm text-muted items-center flex"></div>
+        </div>
+      </div>
+      <div id="query-results"></div>
+    </div>
+
+    <!-- Table Data -->
+    <div class="card" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+      <div class="card-header" id="table-header">
+        <span class="card-title text-muted">{{ _("Select a table") }}</span>
+        <div class="flex gap-2" id="table-actions" style="display:none!important">
+          <button class="btn btn-sm btn-primary" onclick="addRow()">
+            <i class="fa fa-plus"></i> {{ _("Add Row") }} </button>
+          <button class="btn btn-sm btn-secondary" onclick="loadTable(currentTable)">
+            <i class="fa fa-refresh"></i>
+          </button>
+        </div>
+      </div>
+      <div id="table-toolbar" class="hidden" style="padding:8px 14px;border-bottom:1px solid var(--border)">
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-muted" id="row-count"></span>
+          <div style="margin-left:auto;display:flex;gap:6px">
+            <button class="btn btn-sm btn-secondary" id="btn-prev" onclick="prevPage()" disabled>
+              <i class="fa fa-chevron-left"></i>
+            </button>
+            <span class="text-sm items-center flex" id="page-info"></span>
+            <button class="btn btn-sm btn-secondary" id="btn-next" onclick="nextPage()">
+              <i class="fa fa-chevron-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1;overflow:auto" id="table-content">
+        <div style="padding:32px;text-align:center;color:var(--text-muted)">
+          <i class="fa fa-database" style="font-size:2rem;opacity:.3"></i>
+          <p style="margin-top:10px;font-size:.88rem">{{ _("Select a table from the left") }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Row Modal -->
+<div class="modal-backdrop" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="edit-modal-title">{{ _("Edit Row") }}</span>
+      <button class="modal-close" onclick="closeModal('edit-modal')">&times;</button>
+    </div>
+    <div class="modal-body" id="edit-modal-body"></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('edit-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveRow()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let currentTable = null;
+let currentColumns = [];
+let currentPage = 1;
+let totalRows = 0;
+let perPage = 50;
+let editingRowId = null;
+let isNewRow = false;
+
+function toggleQueryPanel() {
+  document.getElementById('query-panel').classList.toggle('hidden');
+}
+
+async function loadTable(name) {
+  currentTable = name;
+  currentPage = 1;
+  document.querySelectorAll('[id^="tbl-btn-"]').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tbl-btn-' + name);
+  if (btn) btn.classList.add('active');
+  document.getElementById('table-header').querySelector('.card-title').textContent = name;
+  document.getElementById('table-actions').style.display = 'flex';
+  document.getElementById('table-toolbar').classList.remove('hidden');
+  await fetchTableData();
+}
+
+async function fetchTableData() {
+  const el = document.getElementById('table-content');
+  el.innerHTML = `<div style="padding:24px;text-align:center"><span class="spinner"></span></div>`;
+  try {
+    const data = await get(`/db/api/table/${currentTable}?page=${currentPage}&per_page=${perPage}`);
+    currentColumns = data.columns;
+    totalRows = data.total;
+    renderTable(data);
+    document.getElementById('row-count').textContent = _n('{n} row', '{n} rows', totalRows, { n: totalRows });
+    document.getElementById('page-info').textContent = _('Page {page} / {pages}', { page: currentPage, pages: Math.ceil(totalRows/perPage) || 1 });
+    document.getElementById('btn-prev').disabled = currentPage <= 1;
+    document.getElementById('btn-next').disabled = currentPage >= Math.ceil(totalRows/perPage);
+  } catch(e) {
+    el.innerHTML = `<div class="alert alert-danger" style="margin:16px">${e.message}</div>`;
+  }
+}
+
+function renderTable(data) {
+  const el = document.getElementById('table-content');
+  if (!data.rows.length) {
+    el.innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted)">${esc(_('No rows'))}</div>`;
+    return;
+  }
+  const pkCol = data.columns.find(c => c.pk)?.name || 'id';
+  const headers = data.columns.map(c =>
+    `<th>${c.name}${c.pk ? ` <span class="badge badge-info" style="font-size:.68rem">PK</span>`:''}</th>`
+  ).join('');
+  const rows = data.rows.map(row => {
+    const cells = data.columns.map(c => {
+      const val = row[c.name];
+      const display = val === null ? `<em class="text-muted">NULL</em>` :
+        String(val).length > 80 ? String(val).slice(0, 80) + '…' : val;
+      return `<td>${display}</td>`;
+    }).join('');
+    const rowId = row[pkCol];
+    return `<tr>
+      ${cells}
+      <td style="white-space:nowrap">
+        <button class="btn btn-sm btn-secondary btn-icon" onclick="editRow(${rowId})" title="${esc(_('Edit'))}">
+          <i class="fa fa-pencil"></i>
+        </button>
+        <button class="btn btn-sm btn-danger btn-icon" onclick="deleteRow(${rowId})" title="${esc(_('Delete'))}">
+          <i class="fa fa-trash"></i>
+        </button>
+      </td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table>
+    <thead><tr>${headers}<th style="width:70px">${esc(_('Actions'))}</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+function prevPage() { if (currentPage > 1) { currentPage--; fetchTableData(); } }
+function nextPage() { if (currentPage < Math.ceil(totalRows/perPage)) { currentPage++; fetchTableData(); } }
+
+// ---- Edit/Add ----
+function buildForm(row) {
+  return currentColumns.map(col => {
+    const val = row ? (row[col.name] ?? '') : '';
+    const disabled = col.pk && !isNewRow ? 'disabled' : '';
+    const isTextarea = typeof val === 'string' && val.length > 60;
+    const input = isTextarea
+      ? `<textarea class="form-control font-mono" name="${col.name}" ${disabled}>${val}</textarea>`
+      : `<input class="form-control" type="text" name="${col.name}" value="${String(val).replace(/"/g,'&quot;')}" ${disabled}>`;
+    return `<div class="form-group">
+      <label class="form-label">${col.name}${col.pk ? ' (PK)' : ''}${col.notnull ? ' *' : ''}</label>
+      ${input}
+    </div>`;
+  }).join('');
+}
+
+function getFormData() {
+  const form = document.getElementById('edit-modal-body');
+  const data = {};
+  form.querySelectorAll('[name]').forEach(el => {
+    if (!el.disabled) data[el.name] = el.value;
+  });
+  return data;
+}
+
+function editRow(rowId) {
+  const pkCol = currentColumns.find(c => c.pk)?.name || 'id';
+  // Find row in DOM - re-fetch for reliability
+  isNewRow = false;
+  editingRowId = rowId;
+  // Fetch single row data from current cached table data
+  fetch(`/db/api/table/${currentTable}?page=1&per_page=10000`)
+    .then(r => r.json())
+    .then(data => {
+      const row = data.rows.find(r => r[pkCol] == rowId);
+      document.getElementById('edit-modal-title').textContent = _('Edit Row ({key})', { key: `${pkCol}=${rowId}` });
+      document.getElementById('edit-modal-body').innerHTML = buildForm(row);
+      openModal('edit-modal');
+    });
+}
+
+function addRow() {
+  isNewRow = true;
+  editingRowId = null;
+  document.getElementById('edit-modal-title').textContent = _('Add Row to {table}', { table: currentTable });
+  document.getElementById('edit-modal-body').innerHTML = buildForm(null);
+  openModal('edit-modal');
+}
+
+async function saveRow() {
+  const data = getFormData();
+  try {
+    if (isNewRow) {
+      await post(`/db/api/table/${currentTable}/row`, data);
+      showToast(_('Row added'), 'success');
+    } else {
+      await put(`/db/api/table/${currentTable}/row/${editingRowId}`, data);
+      showToast(_('Row updated'), 'success');
+    }
+    closeModal('edit-modal');
+    fetchTableData();
+  } catch(e) {
+    showToast(_('Error: {error}', { error: e.message }), 'error');
+  }
+}
+
+async function deleteRow(rowId) {
+  if (!confirmAction(_('Delete row {row} from {table}?', { row: rowId, table: currentTable }))) return;
+  try {
+    await del(`/db/api/table/${currentTable}/row/${rowId}`);
+    showToast(_('Row deleted'), 'success');
+    fetchTableData();
+  } catch(e) {
+    showToast(_('Error: {error}', { error: e.message }), 'error');
+  }
+}
+
+// ---- Raw Query ----
+async function runQuery() {
+  const sql = document.getElementById('sql-input').value.trim();
+  const el = document.getElementById('query-results');
+  const status = document.getElementById('query-status');
+  if (!sql) return;
+  status.innerHTML = '<span class="spinner" style="width:14px;height:14px"></span>';
+  el.innerHTML = '';
+  try {
+    const data = await post('/db/api/query', { sql });
+    status.textContent = _n('{n} row', '{n} rows', data.rows.length, { n: data.rows.length });
+    if (!data.rows.length) { el.innerHTML = `<div style="padding:12px 18px;color:var(--text-muted);font-size:.85rem">${esc(_('No results'))}</div>`; return; }
+    const headers = data.columns.map(c => `<th>${c}</th>`).join('');
+    const rows = data.rows.map(r =>
+      `<tr>${data.columns.map(c => `<td>${r[c] ?? `<em class="text-muted">NULL</em>`}</td>`).join('')}</tr>`
+    ).join('');
+    el.innerHTML = `<div style="overflow:auto;max-height:300px"><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  } catch(e) {
+    status.textContent = '';
+    el.innerHTML = `<div class="alert alert-danger" style="margin:12px 18px">${e.message}</div>`;
+  }
+}
+
+// Ctrl+Enter runs query
+document.getElementById('sql-input')?.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.key === 'Enter') runQuery();
+});
+</script>
+{% endblock %}

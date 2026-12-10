@@ -1,0 +1,256 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Hardware") }}{% endblock %}
+{% block page_title %}{{ _("Hardware") }}{% endblock %}
+
+{% block head %}
+<style>
+  .hw-bar { display: flex; gap: 8px; justify-content: flex-end; margin-bottom: 16px; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .9rem; margin: 0; }
+  .facts dt { color: var(--text-muted); }
+  .facts dd { margin: 0; overflow-wrap: anywhere; }
+  .hw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
+  .hw-slow { color: var(--warning); }
+  .hw-hot { color: var(--danger); }
+  .hw-sub { color: var(--text-muted); font-size: .8rem; }
+  td.nowrap { white-space: nowrap; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hw-bar">
+  <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button>
+  <button class="btn btn-sm btn-primary" onclick="copySummary()"><i class="fa fa-copy"></i> {{ _("Copy as text") }}</button>
+</div>
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-overview">{{ _("Overview") }}</button>
+    <button class="tab" data-tab="tab-disks">{{ _("Disks") }}</button>
+    <button class="tab" data-tab="tab-network">{{ _("Network") }}</button>
+    <button class="tab" data-tab="tab-devices">{{ _("Devices") }}</button>
+  </div>
+  <div class="tab-panel active" id="tab-overview"><div class="text-muted">{{ _("Loading…") }}</div></div>
+  <div class="tab-panel" id="tab-disks"></div>
+  <div class="tab-panel" id="tab-network"></div>
+  <div class="tab-panel" id="tab-devices"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let hw = null;
+
+const BUS = { sata: 'SATA', sas: 'SAS', nvme: 'NVMe', usb: 'USB', virtio: 'Virtio', spi: 'SCSI', ata: 'ATA' };
+
+function facts(rows) {
+  return `<dl class="facts">` + rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('') + `</dl>`;
+}
+
+function card(title, body, extra = '') {
+  return `<section class="card"><div class="card-header"><span class="card-title">${title}</span>${extra}</div>${body}</section>`;
+}
+
+function cpuSpeed(c) {
+  if (!c.mhz_now && !c.mhz_max) return '';
+  const ghz = m => (m / 1000).toFixed(2) + ' GHz';
+  return c.mhz_max ? _('{now} now, up to {max}', { now: ghz(c.mhz_now), max: ghz(c.mhz_max) }) : `${ghz(c.mhz_now)} now`;
+}
+
+// Hard disks are happiest under about 45 °C and SSDs under about 60 °C
+function diskTemp(d) {
+  if (d.asleep) return `<span class="text-muted">${esc(_('asleep'))}</span>`;
+  if (d.temp === null) return '–';
+  const hot = d.temp >= (d.rotational ? 50 : 70), warm = d.temp >= (d.rotational ? 45 : 60);
+  return `<span class="${hot ? 'hw-hot' : warm ? 'hw-slow' : ''}">${esc(String(d.temp))} °C</span>`;
+}
+
+function yesNo(v) { return v ? `<span class="badge badge-success">${esc(_('Yes'))}</span>` : `<span class="badge badge-muted">No</span>`; }
+
+// A link running below what both ends support usually means a bad cable, a
+// slow port or a card in the wrong slot, so it's worth pointing out.
+function link(cur, max, warn = true) {
+  if (!cur) return '–';
+  if (!max || max === cur) return esc(cur);
+  return (warn ? `<span class="hw-slow">${esc(cur)} <i class="fa fa-triangle-exclamation"></i></span>` : esc(cur))
+    + `<div class="hw-sub">${esc(_('can do {speed}', { speed: max }))}</div>`;
+}
+
+// PCIe devices drop their speed when idle to save power, and bridges always run
+// below their maximum, so only fewer lanes than a device supports is a warning.
+function pciLink(p) {
+  if (/bridge/i.test(p.class)) return esc(p.link || '–');
+  const lanes = l => (l.match(/x\d+$/) || [''])[0];
+  return link(p.link, p.link_max, lanes(p.link) !== lanes(p.link_max));
+}
+
+function npuState(n) {
+  const hint = n.hint ? `<div class="hw-sub">${esc(_('Needs the {name}', { name: n.hint }))}</div>` : '';
+  if (n.state === 'ready') return `<span class="badge badge-success">${esc(_('Ready'))}</span>`;
+  if (n.state === 'usb') return `<span class="badge badge-success">${esc(_('Plugged in'))}</span><div class="hw-sub">${esc(_('Uses the Edge TPU runtime, no driver needed'))}</div>`;
+  if (n.state === 'off') return `<span class="badge badge-muted">${esc(_('Turned off'))}</span>`
+    + `<div class="hw-sub">${esc(_("The device tree leaves it off: turn it on with the board's overlay or firmware settings"))}</div>`;
+  return `<span class="badge badge-warning">${esc(_('No driver'))}</span>`
+    + (hint || `<div class="hw-sub">${esc(_('No driver is loaded for it'))}</div>`);
+}
+
+function panel(id, html) { document.getElementById(id).innerHTML = html; }
+
+function render() {
+  const s = hw.system, c = hw.cpu, m = hw.memory;
+  let html = `<div class="hw-grid">`;
+  html += card(_('System'), `<div class="card-body">` + facts([
+    [_('Maker'), esc(s.vendor)], [_('Model'), esc([s.model, s.version].filter(Boolean).join(' '))],
+    [_('Board'), esc(s.board)], [_('Firmware'), esc(s.firmware)], [_('Case'), esc(s.chassis)],
+    [_('Virtual machine'), s.virtual ? esc(_('Yes ({name})', { name: s.virtual })) : ''],
+    [_('Hostname'), esc(s.hostname)], [_('System'), esc(s.os)], [_('Kernel'), `${esc(s.kernel)} (${esc(s.arch)})`],
+    [_('Up for'), esc(fmtUptime(s.uptime))],
+  ]) + `</div>`);
+  html += card(_('Processor'), `<div class="card-body">` + facts([
+    [_('Model'), esc(c.model || c.vendor || _('unknown'))],
+    [_('Cores'), esc((c.sockets && c.sockets !== '1' ? _('{cores} cores, {threads} threads, {sockets} sockets', { cores: c.cores || '?', threads: c.threads, sockets: c.sockets })
+                     : _('{cores} cores, {threads} threads', { cores: c.cores || '?', threads: c.threads })))],
+    [_('Speed'), esc(cpuSpeed(c))], [_('Power profile'), esc(c.governor)], [_('Cache'), esc(c.cache)],
+    [_('Virtualization'), c.virt ? esc(c.virt) : yesNo(false)],
+    [_('Can run VMs'), yesNo(c.kvm) + (c.kvm_hint ? ` <span class="hw-sub">${esc(_('no /dev/kvm: {reason}', { reason: c.kvm_hint }))}</span>` : '')],
+    [_('Encryption speed-up'), yesNo(c.aes)],
+  ]) + `</div>`);
+  const ecc = { on: `<span class="badge badge-success">${esc(_('On'))}</span>`, off: `<span class="badge badge-muted">${esc(_('Off'))}</span>` };
+  html += card(_('Memory'), `<div class="card-body">` + facts([
+    [_('Installed'), esc(fmtBytes(m.total))], [_('Swap'), esc(m.swap ? fmtBytes(m.swap) : _('none'))],
+    [_('ECC'), m.ecc ? (ecc[m.ecc] || esc(m.ecc)) : `<span class="text-muted">${esc(_('unknown'))}</span>`],
+  ]) + (m.dimms.length ? `<div class="table-wrap mt-3"><table>
+      <thead><tr><th>${esc(_('Slot'))}</th><th>${esc(_('Module'))}</th><th>${esc(_('Speed'))}</th></tr></thead><tbody>` +
+      m.dimms.map(d => `<tr><td>${esc(d.slot)}</td><td>${d.size
+        ? `${esc(d.size)} ${esc(d.type)}<div class="hw-sub">${esc([d.maker, d.part].filter(Boolean).join(' '))}</div>`
+        : `<span class="text-muted">${esc(_('empty'))}</span>`}</td><td class="nowrap">${esc(d.speed)}</td></tr>`).join('') +
+      `</tbody></table></div>`
+    : (m.have_dmidecode ? '' : `<p class="hw-sub mt-3">${esc(_('Install dmidecode to see each memory slot.'))}</p>`)) + `</div>`);
+  html += `</div>`;
+  html += `<p class="hw-sub mt-4">${esc(_('Temperature history, fans and notifications are on the {link} page.')).replace('{link}', `<a href="/tempmon/">${esc(_('Temperatures'))}</a>`)}</p>`;
+  panel('tab-overview', html);
+
+  panel('tab-disks', card(_('Disks'), `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Disk'))}</th><th>${esc(_('Model'))}</th><th>${esc(_('Size'))}</th><th>${esc(_('Temperature'))}</th><th>${esc(_('Connection'))}</th><th>${esc(_('Link speed'))}</th><th>${esc(_('Controller'))}</th></tr></thead><tbody>` +
+    (hw.disks.map(d => `<tr>
+      <td class="font-mono">${esc(d.name)}</td>
+      <td>${esc(d.model || '–')}<div class="hw-sub">${esc([d.serial && 'S/N ' + d.serial, d.firmware && 'firmware ' + d.firmware].filter(Boolean).join(', '))}</div></td>
+      <td class="nowrap">${esc(fmtBytes(d.size))}<div class="hw-sub">${d.bus === 'nvme' || !d.rotational ? 'SSD' : 'spinning'}</div></td>
+      <td class="nowrap">${diskTemp(d)}</td>
+      <td>${esc(BUS[d.bus] || d.bus.toUpperCase() || '–')}<div class="hw-sub">${esc(d.port)}</div></td>
+      <td class="nowrap">${link(d.link, d.link_max)}</td>
+      <td>${esc(d.controller || '–')}<div class="hw-sub font-mono">${esc(d.controller_addr)}</div></td></tr>`).join('')
+      || `<tr><td colspan="7" class="text-muted">${esc(_('No disks found'))}</td></tr>`) +
+    `</tbody></table></div>` + (hw.have_smartctl || hw.disks.every(d => d.temp !== null) ? '' :
+      `<p class="hw-sub mt-3">${esc(_("Some disks show no temperature: turn on {feature} on the {link} page to read every disk's."))
+        .replace('{feature}', `<b>${esc(_('Disk health monitoring'))}</b>`).replace('{link}', `<a href="/features/">${esc(_('Features'))}</a>`)}</p>`), `<a class="btn btn-sm btn-secondary" href="/filesystems/">${esc(_('Disk health'))}</a>`));
+
+  panel('tab-network', card(_('Network ports'), `<div class="table-wrap"><table>
+    <thead><tr><th>${esc(_('Port'))}</th><th>${esc(_('Link'))}</th><th>${esc(_('Fastest'))}</th><th>${esc(_('Controller'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('MAC address'))}</th></tr></thead><tbody>` +
+    (hw.nics.map(n => `<tr>
+      <td class="font-mono">${esc(n.name)}<div class="hw-sub">${esc(n.kind)}</div></td>
+      <td class="nowrap">${n.state === 'up'
+        ? `<span class="badge badge-success badge-dot">${esc(n.speed || 'up')}</span>${n.duplex && n.duplex !== 'full' ? ` <span class="hw-slow">${esc(n.duplex)} duplex</span>` : ''}`
+        : `<span class="badge badge-muted badge-dot">${esc(n.state === 'down' ? 'no cable' : n.state)}</span>`}</td>
+      <td class="nowrap">${esc(n.max_speed || '–')}</td>
+      <td>${esc(n.controller || '–')}</td>
+      <td class="font-mono">${esc(n.driver)}</td>
+      <td class="font-mono">${esc(n.mac)}</td></tr>`).join('')
+      || `<tr><td colspan="6" class="text-muted">${esc(_('No network ports found'))}</td></tr>`) +
+    `</tbody></table></div>`));
+
+  const devices = [];
+
+  // Shown only when the machine has one: most NAS boxes don't
+  if (hw.npus.length) {
+    devices.push(card(_('AI accelerators (NPU)'), `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Device'))}</th><th>${esc(_('Connection'))}</th><th>${esc(_('State'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('Device file'))}</th></tr></thead><tbody>` +
+      hw.npus.map(n => `<tr>
+        <td>${esc(n.name)}${n.cores > 1 ? `<div class="hw-sub">${n.cores} cores</div>` : ''}</td>
+        <td>${esc(n.bus)}</td>
+        <td>${npuState(n)}</td>
+        <td class="font-mono">${esc(n.driver || '–')}</td>
+        <td>${n.nodes.map(d => `<span class="font-mono">${esc(d.path)}</span>`
+          + (d.group ? `<div class="hw-sub">group ${esc(d.group)}</div>` : '')).join('') || '–'}</td></tr>`).join('') +
+      `</tbody></table></div>` +
+      `<p class="hw-sub mt-3">${esc(_('Apps such as Frigate or Immich can use an NPU when their container is given its device file.'))}</p>`));
+  }
+  if (hw.pci) {
+    devices.push(card(_('PCI devices'), `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Address'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('Device'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('PCIe link'))}</th></tr></thead><tbody>` +
+      hw.pci.map(p => `<tr><td class="font-mono">${esc(p.addr)}</td><td>${esc(p.class)}</td>
+        <td>${esc(p.vendor)} ${esc(p.device)}</td><td class="font-mono">${esc(p.driver)}</td>
+        <td class="nowrap">${pciLink(p)}</td></tr>`).join('') +
+      `</tbody></table></div>`));
+  }
+  if (hw.usb) {
+    devices.push(card(_('USB devices'), `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Device'))}</th><th>ID</th><th>${esc(_('Speed'))}</th></tr></thead><tbody>` +
+      (hw.usb.map(u => `<tr><td>${esc(u.name || _('unknown'))}</td><td class="font-mono">${esc(u.id)}</td>
+        <td class="nowrap">${esc(u.speed)}</td></tr>`).join('')
+        || `<tr><td colspan="3" class="text-muted">${esc(_('Nothing plugged in'))}</td></tr>`) +
+      `</tbody></table></div>`));
+  }
+  // PCI and USB lists need lspci and lsusb
+  const missing = !hw.pci && !hw.usb ? _('Install pciutils (PCI devices) and usbutils (USB devices) to see more here.')
+    : !hw.pci ? _('Install pciutils (PCI devices) to see more here.') : !hw.usb ? _('Install usbutils (USB devices) to see more here.') : '';
+  if (missing) devices.push(`<p class="hw-sub">${esc(missing)}</p>`);
+  panel('tab-devices', devices.join(`<div class="mt-4"></div>`));
+}
+
+// Plain text for pasting into a forum post or bug report, in English like logs. Serial numbers are
+// left out because the text is meant to be shared.
+function summary() {
+  const s = hw.system, c = hw.cpu, m = hw.memory, L = [];
+  const line = (k, v) => { if (v) L.push(`${k}: ${v}`); };
+  line('System', [s.vendor, s.model, s.version].filter(Boolean).join(' '));
+  line('Board', s.board); line('Firmware', s.firmware);
+  line('Virtual machine', s.virtual);
+  line('OS', `${s.os}, kernel ${s.kernel} (${s.arch})`);
+  line('CPU', `${c.model || c.vendor}, ${c.cores} cores / ${c.threads} threads` + (c.mhz_max ? `, up to ${(c.mhz_max / 1000).toFixed(2)} GHz` : ''));
+  line('Memory', fmtBytes(m.total) + (m.ecc ? `, ECC ${m.ecc}` : ''));
+  m.dimms.filter(d => d.size).forEach(d => line(`  ${d.slot}`, [d.size, d.type, d.speed, d.maker, d.part].filter(Boolean).join(' ')));
+  L.push('Disks:');
+  hw.disks.forEach(d => L.push(`  ${d.name}: ${d.model || '?'}, ${fmtBytes(d.size)}, ${BUS[d.bus] || d.bus || '?'}`
+    + (d.temp !== null ? `, ${d.temp} °C` : '')
+    + (d.link ? `, link ${d.link}` + (d.link_max && d.link_max !== d.link ? ` (can do ${d.link_max})` : '') : '')
+    + (d.controller ? ` on ${d.controller}` : '')));
+  L.push('Network:');
+  hw.nics.forEach(n => L.push(`  ${n.name}: ${n.controller || n.kind}, ${n.driver}, ${n.state === 'up' ? (n.speed || 'up') : n.state}`
+    + (n.max_speed ? ` (max ${n.max_speed})` : '')));
+  if (hw.npus.length) {
+    L.push('NPU:');
+    hw.npus.forEach(n => L.push(`  ${n.name}` + (n.cores > 1 ? ` (${n.cores} cores)` : '') + `, ${n.bus}, `
+      + ({ ready: 'ready', usb: 'plugged in', off: 'turned off' }[n.state] || 'no driver')
+      + (n.driver ? ` [${n.driver}]` : '') + n.nodes.map(d => ` ${d.path}`).join('')));
+  }
+  if (hw.pci) {
+    L.push('PCI:');
+    hw.pci.forEach(p => L.push(`  ${p.addr} ${p.class}: ${p.vendor} ${p.device}` + (p.driver ? ` [${p.driver}]` : '')
+      + (p.link ? ` ${p.link}` : '')));
+  }
+  if (hw.usb && hw.usb.length) {
+    L.push('USB:');
+    hw.usb.forEach(u => L.push(`  ${u.id} ${u.name}` + (u.speed ? ` (${u.speed})` : '')));
+  }
+  return L.join('\n');
+}
+
+async function copySummary() {
+  if (!hw) return;
+  try {
+    await copyText(summary());
+    showToast(_('Hardware summary copied'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function load() {
+  try {
+    hw = await get('/hardware/api/info');
+    render();
+  } catch (e) {
+    panel('tab-overview', `<div class="text-muted">${esc(e.message)}</div>`);
+  }
+}
+
+load();
+</script>
+{% endblock %}

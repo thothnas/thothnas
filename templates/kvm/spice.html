@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+{#- Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+    SPDX-License-Identifier: GPL-3.0-only
+
+    A VM's SPICE console, with the spice-html5 library (LGPL-3.0-or-later) served
+    from its Debian package. Laid out like that package's spice_auto.html, so its
+    spice.css applies, but it connects only to ThothNAS's relay for this VM. #}
+<html lang="{{ locale() }}" dir="{{ locale_direction() }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ name }} – SPICE</title>
+  <link rel="stylesheet" href="{{ url_for('kvm.spice_file', path='spice.css') }}">
+</head>
+<body>
+  <div id="login">
+    <button id="openNav">&#9776; SPICE</button>
+    <p id="hostname" translate="no">{{ name }}</p>
+  </div>
+  <div id="Sidenav" class="SidenavClosed">
+    <p class="closebtn" id="closeNav">&#10006;</p>
+    <button id="sendCtrlAltDel">{{ _("Send Ctrl+Alt+Del") }}</button>
+    <button id="debugLogs">{{ _("Show or hide the log") }}</button>
+    <div id="message-div" class="spice-message" style="display: none;"></div>
+    <div id="debug-div"></div>
+  </div>
+  <div id="spice-area">
+    <div id="spice-screen" class="spice-screen"></div>
+  </div>
+  <script type="module">
+    import * as SpiceHtml5 from {{ url_for('kvm.spice_file', path='main.js')|tojson }};
+
+    const uri = new URL({{ ws|tojson }}, location.href);
+    uri.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const area = document.getElementById('spice-area');
+    let sc;
+
+    function disconnect() {
+      if (sc) sc.stop();
+      document.getElementById('spice-xfer-area')?.remove();
+      area.removeEventListener('dragover', SpiceHtml5.handle_file_dragover, false);
+      area.removeEventListener('drop', SpiceHtml5.handle_file_drop, false);
+    }
+
+    function connect(password) {
+      if (sc) sc.stop();
+      try {
+        sc = new SpiceHtml5.SpiceMainConn({
+          uri: uri.href, screen_id: 'spice-screen', dump_id: 'debug-div', message_id: 'message-div',
+          password: password || '', onerror: failed, onagent: agentConnected,
+        });
+      } catch (e) {
+        alert(e.toString());
+        disconnect();
+      }
+    }
+
+    function failed(e) {
+      disconnect();
+      // A display with a password of its own asks for it
+      if (e && e.message === 'Permission denied.') {
+        const pass = prompt({{ _("Password")|tojson }});
+        if (pass !== null) connect(pass);
+      }
+    }
+
+    function agentConnected() {
+      window.addEventListener('resize', SpiceHtml5.handle_resize);
+      window.spice_connection = this;
+      SpiceHtml5.resize_helper(this);
+      const xfer = document.createElement('div');
+      xfer.id = 'spice-xfer-area';
+      area.appendChild(xfer);
+      area.addEventListener('dragover', SpiceHtml5.handle_file_dragover, false);
+      area.addEventListener('drop', SpiceHtml5.handle_file_drop, false);
+    }
+
+    const nav = document.getElementById('Sidenav');
+    document.getElementById('openNav').onclick = () => { nav.className = 'SidenavOpen'; };
+    document.getElementById('closeNav').onclick = () => { nav.className = 'SidenavClosed'; };
+    document.getElementById('debugLogs').onclick = () => {
+      const m = document.getElementById('message-div');
+      m.style.display = m.style.display === 'block' ? 'none' : 'block';
+    };
+    document.getElementById('sendCtrlAltDel').onclick = () => SpiceHtml5.sendCtrlAltDel(sc);
+    connect();
+  </script>
+</body>
+</html>

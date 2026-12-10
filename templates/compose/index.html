@@ -1,0 +1,1986 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Compose") }}{% endblock %}
+{% block page_title %}{{ _("Docker Compose") }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/codemirror.min.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/theme/dracula.min.css') }}">
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/mode/yaml/yaml.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/mode/shell/shell.min.js') }}"></script>
+<style>
+  .CodeMirror { border: 1px solid var(--border); border-radius: 6px; font-size: 13px; height: 480px; }
+  .state-running { color: var(--live); font-weight: 500; }
+  .state-exited  { color: var(--text-muted); }
+  .state-other   { color: var(--warning); }
+  .tabs { overflow-x: auto; }
+  table td, table th { vertical-align: middle; }
+  table td.mono { font-family: var(--font-mono); font-size: 12px; }
+  table td.nowrap { white-space: nowrap; }
+  table td.ports { font-family: var(--font-mono); font-size: 11px; max-width: 200px; word-break: break-all; }
+  table td.mountpoint { font-family: var(--font-mono); font-size: 11px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .empty { padding: 24px; text-align: center; color: var(--text-muted); }
+  .hidden { display: none !important; }
+  .svc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .svc-row:last-child { border-bottom: none; }
+  .svc-actions .btn { padding: 2px 6px; }
+  .editor-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 12px; }
+  .file-list { border: 1px solid var(--border); border-radius: 6px; overflow: auto; max-height: 480px; }
+  .file-list div { padding: 6px 10px; cursor: pointer; font-family: var(--font-mono); font-size: 12px; border-bottom: 1px solid var(--border); }
+  .file-list div.active { background: var(--surface2); color: var(--accent); }
+  .example-list { max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+  .example-list div { padding: 6px 10px; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .example-list div.active { background: var(--surface2); }
+  .example-list div small { color: var(--text-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .conflict { color: var(--danger); font-weight: 600; }
+  @media (max-width: 700px) { .form-row, .form-row-3, .editor-wrap { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block topbar_actions %}
+<div class="flex gap-2">
+  <select class="form-control" style="width:auto" onchange="addStackVia(this.value); this.value=''">
+    <option value="">{{ _("Add stack…") }}</option>
+    <option value="blank">{{ _("Blank stack") }}</option>
+    <option value="example">{{ _("From example library") }}</option>
+    <option value="url">{{ _("From URL") }}</option>
+    <option value="container">{{ _("From running container") }}</option>
+    <option value="import">{{ _("Import existing folders") }}</option>
+  </select>
+</div>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-stacks">{{ _("Stacks") }}</button>
+    <button class="tab" data-tab="tab-containers" onclick="loadContainers()">{{ _("Containers") }}</button>
+    <button class="tab" data-tab="tab-images" onclick="loadImages()">{{ _("Images") }}</button>
+    <button class="tab" data-tab="tab-networks" onclick="loadNetworks()">{{ _("Networks") }}</button>
+    <button class="tab" data-tab="tab-volumes" onclick="loadVolumes()">{{ _("Volumes") }}</button>
+    <button class="tab" data-tab="tab-dockerfiles">{{ _("Dockerfiles") }}</button>
+    <button class="tab" data-tab="tab-ports" onclick="loadPorts()">{{ _("Ports") }}</button>
+    <button class="tab" data-tab="tab-backups" onclick="loadAppBackups()">{{ _("Backups") }}</button>
+    <button class="tab" data-tab="tab-schedule">{{ _("Schedule") }}</button>
+    <button class="tab" data-tab="tab-stats" onclick="loadStats()">{{ _("Stats") }}</button>
+    <button class="tab" data-tab="tab-env">{{ _("Global Env") }}</button>
+    <button class="tab" data-tab="tab-settings" onclick="loadSettings()">{{ _("Settings") }}</button>
+  </div>
+
+  <!-- Stacks -->
+  <div class="tab-panel active" id="tab-stacks">
+    <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <button class="btn btn-sm btn-success" onclick="allCmd('up')"><i class="fa fa-play"></i> {{ _("Up all") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="allCmd('update')"><i class="fa fa-cloud-arrow-down"></i> {{ _("Update all") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="allCmd('pull')"><i class="fa fa-download"></i> {{ _("Pull all") }}</button>
+      <button class="btn btn-sm btn-danger" onclick="allCmd('down')"><i class="fa fa-stop"></i> {{ _("Down all") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="loadAllServices()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button>
+    </div>
+    <div class="grid-2" style="gap:16px" id="stacks-grid">
+      {% for f in files %}
+      <div class="card" id="stack-{{ f.id }}">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
+          <div>
+            <div class="card-title">{{ f.name }}</div>
+            <div class="text-muted text-sm font-mono">{{ f.path }}</div>
+            {% if f.description %}<div class="text-sm">{{ f.description }}</div>{% endif %}
+          </div>
+          <div class="flex gap-2" style="flex-wrap:wrap">
+            <button class="btn btn-sm btn-success" onclick="stackCmd({{ f.id }},'up')" title="{{ _('Up -d') }}"><i class="fa fa-play"></i></button>
+            <button class="btn btn-sm btn-danger" onclick="stackCmd({{ f.id }},'down')" title="{{ _('Down') }}"><i class="fa fa-stop"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'restart')" title="{{ _('Restart') }}"><i class="fa fa-rotate-right"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'update')" title="{{ _('Update (pull + up)') }}"><i class="fa fa-cloud-arrow-down"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="editStack({{ f.id }}, {{ f.name|tojson|forceescape }})" title="{{ _('Edit files') }}"><i class="fa fa-file-code"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'logs')" title="{{ _('Logs') }}"><i class="fa fa-scroll"></i></button>
+            <select class="form-control" style="width:auto;padding:2px 6px;height:auto" onchange="stackMenu({{ f.id }}, this.value, this); this.value=''">
+              <option value="">{{ _("More…") }}</option>
+              <option value="pull">{{ _("Pull images") }}</option>
+              <option value="build">{{ _("Build") }}</option>
+              <option value="stop">{{ _("Stop") }}</option>
+              <option value="start">{{ _("Start") }}</option>
+              <option value="ps" translate="no">ps</option>
+              <option value="config">{{ _("Validate / show config") }}</option>
+              <option value="images">{{ _("Images") }}</option>
+              <option value="top">{{ _("Processes") }}</option>
+              <option value="backup">{{ _("Back up app data") }}</option>
+              <option value="edit">{{ _("Edit name / path") }}</option>
+              <option value="delete">{{ _("Delete stack…") }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="card-body" id="services-{{ f.id }}"><span class="spinner"></span></div>
+      </div>
+      {% else %}
+      <div class="card" style="grid-column:1/-1">
+        <div class="card-body empty"> {{ _("No stacks configured. Use <strong>Add stack…</strong> to create one, start from an example, or import existing folders.") }} </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Containers -->
+  <div class="tab-panel" id="tab-containers">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Containers") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadContainers()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-warning" onclick="doPrune('containers')"><i class="fa fa-broom"></i> {{ _("Prune stopped") }}</button>
+        </div>
+      </div>
+      <div id="containers-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Images -->
+  <div class="tab-panel" id="tab-images">
+    <div class="card">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
+        <span class="card-title">{{ _("Images") }}</span>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <input class="form-control font-mono" id="pull-image" placeholder="image:tag" translate="no" style="width:220px">
+          <button class="btn btn-sm btn-primary" onclick="pullImage()"><i class="fa fa-download"></i> {{ _("Pull") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="loadImages(true)" title="{{ _('Reload the list and ask the registries again for newer versions') }}"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-warning" onclick="doPrune('images')"><i class="fa fa-broom"></i> {{ _("Prune dangling") }}</button>
+          <button class="btn btn-sm btn-danger" onclick="doPrune('images_all')"><i class="fa fa-trash"></i> {{ _("Prune unused") }}</button>
+          <button class="btn btn-sm btn-warning" onclick="doPrune('builder')"><i class="fa fa-broom"></i> {{ _("Prune build cache") }}</button>
+        </div>
+      </div>
+      <div id="images-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+    <div class="card mt-3">
+      <div class="card-header">
+        <span class="card-title">{{ _("Registries") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openModal('registry-modal')"><i class="fa fa-right-to-bracket"></i> {{ _("Log in") }}</button>
+      </div>
+      <div id="registries-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Networks -->
+  <div class="tab-panel" id="tab-networks">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Networks") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadNetworks()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openNetworkCreate()"><i class="fa fa-plus"></i> {{ _("New Network") }}</button>
+          <button class="btn btn-sm btn-warning" onclick="doPrune('networks')"><i class="fa fa-broom"></i> {{ _("Prune unused") }}</button>
+        </div>
+      </div>
+      <div id="networks-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Volumes -->
+  <div class="tab-panel" id="tab-volumes">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Volumes") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="loadVolumes()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openModal('volume-modal')"><i class="fa fa-plus"></i> {{ _("New Volume") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="openModal('bindpath-modal')"><i class="fa fa-folder-plus"></i> {{ _("Create host directory") }}</button>
+          <button class="btn btn-sm btn-warning" onclick="doPrune('volumes')"><i class="fa fa-broom"></i> {{ _("Prune unused") }}</button>
+        </div>
+      </div>
+      <div id="volumes-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Dockerfiles -->
+  <div class="tab-panel" id="tab-dockerfiles">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Dockerfiles") }}</span>
+        <div class="flex gap-2">
+          <button class="btn btn-sm btn-secondary" onclick="openImport('dockerfiles')"><i class="fa fa-file-import"></i> {{ _("Import") }}</button>
+          <button class="btn btn-sm btn-primary" onclick="openDockerfile()"><i class="fa fa-plus"></i> {{ _("New Dockerfile") }}</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Description") }}</th><th>{{ _("Extra files") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody>
+            {% for d in dockerfiles %}
+            <tr>
+              <td class="mono"><strong>{{ d.name }}</strong>{% if d.path %}<div class="text-sm text-muted">{{ d.path }}</div>{% endif %}</td>
+              <td>{{ d.description or '' }}</td>
+              <td class="mono">{{ [d.script_name, d.conf_name]|select|join(', ') or '—' }}</td>
+              <td class="nowrap">
+                <button class="btn btn-sm btn-success" onclick="buildDockerfile({{ d.id }}, {{ d.name|tojson|forceescape }})" title="{{ _('Build') }}"><i class="fa fa-hammer"></i></button>
+                <button class="btn btn-sm btn-secondary" data-df='{{ d|tojson }}' onclick="openDockerfile(JSON.parse(this.dataset.df))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
+                <button class="btn btn-sm btn-danger" onclick="deleteDockerfile({{ d.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="empty">{{ _("No Dockerfiles. Build custom images here and reference them from a stack with <code>image: name:latest</code>.") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ports -->
+  <div class="tab-panel" id="tab-ports">
+    <div class="card">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px">
+        <span class="card-title">{{ _("Published Ports") }}</span>
+        <div class="flex gap-2 items-center">
+          <span class="text-sm">{{ _("Find free ports from") }}</span>
+          <input class="form-control" type="number" id="free-start" value="8000" style="width:100px">
+          <button class="btn btn-sm btn-secondary" onclick="findFreePorts()"><i class="fa fa-magnifying-glass"></i> {{ _("Find") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="loadPorts()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+        </div>
+      </div>
+      <div id="free-ports" class="text-sm font-mono" style="padding:0 16px"></div>
+      <div id="ports-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Backups -->
+  <div class="tab-panel" id="tab-backups">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("App Data Backups") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadAppBackups()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      </div>
+      <div class="text-sm text-muted" style="padding:0 16px 8px"> {{ _("Backs up the stack directory and every bind-mounted host path (rsync) to the backup directory set under Settings. Paths larger than the size limit are skipped. Running stacks are stopped during the backup.") }} </div>
+      <div id="backups-content"><div class="empty">{{ _("Loading…") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Schedule -->
+  <div class="tab-panel" id="tab-schedule">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Scheduled Jobs") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openJob()"><i class="fa fa-plus"></i> {{ _("Add Job") }}</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Stacks") }}</th><th>{{ _("Actions") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th>{{ _("Enabled") }}</th><th></th></tr></thead>
+          <tbody>
+            {% for j in jobs %}
+            <tr>
+              <td><strong>{{ j.name }}</strong></td>
+              <td class="mono">{{ j.file_name or j.filter or '*' }}{% if not j.file_name and j.exclude %} <span class="text-muted">{% trans exclude=j.exclude %}except {{ exclude }}{% endtrans %}</span>{% endif %}</td>
+              <td>{{ j.action.replace(',', ', ') }}</td>
+              <td class="mono">{{ j.cron or 'manual' }}</td>
+              <td>{{ j.email or '—' }}</td>
+              <td>{{ '✓' if j.enabled else '—' }}</td>
+              <td class="nowrap">
+                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }}, {{ j.name|tojson|forceescape }})" title="{{ _('Run now') }}"><i class="fa fa-play"></i></button>
+                <button class="btn btn-sm btn-secondary" data-job='{{ j|tojson }}' onclick="openJob(JSON.parse(this.dataset.job))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
+                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty">{{ _("No scheduled jobs") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="tab-panel" id="tab-stats">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Container Stats") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadStats()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+      </div>
+      <div id="stats-content"><div class="empty">{{ _("Click Refresh to load") }}</div></div>
+    </div>
+  </div>
+
+  <!-- Global Env -->
+  <div class="tab-panel" id="tab-env">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">{{ _("Global Environment Variables") }}</span>
+        <button class="btn btn-sm btn-primary" onclick="openEnv()"><i class="fa fa-plus"></i> {{ _("Add Variable") }}</button>
+      </div>
+      <div class="text-sm text-muted" style="padding:0 16px 8px"> {% trans %}Available for <code>${VAR}</code> interpolation in every stack (passed with <code>--env-file</code> before the stack's own env file).{% endtrans %} </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Value") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+          <tbody id="env-tbody">
+            {% for e in global_env %}
+            <tr>
+              <td class="font-mono">{{ e.name }}</td>
+              <td class="font-mono">{{ e.value or '—' }}</td>
+              <td class="nowrap">
+                <button class="btn btn-sm btn-secondary" data-env='{{ e|tojson }}' onclick="openEnv(JSON.parse(this.dataset.env))"><i class="fa fa-pencil"></i></button>
+                <button class="btn btn-sm btn-danger" onclick="deleteEnv({{ e.id }})"><i class="fa fa-trash"></i></button>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="empty">{{ _("No variables") }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="tab-panel" id="tab-settings">
+    <div class="grid-2" style="gap:16px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">{{ _("Compose") }}</span></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">{{ _("Stacks directory (default location for new stacks)") }}</label>
+            <input class="form-control font-mono" id="set-compose_dir" data-pick="dir">
+          </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Data directory (replaces CHANGE_TO_COMPOSE_DATA_PATH in examples)") }}</label>
+            <input class="form-control font-mono" id="set-data_dir" data-pick="dir" placeholder="/srv/appdata" translate="no">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("Backup directory") }}</label>
+              <input class="form-control font-mono" id="set-backup_dir" data-pick="dir" placeholder="/srv/backup/compose" translate="no">
+            </div>
+            <div class="form-group">
+              <label class="form-label">{{ _("Max size per path (GB, 0 = unlimited)") }}</label>
+              <input class="form-control" type="number" min="0" step="0.5" id="set-backup_max_gb">
+            </div>
+          </div>
+          <label class="flex items-center gap-2 mb-2" title="{{ _("Images built from a Dockerfile here aren't in any registry, so pulling them fails. Scheduled jobs have their own setting.") }}"><input type="checkbox" id="set-skip_local"> {{ _("Pull and Update buttons skip images built on this NAS") }}</label>
+          <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">{{ _("Docker daemon") }}</span></div>
+        <div class="card-body">
+          <div class="kv text-sm mb-3 font-mono" id="docker-info">{{ _("Loading…") }}</div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Docker storage (data-root)") }}</label>
+            <input class="form-control font-mono" id="set-docker_storage">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">{{ _("Container log max size (MB, 0 = unlimited)") }}</label>
+              <input class="form-control" type="number" min="0" id="set-log_max_mb">
+            </div>
+            <div class="form-group" style="align-self:end">
+              <label class="flex items-center gap-2"><input type="checkbox" id="set-live_restore"> {{ _("Live restore") }}</label>
+            </div>
+          </div>
+          <div class="flex gap-2">
+            <button class="btn btn-primary" onclick="applyDocker()"><i class="fa fa-check"></i> {{ _("Save &amp; apply (restarts docker)") }}</button>
+            <button class="btn btn-secondary" onclick="restartDocker()"><i class="fa fa-rotate-right"></i> {{ _("Restart docker") }}</button>
+          </div>
+          <div class="text-sm text-muted mt-2">{{ _("Changing data-root does not move existing images or volumes.") }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stack Modal -->
+<div class="modal-backdrop" id="file-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="file-modal-title">{{ _("Add Stack") }}</span>
+      <button class="modal-close" onclick="closeModal('file-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="file-id">
+      <div class="form-group">
+        <label class="form-label">{{ _("Stack Name *") }}</label>
+        <input class="form-control" id="file-name" placeholder="my-stack" translate="no" oninput="suggestPath('file')">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Directory (contains the compose file) *") }}</label>
+        <input class="form-control font-mono" id="file-path" data-pick="dir" placeholder="/opt/stacks/my-stack" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Description") }}</label>
+        <input class="form-control" id="file-desc">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('file-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveFile()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Example Modal -->
+<div class="modal-backdrop" id="example-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New stack from example") }}</span>
+      <button class="modal-close" onclick="closeModal('example-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input class="form-control mb-2" id="example-filter" placeholder="{{ _('Search examples…') }}" oninput="renderExamples()">
+      <div class="example-list" id="example-list"><div class="empty">{{ _("Loading…") }}</div></div>
+      <div class="form-row mt-3">
+        <div class="form-group">
+          <label class="form-label">{{ _("Stack name *") }}</label>
+          <input class="form-control" id="example-name" oninput="suggestPath('example')">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Directory") }}</label>
+          <input class="form-control font-mono" id="example-path" data-pick="dir">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Description") }}</label>
+        <input class="form-control" id="example-desc">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('example-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createFromExample()"><i class="fa fa-plus"></i> {{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- URL Modal -->
+<div class="modal-backdrop" id="url-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New stack from URL") }}</span>
+      <button class="modal-close" onclick="closeModal('url-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Raw compose file URL *") }}</label>
+        <input class="form-control font-mono" id="url-url" placeholder="https://raw.githubusercontent.com/…/compose.yml" translate="no">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Stack name *") }}</label>
+          <input class="form-control" id="url-name" oninput="suggestPath('url')">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Directory") }}</label>
+          <input class="form-control font-mono" id="url-path" data-pick="dir">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Description") }}</label>
+        <input class="form-control" id="url-desc">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('url-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createFromUrl()"><i class="fa fa-download"></i> {{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- From container Modal -->
+<div class="modal-backdrop" id="container-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New stack from container") }}</span>
+      <button class="modal-close" onclick="closeModal('container-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Container") }}</label>
+          <select class="form-control" id="ac-container" onchange="previewAutocompose()"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Stack name *") }}</label>
+          <input class="form-control" id="ac-name" oninput="suggestPath('ac')">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Directory") }}</label>
+        <input class="form-control font-mono" id="ac-path" data-pick="dir">
+      </div>
+      <label class="form-label">{{ _("Generated compose file (editable)") }}</label>
+      <textarea class="form-control font-mono" id="ac-content" rows="16" spellcheck="false"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('container-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createFromContainer()"><i class="fa fa-plus"></i> {{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Import Modal -->
+<div class="modal-backdrop" id="import-modal">
+  <div class="modal" style="max-width:720px">
+    <div class="modal-header">
+      <span class="modal-title" id="import-title">{{ _("Import existing stacks") }}</span>
+      <button class="modal-close" onclick="closeModal('import-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="flex gap-2 mb-3">
+        <input class="form-control font-mono" id="import-path" data-pick="dir" style="flex:1"
+               onchange="scanImport()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); this.blur(); }">
+        <button class="btn btn-secondary" onclick="scanImport()"><i class="fa fa-magnifying-glass"></i> {{ _("Scan") }}</button>
+      </div>
+      <div class="text-sm text-muted mb-2" id="import-help"></div>
+      <label class="flex gap-2 items-center mb-2"><input type="checkbox" id="import-copy" checked>
+        <span>{% trans %}Copy each folder into <span class="mono" id="import-copy-dest"></span> (the original is left as it is){% endtrans %}</span></label>
+      <div id="import-list"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('import-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="doImport()"><i class="fa fa-file-import"></i> {{ _("Import selected") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stack editor Modal -->
+<div class="modal-backdrop" id="content-modal">
+  <div class="modal" style="max-width:1100px">
+    <div class="modal-header">
+      <span class="modal-title" id="content-modal-title">{{ _("Edit stack") }}</span>
+      <button class="modal-close" onclick="closeModal('content-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="editor-wrap">
+        <div>
+          <div class="file-list" id="editor-files"></div>
+          <div class="flex gap-2 mt-2">
+            <input class="form-control font-mono" id="editor-newfile" placeholder="{{ _('new file name') }}" style="font-size:12px">
+            <button class="btn btn-sm btn-secondary" onclick="newStackFile()" title="{{ _('Create') }}"><i class="fa fa-plus"></i></button>
+          </div>
+          <div class="text-sm text-muted mt-2">{% trans %}Quick add: <a href="#" onclick="openStackFile('.env');return false">.env</a> · <a href="#" onclick="openStackFile('compose.override.yml');return false">override</a>{% endtrans %}
+          </div>
+        </div>
+        <div>
+          <div class="text-muted text-sm mb-2 font-mono" id="editor-path"></div>
+          <textarea id="cm-host" style="display:none"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-danger" id="editor-delete" onclick="deleteStackFile()"><i class="fa fa-trash"></i> {{ _("Delete file") }}</button>
+      <span style="flex:1"></span>
+      <button class="btn btn-secondary" onclick="validateStack()"><i class="fa fa-check-double"></i> {{ _("Validate") }}</button>
+      <button class="btn btn-secondary" onclick="closeModal('content-modal')">{{ _("Close") }}</button>
+      <button class="btn btn-primary" onclick="saveStackFile(false)"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-success" onclick="saveStackFile(true)"><i class="fa fa-play"></i> {{ _("Save &amp; up") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Env Modal -->
+<div class="modal-backdrop" id="env-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="env-title">{{ _("Add Environment Variable") }}</span>
+      <button class="modal-close" onclick="closeModal('env-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="env-id">
+      <div class="form-group">
+        <label class="form-label">{{ _("Name *") }}</label>
+        <input class="form-control font-mono" id="env-name" placeholder="MY_VAR" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Value") }}</label>
+        <input class="form-control font-mono" id="env-value">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('env-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveEnv()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Network Modal -->
+<div class="modal-backdrop" id="network-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Network") }}</span>
+      <button class="modal-close" onclick="closeModal('network-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="nw-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Driver") }}</label>
+          <select class="form-control" id="nw-driver" onchange="updateNetworkFields()">
+            <option translate="no">bridge</option><option translate="no">macvlan</option><option translate="no">ipvlan</option><option translate="no">overlay</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row nwf" data-drivers="macvlan ipvlan">
+        <div class="form-group">
+          <label class="form-label">{{ _("Parent interface") }}</label>
+          <select class="form-control" id="nw-parent"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Mode") }}</label>
+          <select class="form-control" id="nw-mode"></select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Subnet") }}</label>
+          <input class="form-control font-mono" id="nw-subnet" placeholder="192.168.50.0/24">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Gateway") }}</label>
+          <input class="form-control font-mono" id="nw-gateway" placeholder="192.168.50.1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("IP range") }}</label>
+          <input class="form-control font-mono" id="nw-iprange" placeholder="192.168.50.128/25">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Aux addresses (host=ip, comma separated)") }}</label>
+          <input class="form-control font-mono" id="nw-aux">
+        </div>
+      </div>
+      <label class="flex items-center gap-2 mb-2"><input type="checkbox" id="nw-ipv6" onchange="document.getElementById('nw-v6').classList.toggle('hidden', !this.checked)"> {{ _("Enable IPv6") }}</label>
+      <div class="form-row hidden" id="nw-v6">
+        <div class="form-group">
+          <label class="form-label">{{ _("IPv6 subnet") }}</label>
+          <input class="form-control font-mono" id="nw-subnet6">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("IPv6 gateway") }}</label>
+          <input class="form-control font-mono" id="nw-gateway6">
+        </div>
+      </div>
+      <label class="flex items-center gap-2 nwf" data-drivers="bridge overlay"><input type="checkbox" id="nw-internal"> {{ _("Internal (no external connectivity)") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('network-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createNetwork()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Volume Modal -->
+<div class="modal-backdrop" id="volume-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("New Volume") }}</span>
+      <button class="modal-close" onclick="closeModal('volume-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="vol-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Driver") }}</label>
+          <input class="form-control" id="vol-driver" value="local">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Bind to host directory (optional)") }}</label>
+        <input class="form-control font-mono" id="vol-bind" data-pick="dir" placeholder="/srv/appdata/myvolume" translate="no">
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Driver options (key=value, comma separated)") }}</label>
+        <input class="form-control font-mono" id="vol-opts" placeholder="type=nfs,o=addr=10.0.0.2,device=:/export" translate="no">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('volume-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createVolume()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bind path Modal -->
+<div class="modal-backdrop" id="bindpath-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Create host directory") }}</span>
+      <button class="modal-close" onclick="closeModal('bindpath-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Path *") }}</label>
+        <input class="form-control font-mono" id="bp-path" placeholder="/srv/appdata/app/config" translate="no">
+      </div>
+      <div class="form-row-3">
+        <div class="form-group">
+          <label class="form-label">{{ _("Owner") }}</label>
+          <input class="form-control" id="bp-owner" placeholder="1000">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Group") }}</label>
+          <input class="form-control" id="bp-group" placeholder="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Mode") }}</label>
+          <input class="form-control font-mono" id="bp-mode" placeholder="755">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('bindpath-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="createBindPath()">{{ _("Create") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Registry Modal -->
+<div class="modal-backdrop" id="registry-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Registry login") }}</span>
+      <button class="modal-close" onclick="closeModal('registry-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">{{ _("Server (blank = Docker Hub)") }}</label>
+        <input class="form-control font-mono" id="reg-server" placeholder="ghcr.io" translate="no">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Username *") }}</label>
+          <input class="form-control" id="reg-user" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Password / token *") }}</label>
+          <input class="form-control" type="password" id="reg-pass" autocomplete="new-password">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('registry-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="registryLogin()">{{ _("Log in") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dockerfile Modal -->
+<div class="modal-backdrop" id="dockerfile-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="df-title">{{ _("New Dockerfile") }}</span>
+      <button class="modal-close" onclick="closeModal('dockerfile-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="df-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name (image name) *") }}</label>
+          <input class="form-control font-mono" id="df-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Description") }}</label>
+          <input class="form-control" id="df-desc">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Dockerfile") }}</label>
+        <textarea class="form-control font-mono" id="df-body" rows="12" spellcheck="false"></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Script file name (optional)") }}</label>
+          <input class="form-control font-mono" id="df-script-name" placeholder="entrypoint.sh" translate="no">
+          <textarea class="form-control font-mono mt-1" id="df-script" rows="6" spellcheck="false"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Config file name (optional)") }}</label>
+          <input class="form-control font-mono" id="df-conf-name" placeholder="app.conf" translate="no">
+          <textarea class="form-control font-mono mt-1" id="df-conf" rows="6" spellcheck="false"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('dockerfile-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveDockerfile()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Job Modal -->
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <span class="modal-title" id="job-title">{{ _("Add Job") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="job-id">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name *") }}</label>
+          <input class="form-control" id="job-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Stack") }}</label>
+          <select class="form-control" id="job-file" onchange="document.getElementById('job-filter-wrap').classList.toggle('hidden', !!this.value)">
+            <option value="">{{ _("Filter by name…") }}</option>
+            {% for f in files %}<option value="{{ f.id }}">{{ f.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="form-row" id="job-filter-wrap">
+        <div class="form-group">
+          <label class="form-label">{{ _("Name filter (glob, comma separated – * = all enabled stacks)") }}</label>
+          <input class="form-control font-mono" id="job-filter" placeholder="*">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Leave out (glob, comma separated)") }}</label>
+          <input class="form-control font-mono" id="job-exclude" placeholder="test-*, myapp" translate="no">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">{{ _("Actions (run in this order per stack; prune runs once at the end)") }}</label>
+        <div class="checks">
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="backup"> {{ _("Backup") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="stop"> {{ _("Stop") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="pull"> {{ _("Pull") }}</label>
+          <label class="flex items-center gap-2" title="{{ _('Pull, then recreate stacks that are running') }}"><input type="checkbox" class="job-act" value="update"> {{ _("Update") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="build"> {{ _("Build") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="start"> {{ _("Start (up -d)") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" class="job-act" value="prune"> {{ _("Prune images") }}</label>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">{{ _("Cron schedule (blank = manual)") }}</label>
+          <input class="form-control font-mono" id="job-cron" placeholder="{{ _('0 4 * * 0  or  @weekly') }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">{{ _("Notify") }}</label>
+          <select class="form-control" id="job-email">
+            <option value="">{{ _("Never") }}</option>
+            <option value="onerror">{{ _("On error") }}</option>
+            <option value="always">{{ _("Always") }}</option>
+          </select>
+        </div>
+      </div>
+      <label class="flex items-center gap-2 mb-2" title="{{ _("Images built from a Dockerfile here aren't in any registry, so pulling them fails") }}"><input type="checkbox" id="job-skip-local"> {{ _("Pull and Update skip images built on this NAS") }}</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="job-enabled" checked> {{ _("Enabled") }}</label>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- Output Modal -->
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const COMPOSE_DIR = {{ settings.compose_dir|tojson }};
+const enc = encodeURIComponent;
+let editor = null;
+let editStackId = null;
+let editFile = null;
+let examples = [];
+let exampleSel = null;
+
+function isDark() {
+  return document.documentElement.getAttribute('data-theme') === 'dark';
+}
+
+function stateClass(state) {
+  if (!state) return '';
+  if (state.toLowerCase() === 'running') return 'state-running';
+  if (state.toLowerCase() === 'exited') return 'state-exited';
+  return 'state-other';
+}
+
+// lang ('json', 'yaml', 'log') highlights the text; without it the text stays plain
+function showOutput(title, text, lang) {
+  document.getElementById('output-title').textContent = title;
+  setCode('output-box', text, lang || 'plain');
+  openModal('output-modal');
+}
+
+function opts(list, sel) {
+  return list.map(o => {
+    const [v, t] = Array.isArray(o) ? o : [o, o];
+    return `<option value="${esc(v)}"${String(v) === String(sel) ? ' selected' : ''}>${esc(t)}</option>`;
+  }).join('');
+}
+
+function errBox(e) { return `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
+function spin() { return `<div style="padding:16px"><span class="spinner"></span></div>`; }
+
+function suggestPath(prefix) {
+  const name = document.getElementById(`${prefix}-name`).value.trim();
+  const path = document.getElementById(`${prefix}-path`);
+  if (!path.dataset.touched && name) path.value = `${COMPOSE_DIR.replace(/\/$/, '')}/${name}`;
+}
+document.addEventListener('input', e => {
+  if (e.target.id && e.target.id.endsWith('-path')) e.target.dataset.touched = '1';
+});
+
+// ---- Add stack ----
+
+function addStackVia(kind) {
+  if (!kind) return;
+  const reset = ids => ids.forEach(id => { const el = document.getElementById(id); el.value = ''; delete el.dataset.touched; });
+  if (kind === 'blank') {
+    document.getElementById('file-modal-title').textContent = _('Add Stack');
+    reset(['file-id', 'file-name', 'file-path', 'file-desc']);
+    openModal('file-modal');
+  } else if (kind === 'example') {
+    reset(['example-name', 'example-path', 'example-desc', 'example-filter']);
+    openModal('example-modal');
+    loadExamples();
+  } else if (kind === 'url') {
+    reset(['url-url', 'url-name', 'url-path', 'url-desc']);
+    openModal('url-modal');
+  } else if (kind === 'container') {
+    reset(['ac-name', 'ac-path', 'ac-content']);
+    openModal('container-modal');
+    loadAcContainers();
+  } else if (kind === 'import') {
+    openImport('stacks');
+  }
+}
+
+// The import dialog serves stacks and Dockerfiles.
+const IMPORT_KINDS = {
+  stacks: {
+    title: _('Import existing stacks'), api: '/compose/api/files',
+    help: esc(_('Lists the folders, up to four levels down, that contain a compose file (compose.yml, docker-compose.yml or <folder>.yml).')),
+  },
+  dockerfiles: {
+    title: _('Import existing Dockerfiles'), api: '/compose/api/dockerfiles',
+    help: esc(_('Lists the folders, up to four levels down, that contain a Dockerfile but no compose file. The whole folder is its build context, so the files it copies in come along. The name becomes the image name.')),
+  },
+};
+let importKind = 'stacks';
+
+function openImport(kind) {
+  importKind = kind;
+  document.getElementById('import-title').textContent = IMPORT_KINDS[kind].title;
+  document.getElementById('import-help').innerHTML = IMPORT_KINDS[kind].help;
+  document.getElementById('import-path').value = COMPOSE_DIR;
+  document.getElementById('import-copy-dest').textContent = COMPOSE_DIR.replace(/\/$/, '') + (kind === 'stacks' ? '/' : '/dockerfiles/');
+  document.getElementById('import-list').innerHTML = '';
+  openModal('import-modal');
+  scanImport();
+}
+
+async function loadExamples() {
+  const el = document.getElementById('example-list');
+  if (examples.length) { renderExamples(); return; }
+  el.innerHTML = `<div class="empty">${esc(_('Loading…'))}</div>`;
+  try {
+    examples = await get('/compose/api/examples');
+    renderExamples();
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+function renderExamples() {
+  const f = document.getElementById('example-filter').value.toLowerCase();
+  const list = examples.filter(x => !f || x.name.toLowerCase().includes(f) || (x.description || '').toLowerCase().includes(f));
+  document.getElementById('example-list').innerHTML = list.map(x =>
+    `<div class="${x.name === exampleSel ? 'active' : ''}" onclick="pickExample(${jsq(x.name)})"><strong>${esc(x.name)}</strong><small>${esc(x.description || '')}</small></div>`
+  ).join('') || `<div class="empty">${esc(_('No matches'))}</div>`;
+}
+
+function pickExample(name) {
+  exampleSel = name;
+  const n = document.getElementById('example-name');
+  n.value = name;
+  suggestPath('example');
+  const ex = examples.find(x => x.name === name);
+  document.getElementById('example-desc').value = (ex && ex.description || '').slice(0, 200);
+  renderExamples();
+}
+
+async function createFromExample() {
+  const val = id => document.getElementById(id).value.trim();
+  if (!exampleSel || !val('example-name')) { showToast(_('Pick an example and name'), 'error'); return; }
+  try {
+    const r = await post('/compose/api/files/from-example', {
+      example: exampleSel, name: val('example-name'), path: val('example-path'), description: val('example-desc'),
+    });
+    if (r.warning) showToast(r.warning, 'warning', 7000);
+    showToast(_('Stack created'), 'success');
+    closeModal('example-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function createFromUrl() {
+  const val = id => document.getElementById(id).value.trim();
+  try {
+    await post('/compose/api/files/from-url', { url: val('url-url'), name: val('url-name'), path: val('url-path'), description: val('url-desc') });
+    showToast(_('Stack created'), 'success');
+    closeModal('url-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadAcContainers() {
+  try {
+    const rows = await get('/compose/api/containers');
+    document.getElementById('ac-container').innerHTML = opts(rows.map(c => [c.name, `${c.name} (${c.image})${c.project ? ' – stack ' + c.project : ''}`]));
+    previewAutocompose();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function previewAutocompose() {
+  const c = document.getElementById('ac-container').value;
+  if (!c) return;
+  const n = document.getElementById('ac-name');
+  if (!n.value) { n.value = c; suggestPath('ac'); }
+  try {
+    document.getElementById('ac-content').value = (await get(`/compose/api/autocompose/${enc(c)}`)).content;
+  } catch (e) { document.getElementById('ac-content').value = '# ' + e.message; }
+}
+
+async function createFromContainer() {
+  const val = id => document.getElementById(id).value.trim();
+  try {
+    await post('/compose/api/files/from-container', {
+      container: val('ac-container'), name: val('ac-name'), path: val('ac-path'), content: document.getElementById('ac-content').value,
+    });
+    showToast(_('Stack created – stop the original container before bringing it up'), 'success', 6000);
+    closeModal('container-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function scanImport() {
+  const el = document.getElementById('import-list');
+  el.innerHTML = spin();
+  try {
+    const path = document.getElementById('import-path').value.trim() || COMPOSE_DIR;
+    const rows = await post(`${IMPORT_KINDS[importKind].api}/import-scan`, { path });
+      if (!rows.length) { el.innerHTML = `<div class="empty">${esc(importKind === 'stacks' ? _('No compose files found in {path} or its sub-folders', { path }) : _('No Dockerfiles found in {path} or its sub-folders', { path }))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table><thead><tr><th></th><th>${esc(_('Name'))}</th><th>${esc(_('Directory'))}</th><th>${esc(_('File'))}</th></tr></thead><tbody>` +
+      rows.map((r, i) => `<tr>
+        <td><input type="checkbox" class="imp-chk" data-i="${i}" ${r.registered ? 'disabled' : (r.name_taken ? '' : 'checked')}></td>
+        <td>${r.registered ? `${esc(r.name)} <span class="badge badge-muted">${esc(_('registered'))}</span>`
+                           : `<input class="form-control imp-name" data-i="${i}" value="${esc(r.name)}" style="padding:2px 6px">`}</td>
+        <td class="mono">${esc(r.path)}</td><td class="mono">${esc(r.file)}</td>
+      </tr>`).join('') + `</tbody></table></div>`;
+    el.dataset.rows = JSON.stringify(rows);
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+async function doImport() {
+  const el = document.getElementById('import-list');
+  const rows = JSON.parse(el.dataset.rows || '[]');
+  const items = [...document.querySelectorAll('.imp-chk:checked')].map(c => {
+    const i = +c.dataset.i;
+    const nameEl = document.querySelector(`.imp-name[data-i="${i}"]`);
+    return { path: rows[i].path, name: nameEl ? nameEl.value.trim() : rows[i].name };
+  });
+  if (!items.length) { showToast(_('Nothing selected'), 'error'); return; }
+  try {
+    const r = await post(`${IMPORT_KINDS[importKind].api}/import`, { items, copy: document.getElementById('import-copy').checked });
+    if (r.stderr) showOutput(_('Import'), _('Imported: {names}', { names: r.added.join(', ') || _('none') }) + `\n\n${r.stderr}`);
+    else { showToast(importKind === 'stacks' ? _n('Imported {n} stack', 'Imported {n} stacks', r.added.length) : _n('Imported {n} Dockerfile', 'Imported {n} Dockerfiles', r.added.length), 'success'); closeModal('import-modal'); location.reload(); }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Stacks ----
+
+function editMeta(f) {
+  document.getElementById('file-modal-title').textContent = _('Edit Stack');
+  document.getElementById('file-id').value = f.id;
+  document.getElementById('file-name').value = f.name;
+  document.getElementById('file-path').value = f.path;
+  document.getElementById('file-path').dataset.touched = '1';
+  document.getElementById('file-desc').value = f.description || '';
+  openModal('file-modal');
+}
+
+async function saveFile() {
+  const id = document.getElementById('file-id').value;
+  const data = {
+    name: document.getElementById('file-name').value.trim(),
+    path: document.getElementById('file-path').value.trim(),
+    description: document.getElementById('file-desc').value,
+  };
+  try {
+    if (id) await put(`/compose/api/files/${id}`, data);
+    else await post('/compose/api/files', data);
+    showToast(_('Stack saved'), 'success');
+    closeModal('file-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function stackCmd(id, cmd) {
+  try {
+    const r = await post(`/compose/api/files/${id}/command`, { command: cmd });
+    if (r.task) {
+      followTask(r.task, `docker compose ${cmd}`, () => loadServices(id));
+    } else {
+      showOutput(`docker compose ${cmd}`, (r.stdout || '') + (r.stderr ? '\n' + r.stderr : '') || _('(no output)'),
+                 cmd === 'config' ? 'yaml' : 'log');
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function stackMenu(id, action) {
+  if (!action) return;
+  const files = await get('/compose/api/files');
+  const f = files.find(x => x.id === id);
+  if (action === 'edit') return editMeta(f);
+  if (action === 'backup') return runTask(`/compose/api/files/${id}/backup`, {}, `Backup ${f.name}`);
+  if (action === 'delete') {
+    if (!confirm(_('Remove stack "{name}" from ThothNAS?', { name: f.name }))) return;
+    const down = confirm(_('Run "docker compose down" first?') + '\n\n' + _('OK = down, Cancel = leave containers running'));
+    const purge = confirm(_('DELETE the directory {path} and all files in it?', { path: f.path }) + '\n\n' + _('OK = delete, Cancel = keep files'));
+    try {
+      await del(`/compose/api/files/${id}?down=${down ? 1 : 0}&purge=${purge ? 1 : 0}`);
+      showToast(_('Stack removed'), 'success');
+      location.reload();
+    } catch (e) { showToast(e.message, 'error'); }
+    return;
+  }
+  stackCmd(id, action);
+}
+
+function allCmd(cmd) {
+  if (cmd === 'down' && !confirmAction(_('Run "docker compose down" on ALL stacks?'))) return;
+  runTask('/compose/api/files/command', { command: cmd }, _('docker compose {command} on all stacks', { command: cmd }), loadAllServices);
+}
+
+async function loadServices(id) {
+  const el = document.getElementById(`services-${id}`);
+  if (!el) return;
+  el.innerHTML = `<span class="spinner"></span>`;
+  try {
+    const svcs = await get(`/compose/api/files/${id}/services`);
+    if (!svcs.length) { el.innerHTML = `<div class="text-muted text-sm">${esc(_('No services'))}</div>`; return; }
+    el.innerHTML = svcs.map(s => {
+      const name = s.Service || s.Name || '?';
+      const n = jsq(name);
+      const running = (s.State || '').includes('running');
+      return `<div class="svc-row">
+        <span class="text-sm"><strong>${esc(name)}</strong> <span class="text-muted">${esc(s.Image || '')}</span></span>
+        <span class="flex items-center gap-2">
+          ${statusBadge(running, _('Running'), esc(s.State || _('Stopped')))}
+          <span class="svc-actions">
+            ${running
+              ? `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'restart')" title="${esc(_('Restart'))}"><i class="fa fa-rotate-right"></i></button>
+                 <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
+              : `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'up')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+            <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'recreate')" title="${esc(_('Recreate'))}"><i class="fa fa-arrows-rotate"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'logs')" title="${esc(_('Logs'))}"><i class="fa fa-scroll"></i></button>
+          </span>
+        </span>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="text-sm text-muted">${esc(e.message)}</div>`;
+  }
+}
+
+// A few stacks at a time: each one runs docker compose twice on the server.
+async function loadAllServices() {
+  const ids = [...document.querySelectorAll('[id^="services-"]')].map(el => +el.id.split('-')[1]);
+  const worker = async () => { while (ids.length) await loadServices(ids.shift()); };
+  await Promise.all(Array.from({ length: 4 }, worker));
+}
+document.addEventListener('DOMContentLoaded', loadAllServices);
+
+async function svcCmd(id, svc, cmd) {
+  try {
+    const r = await post(`/compose/api/files/${id}/services/${enc(svc)}/command`, { command: cmd });
+    if (r.task) followTask(r.task, `${svc}: ${cmd}`, () => loadServices(id));
+    else showOutput(_('Logs: {name}', { name: svc }), r.stdout || r.stderr || _('(no output)'), 'log');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Stack editor ----
+
+function cmMode(name) {
+  if (/\.ya?ml$/i.test(name)) return 'yaml';
+  if (/(^|\.)env$|\.sh$|^Dockerfile/i.test(name)) return 'shell';
+  return null;
+}
+
+function setEditor(content, name) {
+  const ta = document.getElementById('cm-host');
+  if (editor) { editor.toTextArea(); editor = null; }
+  ta.value = content;
+  editor = CodeMirror.fromTextArea(ta, {
+    mode: cmMode(name), theme: isDark() ? 'dracula' : 'default',
+    lineNumbers: true, indentUnit: 2, tabSize: 2, indentWithTabs: false, lineWrapping: true,
+  });
+  setTimeout(() => editor.refresh(), 50);
+}
+
+// The code fields in the dialogs (generated compose file, Dockerfile, script, config)
+// get an editor too. The textarea stays the field: its .value reads and writes the editor.
+function codeBox(id, mode, height) {
+  const ta = document.getElementById(id);
+  const cm = CodeMirror.fromTextArea(ta, {
+    mode, theme: isDark() ? 'dracula' : 'default',
+    lineNumbers: true, indentUnit: 2, tabSize: 2, indentWithTabs: false, lineWrapping: true,
+  });
+  cm.setSize(null, height);
+  Object.defineProperty(ta, 'value', {
+    configurable: true,
+    get: () => cm.getValue(),
+    set: v => {
+      cm.setOption('theme', isDark() ? 'dracula' : 'default');
+      cm.setValue(String(v ?? ''));
+      setTimeout(() => cm.refresh());  // the dialog may only just be opening
+    },
+  });
+  return cm;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  codeBox('ac-content', 'yaml', 340);
+  codeBox('df-body', 'shell', 260);
+  const named = (id, nameId, fallback) => {
+    const cm = codeBox(id, fallback, 150), nameEl = document.getElementById(nameId);
+    const pick = () => cm.setOption('mode', cmMode(nameEl.value.trim()) || fallback);
+    nameEl.addEventListener('input', pick);
+    return pick;  // openDockerfile calls it after filling the name
+  };
+  window.dfScriptMode = named('df-script', 'df-script-name', 'shell');
+  window.dfConfMode = named('df-conf', 'df-conf-name', null);
+});
+
+async function editStack(id, name) {
+  editStackId = id;
+  document.getElementById('content-modal-title').textContent = _('Edit — {name}', { name });
+  openModal('content-modal');
+  await refreshStackFiles();
+}
+
+async function refreshStackFiles(select) {
+  const r = await get(`/compose/api/files/${editStackId}/files`);
+  const target = select || editFile && r.files.some(f => f.name === editFile) && editFile || r.compose || 'compose.yml';
+  const names = r.files.map(f => f.name);
+  const links = Object.fromEntries(r.files.map(f => [f.name, f.links || []]));
+  if (!names.includes(target)) names.unshift(target);
+  document.getElementById('editor-files').innerHTML = names.map(n =>
+    `<div class="${n === target ? 'active' : ''}" onclick="openStackFile(${jsq(n)})">${esc(n)}${n === r.compose ? ' ★' : ''}` +
+    (links[n]?.length ? `<div class="text-sm text-muted">also ${esc(links[n].join(', '))}</div>` : '') + `</div>`
+  ).join('');
+  document.getElementById('editor-files').dataset.compose = r.compose;
+  await loadStackFile(target);
+}
+
+async function loadStackFile(name) {
+  editFile = name;
+  document.getElementById('editor-delete').disabled = name === document.getElementById('editor-files').dataset.compose;
+  try {
+    const r = await get(`/compose/api/files/${editStackId}/file?name=${enc(name)}`);
+    document.getElementById('editor-path').textContent = r.path;
+    setEditor(r.content || '', name);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function openStackFile(name) { refreshStackFiles(name); }
+
+function newStackFile() {
+  const name = document.getElementById('editor-newfile').value.trim();
+  if (!name) return;
+  document.getElementById('editor-newfile').value = '';
+  refreshStackFiles(name);
+}
+
+async function saveStackFile(andUp) {
+  try {
+    await put(`/compose/api/files/${editStackId}/file`, { name: editFile, content: editor ? editor.getValue() : '' });
+    showToast(`${editFile} saved`, 'success');
+    if (andUp) {
+      closeModal('content-modal');
+      stackCmd(editStackId, 'up');
+    } else {
+      refreshStackFiles(editFile);
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteStackFile() {
+  if (!confirmAction(_('Delete {name}?', { name: editFile }))) return;
+  try {
+    await del(`/compose/api/files/${editStackId}/file?name=${enc(editFile)}`);
+    showToast(_('Deleted'), 'success');
+    editFile = null;
+    refreshStackFiles();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function validateStack() {
+  try {
+    await put(`/compose/api/files/${editStackId}/file`, { name: editFile, content: editor ? editor.getValue() : '' });
+    const r = await post(`/compose/api/files/${editStackId}/command`, { command: 'config' });
+    showOutput(r.ok ? _('Valid – resolved configuration') : _('Validation failed'), r.ok ? r.stdout : (r.stderr || r.stdout),
+               r.ok ? 'yaml' : 'log');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Containers ----
+
+async function loadContainers() {
+  const el = document.getElementById('containers-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/containers');
+    if (!Array.isArray(rows) || !rows.length) { el.innerHTML = `<div class="empty">${esc(_('No containers'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Stack'))}</th><th>${esc(_('Image'))}</th><th>${esc(_('State'))}</th><th>${esc(_('Status'))}</th><th>${esc(_('Ports'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>
+        ${rows.map(c => {
+          const id = jsq(c.id), nm = jsq(c.name);
+          const running = c.state === 'running', paused = c.state === 'paused';
+          return `<tr>
+          <td class="mono">${esc(c.name)}</td>
+          <td class="mono">${esc(c.project || '—')}</td>
+          <td class="mono">${esc(c.image)}</td>
+          <td class="nowrap"><span class="${stateClass(c.state)}">${esc(c.state)}</span></td>
+          <td class="nowrap">${esc(c.status)}</td>
+          <td class="ports">${esc(c.ports || '—')}</td>
+          <td class="nowrap">
+            ${running ? `<button class="btn btn-sm btn-warning" onclick="containerCmd(${id},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>
+                         <button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'pause')" title="${esc(_('Pause'))}"><i class="fa fa-pause"></i></button>`
+                      : paused ? `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'unpause')" title="${esc(_('Unpause'))}"><i class="fa fa-play"></i></button>`
+                      : `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
+            ${running ? `<button class="btn btn-sm btn-secondary" onclick="openShell(${nm})" title="${esc(_('Shell'))}"><i class="fa fa-terminal"></i></button>` : ''}
+            <button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'restart')" title="${esc(_('Restart'))}"><i class="fa fa-refresh"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'logs')" title="${esc(_('Logs'))}"><i class="fa fa-scroll"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'inspect')" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
+            ${running ? `<button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'top')" title="${esc(_('Processes'))}"><i class="fa fa-list-ol"></i></button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick="containerRemove(${id},${nm})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+// A shell inside the container, in a dialog that can move to its own tab
+function openShell(name) {
+  openConsoleDialog(_('Shell: {name}', { name }), `/terminal/console?type=docker&target=${enc(name)}`);
+}
+
+async function containerCmd(id, cmd) {
+  try {
+    const r = await post(`/compose/api/containers/${enc(id)}/command`, { command: cmd });
+    showToast(r.ok ? _('{command}: OK', { command: cmd }) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadContainers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function containerView(id, name, cmd) {
+  showOutput(`${cmd}: ${name}`, _('Loading…'));
+  try {
+    const r = await post(`/compose/api/containers/${enc(id)}/command`, { command: cmd });
+    setCode('output-box', r.stdout || r.stderr || _('(no output)'), cmd === 'inspect' && r.stdout ? 'json' : cmd === 'logs' ? 'log' : 'plain');
+  } catch (e) { document.getElementById('output-box').textContent = e.message; }
+}
+
+async function containerRemove(id, name) {
+  if (!confirmAction(_('Remove container {name}?', { name }))) return;
+  try {
+    const r = await post(`/compose/api/containers/${enc(id)}/command`, { command: 'remove' });
+    showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadContainers();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Images ----
+
+async function loadImages(fresh) {
+  const el = document.getElementById('images-content');
+  el.innerHTML = spin();
+  loadRegistries();
+  try {
+    const rows = await get('/compose/api/images');
+    if (!Array.isArray(rows) || !rows.length) { el.innerHTML = `<div class="empty">${esc(_('No images'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Repository'))}</th><th>${esc(_('Tag'))}</th><th>ID</th><th>${esc(_('Size'))}</th><th>${esc(_('Created'))}</th><th>${esc(_('In use'))}</th><th>${esc(_('Project'))}</th><th>${esc(_('Newer version'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>
+        ${rows.map(i => {
+          const full = i.repository !== `<none>` ? `${i.repository}:${i.tag}` : i.id;
+          const id = jsq(i.id), fq = jsq(full);
+          return `<tr>
+          <td class="mono">${esc(i.repository)}</td>
+          <td class="mono">${esc(i.tag)}</td>
+          <td class="mono" style="color:var(--text-muted)">${esc(i.id)}</td>
+          <td class="nowrap">${esc(i.size)}</td>
+          <td class="nowrap">${esc(i.created)}</td>
+          <td>${i.in_use ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : '—'}</td>
+          <td>${(i.projects || []).map(p => `<span class="badge badge-info">${esc(p)}</span>`).join(' ') || '—'}</td>
+          <td class="nowrap" data-update="${esc(full)}">${i.repository !== `<none>` && i.tag !== `<none>` ? `<span style="color:var(--text-muted)">${esc(_('checking…'))}</span>` : '—'}</td>
+          <td class="nowrap">
+            <button class="btn btn-sm btn-secondary" onclick="inspectImage(${id})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
+            ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="runTask('/compose/api/images/pull', {image: ${fq}}, _('Pull {image}', {image: ${fq}}), loadImages)" title="${esc(_('Pull latest'))}"><i class="fa fa-download"></i></button>` : ''}
+            <button class="btn btn-sm btn-secondary" onclick="tagImage(${id})" title="${esc(_('Tag'))}"><i class="fa fa-tag"></i></button>
+            ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="pushImage(${fq})" title="${esc(_('Push'))}"><i class="fa fa-upload"></i></button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick="deleteImage(${id}, ${fq})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+    loadImageUpdates(fresh);
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+// Asked after the list shows, since each image is a request to its registry
+async function loadImageUpdates(fresh) {
+  const cells = [...document.querySelectorAll('#images-content td[data-update]')];
+  let res;
+  try {
+    res = await get('/compose/api/images/updates' + (fresh ? '?fresh=1' : ''));
+  } catch (e) {
+    cells.forEach(td => { if (td.textContent !== '—') td.innerHTML = `<span class="badge badge-muted" title="${esc(e.message)}">${esc(_("couldn't check"))}</span>`; });
+    return;
+  }
+  for (const td of cells) {
+    const r = res[td.dataset.update];
+    if (!r) { if (td.textContent !== '—') td.textContent = '—'; continue; }
+    td.innerHTML = r.status === 'available' ? `<span class="badge badge-warning" title="${esc(_('The registry has a newer image for this tag. Pull it, or update the stacks that use it.'))}">${esc(_('update available'))}</span>`
+      : r.status === 'current' ? `<span class="badge badge-success">${esc(_('up to date'))}</span>`
+      : r.status === 'local' ? `<span style="color:var(--text-muted)" title="${esc(_('Built or loaded here, so there is nothing to compare'))}">—</span>`
+      : `<span class="badge badge-muted" title="${esc(r.error)}">${esc(_("couldn't check"))}</span>`;
+  }
+}
+
+function pullImage() {
+  const image = document.getElementById('pull-image').value.trim();
+  if (!image) return;
+  runTask('/compose/api/images/pull', { image }, `Pull ${image}`, loadImages);
+}
+
+async function inspectImage(id) {
+  showOutput(_('Inspect {name}', { name: id }), _('Loading…'));
+  const r = await get(`/compose/api/images/${enc(id)}/inspect`).catch(e => ({ stderr: e.message }));
+  setCode('output-box', r.stdout || r.stderr, r.stdout ? 'json' : 'plain');
+}
+
+async function tagImage(id) {
+  const target = prompt(_('New tag (repository:tag):'));
+  if (!target) return;
+  try {
+    const r = await post(`/compose/api/images/${enc(id)}/tag`, { target });
+    showToast(r.ok ? _('Tagged') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadImages();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function pushImage(image) {
+  if (!confirmAction(_('Push {image} to its registry?', { image }))) return;
+  runTask('/compose/api/images/push', { image }, `Push ${image}`);
+}
+
+async function deleteImage(id, name) {
+  if (!confirmAction(_('Delete image {name}?', { name }))) return;
+  try {
+    let r = await del(`/compose/api/images/${enc(id)}`);
+    if (!r.ok && /force|referenced|being used/i.test(r.stderr || '') && confirm(`${r.stderr}\n\n` + _('Force removal?'))) {
+      r = await del(`/compose/api/images/${enc(id)}?force=1`);
+    }
+    showToast(r.ok ? _('Deleted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadImages();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function loadRegistries() {
+  const el = document.getElementById('registries-content');
+  try {
+    const regs = await get('/compose/api/registries');
+    el.innerHTML = regs.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(_('Server'))}</th><th></th></tr></thead><tbody>` +
+      regs.map(r => `<tr><td class="mono">${esc(r)}</td><td><button class="btn btn-sm btn-secondary" onclick="registryLogout(${jsq(r)})"><i class="fa fa-right-from-bracket"></i> ${esc(_('Log out'))}</button></td></tr>`).join('') +
+      `</tbody></table></div>` : `<div class="empty">${esc(_('Not logged in to any registry'))}</div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+async function registryLogin() {
+  const val = id => document.getElementById(id).value.trim();
+  try {
+    const r = await post('/compose/api/registries/login', { server: val('reg-server'), username: val('reg-user'), password: document.getElementById('reg-pass').value });
+    document.getElementById('reg-pass').value = '';
+    showToast(r.ok ? _('Logged in') : (r.stderr || _('Login failed')), r.ok ? 'success' : 'error');
+    if (r.ok) { closeModal('registry-modal'); loadRegistries(); }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function registryLogout(server) {
+  const r = await post('/compose/api/registries/logout', { server });
+  showToast(r.ok ? _('Logged out') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+  loadRegistries();
+}
+
+// ---- Networks ----
+
+async function loadNetworks() {
+  const el = document.getElementById('networks-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/networks');
+    if (!Array.isArray(rows) || !rows.length) { el.innerHTML = `<div class="empty">${esc(_('No networks'))}</div>`; return; }
+    const builtin = ['bridge', 'host', 'none'];
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('Subnet'))}</th><th>${esc(_('Gateway'))}</th><th>${esc(_('Parent'))}</th><th>${esc(_('Containers'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>
+        ${rows.map(n => {
+          const id = jsq(n.id), nm = jsq(n.name);
+          return `<tr>
+          <td class="mono">${esc(n.name)}${n.internal ? ` <span class="badge badge-muted">${esc(_('internal'))}</span>` : ''}</td>
+          <td class="nowrap">${esc(n.driver)}</td>
+          <td class="mono">${esc(n.subnet || '—')}</td>
+          <td class="mono">${esc(n.gateway || '—')}</td>
+          <td class="mono">${esc(n.parent || '—')}</td>
+          <td class="text-sm">${esc((n.containers || []).join(', ') || '—')}</td>
+          <td class="nowrap">
+            <button class="btn btn-sm btn-secondary" onclick="inspectNetwork(${id})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
+            ${n.name !== 'host' && n.name !== 'none' ? `<button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},false)" title="${esc(_('Connect container'))}"><i class="fa fa-link"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},true)" title="${esc(_('Disconnect container'))}"><i class="fa fa-link-slash"></i></button>` : ''}
+            ${builtin.includes(n.name) ? '' : `<button class="btn btn-sm btn-danger" onclick="deleteNetwork(${id},${nm})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>`}
+          </td>
+        </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+async function inspectNetwork(id) {
+  showOutput(_('Inspect network'), _('Loading…'));
+  const r = await get(`/compose/api/networks/${enc(id)}/inspect`).catch(e => ({ stderr: e.message }));
+  setCode('output-box', r.stdout || r.stderr, r.stdout ? 'json' : 'plain');
+}
+
+async function networkConnect(id, name, disconnect) {
+  const container = prompt(disconnect ? _('Disconnect which container from {name}?', { name }) : _('Connect which container to {name}?', { name }));
+  if (!container) return;
+  const body = { container, disconnect };
+  if (!disconnect) body.ip = prompt(_('Static IP (optional):')) || '';
+  try {
+    const r = await post(`/compose/api/networks/${enc(id)}/connect`, body);
+    showToast(r.ok ? _('Done') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadNetworks();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteNetwork(id, name) {
+  if (!confirmAction(_('Remove network {name}?', { name }))) return;
+  try {
+    const r = await del(`/compose/api/networks/${enc(id)}`);
+    showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadNetworks();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function openNetworkCreate() {
+  updateNetworkFields();
+  openModal('network-modal');
+  const nics = await get('/compose/api/host/nics').catch(() => []);
+  document.getElementById('nw-parent').innerHTML = opts(nics);
+}
+
+function updateNetworkFields() {
+  const d = document.getElementById('nw-driver').value;
+  document.querySelectorAll('#network-modal .nwf').forEach(el => el.classList.toggle('hidden', !el.dataset.drivers.split(' ').includes(d)));
+  document.getElementById('nw-mode').innerHTML = d === 'ipvlan' ? opts(['l2', 'l3', 'l3s']) : opts(['bridge', 'private', 'vepa', 'passthru']);
+}
+
+async function createNetwork() {
+  const val = id => document.getElementById(id).value.trim();
+  const driver = val('nw-driver');
+  const data = {
+    name: val('nw-name'), driver, subnet: val('nw-subnet'), gateway: val('nw-gateway'), iprange: val('nw-iprange'),
+    aux: val('nw-aux'), ipv6: document.getElementById('nw-ipv6').checked, subnet6: val('nw-subnet6'), gateway6: val('nw-gateway6'),
+    internal: document.getElementById('nw-internal').checked,
+  };
+  if (driver === 'macvlan' || driver === 'ipvlan') { data.parent = val('nw-parent'); data.mode = val('nw-mode'); }
+  try {
+    const r = await post('/compose/api/networks', data);
+    if (r.ok) { showToast(_('Network created'), 'success'); closeModal('network-modal'); loadNetworks(); }
+    else showOutput(_('Create network failed'), r.stderr || r.stdout);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Volumes ----
+
+async function loadVolumes() {
+  const el = document.getElementById('volumes-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/volumes');
+    if (!Array.isArray(rows) || !rows.length) { el.innerHTML = `<div class="empty">${esc(_('No volumes'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('Mountpoint'))}</th><th>${esc(_('In use'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>
+        ${rows.map(v => {
+          const n = jsq(v.name);
+          return `<tr>
+          <td class="mono">${esc(v.name)}</td>
+          <td class="nowrap">${esc(v.driver)}</td>
+          <td class="mountpoint" title="${esc(v.mountpoint)}">${esc(v.mountpoint)}</td>
+          <td>${v.in_use ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : '—'}</td>
+          <td class="nowrap">
+            <button class="btn btn-sm btn-secondary" onclick="inspectVolume(${n})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
+            <button class="btn btn-sm btn-danger" onclick="deleteVolume(${n})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>
+          </td>
+        </tr>`;
+        }).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+async function inspectVolume(name) {
+  showOutput(_('Inspect {name}', { name }), _('Loading…'));
+  const r = await get(`/compose/api/volumes/${enc(name)}/inspect`).catch(e => ({ stderr: e.message }));
+  setCode('output-box', r.stdout || r.stderr, r.stdout ? 'json' : 'plain');
+}
+
+async function deleteVolume(name) {
+  if (!confirmAction(_('Remove volume {name}? This cannot be undone.', { name }))) return;
+  try {
+    const r = await del(`/compose/api/volumes/${enc(name)}`);
+    showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
+    if (r.ok) loadVolumes();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function createVolume() {
+  const val = id => document.getElementById(id).value.trim();
+  try {
+    const r = await post('/compose/api/volumes', { name: val('vol-name'), driver: val('vol-driver'), bind: val('vol-bind'), opts: val('vol-opts') });
+    if (r.ok) { showToast(_('Volume created'), 'success'); closeModal('volume-modal'); loadVolumes(); }
+    else showOutput(_('Create volume failed'), r.stderr || r.stdout);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function createBindPath() {
+  const val = id => document.getElementById(id).value.trim();
+  try {
+    await post('/compose/api/bindpath', { path: val('bp-path'), owner: val('bp-owner'), group: val('bp-group'), mode: val('bp-mode') });
+    showToast(_('Directory created'), 'success');
+    closeModal('bindpath-modal');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Dockerfiles ----
+
+function openDockerfile(d) {
+  d = d || {};
+  document.getElementById('df-title').textContent = d.id ? _('Edit Dockerfile') : _('New Dockerfile');
+  const set = (id, v) => { document.getElementById(id).value = v || ''; };
+  set('df-id', d.id); set('df-name', d.name); set('df-desc', d.description);
+  set('df-body', d.body || 'FROM debian:stable-slim\n'); set('df-script-name', d.script_name);
+  set('df-script', d.script); set('df-conf-name', d.conf_name); set('df-conf', d.conf);
+  dfScriptMode(); dfConfMode();
+  openModal('dockerfile-modal');
+}
+
+async function saveDockerfile() {
+  const val = id => document.getElementById(id).value;
+  const id = val('df-id');
+  const data = {
+    name: val('df-name').trim(), description: val('df-desc'), body: val('df-body'),
+    script_name: val('df-script-name').trim(), script: val('df-script'), conf_name: val('df-conf-name').trim(), conf: val('df-conf'),
+  };
+  try {
+    if (id) await put(`/compose/api/dockerfiles/${id}`, data);
+    else await post('/compose/api/dockerfiles', data);
+    showToast(_('Dockerfile saved'), 'success');
+    closeModal('dockerfile-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function buildDockerfile(id, name) {
+  const tag = prompt(_('Image tag:'), `${name}:latest`);
+  if (!tag) return;
+  const nocache = confirm(_('Build without cache?\n\nOK = --no-cache, Cancel = use cache'));
+  runTask(`/compose/api/dockerfiles/${id}/build`, { tag, nocache }, `Build ${tag}`);
+}
+
+async function deleteDockerfile(id) {
+  if (!confirmAction(_('Delete this Dockerfile?'))) return;
+  const purge = confirm(_('Also delete its folder and everything in it?'));
+  await del(`/compose/api/dockerfiles/${id}?purge=${purge ? 1 : 0}`);
+  location.reload();
+}
+
+// ---- Ports ----
+
+async function loadPorts() {
+  const el = document.getElementById('ports-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/ports');
+    if (!rows.length) { el.innerHTML = `<div class="empty">${esc(_('No published ports in registered stacks'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Host port'))}</th><th>${esc(_('Container port'))}</th><th>${esc(_('Protocol'))}</th><th>${esc(_('Host IP'))}</th><th>${esc(_('Stack'))}</th><th>${esc(_('Service'))}</th></tr></thead>
+      <tbody>${rows.map(p => `<tr>
+        <td class="mono ${p.conflict ? 'conflict' : ''}" title="${p.conflict ? esc(_('Used by more than one service')) : ''}">${esc(p.host_port || _('(random)'))}${p.conflict ? ' ⚠' : ''}</td>
+        <td class="mono">${esc(p.container_port)}</td><td>${esc(p.protocol)}</td><td class="mono">${esc(p.host_ip || '—')}</td>
+        <td>${esc(p.stack)}</td><td>${esc(p.service)}</td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+async function findFreePorts() {
+  const start = document.getElementById('free-start').value;
+  try {
+    const ports = await get(`/compose/api/ports/free?start=${start}`);
+    document.getElementById('free-ports').innerHTML = `<div class="mb-2">${esc(_('Free (not in stacks or listening): {ports}', { ports: ports.join(', ') }))}</div>`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Backups ----
+
+async function loadAppBackups() {
+  const el = document.getElementById('backups-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/backups');
+    if (!rows.length) { el.innerHTML = `<div class="empty">${esc(_('No backups (set a backup directory under Settings and use "Back up app data" or a scheduled job)'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Stack'))}</th><th>${esc(_('Date'))}</th><th>${esc(_('Paths'))}</th><th>${esc(_('Actions'))}</th></tr></thead>
+      <tbody>${rows.map(b => `<tr>
+        <td><strong>${esc(b.name)}</strong>${b.stack_id ? '' : ` <span class="badge badge-muted">${esc(_('not registered'))}</span>`}</td>
+        <td class="mono">${esc(b.date)}</td>
+        <td class="mono text-sm">${b.paths.map(esc).join(`<br>`)}</td>
+        <td class="nowrap">
+          ${b.borg ? `<span class="badge badge-muted" title="${esc(_("Made with borg, which Restore can't read"))}" translate="no">borg</span>`
+            : `<button class="btn btn-sm btn-primary" onclick="restoreAppBackup(${jsq(b.name)})" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>`}
+          <button class="btn btn-sm btn-danger" onclick="deleteAppBackup(${jsq(b.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        </td>
+      </tr>`).join('')}</tbody></table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+function restoreAppBackup(name) {
+  if (!confirmAction(_('Restore {name}? The stack is taken down and its directory and bind paths are overwritten with the backup.', { name }))) return;
+  const start = confirm(_('Start the stack after restoring?'));
+  runTask(`/compose/api/backups/${enc(name)}/restore`, { start }, `Restore ${name}`);
+}
+
+async function deleteAppBackup(name) {
+  if (!confirmAction(_('Delete the backup of {name}?', { name }))) return;
+  try {
+    await del(`/compose/api/backups/${enc(name)}`);
+    showToast(_('Backup deleted'), 'success');
+    loadAppBackups();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Jobs ----
+
+function openJob(j) {
+  j = j || {};
+  document.getElementById('job-title').textContent = j.id ? _('Edit Job') : _('Add Job');
+  document.getElementById('job-id').value = j.id || '';
+  document.getElementById('job-name').value = j.name || '';
+  document.getElementById('job-file').value = j.file_id || '';
+  document.getElementById('job-filter').value = j.filter || '';
+  document.getElementById('job-exclude').value = j.exclude || '';
+  document.getElementById('job-skip-local').checked = !!j.skip_local;
+  document.getElementById('job-filter-wrap').classList.toggle('hidden', !!j.file_id);
+  document.getElementById('job-cron').value = j.cron || '';
+  document.getElementById('job-email').value = j.email || '';
+  document.getElementById('job-enabled').checked = j.id ? !!j.enabled : true;
+  const acts = (j.action || '').split(',');
+  document.querySelectorAll('.job-act').forEach(c => { c.checked = acts.includes(c.value); });
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const val = id => document.getElementById(id).value.trim();
+  const id = val('job-id');
+  const data = {
+    name: val('job-name'), file_id: val('job-file') ? +val('job-file') : null, filter: val('job-filter'),
+    exclude: val('job-file') ? '' : val('job-exclude'),
+    skip_local: document.getElementById('job-skip-local').checked,
+    action: [...document.querySelectorAll('.job-act:checked')].map(c => c.value),
+    cron: val('job-cron'), email: val('job-email'), enabled: document.getElementById('job-enabled').checked,
+  };
+  try {
+    if (id) await put(`/compose/api/jobs/${id}`, data);
+    else await post('/compose/api/jobs', data);
+    showToast(_('Job saved'), 'success');
+    closeModal('job-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function runJob(id, name) {
+  runTask(`/compose/api/jobs/${id}/run`, {}, `Job ${name}`);
+}
+
+async function deleteJob(id) {
+  if (!confirmAction(_('Delete this job?'))) return;
+  await del(`/compose/api/jobs/${id}`);
+  location.reload();
+}
+
+// ---- Stats ----
+
+async function loadStats() {
+  const el = document.getElementById('stats-content');
+  el.innerHTML = spin();
+  try {
+    const rows = await get('/compose/api/stats');
+    if (!Array.isArray(rows) || !rows.length) { el.innerHTML = `<div class="empty">${esc(_('No running containers'))}</div>`; return; }
+    el.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>${esc(_('Name'))}</th><th>CPU %</th><th>${esc(_('Memory'))}</th><th>Mem %</th><th>${esc(_('Net I/O'))}</th><th>${esc(_('Block I/O'))}</th><th>PIDs</th></tr></thead>
+      <tbody>
+        ${rows.map(s => `<tr>
+          <td class="mono">${esc(s.name)}</td>
+          <td class="nowrap">${esc(s.cpu)}</td>
+          <td class="nowrap">${esc(s.mem_usage)}</td>
+          <td class="nowrap">${esc(s.mem_pct)}</td>
+          <td class="nowrap">${esc(s.net_io)}</td>
+          <td class="nowrap">${esc(s.block_io)}</td>
+          <td>${esc(s.pids)}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+  } catch (e) { el.innerHTML = errBox(e); }
+}
+
+// ---- Prune ----
+
+const pruneLabels = {
+  images:     _('Prune dangling images?'),
+  images_all: _('Prune ALL unused images? This will remove images not used by any container.'),
+  containers: _('Prune all stopped containers?'),
+  volumes:    _('Prune unused anonymous volumes? This will delete data.'),
+  networks:   _('Prune all unused networks?'),
+  builder:    _('Prune the build cache?'),
+  system:     _('Run docker system prune? This removes all stopped containers, unused networks, dangling images, and build cache.'),
+};
+
+async function doPrune(target) {
+  if (!confirmAction(pruneLabels[target] || _('Prune {name}?', { name: target }))) return;
+  try {
+    showToast(_('Pruning…'), 'info');
+    const r = await post('/compose/api/prune', { target });
+    showOutput(_('Prune: {name}', { name: target }), r.stdout + (r.stderr ? '\n' + r.stderr : ''));
+    showToast(r.ok ? _('Done') : _('Prune failed'), r.ok ? 'success' : 'error');
+  } catch (e) { showToast(e.message, 'error'); }
+  // Show what's left, even after a partial failure
+  const reload = { containers: loadContainers, images: loadImages, images_all: loadImages,
+                   networks: loadNetworks, volumes: loadVolumes }[target];
+  if (reload) reload();
+}
+
+// ---- Global Env ----
+
+function openEnv(e) {
+  e = e || {};
+  document.getElementById('env-title').textContent = e.id ? _('Edit Environment Variable') : _('Add Environment Variable');
+  document.getElementById('env-id').value = e.id || '';
+  document.getElementById('env-name').value = e.name || '';
+  document.getElementById('env-value').value = e.value || '';
+  openModal('env-modal');
+}
+
+async function saveEnv() {
+  const id = document.getElementById('env-id').value;
+  const data = {
+    name: document.getElementById('env-name').value.trim(),
+    value: document.getElementById('env-value').value,
+  };
+  try {
+    if (id) await put(`/compose/api/env/${id}`, data);
+    else await post('/compose/api/env', data);
+    showToast(_('Variable saved'), 'success');
+    closeModal('env-modal');
+    location.reload();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteEnv(id) {
+  if (!confirmAction(_('Delete this variable?'))) return;
+  await del(`/compose/api/env/${id}`);
+  showToast(_('Deleted'), 'success');
+  location.reload();
+}
+
+// ---- Settings ----
+
+const SETTING_KEYS = ['compose_dir', 'data_dir', 'backup_dir', 'backup_max_gb', 'docker_storage', 'log_max_mb'];
+
+async function loadSettings() {
+  try {
+    const s = await get('/compose/api/settings');
+    SETTING_KEYS.forEach(k => { document.getElementById(`set-${k}`).value = s[k] ?? ''; });
+    document.getElementById('set-live_restore').checked = s.live_restore === '1';
+    document.getElementById('set-skip_local').checked = s.skip_local === '1';
+  } catch (e) { showToast(e.message, 'error'); }
+  try {
+    const i = await get('/compose/api/docker/info');
+    document.getElementById('docker-info').innerHTML =
+      `<span translate="no">Docker ${esc(i.version)} · Compose ${esc(i.compose)} · ${esc(i.driver)}</span><br>` +
+      esc(_('Root: {path}', { path: i.root })) + ' · ' + esc(_n('{running}/{n} container running', '{running}/{n} containers running', i.containers, { running: i.running })) +
+      ' · ' + esc(_n('{n} image', '{n} images', i.images));
+  } catch (e) {
+    document.getElementById('docker-info').innerHTML =
+      `${esc(e.message)}<br><button class="btn btn-sm btn-primary mt-2" onclick="installDocker()">` +
+      `<i class="fa fa-download"></i> ${esc(_('Install Docker'))}</button>`;
+  }
+}
+
+// Same install as the Features page
+function installDocker() {
+  if (!confirmAction(_('Install Docker from the official Docker repository (download.docker.com)? Conflicting distribution packages such as docker.io are removed.'))) return;
+  runTask('/features/api/features/docker/install', {}, _('Install Docker'), loadSettings);
+}
+
+function settingsBody() {
+  const body = {};
+  SETTING_KEYS.forEach(k => { body[k] = document.getElementById(`set-${k}`).value.trim(); });
+  body.live_restore = document.getElementById('set-live_restore').checked;
+  body.skip_local = document.getElementById('set-skip_local').checked;
+  return body;
+}
+
+async function saveSettings() {
+  try {
+    await put('/compose/api/settings', settingsBody());
+    showToast(_('Settings saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function applyDocker() {
+  if (!confirmAction(_('Write /etc/docker/daemon.json and restart docker? All containers restart (unless live restore is on).'))) return;
+  try {
+    await put('/compose/api/settings', settingsBody());
+    runTask('/compose/api/docker/apply', {}, _('Apply docker settings'), loadSettings);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function restartDocker() {
+  if (!confirmAction(_('Restart the docker daemon?'))) return;
+  runTask('/compose/api/docker/restart', {}, _('Restart docker'), loadSettings);
+}
+</script>
+{% endblock %}

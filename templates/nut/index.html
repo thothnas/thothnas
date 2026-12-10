@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}{{ _("UPS") }}{% endblock %}
+{% block page_title %}{{ _("UPS") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("UPS is connected to") }}</label>
+          <select class="form-control" id="s-mode" onchange="showMode()">{% for k, v in modes.items() %}<option value="{{ k }}">{{ _(v) }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("UPS name") }}</label><input class="form-control" id="s-upsname"></div>
+      </div>
+
+      <div id="local">
+        <div class="form-group"><label class="form-label">{{ _("Description") }}</label><input class="form-control" id="s-desc"></div>
+        <div class="form-group">
+          <label class="form-label flex items-center gap-2">{{ _("Driver settings") }} <button type="button" class="btn btn-sm btn-secondary" onclick="scan()"><i class="fa fa-magnifying-glass"></i> {{ _("Detect USB UPS") }}</button></label>
+          <textarea class="form-control font-mono" id="s-driver" rows="4"></textarea>
+          <div class="text-sm text-muted mt-1">{% trans %}Most USB UPSes work with <span class="font-mono">driver = usbhid-ups</span> and <span class="font-mono">port = auto</span>. Other drivers are listed in the NUT hardware compatibility list.{% endtrans %}</div>
+        </div>
+      </div>
+
+      <div id="client" class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("NUT server address") }}</label><input class="form-control" id="s-host"></div>
+        <div class="form-group"><label class="form-label">{{ _("Power value") }}</label><input class="form-control" id="s-powervalue" type="number" min="1" max="10"></div>
+        <div class="form-group"><label class="form-label">{{ _("User") }}</label><input class="form-control" id="s-user" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">{{ _("Password") }}</label><input class="form-control" id="s-password" type="password" autocomplete="new-password"></div>
+      </div>
+
+      <div id="server" class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("User for other machines") }}</label><input class="form-control" id="s-remote_user" autocomplete="off"></div>
+        <div class="form-group"><label class="form-label">{{ _("Password") }}</label><input class="form-control" id="s-remote_password" type="password" autocomplete="new-password"></div>
+        <p class="text-sm text-muted mb-3" id="s-listen" style="grid-column:1/-1"></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Shut down") }}</label>
+          <select class="form-control" id="s-shutdown_mode">
+            <option value="onbatt">{{ _("after running on battery for") }}</option>
+            <option value="lowbatt">{{ _("when the battery is low, after") }}</option>
+          </select></div>
+        <div class="form-group"><label class="form-label">{{ _("Seconds") }}</label><input class="form-control" id="s-shutdown_timer" type="number" min="0"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-email"> {{ _("Send power events as notifications") }}</label>
+      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Status") }}</span>
+      <button class="btn btn-sm btn-secondary" onclick="load(false)"><i class="fa fa-refresh"></i></button></div>
+    <div class="card-body">
+      <div id="summary" class="mb-3"></div>
+      <details><summary class="text-sm" style="cursor:pointer">{{ _("All values") }}</summary>
+        <pre class="output-box mt-2" id="all" style="max-height:360px;overflow:auto;font-size:.8rem"></pre></details>
+    </div>
+  </section>
+</div>
+<p class="text-muted text-sm mt-3"> {% trans %}With "shared with others", other machines (including other NAS boxes) can watch this UPS on port 3493 with the user and password set here, and shut down when it tells them to. At the end of a power-failure shutdown the UPS is asked to turn itself off, if it supports that, so the machine starts again when power returns if its firmware is set to power on after a power loss.{% endtrans %} </p>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const KEYS = ['mode', 'upsname', 'desc', 'driver', 'host', 'powervalue', 'user', 'password',
+              'remote_user', 'remote_password', 'shutdown_mode', 'shutdown_timer'];
+const CHECKS = ['enabled', 'email'];
+const LABELS = { 'ups.status': _('Status'), 'battery.charge': _('Battery charge'), 'battery.runtime': _('Runtime left'),
+  'ups.load': _('Load'), 'input.voltage': _('Input voltage'), 'output.voltage': _('Output voltage'),
+  'battery.voltage': _('Battery voltage'), 'ups.realpower.nominal': _('Nominal power'), 'ups.model': _('Model'),
+  'ups.mfr': _('Maker'), 'ups.serial': _('Serial'), 'battery.date': _('Battery date') };
+const STATUS = { OL: _('on mains power'), OB: _('on battery'), LB: _('battery low'), CHRG: _('charging'), DISCHRG: _('discharging'),
+  RB: _('replace battery'), BYPASS: _('bypass'), CAL: _('calibrating'), OFF: _('off'), OVER: _('overloaded'), TRIM: _('trimming voltage'),
+  BOOST: _('boosting voltage'), FSD: _('forced shutdown') };
+
+function fmt(key, v) {
+  if (key === 'ups.status') return v.split(' ').map(s => STATUS[s] || s).join(', ');
+  if (key === 'battery.charge' || key === 'ups.load') return `${v}%`;
+  if (key === 'battery.runtime') { const m = Math.round(+v / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; }
+  if (key.endsWith('voltage')) return `${v} V`;
+  if (key === 'ups.realpower.nominal') return `${v} W`;
+  return v;
+}
+
+function showMode() {
+  const mode = document.getElementById('s-mode').value;
+  document.getElementById('local').style.display = mode === 'netclient' ? 'none' : '';
+  document.getElementById('client').style.display = mode === 'netclient' ? '' : 'none';
+  document.getElementById('server').style.display = mode === 'netserver' ? '' : 'none';
+}
+
+// fill=false only refreshes the status, leaving the form as the user has it
+async function load(fill = true) {
+  let st;
+  try { st = await get('/nut/api/state'); } catch (e) { if (fill) showToast(e.message, 'error'); return; }
+  if (fill) {
+    KEYS.forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+    CHECKS.forEach(k => { document.getElementById(`s-${k}`).checked = st.settings[k] === '1'; });
+    document.getElementById('s-listen').innerHTML = listenHint(st.listen);
+    showMode();
+  }
+  document.getElementById('status').innerHTML = statusBadge(st.active, _('Watching'), _('Off'));
+  const box = document.getElementById('summary');
+  if (!st.summary.length) {
+    box.innerHTML = `<span class="text-muted text-sm">${esc(st.settings.enabled === '1' ? _('No answer from the UPS.') : _('Turn the UPS monitor on to see its status.'))}</span>`;
+  } else {
+    box.innerHTML = `<table>` + st.summary.map(([k, v]) =>
+      `<tr><td class="text-muted" style="padding-right:16px">${esc(LABELS[k] || k)}</td><td>${esc(fmt(k, v))}</td></tr>`).join('') + `</table>`;
+    const charge = st.status['battery.charge'];
+    if (charge !== undefined) box.innerHTML += `<div class="mt-2">${progressBar(100 - +charge)}</div>`;
+  }
+  document.getElementById('all').textContent = Object.entries(st.status).map(([k, v]) => `${k}: ${v}`).join('\n') || '—';
+}
+
+async function save() {
+  const body = {};
+  KEYS.forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
+  try { const r = await put('/nut/api/settings', body); followTask(r.task, 'UPS', load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function scan() {
+  showToast(_('Looking for USB UPSes…'), 'info');
+  try {
+    const r = await post('/nut/api/scan', {});
+    if (!r.found.length) { showToast(_('No USB UPS found'), 'error'); return; }
+    document.getElementById('s-driver').value = r.found[0];
+    showToast(r.found.length > 1 ? _n('Found {n} UPS; it was filled in', 'Found {n} UPSes; the first one was filled in', r.found.length) : _('Found a UPS'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+poll(() => load(false), 15000);
+</script>
+{% endblock %}

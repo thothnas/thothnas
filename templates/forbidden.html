@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Administrators only") }}{% endblock %}
+{% block page_title %}{{ _("Administrators only") }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:560px">
+  <div class="card-body">
+    <p><i class="fa fa-lock" aria-hidden="true"></i> {{ _("Only administrators of this NAS can open this page.") }}</p>
+    <p class="text-sm text-muted">{% trans group=admin_group %}Administrators are the members of the <span class="font-mono" translate="no">{{ group }}</span>
+      group. Ask one of them if you need something changed.{% endtrans %}</p>
+    <a class="btn btn-primary" href="{{ url_for('dashboard') }}">{{ _("Go to your home page") }}</a>
+  </div>
+</div>
+{% endblock %}

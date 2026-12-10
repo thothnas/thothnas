@@ -1,0 +1,51 @@
+#!/bin/sh
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Installs every waiting update, then restarts or shuts down; "Update and
+# restart" in the web UI's Power window. ThothNAS starts it with systemd-run
+# so it is a unit of its own: when ThothNAS itself is among the updates, its
+# restart would otherwise take apt down with it. The page follows LOG and
+# reads the last line, "TN-RC <exit code>". If LOG.cancel appears before the
+# updates are done, they still finish but the system stays on.
+#
+#   tn-update-power reboot|poweroff LOG
+
+set -u
+action=${1:-}
+log=${2:-}
+case "$action" in reboot|poweroff) ;; *) echo "usage: $0 reboot|poweroff LOG" >&2; exit 2 ;; esac
+[ -n "$log" ] || { echo "usage: $0 reboot|poweroff LOG" >&2; exit 2; }
+exec >>"$log" 2>&1
+
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+echo '$ apt-get update'
+apt-get -q -o Dpkg::Use-Pty=0 update || echo "Couldn't refresh the package lists; installing the updates already known."
+
+# --with-new-pkgs: kernels and other updates that need a new package too.
+# Updates that would remove a package wait for the Updates page.
+echo '$ apt-get upgrade --with-new-pkgs'
+apt-get -y -q -o Dpkg::Use-Pty=0 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+    upgrade --with-new-pkgs
+rc=$?
+if [ "$rc" -ne 0 ]; then
+    echo "Installing the updates failed, so the system stays on."
+    echo "TN-RC $rc"
+    exit "$rc"
+fi
+if [ -e "$log.cancel" ]; then
+    echo "Updates installed. Stopped from the web page, so the system stays on."
+    echo "TN-RC 0"
+    exit 0
+fi
+if [ "$action" = reboot ]; then echo "Updates installed. Restarting..."; else echo "Updates installed. Shutting down..."; fi
+echo "TN-RC 0"
+# Time for the page to read the last lines
+sleep 5
+systemctl "$action"

@@ -1,0 +1,42 @@
+---
+# KVM feature post-uninstall tasks: undo apparmor_unix.yml. Anything the
+# admin added to the local include files stays.
+- name: Remove ThothNAS's block from the libvirt AppArmor profiles
+  blockinfile:
+    path: "/etc/apparmor.d/local/{{ item }}"
+    marker: "# {mark} ThothNAS: unix sockets on kernels that mediate them"
+    state: absent
+  loop: "{{ libvirt_apparmor_local }}"
+  failed_when: false
+
+- name: Find the VM profiles
+  find:
+    paths: /etc/apparmor.d/libvirt
+    patterns: '^(TEMPLATE\.qemu|libvirt-[0-9a-f-]{36})$'
+    use_regex: true
+  register: libvirt_vm_profiles
+  failed_when: false
+
+- name: Remove ThothNAS's ABI line from the VM profiles and their template
+  blockinfile:
+    path: "{{ item.path }}"
+    marker: "# {mark} ThothNAS: unix sockets on kernels that mediate them"
+    state: absent
+  loop: "{{ libvirt_vm_profiles.files | default([]) }}"
+  failed_when: false
+
+- name: Remove ThothNAS's libvirtd drop-ins
+  file:
+    path: "/etc/systemd/system/libvirtd.service.d/{{ item }}"
+    state: absent
+  loop:
+    - thothnas-apparmor.conf
+    # Written by modules/kvm.py (sync_dropins): waiting for pools and the start delay
+    - thothnas-wait-pools.conf
+    - thothnas-start-delay.conf
+  register: libvirtd_dropin
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: libvirtd_dropin is changed

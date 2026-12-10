@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="{{ locale() }}" dir="{{ locale_direction() }}"{% if ui_mode %} data-theme="{{ ui_mode }}"{% endif %}>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ (target ~ ' – Terminal')|tab_title }}</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='img/thothnas_32.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% include "_appearance_head.html" %}
+  {% include "_systems_head.html" %}
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/xterm/xterm.css') }}">
+  <style>
+    html, body { height: 100%; margin: 0; background: #0d1117; }
+    body { display: flex; flex-direction: column; }
+    .console-bar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #161b22;
+                   border-bottom: 1px solid #30363d; color: #c9d1d9; font-size: .82rem; flex-shrink: 0; }
+    .console-bar button { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; border-radius: 6px;
+                          padding: 3px 10px; font-size: .8rem; cursor: pointer; }
+    .console-bar button:hover { border-color: #58a6ff; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #3fb950; display: inline-block; }
+    .status-dot.disconnected { background: #6e7681; }
+    #terminal-container { flex: 1; min-height: 0; padding: 6px; overflow: hidden; }
+  </style>
+</head>
+<body>
+  <div class="console-bar">
+    <span class="status-dot disconnected" id="status-dot"></span>
+    <span class="font-mono" translate="no">{{ target }}</span> <span id="status-text" style="color:#8b949e">{{ _("Disconnected") }}</span>
+    <span style="flex:1"></span>
+    <button onclick="reconnect()" id="reconnect" hidden><i class="fa fa-rotate-right"></i> {{ _("Reconnect") }}</button>
+  </div>
+  <div id="terminal-container" data-unavailable="{{ _('%(name)s is not available (is it running?)', name=target) }}"></div>
+
+{% set i18n_js = js_catalog_url() %}{% if i18n_js %}<script src="{{ i18n_js }}"></script>{% endif %}
+<script>
+// This page has no main.js: terminal.js's text is looked up here
+function _(msg, vars) {
+  const s = (window.TN_I18N && TN_I18N.messages || {})[msg];
+  const out = typeof s === 'string' && s ? s : msg;
+  return vars ? out.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : out;
+}
+</script>
+<script src="{{ url_for('static', filename='vendor/xterm/xterm.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/xterm-addon-fit/xterm-addon-fit.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/socket.io/socket.io.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/terminal.js') }}"></script>
+<script>
+const TARGET = {{ target|tojson }}, TYPE = {{ ctype|tojson }};
+const terminal = createTerminal(document.getElementById('terminal-container'), (connected, text) => {
+  document.getElementById('status-dot').className = 'status-dot' + (connected ? '' : ' disconnected');
+  document.getElementById('status-text').textContent = connected ? '' : text;
+  document.getElementById('reconnect').hidden = connected;
+}, { xterm: {{ xterm|tojson }} });
+function reconnect() { terminal.connect(TARGET, TYPE); }
+{% if available %}
+reconnect();
+{% else %}
+terminal.term.write(`\x1b[31m${document.getElementById('terminal-container').dataset.unavailable}\x1b[0m\r\n`);
+{% endif %}
+</script>
+</body>
+</html>

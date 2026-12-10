@@ -1,0 +1,83 @@
+---
+# Docker feature pre-install tasks: add Docker's official apt repository
+# (https://docs.docker.com/engine/install/debian/) and remove the
+# distribution packages that conflict with docker-ce.
+- name: Set Docker repository facts
+  set_fact:
+    docker_repo_url: "https://download.docker.com/linux/{{ 'ubuntu' if ansible_facts.distribution == 'Ubuntu' else 'debian' }}"
+    docker_keyring: /etc/apt/keyrings/docker.asc
+
+- name: Get package architecture
+  command: dpkg --print-architecture
+  register: dpkg_arch
+  changed_when: false
+
+- name: Remove conflicting distribution packages
+  apt:
+    name:
+      - docker.io
+      - docker-doc
+      - docker-compose
+      - podman-docker
+      - containerd
+      - runc
+    state: absent
+
+# Another sources file for the same URL with a different Signed-By makes apt
+# refuse to run at all, so an existing setup (other than a legacy docker.list,
+# which is replaced below) is left as it is
+- name: Look for an existing Docker repository
+  shell: >-
+    grep -lsE 'download\.docker\.com' /etc/apt/sources.list /etc/apt/sources.list.d/*
+    | grep -vxE '/etc/apt/sources.list.d/docker\.(list|sources)' || true
+  register: docker_other_repo
+  changed_when: false
+
+- name: Keep the existing Docker repository
+  debug:
+    msg: "Using the Docker repository already configured in {{ docker_other_repo.stdout_lines | join(', ') }}"
+  when: docker_other_repo.stdout != ""
+
+- name: Add Docker repository
+  when: docker_other_repo.stdout == ""
+  block:
+    - name: Update package lists
+      include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+    - name: Install repository prerequisites
+      apt:
+        name:
+          - ca-certificates
+          - curl
+        state: present
+
+    - name: Ensure keyring directory exists
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+
+    - name: Download Docker repository key
+      get_url:
+        url: "{{ docker_repo_url }}/gpg"
+        dest: "{{ docker_keyring }}"
+        mode: '0644'
+        force: true
+
+    # A docker.list from a manual install would conflict with the .sources file below
+    - name: Remove legacy Docker repository file
+      file:
+        path: /etc/apt/sources.list.d/docker.list
+        state: absent
+
+    - name: Add Docker repository
+      copy:
+        dest: /etc/apt/sources.list.d/docker.sources
+        mode: '0644'
+        content: |
+          Types: deb
+          URIs: {{ docker_repo_url }}
+          Suites: {{ ansible_facts.distribution_release }}
+          Components: stable
+          Architectures: {{ dpkg_arch.stdout }}
+          Signed-By: {{ docker_keyring }}

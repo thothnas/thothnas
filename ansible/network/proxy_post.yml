@@ -1,0 +1,14 @@
+---
+# Reverse proxy feature post-install tasks: the proxy is an nginx of its own
+# (thothnas-proxy.service, written by modules/proxy.py), so the nginx.service
+# the package just started with its default site is stopped; it would hold
+# port 80. Not when nginx was installed before: then it's the owner's.
+# Vars: fresh_install, proxy_nginx_before (from proxy_pre.yml)
+- name: Stop the system's nginx, which the proxy doesn't use
+  systemd:
+    name: nginx
+    state: stopped
+    enabled: false
+  when:
+    - fresh_install | default(true)
+    - not (proxy_nginx_before.stdout | default('')).startswith('ii')

@@ -1,0 +1,38 @@
+---
+- name: Apply WireGuard tunnel configuration
+  hosts: localhost
+  become: true
+  vars:
+    interface: "{{ tunnel.interface }}"
+    config_file: "/etc/wireguard/{{ interface }}.conf"
+
+  tasks:
+    - name: Ensure WireGuard config directory exists
+      file:
+        path: /etc/wireguard
+        state: directory
+        mode: '0700'
+
+    - name: Write WireGuard config file
+      copy:
+        content: "{{ config_content }}"
+        dest: "{{ config_file }}"
+        mode: '0600'
+
+    - name: Check if interface is up
+      shell: wg show {{ interface | quote }} > /dev/null 2>&1 && echo "up" || echo "down"
+      register: wg_state
+
+    # shell, not command: the process substitution needs bash.
+    - name: Reload config if tunnel is running
+      shell: wg syncconf {{ interface | quote }} <(wg-quick strip {{ interface | quote }})
+      args:
+        executable: /bin/bash
+      when: wg_state.stdout == "up"
+      register: syncconf_result
+
+    - name: Enable wg-quick service at boot
+      systemd:
+        name: "wg-quick@{{ interface }}"
+        enabled: "{{ tunnel.enabled | bool }}"
+      ignore_errors: true

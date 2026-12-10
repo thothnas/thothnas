@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ title or _('User Guide') }}{% endblock %}
+{% block page_title %}{{ _("User Guide") }}{% endblock %}
+
+{% block topbar_actions %}
+{% if pdf_url %}
+<a class="btn btn-sm btn-secondary" href="{{ pdf_url }}" target="_blank" rel="noopener" title="{{ _('The whole guide as one PDF, for reading offline or printing') }}">
+  <i class="fa fa-file-pdf"></i> {{ _("PDF") }}</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% if missing %}
+<div class="alert alert-info"><i class="fa fa-book" aria-hidden="true"></i>
+  <span>{% trans %}The user guide isn't installed on this system.{% endtrans %}</span></div>
+{% else %}
+<div class="guide-search">
+  <input class="form-control" id="guide-q" type="search" placeholder="{{ _('Search the guide') }}" aria-label="{{ _('Search the guide') }}"
+         autocomplete="off" spellcheck="false">
+  <div class="guide-results hidden" id="guide-results" role="listbox"></div>
+</div>
+<div class="guide-layout">
+  <nav class="guide-nav card" aria-label="{{ _('Chapters') }}">
+    <a href="{{ url_for('guide.index') }}" class="guide-ch{% if name == 'README' %} active{% endif %}">{{ _("Introduction") }}</a>
+    {% for c in chapters %}
+    <a href="{{ url_for('guide.chapter', name=c.id) }}" class="guide-ch{% if c.id == name %} active{% endif %}">{{ c.title }}</a>
+    {% if c.id == name and heads %}
+    <div class="guide-heads">
+      {% for h in heads %}<a href="#{{ h.id }}">{{ h.text }}</a>{% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+  </nav>
+
+  <article class="guide-body card">
+    {{ body|safe }}
+    {% if prev or next %}
+    <div class="guide-pager">
+      {% if prev %}<a class="btn btn-secondary" href="{{ url_for('guide.chapter', name=prev.id) }}"><i class="fa fa-arrow-left"></i> {{ prev.title }}</a>{% else %}<span></span>{% endif %}
+      {% if next %}<a class="btn btn-secondary" href="{{ url_for('guide.chapter', name=next.id) }}">{{ next.title }} <i class="fa fa-arrow-right"></i></a>{% endif %}
+    </div>
+    {% endif %}
+  </article>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(() => {
+  const q = document.getElementById('guide-q');
+  const box = document.getElementById('guide-results');
+  if (!q) return;
+  let timer = null, seq = 0;
+
+  const show = hits => {
+    box.innerHTML = hits.length ? hits.map(h => `<a class="guide-hit" href="${esc(h.url)}" role="option">
+        <span class="guide-hit-title">${esc(h.heading)}</span>
+        <span class="guide-hit-ch">${esc(h.chapter)}</span>
+        <span class="guide-hit-text">${esc(h.snippet)}</span></a>`).join('')
+      : `<div class="guide-hit-none">${esc(_('Nothing found'))}</div>`;
+    box.classList.remove('hidden');
+  };
+  q.addEventListener('input', () => {
+    clearTimeout(timer);
+    const term = q.value.trim();
+    if (!term) { box.classList.add('hidden'); return; }
+    timer = setTimeout(async () => {
+      const mine = ++seq;
+      try {
+        const hits = await get(`/guide/api/search?q=${encodeURIComponent(term)}`);
+        if (mine === seq) show(hits);
+      } catch (e) { showToast(e.message, 'error'); }
+    }, 200);
+  });
+  q.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { q.value = ''; box.classList.add('hidden'); }
+    if (e.key === 'Enter') box.querySelector('.guide-hit')?.click();
+    if (e.key === 'ArrowDown') { e.preventDefault(); box.querySelector('.guide-hit')?.focus(); }
+  });
+  box.addEventListener('keydown', e => {
+    const hit = e.target.closest('.guide-hit');
+    if (!hit) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); (hit.nextElementSibling || hit).focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (hit.previousElementSibling || q).focus(); }
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.guide-search')) box.classList.add('hidden');
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-microvm-list-disks — print a VM's data disks, one per line, sorted by
+# name — the order tn-microvm-run attaches them in (/dev/vdb, /dev/vdc,
+# ...):
+#   <name> TAB <path> TAB <readonly 0|1> TAB <backup 0|1> TAB <fstype>
+# The paths are worked out by ThothNAS (modules/microvm.py, _disk_path) and
+# written to the VM's configuration file.
+#
+# Usage: tn-microvm-list-disks <vm-name>
+
+set -eu
+
+VMNAME="${1:?usage: tn-microvm-list-disks <vm-name>}"
+VM_CONF="/etc/thothnas/microvm/vms/${VMNAME}.json"
+
+if [ ! -f "$VM_CONF" ]; then
+    echo "ERROR: VM '${VMNAME}' not found in configuration." >&2
+    exit 1
+fi
+
+jq -r '.disks | sort_by(.name)[] | [.name, .path, .readonly, .backup, .fstype] | @tsv' "$VM_CONF"

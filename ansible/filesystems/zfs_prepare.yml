@@ -1,0 +1,285 @@
+---
+# ZFS feature pre-install tasks.
+#
+# When an installed kernel ships the zfs module (Proxmox, Ubuntu), ZFS comes
+# from that vendor's repository as is: no backports, no DKMS. That holds even
+# when another kernel is running, e.g. right after installing the Proxmox
+# kernel; the module is then there once that kernel is booted. Proxmox's
+# zfsutils-linux must come from the Proxmox repository, as Debian's would
+# not match its kernel module.
+#
+# On Armbian, whose repository has its own ZFS packages built for its
+# kernels (trixie-utils), those are used, with zfs-dkms building the module.
+# When Armbian's zfs-dkms and zfsutils-linux are different versions, which
+# then break each other, the distribution's own are used instead (on Ubuntu
+# pinned to the Ubuntu archive, as Armbian's are newer).
+#
+# Otherwise (a stock Debian kernel) ZFS comes from backports (a newer OpenZFS
+# that keeps up with newer kernels) and zfs-dkms builds the module, with
+# headers for the running kernel, plus the headers metapackage when it
+# matches the installed kernel metapackage, so kernel upgrades get theirs
+# too. Those go into the feature's metapackage through extra_packages, so
+# uninstalling ZFS removes them again. Debian keeps ZFS in contrib, which
+# tn-apt-enable-component adds to the existing Debian entries along with a
+# backports entry if there is none; a pin makes only the ZFS packages
+# follow backports.
+
+# Modules under updates/ are DKMS builds, not the kernel's own
+- name: Find kernels that ship a zfs module
+  shell: find /lib/modules -name 'zfs.ko*' -not -path '*/updates/*' | cut -d/ -f4 | sort -uV
+  register: zfs_kernels
+  changed_when: false
+  check_mode: false
+
+# By the repository's origin (o=Armbian), not its address: Armbian has many
+# mirrors. Any version counts, as a backports pin from an earlier install
+# makes backports the candidate.
+- name: Check whether Armbian's repository has ZFS
+  shell: |
+    global=$(apt-cache policy)
+    apt-cache policy zfs-dkms | sed -n 's/^ *[0-9-]\{1,\} \(.* Packages\)$/\1/p' | while read -r src; do
+      printf '%s\n' "$global" | grep -F -A1 " $src" | grep -q 'release o=Armbian,' && { echo armbian; break; }
+    done
+    true
+  environment:
+    LC_ALL: C
+  register: zfs_origin
+  changed_when: false
+  check_mode: false
+
+# Both are built from one source, so the newest of each must be the same
+# version: Armbian's resolute arm64 utilities stayed at 2.4.4-1 while its
+# zfs-dkms (built once for all architectures) moved to 2.4.4-3, which that
+# zfsutils-linux Breaks. apt then took zfs-dkms from an Ubuntu kernel image
+# (they Provide it) rather than fail. The version tables list newest first.
+- name: Check Armbian's ZFS packages belong together
+  shell: |
+    top() { apt-cache policy "$1" | sed -n 's/^ \(\*\*\*\|   \) \([^ ]\{1,\}\) -\{0,1\}[0-9]\{1,\}$/\2/p' | head -n1; }
+    echo "$(top zfs-dkms) $(top zfsutils-linux)"
+  environment:
+    LC_ALL: C
+  register: zfs_armbian_versions
+  changed_when: false
+  check_mode: false
+  when: zfs_origin.stdout | trim == 'armbian'
+
+- name: Compare Armbian's ZFS versions
+  set_fact:
+    zfs_armbian_mismatch: >-
+      {{ zfs_origin.stdout | trim == 'armbian' and
+         (zfs_armbian_versions.stdout.split() | length != 2
+          or zfs_armbian_versions.stdout.split() | unique | length != 1) }}
+
+- name: Decide how ZFS is provided
+  set_fact:
+    zfs_vendor: "{{ zfs_kernels.stdout_lines | length > 0 }}"
+    zfs_armbian: "{{ zfs_kernels.stdout_lines | length == 0 and zfs_origin.stdout | trim == 'armbian' and not zfs_armbian_mismatch }}"
+    zfs_ubuntu: "{{ zfs_kernels.stdout_lines | length == 0 and ansible_facts.distribution == 'Ubuntu' }}"
+    zfs_running: "{{ ansible_facts.kernel in zfs_kernels.stdout_lines }}"
+    zfs_proxmox: "{{ zfs_kernels.stdout_lines | select('search', '-pve$') | list | length > 0 }}"
+
+- name: Report how the zfs module is provided
+  debug:
+    msg: >-
+      {{ ('Kernel ' + ansible_facts.kernel + ' includes the zfs module') if zfs_running else
+         ('Kernel ' + zfs_kernels.stdout_lines[-1] + ' includes the zfs module; reboot into it to use ZFS '
+          + '(running ' + ansible_facts.kernel + ')') if zfs_vendor else
+         ('No installed kernel includes the zfs module: installing ZFS from '
+          + ('Armbian' if zfs_armbian else 'Ubuntu' if zfs_ubuntu else 'backports') + ' and building the module for '
+          + ansible_facts.kernel + ' with DKMS, which can take several minutes') }}
+
+- name: Warn that Armbian's ZFS packages don't belong together
+  debug:
+    msg: >-
+      Armbian's repository has zfs-dkms {{ (zfs_armbian_versions.stdout.split() + ['none', 'none'])[0] }}
+      but zfsutils-linux {{ (zfs_armbian_versions.stdout.split() + ['none', 'none'])[1] }}, which can't be
+      installed together, so {{ ansible_facts.distribution }}'s own ZFS packages are used. Once Armbian's
+      match again, Repair on the Features page moves to them.
+  when: zfs_armbian_mismatch and zfs_kernels.stdout_lines | length == 0
+
+# A backports install from before the vendor kernel was added (or from
+# before ThothNAS used Armbian's ZFS) must not keep pulling ZFS from backports
+- name: Remove the ZFS backports pin
+  file:
+    path: /etc/apt/preferences.d/thothnas-zfs
+    state: absent
+  when: zfs_vendor or zfs_armbian
+
+# Above 1000, so packages already installed from Armbian (a failed install)
+# are moved back to Ubuntu's versions
+- name: Pin ZFS packages to the Ubuntu archive
+  copy:
+    dest: /etc/apt/preferences.d/thothnas-zfs
+    mode: '0644'
+    content: |
+      # Added by ThothNAS: ZFS follows Ubuntu's own packages
+      Package: zfsutils-linux zfs-dkms zfs-zed zfs-initramfs zfs-dracut zfs-test pam-zfs-key python3-pyzfs libzfs*linux* libzpool*linux* libnvpair*linux* libuutil*linux*
+      Pin: release o=Ubuntu
+      Pin-Priority: 1001
+  when: zfs_ubuntu and not zfs_armbian
+
+- name: Install ZFS from backports
+  when: not zfs_vendor and not zfs_armbian and ansible_facts.distribution == 'Debian'
+  block:
+    - name: Enable contrib and backports
+      command: "{{ thothnas_bin }}/tn-apt-enable-component --backports contrib"
+      register: apt_sources
+      changed_when: apt_sources.stdout is search('^(Enabled|Added) ', multiline=True)
+
+    - name: Show apt source changes
+      debug:
+        msg: "{{ apt_sources.stdout_lines | default([]) }}"
+
+    - name: Pin ZFS packages to backports
+      copy:
+        dest: /etc/apt/preferences.d/thothnas-zfs
+        mode: '0644'
+        content: |
+          # Added by ThothNAS: ZFS follows {{ ansible_facts.distribution_release }}-backports
+          Package: zfsutils-linux zfs-dkms zfs-zed zfs-initramfs zfs-dracut zfs-test pam-zfs-key python3-pyzfs libzfs*linux* libzpool*linux* libnvpair*linux* libuutil*linux*
+          Pin: release n={{ ansible_facts.distribution_release }}-backports
+          Pin-Priority: 990
+
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+- name: Add DKMS and kernel headers
+  when: not zfs_vendor
+  block:
+    - name: Get package architecture
+      command: dpkg --print-architecture
+      register: dpkg_arch
+      changed_when: false
+      check_mode: false
+
+    - name: Find the kernel headers
+      include_tasks: "{{ playbook_dir }}/../common/kernel_headers.yml"
+      vars:
+        kernel_headers_for: the zfs module
+
+    # Only when it would match the kernel metapackage: headers for a kernel
+    # that isn't installed (say, stable headers on a backports kernel) are
+    # just a wasted DKMS build. Headers that follow the kernel already
+    # (Armbian's) need no metapackage.
+    - name: Check the headers metapackage matches the kernel metapackage
+      shell: |
+        [ {{ kernel_headers.follows | ternary('yes', 'no') }} = no ] || exit 0
+        img=$(dpkg-query -W -f='${Version}' linux-image-{{ dpkg_arch.stdout }} 2>/dev/null) || exit 0
+        hdr=$(apt-cache policy linux-headers-{{ dpkg_arch.stdout }} | sed -n 's/^  Candidate: //p')
+        [ -n "$img" ] && [ "$img" = "$hdr" ] && echo match || true
+      environment:
+        LC_ALL: C
+      register: headers_meta
+      changed_when: false
+      check_mode: false
+
+    # zfs-dkms with a version: Ubuntu's kernel images Provide zfs-dkms
+    # (without one), and apt would rather install one of those than fail
+    - name: Build the zfs module with DKMS
+      set_fact:
+        extra_packages: >-
+          {{ ['zfs-dkms'] + kernel_header_pkgs
+             + (['linux-headers-' + dpkg_arch.stdout] if headers_meta.stdout == 'match' else []) }}
+        package_versions: "{{ kernel_header_versions | combine({'zfs-dkms': '>= 0.8'}) }}"
+
+    # zfs-dkms builds with --enable-linux-experimental, so a kernel newer
+    # than OpenZFS supports (Armbian's edge kernels, say) isn't refused but
+    # often fails to build; say so before the long build rather than after
+    - name: Read the newest kernel this OpenZFS supports
+      shell: |
+        d=$(mktemp -d) || exit 0
+        trap 'rm -rf "$d"' EXIT
+        cd "$d" && apt-get download -q zfs-dkms >/dev/null 2>&1 || exit 0
+        dpkg-deb --fsys-tarfile zfs-dkms_*.deb | tar -xO --wildcards './usr/src/zfs-*/META' 2>/dev/null |
+          sed -n 's/^Version: *//p; s/^Linux-Maximum: *//p' | tr '\n' ' '
+      environment:
+        LC_ALL: C
+      register: zfs_meta
+      changed_when: false
+      check_mode: false
+
+    - name: Warn that the kernel is newer than OpenZFS supports
+      debug:
+        msg: >-
+          Kernel {{ ansible_facts.kernel }} is newer than OpenZFS {{ zfs_meta.stdout.split()[0] }} supports
+          (Linux {{ zfs_meta.stdout.split()[1] }} at most), so building the zfs module may fail. If it does,
+          boot an older kernel (on Armbian, its current kernel rather than edge), then install again.
+      when: zfs_meta.stdout.split() | length == 2 and
+            ansible_facts.kernel.split('-')[0].split('+')[0].split('.')[:2] | join('.') is version(zfs_meta.stdout.split()[1], '>')
+
+- name: Check zfsutils-linux comes from Proxmox
+  shell: |
+    apt-cache policy zfsutils-linux | sed -n 's/^  Candidate: //p'
+  environment:
+    LC_ALL: C
+  register: zfs_candidate
+  changed_when: false
+  check_mode: false
+  when: zfs_proxmox
+
+- name: Stop if the Proxmox repository is missing
+  fail:
+    msg: >-
+      A Proxmox kernel is installed, but zfsutils-linux would come from
+      {{ zfs_candidate.stdout or 'nowhere' }} rather than the Proxmox repository, and would not
+      match its zfs module. Add the Proxmox repository for {{ ansible_facts.distribution_release }} (installing a Proxmox
+      kernel from the Kernel page adds it), then install again.
+  when: zfs_proxmox and 'pve' not in zfs_candidate.stdout
+
+# Switching from a backports install: the backports zfsutils-linux already
+# satisfies the metapackage, so apt would keep it. Requiring the vendor's
+# (or Armbian's) version moves it (and the libraries that must match it)
+# over. For a vendor kernel, the metapackage no longer depending on zfs-dkms
+# and the headers lets the install remove those; on Armbian zfs-dkms stays
+# and moves with it. A version older than what is installed is not
+# downgraded.
+- name: Compare installed zfsutils-linux with the {{ 'Armbian' if zfs_armbian else 'vendor' }} version
+  shell: |
+    inst=$(dpkg-query -W -f='${db:Status-Abbrev} ${Version}' zfsutils-linux 2>/dev/null | sed -n 's/^ii  *//p')
+    cand=$(apt-cache policy zfsutils-linux | sed -n 's/^  Candidate: //p')
+    [ -n "$inst" ] && [ -n "$cand" ] && [ "$cand" != "(none)" ] || exit 0
+    if dpkg --compare-versions "$cand" gt "$inst"; then echo "upgrade $inst $cand"
+    elif dpkg --compare-versions "$cand" lt "$inst"; then echo "newer $inst $cand"; fi
+  environment:
+    LC_ALL: C
+  register: zfs_compare
+  changed_when: false
+  check_mode: false
+  when: zfs_vendor or zfs_armbian
+
+- name: Move zfsutils-linux to the {{ 'Armbian' if zfs_armbian else 'vendor' }} version
+  set_fact:
+    package_versions: >-
+      {{ package_versions | combine(dict((['zfsutils-linux', 'zfs-dkms'] if zfs_armbian else ['zfsutils-linux'])
+                                         | product(['>= ' + zfs_compare.stdout.split()[2]]))) }}
+  when: (zfs_vendor or zfs_armbian) and zfs_compare.stdout.startswith('upgrade')
+
+- name: Report the zfsutils-linux version change
+  debug:
+    msg: >-
+      {{ ('Moving zfsutils-linux from ' + zfs_compare.stdout.split()[1] + ' to the ' + zfs_source + ' version '
+          + zfs_compare.stdout.split()[2])
+         if zfs_compare.stdout.startswith('upgrade') else
+         ('Keeping zfsutils-linux ' + zfs_compare.stdout.split()[1] + ', newer than the ' + zfs_source + ' version '
+          + zfs_compare.stdout.split()[2] + '; it moves to the ' + zfs_source + ' packages when they catch up') }}
+  vars:
+    zfs_source: "{{ 'Armbian' if zfs_armbian else 'vendor' }}"
+  when: (zfs_vendor or zfs_armbian) and zfs_compare.stdout != ''
+
+- name: Find ZFS packages apt cannot install
+  shell: |
+    for p in {{ (['zfsutils-linux'] + extra_packages) | map('quote') | join(' ') }}; do
+      apt-cache policy "$p" | grep -q 'Candidate: [^(]' || echo "$p"
+    done
+  environment:
+    LC_ALL: C
+  register: zfs_unavailable
+  changed_when: false
+  check_mode: false
+
+- name: Stop if a package is unavailable
+  fail:
+    msg: >-
+      Not available from the configured apt sources: {{ zfs_unavailable.stdout_lines | join(', ') }}.
+      Check that your apt sources include the repository that provides ZFS for this kernel.
+  when: zfs_unavailable.stdout_lines | length > 0

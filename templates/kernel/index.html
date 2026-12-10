@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Kernel") }}{% endblock %}
+{% block page_title %}{{ _("Kernel") }}{% endblock %}
+
+{% block head %}
+<style>
+  .kernel-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+  .kernel-toolbar .spacer { flex: 1; }
+  .kernel-summary { color: var(--text-muted); font-size: .9rem; margin-bottom: 12px; }
+  .kernel-summary strong { color: var(--text); font-family: var(--font-mono); font-weight: 600; }
+  .row-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  td.title { min-width: 260px; }
+  .plan-list { font-family: var(--font-mono); font-size: .85rem; max-height: 260px; overflow: auto;
+               margin: 8px 0 0; padding-left: 20px; }
+  .tool-grid { display: grid; gap: 10px; }
+  .tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px;
+              border-top: 1px solid var(--border); }
+  .tool-row:first-child { border-top: none; }
+  .tool-row .name { flex: 1; min-width: 180px; font-weight: 600; }
+  .write-form { max-width: 640px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-kernels">{{ _("Kernels") }}</button>
+    <button class="tab" data-tab="tab-tools" onclick="loadTools()">{{ _("Boot tools") }}</button>
+    <button class="tab" data-tab="tab-write" onclick="loadWrite()">{{ _("Write ISO") }}</button>
+  </div>
+
+  <!-- Kernels -->
+  <div class="tab-panel active" id="tab-kernels">
+    <div class="kernel-summary" id="kernel-summary">{{ _("Loading…") }}</div>
+    <div class="kernel-toolbar">
+      <button class="btn btn-sm btn-secondary" onclick="loadKernels()" title="{{ _('Refresh') }}"><i class="fa fa-rotate-right"></i> {{ _("Refresh") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="openFamily()"><i class="fa fa-sitemap"></i> {{ _("Boot family") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="unsetDefault()"><i class="fa fa-rotate-left"></i> {{ _("Unset default") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="runTask('/kernel/api/update-grub', {}, 'Update GRUB', loadKernels)">
+        <i class="fa fa-arrows-rotate"></i> {{ _("Update GRUB") }}</button>
+      <span class="spacer"></span>
+      <button class="btn btn-sm btn-primary" onclick="openProxmox()"><i class="fa fa-download"></i> {{ _("Proxmox kernel") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="removeOthers()"><i class="fa fa-broom"></i> {{ _("Remove non-Proxmox kernels") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="installDebian('linux-image-amd64')"><i class="fab fa-debian"></i> {{ _("Debian kernel") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="installDebian('linux-headers-amd64')"><i class="fab fa-debian"></i> {{ _("Debian headers") }}</button>
+    </div>
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{{ _("GRUB entry") }}</th><th>{{ _("Family") }}</th><th>{{ _("Default") }}</th><th>{{ _("Boot once") }}</th><th></th></tr></thead>
+          <tbody id="kernel-rows"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Boot tools -->
+  <div class="tab-panel" id="tab-tools">
+    <p class="text-muted"> {% trans %}Rescue systems and memtest86+ added to the GRUB boot menu. ISOs are kept in /boot. Where a tool has a root or VNC password, it is <span class="font-mono">thothnas</span>.{% endtrans %} </p>
+    <section class="card"><div id="tool-rows"><div class="tool-row text-muted">{{ _("Loading…") }}</div></div></section>
+  </div>
+
+  <!-- Write ISO -->
+  <div class="tab-panel" id="tab-write">
+    <section class="card write-form">
+      <div class="card-header"><span class="card-title">{{ _("Write ISO to drive") }}</span></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="form-label" for="write-iso">{{ _("ISO") }}</label>
+          <select class="form-control" id="write-iso"></select>
+          <div class="text-muted text-sm mt-1">{{ _("ISOs in /boot, such as the boot tools") }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="write-device">{{ _("Drive") }}</label>
+          <select class="form-control" id="write-device"></select>
+          <div class="text-muted text-sm mt-1"> {{ _("Only drives with nothing mounted and no pool, array or volume members are listed. Everything on the selected drive is erased.") }} </div>
+        </div>
+        <button class="btn btn-danger" onclick="writeIso()"><i class="fab fa-usb"></i> {{ _("Write") }}</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Boot family -->
+<div class="modal-backdrop" id="family-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Boot family") }}</span>
+      <button class="modal-close" onclick="closeModal('family-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="family-select">{{ _("Family") }}</label>
+        <select class="form-control" id="family-select"></select>
+        <div class="text-muted text-sm mt-1"> {{ _("Boots the newest installed kernel of the family, including after kernel updates. A specific version falls back to the newest kernel of the same distribution when none of that version is installed. Replaces a kernel set with Set boot.") }} </div>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('family-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="setFamily()">{{ _("Set") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Proxmox install -->
+<div class="modal-backdrop" id="proxmox-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Install Proxmox kernel") }}</span>
+      <button class="modal-close" onclick="closeModal('proxmox-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label" for="proxmox-series">{{ _("Kernel series") }}</label>
+        <select class="form-control" id="proxmox-series"></select>
+        <div class="text-muted text-sm mt-1" id="proxmox-note"></div>
+      </div>
+      <p class="text-sm text-muted"> {% trans %}Adds the Proxmox no-subscription repository if needed, removes Debian firmware packages that conflict with Proxmox's, and boots the newest kernel of this series by default. ZFS follows the Proxmox packages afterwards. Reboot to use it.{% endtrans %} </p>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('proxmox-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="installProxmox()"><i class="fa fa-download"></i> {{ _("Install") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Removal confirmation -->
+<div class="modal-backdrop" id="plan-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="plan-title">{{ _("Remove") }}</span>
+      <button class="modal-close" onclick="closeModal('plan-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div id="plan-body"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('plan-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-danger" id="plan-go" disabled><i class="fa fa-trash"></i> {{ _("Remove") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let kernelState = null;
+
+// ---- Kernels ----
+async function loadKernels() {
+  try {
+    kernelState = await get('/kernel/api/kernels');
+  } catch (e) {
+    document.getElementById('kernel-summary').textContent = e.message;
+    return;
+  }
+  const s = kernelState;
+  document.getElementById('kernel-summary').innerHTML =
+    esc(_('Running {kernel}')).replace('{kernel}', `<strong>${esc(s.running)}</strong>`) +
+    (s.family ? ' · ' + esc(_('boot family {family}')).replace('{family}', `<strong>${esc(s.family_label)}</strong>`) : '');
+  const rows = document.getElementById('kernel-rows');
+  if (!s.grub) {
+    rows.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('No GRUB configuration found: this page needs GRUB.'))}</td></tr>`;
+    return;
+  }
+  if (!s.kernels.length) {
+    rows.innerHTML = `<tr><td colspan="5" class="text-muted">${esc(_('No GRUB entries found. Try Update GRUB.'))}</td></tr>`;
+    return;
+  }
+  rows.innerHTML = s.kernels.map((k, i) => `<tr>
+    <td class="title">${esc(k.title)}${k.running ? ` <span class="badge badge-success">${esc(_('running'))}</span>` : ''}</td>
+    <td>${esc(k.family)}</td>
+    <td>${k.default ? `<span class="badge badge-dot badge-info">${esc(_('default'))}</span>
+         <div class="text-muted text-sm mt-1">${esc(k.reason)}</div>` : ''}</td>
+    <td>${k.next ? `<span class="badge badge-warning">${esc(_('next boot'))}</span>` : ''}</td>
+    <td><div class="row-actions">
+      <button class="btn btn-sm btn-secondary" onclick="setBoot(${i}, false)" title="${esc(_('Boot this entry by default'))}">${esc(_('Set boot'))}</button>
+      <button class="btn btn-sm btn-secondary" onclick="setBoot(${i}, true)" title="${esc(_('Boot this entry on the next boot only'))}">${esc(_('Boot once'))}</button>
+      ${k.removable ? `<button class="btn btn-sm btn-danger" onclick="deleteKernel(${i})" title="${esc(_("Remove this kernel's packages"))}">
+        <i class="fa fa-trash"></i></button>` : ''}
+    </div></td>
+  </tr>`).join('');
+}
+
+async function setBoot(i, once) {
+  const k = kernelState.kernels[i];
+  try {
+    await post('/kernel/api/boot', { title: k.title, once });
+    showToast(once ? _('Next boot: {title}', { title: k.title }) : _('Default: {title}', { title: k.title }), 'success');
+    loadKernels();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function unsetDefault() {
+  if (!confirmAction(_('Unset the default kernel? GRUB boots its first entry, normally the newest kernel, and any boot family or boot-once choice is cleared.'))) return;
+  try {
+    await post('/kernel/api/unset');
+    showToast(_('Default unset'), 'success');
+    loadKernels();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function openFamily() {
+  const sel = document.getElementById('family-select');
+  sel.innerHTML = (kernelState?.families || []).map(f =>
+    `<option value="${esc(f.id)}"${f.id === kernelState.family ? ' selected' : ''}>${esc(f.id === kernelState.family ? _('{name} (current)', { name: f.name }) : f.name)}</option>`).join('');
+  openModal('family-modal');
+}
+
+function setFamily() {
+  const family = document.getElementById('family-select').value;
+  if (!family) return;
+  closeModal('family-modal');
+  runTask('/kernel/api/family', { family }, _('Set boot family'), loadKernels);
+}
+
+// Shows what a removal purges, then runs it
+async function confirmRemoval(title, planUrl, runUrl) {
+  const body = document.getElementById('plan-body');
+  const go = document.getElementById('plan-go');
+  document.getElementById('plan-title').textContent = title;
+  body.innerHTML = `<span class="text-muted">${esc(_('Working out what would be removed…'))}</span>`;
+  go.disabled = true;
+  openModal('plan-modal');
+  try {
+    const r = await get(planUrl);
+    const list = `<ul class="plan-list">${r.packages.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
+    if (r.error) {
+      body.innerHTML = `<div class="alert alert-danger">${esc(_("Can't remove: {error}", { error: r.error }))}</div>${list}`;
+      return;
+    }
+    body.innerHTML = (r.update_first.length
+      ? `<div class="alert alert-info mb-3">${esc(_("{packages} is updated first, so it no longer needs these packages (for ZFS: it moves to the kernel's own ZFS packages and zfs-dkms is removed).", { packages: r.update_first.join(', ') }))}</div>`
+      : '') + esc(_('These packages are purged:')) + list;
+    go.disabled = false;
+    go.onclick = () => { closeModal('plan-modal'); runTask(runUrl, {}, title, loadKernels); };
+  } catch (e) {
+    body.innerHTML = `<div class="alert alert-danger">${esc(e.message)}</div>`;
+  }
+}
+
+function deleteKernel(i) {
+  const k = kernelState.kernels[i];
+  const kv = encodeURIComponent(k.kernel);
+  confirmRemoval(_('Delete kernel {kernel}', { kernel: k.kernel }), `/kernel/api/kernels/${kv}/removal-plan`, `/kernel/api/kernels/${kv}/delete`);
+}
+
+function removeOthers() {
+  confirmRemoval(_('Remove non-Proxmox kernels'), '/kernel/api/proxmox/remove-others/plan', '/kernel/api/proxmox/remove-others');
+}
+
+async function openProxmox() {
+  const sel = document.getElementById('proxmox-series');
+  sel.innerHTML = `<option>${esc(_('Loading…'))}</option>`;
+  openModal('proxmox-modal');
+  try {
+    const r = await get('/kernel/api/proxmox/series');
+    const pick = r.series.includes('6.17') ? '6.17' : r.series[r.series.length - 1];
+    sel.innerHTML = r.series.slice().reverse().map(v =>
+      `<option value="${esc(v)}"${v === pick ? ' selected' : ''}>${esc(r.installed.includes(v) ? _('{series} (installed)', { series: v }) : v)}</option>`).join('');
+    document.getElementById('proxmox-note').textContent = r.from_repo
+      ? _('Series available from the Proxmox repository')
+      : _('The Proxmox repository is added during the install; these are the usual series');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function installProxmox() {
+  const series = document.getElementById('proxmox-series').value;
+  closeModal('proxmox-modal');
+  runTask('/kernel/api/proxmox/install', { series }, _('Install Proxmox kernel {series}', { series }), loadKernels);
+}
+
+function installDebian(pkg) {
+  const msg = pkg === 'linux-image-amd64'
+    ? _('Install (or reinstall) the Debian kernel? The default kernel is unset, so GRUB boots the newest kernel.')
+    : _('Install (or reinstall) the Debian kernel headers?');
+  if (!confirmAction(msg)) return;
+  runTask('/kernel/api/debian/install', { package: pkg }, _('Install {name}', { name: pkg }), loadKernels);
+}
+
+// ---- Boot tools ----
+async function loadTools() {
+  const el = document.getElementById('tool-rows');
+  try {
+    const tools = await get('/kernel/api/tools');
+    el.innerHTML = tools.map(t => {
+      const badge = !t.installed ? `<span class="badge badge-muted">${esc(_('not installed'))}</span>`
+        : t.current ? `<span class="badge badge-dot badge-success">${esc(_('installed'))}</span>`
+        : `<span class="badge badge-dot badge-warning">${esc(_('update available'))}</span>`;
+      const install = !t.installed ? _('Install') : t.current ? _('Reinstall') : _('Update');
+      return `<div class="tool-row">
+        <span class="name">${esc(t.name)}</span>${badge}
+        <button class="btn btn-sm ${t.installed ? 'btn-secondary' : 'btn-primary'}" onclick="toolAction(${jsq(t.id)}, 'install', ${jsq(t.name)})">
+          <i class="fa fa-download"></i> ${esc(install)}</button>
+        ${t.installed ? `<button class="btn btn-sm btn-danger" onclick="toolAction(${jsq(t.id)}, 'remove', ${jsq(t.name)})">
+          <i class="fa fa-trash"></i> ${esc(_('Remove'))}</button>` : ''}
+      </div>`;
+    }).join('');
+  } catch (e) {
+    el.innerHTML = `<div class="tool-row"><span class="alert alert-danger">${esc(e.message)}</span></div>`;
+  }
+}
+
+function toolAction(id, action, name) {
+  if (action === 'remove' && !confirmAction(_('Remove {name} and its GRUB entry?', { name }))) return;
+  runTask(`/kernel/api/tools/${encodeURIComponent(id)}/${action}`, {}, action === 'remove' ? _('Remove {name}', { name }) : _('Install {name}', { name }), loadTools);
+}
+
+// ---- Write ISO ----
+async function loadWrite() {
+  const isoSel = document.getElementById('write-iso');
+  const devSel = document.getElementById('write-device');
+  try {
+    const [isos, devs] = await Promise.all([get('/kernel/api/isos'), get('/kernel/api/write-targets')]);
+    isoSel.innerHTML = isos.length
+      ? isos.map(i => `<option value="${esc(i.path)}">${esc(i.name)}</option>`).join('')
+      : `<option value="">${esc(_('No ISOs in /boot: install a boot tool first'))}</option>`;
+    devSel.innerHTML = devs.length
+      ? devs.map(d => `<option value="${esc(d.device)}">${esc(d.removable ? d.description : _('{device} · not removable', { device: d.description }))}</option>`).join('')
+      : `<option value="">${esc(_('No unused drives found'))}</option>`;
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function writeIso() {
+  const iso = document.getElementById('write-iso').value;
+  const device = document.getElementById('write-device').value;
+  if (!iso || !device) return;
+  if (!confirmAction(_('This ERASES everything on {device} and writes {iso} to it. Continue?', { device, iso: iso.split('/').pop() }))) return;
+  runTask('/kernel/api/write-iso', { iso, device }, _('Write ISO to {device}', { device }), loadWrite);
+}
+
+loadKernels();
+</script>
+{% endblock %}

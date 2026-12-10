@@ -1,0 +1,1143 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# First aid for when the web interface can't be reached or logged in to:
+# from the console or SSH, shows what's wrong and puts it right. It uses
+# ThothNAS's own code (config, database, network) so it writes files the
+# same way the web interface does. Each section is imported only when it's
+# used, so one that fails to load doesn't take the rest with it.
+#
+# Usage: tn-firstaid                 menu
+#        tn-firstaid status          what's wrong, and where to open ThothNAS
+#        tn-firstaid reset-web       listen on every interface, port 5000, HTTP
+#        tn-firstaid admin USER      make USER an administrator (creates it if needed)
+#        tn-firstaid network [IFACE] [--dhcp | --static ADDR/PREFIX [--gateway IP] [--dns "IP ..."]]
+#                                    fix a connection: DHCP or a fixed address, on any card
+#                                    (--temporary until restart, --take-over to let ThothNAS manage it)
+#        tn-firstaid dhcp [IFACE]    the same as network IFACE --dhcp
+#        tn-firstaid undo            undo a server or network change waiting to be kept
+#        tn-firstaid unban [IP]      unblock an address fail2ban banned
+#        tn-firstaid firewall-off    turn the firewall off, so every service can be reached
+#        tn-firstaid forget-systems  take away every other system's access to this one
+#        tn-firstaid repair          finish package installs, check the database, rewrite schedules
+#        tn-firstaid restart | logs
+#        -y/--yes answers yes to every question.
+
+import argparse
+import getpass
+import ipaddress
+import json
+import os
+import shutil
+import sqlite3
+import ssl
+import subprocess
+import sys
+import time
+from datetime import datetime
+
+APP_DIR = os.path.dirname(os.path.dirname(os.path.realpath(__file__)))
+sys.path.insert(0, APP_DIR)
+BIN_DIR = os.path.join(APP_DIR, "bin")
+
+SERVICE = "thothnas.service"
+DEFAULT_PORT = 5000
+DEFAULT_GROUP = "thothnas"
+ARGS = None
+
+
+# --- Output and questions ---
+
+def say(text=""):
+    print(text, flush=True)
+
+
+def good(text):
+    say(f"  ok    {text}")
+
+
+def bad(text, fix=""):
+    say(f"  !!    {text}")
+    if fix:
+        say(f"        fix: {fix}")
+
+
+def ask(question) -> bool:
+    if ARGS.yes:
+        return True
+    if not sys.stdin.isatty():
+        say(f"{question} [y/N] no (not a terminal; use --yes)")
+        return False
+    return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
+
+
+def pick(prompt, choices):
+    """One of choices, by number or name; None to cancel."""
+    if not sys.stdin.isatty():
+        return None
+    for i, c in enumerate(choices, 1):
+        say(f"  {i}) {c}")
+    answer = input(f"{prompt} (Enter to cancel): ").strip()
+    if answer.isdigit() and 1 <= int(answer) <= len(choices):
+        return choices[int(answer) - 1]
+    return answer if answer in choices else None
+
+
+def run(*cmd, timeout=60):
+    """(rc, output) of a command, without showing it."""
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).strip()
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return 1, str(e)
+
+
+def show(*cmd, env=None) -> int:
+    """Run a command with its output on the terminal."""
+    say(f"$ {' '.join(cmd)}")
+    try:
+        return subprocess.run(cmd, env=env).returncode
+    except OSError as e:
+        say(str(e))
+        return 1
+
+
+# --- Shared checks ---
+
+def _config():
+    from config import load_config
+    return load_config()
+
+
+def _addresses(cfg) -> list:
+    """The addresses ThothNAS should answer on, from the network's side."""
+    from modules import svc
+    from modules.listen import reachable_names
+    if cfg.interfaces:
+        return svc.addresses(cfg.interfaces.split())
+    if cfg.host in ("0.0.0.0", "::"):
+        found = svc.addresses(reachable_names())
+        return found if cfg.host == "::" else [a for a in found if ":" not in a]
+    return [cfg.host]
+
+
+def _urls(cfg) -> list:
+    scheme = "https" if cfg.use_https else "http"
+    base = cfg.basepath + "/" if cfg.basepath else "/"
+    return [f"{scheme}://{f'[{a}]' if ':' in a else a}:{cfg.port}{base}" for a in _addresses(cfg)]
+
+
+def _listeners(port) -> dict:
+    """{address: pid} listening on the TCP port."""
+    import psutil
+    return {c.laddr.ip: c.pid or 0 for c in psutil.net_connections("tcp")
+            if c.status == psutil.CONN_LISTEN and c.laddr and c.laddr.port == port}
+
+
+def _others(port) -> str:
+    """The programs other than ThothNAS that listen on the port, or ""."""
+    import psutil
+    names = set()
+    for pid in set(_listeners(port).values()) - {_service_pid()}:
+        try:
+            names.add(psutil.Process(pid).name())
+        except psutil.Error:
+            names.add(f"process {pid}")
+    return ", ".join(sorted(names))
+
+
+def _service_pid() -> int:
+    _, out = run("systemctl", "show", "-p", "MainPID", "--value", SERVICE)
+    return int(out) if out.isdigit() else 0
+
+
+def _wait_up(cfg, seconds=30) -> bool:
+    for _ in range(seconds):
+        if _listeners(cfg.port):
+            return True
+        time.sleep(1)
+    return False
+
+
+def _restart():
+    say("Restarting ThothNAS...")
+    run("systemctl", "reset-failed", SERVICE)
+    rc, out = run("systemctl", "restart", SERVICE, timeout=120)
+    if rc:
+        say(out)
+    cfg = _config()
+    if rc == 0 and _wait_up(cfg):
+        say("ThothNAS is running. Open it at:")
+        for u in _urls(cfg) or [f"port {cfg.port} (no network address found)"]:
+            say(f"  {u}")
+        return 0
+    say("ThothNAS didn't come up. Its last messages:")
+    show("journalctl", "-u", SERVICE, "-n", "20", "--no-pager", "-o", "cat")
+    return 1
+
+
+def _group_members(group) -> list:
+    import grp
+    import pwd
+    g = grp.getgrnam(group)
+    return sorted(set(g.gr_mem) | {u.pw_name for u in pwd.getpwall() if u.pw_gid == g.gr_gid})
+
+
+def _locked(user) -> bool:
+    _, out = run("passwd", "-S", user)
+    return out.split()[1:2] == ["L"]
+
+
+def _db_problem(path) -> str:
+    """Why the database can't be used, or ""."""
+    if not os.path.exists(path):
+        return f"{path} doesn't exist"
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+        try:
+            result = conn.execute("PRAGMA quick_check").fetchone()[0]
+        finally:
+            conn.close()
+    except sqlite3.Error as e:
+        return str(e)
+    return "" if result == "ok" else result
+
+
+def _banned() -> dict:
+    """{jail: [addresses]} fail2ban has banned, when it's running."""
+    if run("systemctl", "is-active", "fail2ban")[1] != "active":
+        return {}
+    _, out = run("fail2ban-client", "banned")
+    try:
+        # One {jail: [ip, ...]} per jail, printed as a Python literal
+        import ast
+        jails = ast.literal_eval(out)
+        return {j: ips for d in jails for j, ips in d.items() if ips}
+    except (ValueError, SyntaxError):
+        return {}
+
+
+def _proxy_status(cfg, problem):
+    """The reverse proxy, when it's on, and the system's own nginx, when it
+    runs: either can hold the ports, or be how people reach ThothNAS."""
+    from modules import proxy
+    system = run("systemctl", "is-active", "nginx.service")[1]
+    if system in ("active", "failed"):
+        say(f"  --    the system's nginx (nginx.service, not run by ThothNAS) is {system}")
+    if not proxy.serving():
+        return
+    from modules import svc
+    s = svc.settings(proxy.PREFIX, proxy.DEFAULTS)
+    unit = f"{proxy.UNIT}.service"
+    state = run("systemctl", "is-active", unit)[1]
+    ports = proxy.ports(s)
+    if state == "active":
+        good(f"the reverse proxy is running on port{'s' if len(ports) > 1 else ''} {', '.join(map(str, ports))}")
+    else:
+        busy = [f"port {p} is taken by {who}" for p in ports for who in [proxy._port_user(p)] if who]
+        problem(f"the reverse proxy is {state}" + (f": {'; '.join(busy)}" if busy else ""),
+                f"journalctl -u {proxy.UNIT}, or turn it off on Network › Reverse proxy")
+    clash = [p for p in ports if p == cfg.port]
+    if clash:
+        problem(f"the reverse proxy and the web interface both use port {clash[0]}", "tn-firstaid reset-web")
+    if os.path.exists(proxy.CONF):
+        rc, out = run(proxy.NGINX, "-t", "-q", "-c", proxy.CONF)
+        if rc:
+            why = next((ln.split(": ", 1)[-1] for ln in out.splitlines() if "[emerg]" in ln), out or rc)
+            problem(f"the reverse proxy's nginx configuration is refused: {why}",
+                    "save the reverse proxy's settings again, or turn it off")
+
+    https = int(s["https_port"])
+    tail = "" if https == 443 else f":{https}"
+    infos = {}
+    for h in proxy._hosts(enabled_only=True):
+        cert, key = proxy.host_cert(h, s)
+        if not proxy._have(cert, key):
+            problem(f"{h['name']} isn't served: its certificate isn't there ({cert or 'no files chosen'})",
+                    "get it on System › HTTPS Certificate, or choose files that exist")
+            continue
+        if cert not in infos:
+            infos[cert] = proxy._cert_info(cert)
+        info = infos[cert]
+        url = f"https://{h['name']}{tail}/"
+        where = "ThothNAS" if h["target"] == "thothnas" else h["target"]
+        if info.get("days_left", 0) < 0:
+            problem(f"{url} -> {where}: its certificate {cert} expired on {info['not_after']}",
+                    "renew it on System › HTTPS Certificate")
+        elif info and not proxy.covers(info.get("names", []), h["name"]):
+            problem(f"{url} -> {where}: its certificate isn't for {h['name']} ({', '.join(info['names']) or 'no names'})",
+                    "get one for that name on System › HTTPS Certificate")
+        else:
+            good(f"{url} -> {where}" + (" (ThothNAS login first)" if h["login"] and h["target"] != "thothnas" else ""))
+
+
+# --- Commands ---
+
+def status(_args) -> int:
+    from modules.settings import PENDING_FILE as SERVER_PENDING
+    cfg = _config()
+    problems = 0
+
+    def problem(text, fix=""):
+        nonlocal problems
+        problems += 1
+        bad(text, fix)
+
+    say("ThothNAS first aid: status\n")
+    state = run("systemctl", "is-active", SERVICE)[1]
+    if state == "active":
+        good("the ThothNAS service is running")
+    else:
+        problem(f"the ThothNAS service is {state}", "tn-firstaid repair, then tn-firstaid logs if it still fails")
+
+    where = f"interfaces {cfg.interfaces}" if cfg.interfaces else f"address {cfg.host}"
+    say(f"  --    settings: {where}, port {cfg.port}, {'HTTPS' if cfg.use_https else 'HTTP'}"
+        f"{', path ' + cfg.basepath if cfg.basepath else ''}")
+    listening = _listeners(cfg.port)
+    others = _others(cfg.port)
+    if others:
+        problem(f"port {cfg.port} is taken by {others}", "stop that program, or tn-firstaid reset-web for port 5000")
+    elif state == "active":
+        outside = [a for a in listening if not a.startswith("127.") and a != "::1"]
+        if outside:
+            good(f"listening on {', '.join(sorted(listening))} port {cfg.port}")
+        else:
+            problem(f"only reachable from this machine ({', '.join(sorted(listening)) or 'nothing'})",
+                    "tn-firstaid reset-web")
+    if cfg.interfaces:
+        from modules import svc
+        missing = [n for n in cfg.interfaces.split() if svc.check_names([n])]
+        if missing:
+            problem(f"the web interface is set to {', '.join(missing)}, which isn't in this machine",
+                    "tn-firstaid reset-web")
+    if cfg.use_https:
+        try:
+            ssl.create_default_context(ssl.Purpose.CLIENT_AUTH).load_cert_chain(cfg.ssl_cert, cfg.ssl_key)
+            if run("openssl", "x509", "-checkend", "0", "-noout", "-in", cfg.ssl_cert)[0]:
+                problem(f"the certificate {cfg.ssl_cert} has expired", "renew it, or tn-firstaid reset-web for HTTP")
+            else:
+                good("the HTTPS certificate loads")
+        except (ssl.SSLError, OSError, TypeError) as e:
+            problem(f"the HTTPS certificate doesn't load: {e}", "tn-firstaid reset-web for HTTP")
+
+    urls = _urls(cfg)
+    if urls:
+        good("open ThothNAS at " + "  ".join(urls))
+    else:
+        problem("this machine has no network address to reach ThothNAS on", "tn-firstaid network")
+    try:
+        from modules import network
+        if not network.gateways():
+            problem("there is no default gateway, so this machine can't reach the internet", "tn-firstaid network")
+        managed = network._managed()
+        say(f"  --    the network is set up by {'ThothNAS (' + network.manager() + ')' if managed else network.manager()}")
+        if managed:
+            ifs = {i["name"]: i for i in network.interfaces()}
+            rows = network._applied_rows()
+            for r in rows:
+                if r["kind"] == "ethernet" and not (ifs.get(r["name"]) or {}).get("physical"):
+                    problem(f"ThothNAS's network settings name {r['name']}, which isn't in this machine",
+                            "tn-firstaid network, and pick the card that replaced it")
+            known = {r["name"] for r in rows}
+            for n, i in sorted(ifs.items()):
+                if i["physical"] and i["kind"] == "Ethernet" and i["up"] and n not in known and not i["addresses"]:
+                    say(f"  --    {n} is connected but ThothNAS doesn't set it up: tn-firstaid network {n}")
+        if network.pending():
+            problem("a network change is waiting to be kept", "tn-firstaid undo")
+    except Exception as e:
+        problem(f"couldn't check the network: {e}", "tn-firstaid repair")
+    if os.path.exists(SERVER_PENDING):
+        problem("a change to the server settings is waiting to be kept", "tn-firstaid undo")
+
+    try:
+        members = _group_members(cfg.allowed_group)
+        allowed = [m for m in members if m != "root"]
+        locked = [m for m in allowed if _locked(m)]
+        if not allowed:
+            problem(f"nobody is in the '{cfg.allowed_group}' group, so nobody can run the NAS", "tn-firstaid admin USER")
+        elif len(locked) == len(allowed):
+            problem(f"every administrator is locked: {', '.join(locked)}", f"tn-firstaid admin {locked[0]}")
+        else:
+            good(f"administrators: {', '.join(m + (' (locked)' if m in locked else '') for m in allowed)}")
+    except KeyError:
+        problem(f"the administrators group '{cfg.allowed_group}' doesn't exist", "tn-firstaid reset-web, then tn-firstaid admin USER")
+    good("other people with an account can sign in too" if cfg.user_logins
+         else "only administrators can sign in (Settings › Server)")
+
+    for jail, ips in _banned().items():
+        problem(f"fail2ban has blocked {', '.join(ips)} ({jail})", "tn-firstaid unban")
+    try:
+        fw = _firewall()
+        if fw.pending():
+            problem("a firewall change is waiting to be kept", "tn-firstaid undo")
+        if fw.loaded():
+            say("  --    the firewall is on; if it keeps you out: tn-firstaid firewall-off")
+    except Exception as e:
+        problem(f"couldn't check the firewall: {e}", "tn-firstaid firewall-off")
+    try:
+        _proxy_status(cfg, problem)
+    except Exception as e:
+        problem(f"couldn't check the reverse proxy: {e}", "tn-firstaid repair")
+
+    db =_db_problem(cfg.db_file)
+    if db:
+        problem(f"the database: {db}", "tn-firstaid repair")
+    else:
+        good("the database is fine")
+
+    import psutil
+    for path in sorted({"/", "/var", os.path.dirname(cfg.db_file)}):
+        try:
+            u = psutil.disk_usage(path)
+        except OSError:
+            continue
+        if u.free < 200 * 1024 * 1024 or u.percent >= 98:
+            problem(f"{path} is nearly full ({u.free // 2 ** 20} MB free)", "delete files you don't need there")
+    if run("dpkg", "--audit")[1]:
+        problem("some packages are only half installed", "tn-firstaid repair")
+
+    if state != "active":
+        say("\nThothNAS's last messages:")
+        show("journalctl", "-u", SERVICE, "-n", "15", "--no-pager", "-o", "cat")
+    say(f"\n{problems or 'No'} problem{'s' if problems != 1 else ''} found.")
+    return 1 if problems else 0
+
+
+def reset_web(_args) -> int:
+    """Back to the settings a new install has, keeping the certificate paths."""
+    from modules.settings import PENDING_FILE, PREV_FILE, ROLLBACK_UNIT, _write_config
+    import grp
+    cfg = _config()
+    values = {"host": "0.0.0.0", "interfaces": "", "port": DEFAULT_PORT, "use_https": False}
+    try:
+        grp.getgrnam(cfg.allowed_group)
+    except KeyError:
+        values["allowed_group"] = DEFAULT_GROUP
+    others = _others(DEFAULT_PORT)
+    if others:
+        say(f"Note: port {DEFAULT_PORT} is in use by {others}; ThothNAS can't start until that stops.")
+    say(f"Now: {f'interfaces {cfg.interfaces}' if cfg.interfaces else cfg.host}, port {cfg.port}, "
+        f"{'HTTPS' if cfg.use_https else 'HTTP'}, administrators group {cfg.allowed_group}")
+    say(f"New: every interface, port {DEFAULT_PORT}, HTTP, administrators group {values.get('allowed_group', cfg.allowed_group)}")
+    if not ask("Change the server settings and restart ThothNAS?"):
+        return 1
+    # This replaces any change still waiting to be kept
+    run("systemctl", "stop", f"{ROLLBACK_UNIT}.timer")
+    for f in (PENDING_FILE, PREV_FILE):
+        if os.path.exists(f):
+            os.remove(f)
+    _write_config(values)
+    return _restart()
+
+
+def admin(args) -> int:
+    from modules.users import VALID_NAME
+    import pwd
+    cfg = _config()
+    user = args.user or (input("User name: ").strip() if sys.stdin.isatty() else "")
+    if not VALID_NAME.match(user):
+        say("A user name is lower case letters, numbers, - and _, starting with a letter.")
+        return 1
+    if user == "root":
+        say("ThothNAS doesn't let root log in; pick another user.")
+        return 1
+    try:
+        pwd.getpwnam(user)
+        new = False
+    except KeyError:
+        new = True
+        if not ask(f"There is no user {user}. Create it?"):
+            return 1
+        rc, out = run("useradd", "-m", "-s", "/bin/bash", user)
+        if rc:
+            say(out)
+            return 1
+        say(f"Created the user {user}.")
+    try:
+        import grp
+        grp.getgrnam(cfg.allowed_group)
+    except KeyError:
+        if cfg.allowed_group != DEFAULT_GROUP:
+            say(f"The administrators group '{cfg.allowed_group}' doesn't exist; run tn-firstaid reset-web first.")
+            return 1
+        run("groupadd", "--system", DEFAULT_GROUP)
+    if user not in _group_members(cfg.allowed_group):
+        rc, out = run("usermod", "-aG", cfg.allowed_group, user)
+        if rc:
+            say(out)
+            return 1
+        say(f"Added {user} to the '{cfg.allowed_group}' group.")
+    if _locked(user) and not new and ask(f"{user} is locked. Unlock it?"):
+        run("usermod", "-U", user)
+        say(f"Unlocked {user}.")
+    if new or args.password_stdin or (sys.stdin.isatty() and ask(f"Set a new password for {user}?")):
+        rc = _set_password(user, args.password_stdin)
+        if rc:
+            return rc
+    say(f"{user} can log in to ThothNAS as an administrator now.")
+    return 0
+
+
+def _set_password(user, from_stdin) -> int:
+    if from_stdin:
+        password = sys.stdin.readline().rstrip("\n")
+    elif sys.stdin.isatty():
+        password = getpass.getpass(f"New password for {user}: ")
+        if getpass.getpass("Again: ") != password:
+            say("The passwords don't match.")
+            return 1
+    else:
+        say("No password given; use --password-stdin.")
+        return 1
+    if len(password) < 8:
+        say("The password must be at least 8 characters.")
+        return 1
+    r = subprocess.run(["chpasswd"], input=f"{user}:{password}\n", capture_output=True, text=True)
+    if r.returncode:
+        say(r.stderr.strip())
+        return 1
+    try:
+        from modules import samba
+        samba.sync_user(user, password)
+    except Exception:
+        pass
+    say("Password set.")
+    return 0
+
+
+def _answer(prompt, default="") -> str:
+    """A typed answer, or default (also when there's no terminal to ask on)."""
+    if not sys.stdin.isatty():
+        return default
+    answer = input(f"{prompt}{f' [{default}]' if default else ''}: ").strip()
+    return answer or default
+
+
+def _top(rows) -> list:
+    """Rows not inside a bridge or bond, which are the ones that carry addresses."""
+    from modules import network
+    members = {m for r in rows for m in network._names(r["members"])}
+    return [r["name"] for r in rows if r["name"] not in members]
+
+
+def _carrier(rows, name) -> str:
+    """The bridge or bond that carries a card's addresses, or the name itself."""
+    from modules import network
+    while True:
+        parent = next((r["name"] for r in rows if name in network._names(r["members"])), None)
+        if not parent:
+            return name
+        name = parent
+
+
+def _show_interfaces(rows, managed):
+    """Each interface that can carry an address: whether it has a link, its
+    addresses now and, when ThothNAS manages the network, its setting."""
+    from modules import network
+    ifs = {i["name"]: i for i in network.interfaces()}
+    by = {r["name"]: r for r in rows}
+    names = _top(rows) + sorted(n for n, i in ifs.items()
+                                if i["physical"] and i["kind"] == "Ethernet" and n not in by and not i["master"])
+    say(f"Network connections (set up by {'ThothNAS' if managed else network.manager()}):")
+    for n in names:
+        i, r = ifs.get(n), by.get(n)
+        if not i:
+            now = "not in this machine"
+        else:
+            addrs = " ".join(f"{a['address']}/{a['prefix']}" for a in i["addresses"] if a["family"] == "inet")
+            now = f"{'connected' if i['up'] else 'no cable/link':<14} {addrs or 'no address'}"
+        if not managed:
+            setting = ""
+        elif not r:
+            setting = "not set up by ThothNAS"
+        else:
+            setting = ("DHCP" if r["ipv4"] == "dhcp" else
+                       f"fixed {r['addresses4']}" + (f" via {r['gateway4']}" if r["gateway4"] else "")
+                       if r["ipv4"] == "static" else "no IPv4 address")
+            if r["members"]:
+                setting += f" ({r['kind']} of {r['members']})"
+        say(f"  {n:<16} {now:<36} {setting}".rstrip())
+    return names
+
+
+def _static(args, name, rows) -> tuple | None:
+    """(address/prefix, gateway or "", DNS servers or None to leave them) for a
+    fixed address, from the options or asked for; None when it can't be used."""
+    from modules import network
+    ifs = {i["name"]: i for i in network.interfaces()}
+    have = next((f"{a['address']}/{a['prefix']}" for a in (ifs.get(name) or {}).get("addresses", [])
+                 if a["family"] == "inet"), "")
+    text = args.static or _answer(f"Fixed address for {name}, such as 192.168.1.10/24", have)
+    if not text:
+        say("Nothing changed.")
+        return None
+    if "/" not in text:
+        mask = _answer("Netmask or prefix length", "255.255.255.0") if not args.static else ""
+        if not mask:
+            say(f"{text} needs its prefix length, such as {text}/24.")
+            return None
+        text = f"{text}/{mask}"
+    try:
+        addr = ipaddress.ip_interface(text)
+        if addr.version != 4:
+            raise ValueError
+    except ValueError:
+        say(f"{text} isn't an IPv4 address with a netmask, such as 192.168.1.10/24.")
+        return None
+    net = addr.network
+    if net.prefixlen < 31 and addr.ip in (net.network_address, net.broadcast_address):
+        say(f"{addr.ip} is the {'network' if addr.ip == net.network_address else 'broadcast'} address of {net}; "
+            "pick another one.")
+        return None
+
+    if args.gateway is not None:
+        gw = args.gateway
+    else:
+        known = next((g["gateway"] for g in network.gateways() if "." in g["gateway"]), "")
+        r = next((r for r in rows if r["name"] == name), None)
+        known = (r or {}).get("gateway4") or known
+        guess = known if known and ipaddress.ip_address(known) in net else str(next(net.hosts(), ""))
+        gw = _answer("Gateway (the router's address; - for none)", guess) if sys.stdin.isatty() else ""
+    gw = "" if gw in ("-", "none") else gw
+    if gw:
+        try:
+            g = ipaddress.ip_address(gw)
+        except ValueError:
+            say(f"{gw} isn't an IPv4 address.")
+            return None
+        if g.version != 4 or g not in net or g == addr.ip:
+            say(f"The gateway must be another address in {net}, such as {next(net.hosts())}.")
+            return None
+
+    if args.dns is not None:
+        text = args.dns
+    elif sys.stdin.isatty():
+        now = [s["server"] for s in network.dns_in_use()["servers"]
+               if not s["server"].startswith("127.") and ":" not in s["server"]]
+        text = _answer("DNS servers, separated by spaces (- for none)", " ".join(dict.fromkeys(now)) or gw)
+    else:
+        text = None
+    dns = None
+    if text is not None:
+        dns = [] if text.strip() in ("-", "none") else network._names(text)
+        for d in dns:
+            try:
+                ipaddress.ip_address(d)
+            except ValueError:
+                say(f"{d} isn't an IP address.")
+                return None
+    return f"{addr.ip}/{net.prefixlen}", gw, dns
+
+
+def _replace_card(rows, old, new):
+    """The new card takes the missing one's place, in bridges, bonds and VLANs too."""
+    from modules import network
+    for r in rows:
+        if r["name"] == old:
+            r["name"] = new
+        r["members"] = " ".join(new if m == old else m for m in network._names(r["members"]))
+        if r["vlan_link"] == old:
+            r["vlan_link"] = new
+
+
+def _drop(rows, gone) -> tuple:
+    """(rows without the gone cards, everything taken out with them): VLANs on
+    them and bonds left with no card go too."""
+    from modules import network
+    gone = set(gone)
+    while True:
+        for r in rows:
+            r["members"] = " ".join(m for m in network._names(r["members"]) if m not in gone)
+        more = {r["name"] for r in rows if r["name"] not in gone and (
+            (r["kind"] == "vlan" and r["vlan_link"] in gone) or (r["kind"] == "bond" and not r["members"]))}
+        if not more:
+            return [r for r in rows if r["name"] not in gone], sorted(gone)
+        gone |= more
+
+
+def _fix_missing(rows, name) -> list | None:
+    """Rows without cards that left the machine, which netplan can't set up:
+    a new card can take a missing one's place, the rest are taken out."""
+    from modules import network
+    physical = {i["name"] for i in network.interfaces() if i["physical"]}
+    missing = [r["name"] for r in rows if r["kind"] == "ethernet" and r["name"] not in physical]
+    if not missing:
+        return rows
+    say(f"ThothNAS's settings name {', '.join(missing)}, which {'isn' if len(missing) == 1 else 'aren'}'t "
+        "in this machine any more (a card replaced, or renamed after a hardware change).")
+    if name not in {r["name"] for r in rows}:
+        old = missing[0] if len(missing) == 1 else None
+        if sys.stdin.isatty() and len(missing) > 1:
+            old = pick(f"Which of them does {name} replace?", missing)
+        if old and ask(f"Move {old}'s settings, with the bridges, bonds and VLANs on it, to {name}?"):
+            _replace_card(rows, old, name)
+            missing.remove(old)
+    if missing:
+        rest, gone = _drop([dict(r) for r in rows], missing)
+        if not ask(f"Take {', '.join(gone)} out of the network settings?"):
+            say("Nothing changed.")
+            return None
+        rows = rest
+    return rows
+
+
+def _save_rows(rows):
+    from db import get_db
+    from modules import network
+    with get_db() as conn:
+        conn.execute("DELETE FROM network_ifaces")
+        for r in rows:
+            conn.execute(f"INSERT INTO network_ifaces ({', '.join(network.IFACE_FIELDS)}) VALUES "
+                         f"({', '.join('?' for _ in network.IFACE_FIELDS)})",
+                         [r.get(k) for k in network.IFACE_FIELDS])
+
+
+def _wait_address(name, want="", seconds=30) -> list:
+    from modules import svc
+    for _ in range(seconds):
+        found = svc.addresses([name])
+        if found and (not want or want in found):
+            break
+        time.sleep(1)
+    found = svc.addresses([name])
+    say(f"{name}: {', '.join(found) if found else 'no address yet'}")
+    return found
+
+
+def _apply_netplan(rows, name, mode, static, takeover) -> int:
+    """Through the Network page's own apply, so the change has the same safety rollback."""
+    from modules import network, svc
+    from restore import WriteTask
+    target = _carrier(rows, name)
+    if target != name:
+        say(f"{name} is part of {target}, so the address goes on {target}.")
+    r = next(r for r in rows if r["name"] == target)
+    if mode == "dhcp":
+        r.update(ipv4="dhcp", addresses4="", gateway4="")
+        want, change = "", f"Set {target} to get its IPv4 address by DHCP"
+    else:
+        addr, gw, dns = static
+        r.update(ipv4="static", addresses4=addr, gateway4=gw)
+        want, change = addr.split("/")[0], f"Give {target} the fixed address {addr}" + (f", gateway {gw}" if gw else "")
+        if gw:
+            # Only one interface may have the default route
+            for o in rows:
+                if o is not r and o["gateway4"]:
+                    say(f"{o['name']} no longer has the gateway {o['gateway4']}.")
+                    o["gateway4"] = ""
+    problem = network.check_all(rows)
+    if problem:
+        say(f"These settings can't be used: {problem}.")
+        return 1
+    if takeover:
+        change += ", and let ThothNAS manage the network from now on"
+    if not ask(f"{change}?"):
+        return 1
+    old_dns = svc.settings(network.PREFIX, network.DEFAULTS)["dns"]
+    dns = static[2] if static else None
+    if takeover and dns is None and any(o["ipv4"] == "static" for o in rows) and not old_dns:
+        # As the Network page's import: fixed addresses got their DNS servers from the old settings
+        dns = list(dict.fromkeys(s["server"] for s in network.dns_in_use()["servers"]
+                                 if not s["server"].startswith("127.")))
+    _save_rows(rows)
+    if dns is not None:
+        svc.save_settings(network.PREFIX, {"dns": " ".join(dns)})
+    if network.apply_interfaces(WriteTask(lambda s: print(s, end="", flush=True)), takeover, "tn-firstaid"):
+        svc.save_settings(network.PREFIX, {"dns": old_dns})
+        return 1
+    found = _wait_address(target, want)
+    for u in _urls(_config()):
+        say(f"  ThothNAS: {u}")
+    if ask("Keep the new network settings?"):
+        network.confirm()
+        say("Kept.")
+        return 0 if found else 1
+    rc = _undo_network()
+    svc.save_settings(network.PREFIX, {"dns": old_dns})
+    network.apply_dns()
+    return rc
+
+
+def _apply_now(name, mode, static) -> int:
+    """Set the address with ip, around whatever manages the network, until the
+    next restart: enough to reach ThothNAS and set it up for good."""
+    from modules import network, svc
+    run("ip", "link", "set", "dev", name, "up")
+    if mode == "dhcp":
+        # The program that sets up the interface gets the address, else a DHCP client
+        if svc.active("NetworkManager") and shutil.which("nmcli"):
+            show("nmcli", "device", "connect", name)
+        elif name in network._ifupdown_names():
+            run("ifdown", "--force", name, timeout=60)
+            show("ifup", name)
+        elif svc.active("systemd-networkd"):
+            show("networkctl", "reconfigure", name)
+        found = _wait_address(name, seconds=15)
+        if not found:
+            client = next(([c, *a, name] for c, *a in (("dhclient", "-1", "-v"), ("dhcpcd", "-1", "-4"))
+                           if shutil.which(c)), None)
+            if not client:
+                say("No DHCP program is installed to ask with; enter a fixed address instead.")
+                return 1
+            show(*client)
+            found = _wait_address(name)
+    else:
+        addr, gw, dns = static
+        run("ip", "-4", "addr", "flush", "dev", name)
+        if show("ip", "addr", "add", addr, "dev", name):
+            return 1
+        if gw and show("ip", "-4", "route", "replace", "default", "via", gw, "dev", name):
+            return 1
+        if dns and network._resolved():
+            show("resolvectl", "dns", name, *dns)
+        elif dns and not os.path.islink("/etc/resolv.conf"):
+            with open("/etc/resolv.conf") as f:
+                keep = [ln for ln in f if not ln.split()[:1] == ["nameserver"]]
+            with open("/etc/resolv.conf", "w") as f:
+                f.writelines(keep + [f"nameserver {d}\n" for d in dns])
+            say(f"DNS servers in /etc/resolv.conf: {' '.join(dns)}")
+        elif dns:
+            say("The DNS servers weren't changed: /etc/resolv.conf belongs to another program here.")
+        found = _wait_address(name, addr.split("/")[0], seconds=5)
+    urls = _urls(_config())
+    for u in urls:
+        say(f"  ThothNAS: {u}")
+    if not urls:
+        say("ThothNAS isn't set to answer on it; tn-firstaid reset-web makes it answer everywhere.")
+    say(f"This lasts until the NAS restarts{' or ' + network.manager() + ' sets the interface up again' if network.manager() != 'unknown' else ''}. "
+        "Set it up for good on the Network page.")
+    return 0 if found else 1
+
+
+def net_fix(args) -> int:
+    """Get a network connection working: by DHCP or with a fixed address, on an
+    interface ThothNAS sets up or not, and on a card that took another's place."""
+    from modules import network
+    if network.pending():
+        say("A network change is still waiting to be kept or undone; run tn-firstaid undo first.")
+        return 1
+    managed = network._managed()
+    rows = network._applied_rows() if managed else network.import_current()
+    names = _show_interfaces(rows, managed)
+    say()
+    name = args.iface or pick("Which connection should be fixed?", names)
+    if not name:
+        say("Nothing changed.")
+        return 1
+    if name not in {i["name"] for i in network.interfaces()} and \
+            next((r["kind"] for r in rows if r["name"] == name), "ethernet") == "ethernet":
+        say(f"{name} isn't in this machine." + (" Pick the card that replaced it; its settings can move there."
+                                                if name in names else ""))
+        return 1
+    if name not in names and (managed or not args.temporary):
+        say(f"{name} isn't one of the connections above{'' if managed else '; --temporary sets it anyway'}.")
+        return 1
+    if args.dhcp:
+        mode = "dhcp"
+    elif args.static:
+        mode = "static"
+    else:
+        choice = pick(f"How should {name} get its address?",
+                      ["From the router (DHCP)", "A fixed address I type in"])
+        if not choice:
+            say("Use --dhcp or --static ADDRESS/PREFIX." if not sys.stdin.isatty() else "Nothing changed.")
+            return 1
+        mode = "dhcp" if choice.startswith("From") else "static"
+    static = _static(args, name, rows) if mode == "static" else None
+    if mode == "static" and not static:
+        return 1
+
+    if managed:
+        if network._comparable(network._rows()) != network._comparable(rows):
+            say("Changes on the Network page that weren't applied yet are dropped.")
+        rows = _fix_missing(rows, name)
+        if rows is None:
+            return 1
+        if not any(r["name"] == name for r in rows):
+            say(f"{name} isn't set up by ThothNAS yet; it's added to the network settings.")
+            rows.append({"name": name, "kind": "ethernet", "members": "", "vlan_id": None, "vlan_link": "",
+                         "bond_mode": "active-backup", "stp": 0, "ipv4": "none", "addresses4": "",
+                         "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "", "mtu": None, "wol": 0})
+        return _apply_netplan(rows, name, mode, static, False)
+
+    # Not ThothNAS's to set up: for now with ip, or ThothNAS takes the network over
+    say(f"ThothNAS doesn't set up the network here; {network.manager()} does.")
+    reason = network.manage_reason()
+    how = "now"
+    if args.take_over:
+        if reason:
+            say(f"ThothNAS can't take over the network: {reason}.")
+            return 1
+        how = "takeover"
+    elif not args.temporary and sys.stdin.isatty():
+        choices = ["Just for now, until the NAS restarts (then set it up for good on the Network page)",
+                   "Let ThothNAS manage the network from now on, with this setting"]
+        if reason:
+            say(f"(ThothNAS can't manage the network here: {reason}.)")
+            choices = choices[:1]
+        elif not shutil.which("resolvectl"):
+            say("(Note: ThothNAS managing the network installs systemd-resolved, which needs the internet.)")
+        choice = pick("How?", choices)
+        if not choice:
+            say("Nothing changed.")
+            return 1
+        how = "now" if choice.startswith("Just") else "takeover"
+    if how == "takeover":
+        return _apply_netplan(rows, name, mode, static, True)
+    if not ask(f"Set {name} to {'DHCP' if mode == 'dhcp' else static[0]} until the NAS restarts?"):
+        return 1
+    return _apply_now(name, mode, static)
+
+
+def dhcp(args) -> int:
+    args.dhcp = True
+    return net_fix(args)
+
+
+def _undo_network() -> int:
+    from modules import network
+    run("systemctl", "stop", f"{network.ROLLBACK_UNIT}.timer")
+    return show(os.path.join(BIN_DIR, "tn-network-rollback"))
+
+
+def _firewall():
+    from modules import firewall
+    return firewall
+
+
+def undo(_args) -> int:
+    from modules.settings import PENDING_FILE, ROLLBACK_UNIT
+    from modules import network
+    found = False
+    fw = _firewall()
+    if fw.pending():
+        found = True
+        if ask("Undo the firewall change that's waiting to be kept?"):
+            run("systemctl", "stop", f"{fw.ROLLBACK_UNIT}.timer")
+            show(os.path.join(BIN_DIR, "tn-firewall-rollback"))
+    if network.pending():
+        found = True
+        if ask("Undo the network change that's waiting to be kept?"):
+            _undo_network()
+    if os.path.exists(PENDING_FILE):
+        found = True
+        if ask("Undo the server settings change that's waiting to be kept? (ThothNAS restarts)"):
+            run("systemctl", "stop", f"{ROLLBACK_UNIT}.timer")
+            show(os.path.join(BIN_DIR, "tn-config-rollback"))
+    if not found:
+        say("No change is waiting to be kept.")
+    return 0
+
+
+def unban(args) -> int:
+    banned = _banned()
+    if args.ip:
+        try:
+            ipaddress.ip_address(args.ip)
+        except ValueError:
+            say(f"{args.ip} isn't an IP address.")
+            return 1
+        ip = args.ip
+    else:
+        if not banned:
+            say("fail2ban isn't blocking any address." if shutil.which("fail2ban-client") else
+                "fail2ban isn't installed.")
+            return 0
+        ip = pick("Which address should be unblocked?", sorted({a for ips in banned.values() for a in ips}))
+        if not ip:
+            return 1
+    return show("fail2ban-client", "unban", ip)
+
+
+def firewall_off(_args) -> int:
+    """Off in the settings too, so ThothNAS doesn't load the rules again."""
+    from modules import svc
+    fw = _firewall()
+    if fw.pending():
+        run("systemctl", "stop", f"{fw.ROLLBACK_UNIT}.timer")
+        os.remove(fw.PENDING)
+    if not fw.loaded() and svc.settings(fw.PREFIX, fw.DEFAULTS)["enabled"] != "1":
+        say("The firewall is already off.")
+        return 0
+    if not ask("Turn the firewall off? Every service can then be reached from anywhere it could before "
+               "the firewall was on. Its rules are kept; turn it on again on the Firewall page."):
+        return 1
+    svc.save_settings(fw.PREFIX, {"enabled": False})
+    return fw.apply(lambda text: print(text, end=""))
+
+
+def repair(args) -> int:
+    from db import init_db
+    from scheduler import sync_cron
+    cfg = _config()
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    rc = show("dpkg", "--configure", "-a", env=env) | show("apt-get", "-f", "install", "-y", env=env)
+
+    problem = _db_problem(cfg.db_file)
+    if problem and os.path.exists(cfg.db_file):
+        say(f"The database is damaged: {problem}")
+        # Not with --yes alone: it starts ThothNAS over with no settings
+        if not (args.reset_db or (not args.yes and ask(
+                "Put it aside and start with an empty one? Your settings can then be brought back "
+                "from a configuration backup (Settings page)."))):
+            say("The database was left as it is (--reset-db replaces it).")
+            return 1
+        run("systemctl", "stop", SERVICE, timeout=120)
+        aside = f"{cfg.db_file}.damaged-{datetime.now():%Y%m%d-%H%M%S}"
+        for ext in ("", "-wal", "-shm"):
+            if os.path.exists(cfg.db_file + ext):
+                os.rename(cfg.db_file + ext, aside + ext)
+        say(f"The damaged database is kept as {aside}")
+    init_db()
+    say("Database tables checked.")
+    sync_cron()
+    say("Schedules rewritten (/etc/cron.d/thothnas).")
+    return _restart() or rc
+
+
+def restart(_args) -> int:
+    return _restart()
+
+
+def forget_systems(_args) -> int:
+    """Other ThothNAS servers run this one with keys it gave them (Systems page)."""
+    from db import get_db
+    with get_db() as conn:
+        names = [r["name"] for r in conn.execute("SELECT name FROM system_peers ORDER BY name")]
+    if not names:
+        say("No other system can run this one.")
+        return 0
+    if not ask(f"Take away the access of {', '.join(names)}? Each can be added again with a password."):
+        return 1
+    with get_db() as conn:
+        conn.execute("DELETE FROM system_peers")
+    good("No other system can run this one now.")
+    return 0
+
+
+def twofactor_off(args) -> int:
+    """For someone who lost the phone with their authenticator app and their recovery codes."""
+    from modules import twofactor
+    users = twofactor.users()
+    if not users:
+        say("Nobody uses two-factor login.")
+        return 0
+    user = args.user or (pick("Turn off two-factor login for", users) if sys.stdin.isatty() else "")
+    if user not in users:
+        say(f"{user or 'That user'} doesn't use two-factor login. Those who do: {', '.join(users)}")
+        return 1
+    if not ask(f"Turn off two-factor login for {user}? They will sign in with just their password."):
+        return 1
+    twofactor.disable(user)
+    good(f"{user} signs in with just their password now, and can set up two-factor login again on Settings.")
+    return 0
+
+
+def logs(_args) -> int:
+    return show("journalctl", "-u", SERVICE, "-n", "200", "--no-pager")
+
+
+MENU = [
+    ("Show what's wrong", status),
+    ("Make the web interface reachable again (every interface, port 5000, HTTP)", reset_web),
+    ("Make a user an administrator of ThothNAS", admin),
+    ("Turn off two-factor login for a user", twofactor_off),
+    ("Fix a network connection (DHCP or a fixed address)", net_fix),
+    ("Undo a server or network change that's waiting to be kept", undo),
+    ("Unblock an address fail2ban blocked", unban),
+    ("Turn the firewall off", firewall_off),
+    ("Take away other systems' access to this one", forget_systems),
+    ("Repair packages, the database and schedules", repair),
+    ("Restart ThothNAS", restart),
+    ("Show ThothNAS's log", logs),
+]
+
+
+def menu(args) -> int:
+    while True:
+        say("\nThothNAS first aid")
+        for i, (title, _) in enumerate(MENU, 1):
+            say(f"  {i}) {title}")
+        say("  0) Quit")
+        try:
+            answer = input("Choose: ").strip()
+        except EOFError:
+            return 0
+        if answer in ("0", "q", ""):
+            return 0
+        if answer.isdigit() and 1 <= int(answer) <= len(MENU):
+            say()
+            _call(MENU[int(answer) - 1][1], args)
+
+
+def _call(fn, args) -> int:
+    try:
+        return fn(args)
+    except KeyboardInterrupt:
+        say("\nStopped.")
+        return 130
+    except Exception as e:
+        say(f"That didn't work: {e}")
+        return 1
+
+
+def main():
+    global ARGS
+    p = argparse.ArgumentParser(prog="tn-firstaid", description="Fix ThothNAS when its web interface "
+                                "can't be reached or logged in to.")
+    p.add_argument("-y", "--yes", action="store_true", help="answer yes to every question")
+    sub = p.add_subparsers(dest="cmd")
+    sub.add_parser("status", help="what's wrong, and where to open ThothNAS")
+    sub.add_parser("reset-web", help="listen on every interface, port 5000, HTTP")
+    a = sub.add_parser("admin", help="make a user an administrator (creates the user if needed)")
+    a.add_argument("user", nargs="?")
+    a.add_argument("--password-stdin", action="store_true", help="read the new password from standard input")
+    t = sub.add_parser("twofactor-off", help="turn off two-factor login for a user who lost their phone")
+    t.add_argument("user", nargs="?")
+    n = sub.add_parser("network", help="fix a network connection: DHCP or a fixed address, on any card")
+    n.add_argument("iface", nargs="?")
+    mode = n.add_mutually_exclusive_group()
+    mode.add_argument("--dhcp", action="store_true", help="get the address from the router")
+    mode.add_argument("--static", metavar="ADDRESS/PREFIX", help="a fixed address, such as 192.168.1.10/24")
+    n.add_argument("--gateway", metavar="IP", help="the router's address with --static (- for none)")
+    n.add_argument("--dns", metavar="'IP ...'", help="DNS servers with --static (- for none)")
+    when = n.add_mutually_exclusive_group()
+    when.add_argument("--temporary", action="store_true",
+                      help="when ThothNAS doesn't manage the network: only until the next restart")
+    when.add_argument("--take-over", action="store_true",
+                      help="when ThothNAS doesn't manage the network: let it manage it from now on")
+    d = sub.add_parser("dhcp", help="get an address by DHCP (the same as network IFACE --dhcp)")
+    d.add_argument("iface", nargs="?")
+    sub.add_parser("undo", help="undo a server or network change waiting to be kept")
+    u = sub.add_parser("unban", help="unblock an address fail2ban blocked")
+    u.add_argument("ip", nargs="?")
+    sub.add_parser("firewall-off", help="turn the firewall off, so every service can be reached")
+    sub.add_parser("forget-systems", help="take away every other system's access to this one")
+    r = sub.add_parser("repair", help="finish package installs, check the database, rewrite schedules, restart")
+    r.add_argument("--reset-db", action="store_true", help="replace a damaged database with an empty one")
+    sub.add_parser("restart", help="restart ThothNAS")
+    sub.add_parser("logs", help="show ThothNAS's log")
+    # Options may come after the command too
+    for s in sub.choices.values():
+        s.add_argument("-y", "--yes", action="store_true", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+    ARGS = p.parse_args()
+    for name in ("user", "password_stdin", "iface", "ip", "reset_db", "dhcp", "static", "gateway", "dns",
+                 "temporary", "take_over"):
+        setattr(ARGS, name, getattr(ARGS, name, None))
+    if os.geteuid() != 0:
+        sys.exit("tn-firstaid must be run as root (sudo tn-firstaid).")
+    if not ARGS.cmd:
+        return menu(ARGS)
+    return _call({"status": status, "reset-web": reset_web, "admin": admin, "twofactor-off": twofactor_off, "network": net_fix, "dhcp": dhcp, "undo": undo,
+                  "unban": unban, "firewall-off": firewall_off,
+                  "forget-systems": forget_systems, "repair": repair, "restart": restart, "logs": logs}[ARGS.cmd], ARGS)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

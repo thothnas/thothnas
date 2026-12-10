@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Dynamic DNS") }}{% endblock %}
+{% block page_title %}{{ _("Dynamic DNS") }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Public address") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="loadAddress()"><i class="fa fa-rotate"></i> {{ _("Check") }}</button></div>
+  <div class="card-body">
+    <div id="address" class="text-sm text-muted">{{ _("Looking it up…") }}</div>
+    <p class="text-muted text-sm mt-2">{% trans %}Most internet providers change your home's address now and then. A dynamic DNS name always points at the current one, so you can reach the NAS from outside by name. ThothNAS checks the address every <span id="every">5</span> minutes and tells the provider when it changes.{% endtrans %}</p>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Names") }}</span>
+    <button class="btn btn-sm btn-primary needs-manage" onclick="editHost(null)"><i class="fa fa-plus"></i> {{ _("Add name") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Provider") }}</th><th>{{ _("Points at") }}</th><th>{{ _("Last update") }}</th><th></th></tr></thead>
+    <tbody id="hosts"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+</section>
+
+<div class="modal-backdrop" id="host-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="host-title">{{ _("Name") }}</span>
+      <button class="modal-close" onclick="closeModal('host-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">{{ _("Provider") }}</label>
+        <select class="form-control" id="h-provider" onchange="showFields()"></select>
+        <div class="text-muted text-sm mt-1" id="h-hint"></div></div>
+      <div class="form-group"><label class="form-label">{{ _("Name") }}</label>
+        <input class="form-control font-mono" id="h-hostname" placeholder="mynas.duckdns.org" translate="no"></div>
+      <div class="form-group" data-field="server"><label class="form-label" data-label="server"></label>
+        <input class="form-control font-mono" id="h-server"></div>
+      <div class="form-group" data-field="domain"><label class="form-label" data-label="domain"></label>
+        <input class="form-control font-mono" id="h-domain" placeholder="example.com" translate="no"></div>
+      <div class="form-group" data-field="username"><label class="form-label" data-label="username"></label>
+        <input class="form-control" id="h-username" autocomplete="off"></div>
+      <div class="form-group" data-field="secret"><label class="form-label" data-label="secret"></label>
+        <input class="form-control font-mono" id="h-secret" type="password" autocomplete="new-password">
+        <div class="text-muted text-sm mt-1" id="h-secret-hint" style="display:none">{{ _("Leave empty to keep the one saved.") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("IPv4 address") }}</label>
+          <select class="form-control" id="h-ipv4"><option value="1">{{ _("Publish it") }}</option><option value="">{% trans %}Don't publish{% endtrans %}</option></select></div>
+        <div class="form-group" id="g-ipv6"><label class="form-label">{{ _("IPv6 address") }}</label>
+          <select class="form-control" id="h-ipv6"><option value="">{% trans %}Don't publish{% endtrans %}</option>
+            <option value="interface">{% trans %}This NAS's own address{% endtrans %}</option><option value="web">{{ _("As the internet sees it") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="h-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="h-enabled"> {{ _("Keep this name updated") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('host-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveHost()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null, editing = null;
+
+async function loadAddress() {
+  const box = document.getElementById('address');
+  box.textContent = _('Looking it up…');
+  try {
+    const a = await get('/ddns/api/address');
+    const parts = [['IPv4', a.ipv4], [_('IPv6 (as the internet sees it)'), a.ipv6], [_('IPv6 (this NAS)'), a.interface6]]
+      .filter(p => p[1]).map(p => `${esc(p[0])}: <span class="font-mono">${esc(p[1])}</span>`);
+    box.innerHTML = parts.length ? parts.join(`<br>`) : esc(_("The NAS couldn't reach the internet to find out."));
+  } catch (e) { box.textContent = e.message; }
+}
+
+async function load() {
+  try { st = await get('/ddns/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('every').textContent = Math.round(st.every / 60);
+  const tb = document.getElementById('hosts');
+  tb.innerHTML = st.hosts.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No names yet.'))}</td></tr>`;
+  st.hosts.forEach(h => {
+    const tr = document.createElement('tr');
+    const bad = h.stopped || h.fail_count;
+    tr.innerHTML = `<td><div class="font-mono n"></div><div class="text-muted text-sm c"></div></td><td class="p"></td>
+      <td class="font-mono text-sm a"></td>
+      <td class="text-sm">${h.enabled ? '' : `<span class="badge badge-muted">${esc(_('off'))}</span> `}${
+        h.stopped ? `<span class="badge badge-danger">${esc(_('stopped'))}</span> ` : h.fail_count ? `<span class="badge badge-warning">${esc(_('failing'))}</span> ` : ''}<span class="r"></span></td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary u needs-operate" title="${esc(_('Update now'))}"><i class="fa fa-rotate"></i></button>
+        ${h.provider in st.providers ? `<button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>` : ''}</div></td>`;
+    tr.querySelector('.n').textContent = h.hostname;
+    tr.querySelector('.c').textContent = h.comment || '';
+    tr.querySelector('.p').textContent = (st.all_providers[h.provider] || {}).name || h.provider;
+    tr.querySelector('.a').textContent = [h.last_ip4, h.last_ip6].filter(Boolean).join(', ') || '—';
+    tr.querySelector('.r').textContent = h.last_run ? `${h.last_result || ''} (${h.last_run})` : _('not yet');
+    tr.querySelector('.r').className = `r ${bad ? '' : 'text-muted'}`;
+    tr.querySelector('.u').onclick = async () => {
+      try { const r = await post(`/ddns/api/hosts/${h.id}/update`, {}); showToast(r.result || _('Updated'), 'success'); }
+      catch (e) { showToast(e.message, 'error'); }
+      load();
+    };
+    tr.querySelector('.e')?.addEventListener('click', () => editHost(h));
+    tr.querySelector('.d')?.addEventListener('click', async () => {
+      if (!confirmAction(_('Stop updating {hostname}? The name itself stays with the provider.', { hostname: h.hostname }))) return;
+      try { await del(`/ddns/api/hosts/${h.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    });
+    tb.appendChild(tr);
+  });
+}
+
+function showFields() {
+  const p = st.providers[document.getElementById('h-provider').value];
+  document.querySelectorAll('[data-field]').forEach(g => {
+    const label = p.fields[g.dataset.field];
+    g.style.display = label ? '' : 'none';
+    if (label) g.querySelector('[data-label]').textContent = label;
+  });
+  document.getElementById('h-hint').textContent = p.hint || '';
+  document.getElementById('g-ipv6').style.display = p.v6 ? '' : 'none';
+}
+
+function editHost(h) {
+  editing = h;
+  const sel = document.getElementById('h-provider');
+  if (!sel.options.length) Object.entries(st.providers).forEach(([id, p]) => sel.add(new Option(p.name, id)));
+  const v = h || { provider: 'duckdns', ipv4: 1, ipv6: '', enabled: 1 };
+  document.getElementById('host-title').textContent = h ? h.hostname : _('New name');
+  sel.value = v.provider;
+  ['hostname', 'server', 'domain', 'username', 'comment'].forEach(k => { document.getElementById(`h-${k}`).value = v[k] || ''; });
+  document.getElementById('h-secret').value = '';
+  document.getElementById('h-secret-hint').style.display = h && h.has_secret ? '' : 'none';
+  document.getElementById('h-ipv4').value = v.ipv4 ? '1' : '';
+  document.getElementById('h-ipv6').value = v.ipv6 || '';
+  document.getElementById('h-enabled').checked = !!v.enabled;
+  showFields();
+  openModal('host-modal');
+}
+
+async function saveHost() {
+  const body = readForm('h-', ['provider', 'hostname', 'server', 'domain', 'username', 'secret', 'ipv6', 'comment']);
+  body.ipv4 = !!document.getElementById('h-ipv4').value;
+  body.enabled = document.getElementById('h-enabled').checked;
+  try {
+    const r = editing ? await put(`/ddns/api/hosts/${editing.id}`, body) : await post('/ddns/api/hosts', body);
+    closeModal('host-modal');
+    await load();
+    if (body.enabled) {
+      try { const u = await post(`/ddns/api/hosts/${r.id}/update`, {}); showToast(u.result || _('Updated'), 'success'); }
+      catch (e) { showToast(e.message, 'error'); }
+      load();
+    }
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+loadAddress();
+</script>
+{% endblock %}

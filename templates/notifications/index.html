@@ -1,0 +1,597 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Notifications") }}{% endblock %}
+{% block page_title %}{{ _("Notifications") }}{% endblock %}
+
+{% block head %}
+<style>
+  .ev-group { font-size: .76rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+              color: var(--text-muted); padding-top: 14px; }
+  .ev-row td { vertical-align: middle; }
+  .ev-row select { min-width: 11rem; }
+  .msg-row { cursor: pointer; }
+  .kind-help { font-size: .85rem; }
+  .inline-fields { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-end; }
+  .inline-fields .form-group { margin-bottom: 0; }
+  .inline-fields input[type=number] { width: 7rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    <button class="tab active" data-tab="tab-channels">{{ _("Where they go") }}</button>
+    <button class="tab" data-tab="tab-events">{{ _("What to send") }}</button>
+    <button class="tab" data-tab="tab-disks">{{ _("Disk health &amp; system mail") }}</button>
+    <button class="tab" data-tab="tab-history">{{ _("History") }}</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-channels">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Channels") }}</span>
+        <div class="flex gap-2">
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="testAll()"><i class="fa fa-paper-plane"></i> {{ _("Test all") }}</button>
+          <button class="needs-manage btn btn-sm btn-primary" onclick="editChannel(null)"><i class="fa fa-plus"></i> {{ _("Add channel") }}</button>
+        </div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Kind") }}</th><th>{{ _("Sends") }}</th><th></th></tr></thead>
+        <tbody id="channels"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{% trans %}Every notification goes to each channel that's on and takes its level. Messages that can't be sent are tried again for a day; the History tab shows how each one went.{% endtrans %}</p>
+  </div>
+
+  <div class="tab-panel" id="tab-events">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Notifications") }}</span>
+        <div class="flex gap-2 items-center"><label class="text-sm text-muted" for="all-modes">{{ _("Set all to") }}</label>
+          <select class="form-control" id="all-modes" style="width:auto" onchange="setAll(this.value)">
+            <option value="">…</option><option value="now">{{ _("Right away") }}</option><option value="daily">{{ _("Daily summary") }}</option>
+            <option value="weekly">{{ _("Weekly summary") }}</option><option value="off">{{ _("Off") }}</option></select></div></div>
+      <div class="table-wrap"><table><tbody id="events"></tbody></table></div>
+    </section>
+
+    <section class="card mt-4">
+      <div class="card-header"><span class="card-title">{{ _("When and how often") }}</span></div>
+      <div class="card-body">
+        <div class="inline-fields mb-3">
+          <div class="form-group"><label class="form-label">{{ _("Summaries are sent at") }}</label>
+            <select class="form-control" id="s-daily_hour">{% for h in range(24) %}<option value="{{ h }}">{{ '%02d' % h }}:00</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label">{{ _("Weekly summary on") }}</label>
+            <select class="form-control" id="s-weekly_day">{% for d in weekdays %}<option value="{{ loop.index0 }}">{{ d }}</option>{% endfor %}</select></div>
+          <div class="form-group"><label class="form-label">{{ _("Remind about a problem every (hours)") }}</label>
+            <input class="form-control" type="number" min="0" id="s-repeat_hours"></div>
+        </div>
+        <p class="text-muted text-sm mb-3">{% trans %}A problem that lasts, such as a full disk, is sent when it starts, again after this many hours while it lasts (0 = never), and once more when it's over.{% endtrans %}</p>
+        <div class="section-label">{{ _("Filesystems filling up") }}</div>
+        <div class="inline-fields mb-3">
+          <div class="form-group"><label class="form-label">{{ _("Warning at (%% full)") }}</label>
+            <input class="form-control" type="number" min="0" max="100" id="s-space_warn"></div>
+          <div class="form-group"><label class="form-label">{{ _("Urgent at (%% full)") }}</label>
+            <input class="form-control" type="number" min="0" max="100" id="s-space_crit"></div>
+        </div>
+        <p class="text-muted text-sm mb-3">{% trans %}0 turns a limit off. Sensor limits are set for each sensor on the <a href="/tempmon/">Temperatures</a> page.{% endtrans %}</p>
+        <button class="needs-manage btn btn-primary" onclick="saveEvents()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </section>
+
+    <div class="grid-2 mt-4" style="align-items:start">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Waiting for a summary") }}</span></div>
+        <div class="card-body" id="held"></div>
+      </section>
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Ongoing problems") }}</span>
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="checkNow()"><i class="fa fa-magnifying-glass"></i> {{ _("Check now") }}</button></div>
+        <div class="card-body" id="problems"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-disks">
+    <div class="grid-2" style="align-items:start">
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("Disk health (SMART)") }}</span><span id="smart-status"></span></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3">{% trans %}smartd watches each disk's own health reports, runs regular self-tests and sends a notification when a disk starts to fail, usually well before it does.{% endtrans %}</p>
+          <div id="smart-missing" class="hidden">
+            <p class="text-sm mb-3" id="smart-why"></p>
+            <button class="needs-manage btn btn-primary" id="smart-install" onclick="install('smart', 'Disk health monitoring')"><i class="fa fa-download"></i> {{ _("Install") }}</button>
+          </div>
+          <div id="smart-form" class="hidden">
+            <div class="grid-2">
+              <div class="form-group"><label class="form-label">{{ _("Short self-test (a few minutes)") }}</label>
+                <select class="form-control" id="m-smart_short"><option value="daily">{{ _("Every day at 02:00") }}</option>
+                  <option value="weekly">{{ _("Sundays at 02:00") }}</option><option value="off">{{ _("Never") }}</option></select></div>
+              <div class="form-group"><label class="form-label">{{ _("Long self-test (hours)") }}</label>
+                <select class="form-control" id="m-smart_long"><option value="monthly">{{ _("The 1st of each month at 03:00") }}</option>
+                  <option value="weekly">{{ _("Saturdays at 03:00") }}</option><option value="off">{{ _("Never") }}</option></select></div>
+            </div>
+            <div class="form-group"><label class="form-label">{{ _("Disk temperature limit (°C, 0 = none)") }}</label>
+              <input class="form-control" type="number" min="0" max="90" id="m-smart_temp" style="max-width:8rem"></div>
+            <p class="text-muted text-sm mb-3">{{ _("Disks that are asleep are left to sleep; their checks wait until they wake up.") }}</p>
+            <button class="needs-manage btn btn-primary" onclick="saveSmart()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><span class="card-title">{{ _("System mail") }}</span></div>
+        <div class="card-body">
+          <p class="text-muted text-sm mb-3">{% trans %}Programs on the system, such as cron, the RAID monitor and apt, email the root user about problems. Without a mail server that mail stays on this system where nobody reads it. This passes it on through one of your email channels. Some of it repeats ThothNAS's own notifications.{% endtrans %}</p>
+          <div id="mail-missing" class="hidden">
+            <p class="text-sm mb-3" id="mail-why"></p>
+            <button class="needs-manage btn btn-primary" id="mail-install" onclick="install('system-mail', 'System mail')"><i class="fa fa-download"></i> {{ _("Install") }}</button>
+          </div>
+          <div id="mail-form" class="hidden">
+            <div class="form-group"><label class="form-label">{% trans %}Pass root's mail on through{% endtrans %}</label>
+              <select class="form-control" id="mail-channel"></select></div>
+            <div class="flex gap-2">
+              <button class="needs-manage btn btn-primary" onclick="saveMail()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+              <button class="needs-manage btn btn-secondary" onclick="testMail()"><i class="fa fa-paper-plane"></i> {{ _("Send a test") }}</button>
+            </div>
+          </div>
+          <div id="mailq" class="hidden mt-3">
+            <div class="flex gap-2" style="align-items:center;justify-content:space-between">
+              <span class="text-sm" id="mailq-text"></span>
+              <button class="needs-manage btn btn-sm btn-danger" id="mailq-clear" onclick="clearMailQueue()"><i class="fa fa-trash"></i> {{ _("Delete queued mail") }}</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-history">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Recent notifications") }}</span>
+        <div class="flex gap-2">
+          <button class="needs-manage btn btn-sm btn-secondary" onclick="retryAll()"><i class="fa fa-rotate-right"></i> {{ _("Retry failed") }}</button>
+          <button class="needs-manage btn btn-sm btn-secondary hidden" id="discard-all" onclick="discardAll()"
+            title="{{ _("Don't send what's still waiting or failed, or held for a summary") }}"><i class="fa fa-ban"></i> {{ _("Discard waiting") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger" onclick="clearHistory()"><i class="fa fa-trash"></i> {{ _("Clear") }}</button>
+        </div></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("When") }}</th><th>{{ _("About") }}</th><th>{{ _("Subject") }}</th><th>{{ _("Status") }}</th></tr></thead>
+        <tbody id="messages"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="channel-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header"><span class="modal-title" id="channel-title">{{ _("Channel") }}</span>
+      <button class="modal-close" onclick="closeModal('channel-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Kind") }}</label>
+          <select class="form-control" id="c-kind" onchange="renderFields()">
+            {% for k, v in kinds.items() %}<option value="{{ k }}">{{ v.name }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label">{{ _("Name") }}</label><input class="form-control" id="c-name"></div>
+      </div>
+      <p class="kind-help text-muted mb-3" id="c-help"></p>
+      <div id="c-fields"></div>
+      <div class="form-group"><label class="form-label">{{ _("Send") }}</label>
+        <select class="form-control" id="c-level">
+          <option value="info">{{ _("Everything") }}</option><option value="warning">{{ _("Warnings and errors") }}</option><option value="error">{{ _("Errors only") }}</option></select></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="c-enabled"> {{ _("On") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('channel-modal')">{{ _("Cancel") }}</button>
+        <button class="needs-manage btn btn-secondary" onclick="saveChannel(true)"><i class="fa fa-paper-plane"></i> {{ _("Save and test") }}</button>
+        <button class="needs-manage btn btn-primary" onclick="saveChannel(false)">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="message-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="message-title">{{ _("Notification") }}</span>
+      <button class="modal-close" onclick="closeModal('message-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="message-meta" class="text-sm mb-3"></div>
+      <div class="output-box" id="message-body" style="max-height:420px;overflow:auto;white-space:pre-wrap"></div>
+      <div class="flex gap-2 mt-3" style="justify-content:flex-end">
+        <button class="needs-manage btn btn-secondary hidden" id="message-discard"><i class="fa fa-ban"></i> {% trans %}Don't send{% endtrans %}</button>
+        <button class="needs-manage btn btn-secondary hidden" id="message-retry"><i class="fa fa-rotate-right"></i> {{ _("Try again") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const EVENTS = {{ events|tojson }};
+const KINDS = {{ kinds|tojson }};
+const LEVEL_LABEL = { info: _('Everything'), warning: _('Warnings and errors'), error: _('Errors only') };
+const MODE_LABEL = { now: _('Right away'), daily: _('Daily summary'), weekly: _('Weekly summary'), off: _('Off') };
+const HELP = {
+  email: _("Any mail provider works. Gmail, Outlook and iCloud need an app password rather than your normal one: create it in your account's security settings. Gmail: smtp.gmail.com, STARTTLS, port 587."),
+  ntfy: _('Install the ntfy app on your phone and subscribe to a topic. On the public ntfy.sh server anyone who knows the topic can read it, so pick a long, random one.'),
+  gotify: _('In Gotify, create an application and copy its token.'),
+  telegram: _('Create a bot by messaging @BotFather. Send your bot a message, then open {url}: the chat ID is the number after {key}.', { url: 'https://api.telegram.org/bot<token>/getUpdates', key: '"chat":{"id":' }),
+  discord: _("In the channel's settings: Integrations › Webhooks › New Webhook › Copy Webhook URL."),
+  slack: _('Works with Slack, Mattermost and Rocket.Chat incoming webhooks.'),
+  pushover: _('Your user key is on the Pushover dashboard; create an application there for the token.'),
+  webhook: _('Each notification is POSTed as JSON: host, event, level, title, message and time.'),
+};
+const PLACEHOLDER = { url: { ntfy: 'https://ntfy.sh', gotify: 'https://gotify.example.com', webhook: 'https://' },
+                      host: 'smtp.gmail.com', to: 'you@example.com', chat_id: '123456789' };
+let st = null, editing = null;
+
+const fmtTime = ts => new Date(ts * 1000).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+const eventName = e => e === 'test' ? _('Test') : e === 'digest' ? _('Summary') : (EVENTS[e] ? EVENTS[e][1] : e);
+const levelBadge = l => l === 'error' ? `<span class="badge badge-danger">${esc(_('error'))}</span>`
+  : l === 'warning' ? `<span class="badge badge-warning">${esc(_('warning'))}</span>` : '';
+
+async function load() {
+  try { st = await get('/notifications/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  renderChannels(); renderEvents(); renderSide(); renderDisks(); renderMessages();
+  loadMailQueue();
+}
+
+// ---- Channels ----
+function renderChannels() {
+  const tb = document.getElementById('channels');
+  tb.innerHTML = st.channels.length ? '' :
+    `<tr><td colspan="4" class="text-muted">${esc(_('No channels yet. Add one so notifications have somewhere to go.'))}</td></tr>`;
+  st.channels.forEach(c => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span></span>${c.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}</td>
+      <td></td><td class="text-sm">${esc(LEVEL_LABEL[c.level] || c.level)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="needs-manage btn btn-sm btn-secondary t" title="${esc(_('Send a test'))}"><i class="fa fa-paper-plane"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.querySelector('span').textContent = c.name;
+    tr.children[1].textContent = KINDS[c.kind] ? KINDS[c.kind].name : c.kind;
+    tr.querySelector('.t').onclick = () => testChannel(c.id);
+    tr.querySelector('.e').onclick = () => editChannel(c);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the channel "{name}"?', { name: c.name }))) return;
+      try { await del(`/notifications/api/channels/${c.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function editChannel(c) {
+  editing = c;
+  document.getElementById('channel-title').textContent = c ? _('Edit {name}', { name: c.name }) : _('Add channel');
+  const kind = document.getElementById('c-kind');
+  kind.value = c ? c.kind : 'email';
+  kind.disabled = !!c;
+  document.getElementById('c-name').value = c ? c.name : '';
+  document.getElementById('c-level').value = c ? c.level : 'info';
+  document.getElementById('c-enabled').checked = c ? !!c.enabled : true;
+  renderFields();
+  openModal('channel-modal');
+}
+
+function renderFields() {
+  const kind = document.getElementById('c-kind').value;
+  const spec = KINDS[kind];
+  const cfg = editing && editing.kind === kind ? editing.config : {};
+  document.getElementById('c-help').textContent = HELP[kind] || '';
+  if (!editing) document.getElementById('c-name').placeholder = spec.name;
+  const box = document.getElementById('c-fields');
+  box.innerHTML = '';
+  spec.fields.forEach(([key, label, type]) => {
+    const g = document.createElement('div');
+    g.className = 'form-group';
+    g.innerHTML = `<label class="form-label"></label>`;
+    g.querySelector('label').textContent = label;
+    let el;
+    if (type.startsWith('select:')) {
+      el = document.createElement('select');
+      type.slice(7).split(',').forEach(o => {
+        const [v, l] = o.split('=');
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = l;
+        el.appendChild(opt);
+      });
+      el.value = cfg[key] || el.options[0].value;
+      if (kind === 'email' && key === 'security') el.onchange = () => {
+        const port = box.querySelector('[data-k="port"]');
+        port.value = { starttls: 587, tls: 465, none: 25 }[el.value];
+      };
+    } else {
+      el = document.createElement('input');
+      el.type = type === 'password' ? 'password' : type === 'number' ? 'number' : 'text';
+      el.value = cfg[key] || '';
+      el.autocomplete = 'off';
+      const ph = PLACEHOLDER[key];
+      el.placeholder = typeof ph === 'object' ? (ph[kind] || '') : (ph || '');
+      if (key === 'port' && !el.value) el.value = '587';
+      if (type === 'password' && editing && editing.secrets_set.includes(key)) el.placeholder = _('unchanged (stored)');
+    }
+    el.className = 'form-control' + (['url', 'token', 'host', 'chat_id', 'user', 'topic'].includes(key) ? ' font-mono' : '');
+    el.dataset.k = key;
+    g.appendChild(el);
+    box.appendChild(g);
+  });
+}
+
+async function saveChannel(andTest) {
+  const config = {};
+  document.querySelectorAll('#c-fields [data-k]').forEach(el => { config[el.dataset.k] = el.value; });
+  const body = { kind: document.getElementById('c-kind').value, name: document.getElementById('c-name').value || KINDS[document.getElementById('c-kind').value].name,
+                 level: document.getElementById('c-level').value, enabled: document.getElementById('c-enabled').checked, config };
+  try {
+    const r = editing ? await put(`/notifications/api/channels/${editing.id}`, body) : await post('/notifications/api/channels', body);
+    closeModal('channel-modal');
+    await load();
+    if (andTest) testChannel(r.id);
+    else showToast(_('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function testChannel(id) {
+  showToast(_('Sending a test…'));
+  try { await post(`/notifications/api/channels/${id}/test`); showToast(_('Test sent. Check that it arrived.'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function testAll() {
+  try { await post('/notifications/api/test'); showToast(_('Test queued for every channel; see History for how it went.'), 'success'); setTimeout(load, 4000); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- What to send ----
+function renderEvents() {
+  const tb = document.getElementById('events');
+  tb.innerHTML = '';
+  let group = null;
+  Object.entries(EVENTS).forEach(([id, [grp, name, desc]]) => {
+    if (grp !== group) {
+      group = grp;
+      const h = document.createElement('tr');
+      h.innerHTML = `<td colspan="2" class="ev-group"></td>`;
+      h.firstChild.textContent = grp;
+      tb.appendChild(h);
+    }
+    const tr = document.createElement('tr');
+    tr.className = 'ev-row';
+    tr.innerHTML = `<td><div></div><div class="text-muted text-sm"></div></td>
+      <td style="text-align:right"><select class="form-control" data-ev="${id}">
+        ${Object.entries(MODE_LABEL).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></td>`;
+    tr.querySelector('div').textContent = name;
+    tr.querySelector('.text-muted').textContent = desc;
+    tr.querySelector('select').value = st.modes[id];
+    tb.appendChild(tr);
+  });
+  ['daily_hour', 'weekly_day', 'repeat_hours'].forEach(k => { document.getElementById(`s-${k}`).value = st.settings[k]; });
+  ['space_warn', 'space_crit'].forEach(k => { document.getElementById(`s-${k}`).value = st.checks[k]; });
+}
+
+function setAll(v) {
+  if (v) document.querySelectorAll('[data-ev]').forEach(el => { el.value = v; });
+  document.getElementById('all-modes').value = '';
+}
+
+async function saveEvents() {
+  const modes = {};
+  document.querySelectorAll('[data-ev]').forEach(el => { modes[el.dataset.ev] = el.value; });
+  const body = { modes };
+  Object.assign(body, readForm('s-', ['daily_hour', 'weekly_day', 'repeat_hours', 'space_warn', 'space_crit']));
+  try { await put('/notifications/api/settings', body); showToast(_('Saved'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function renderSide() {
+  const held = document.getElementById('held');
+  held.innerHTML = '';
+  [['daily', _('Daily summary: {n} waiting')], ['weekly', _('Weekly summary: {n} waiting')]].forEach(([how, label]) => {
+    const n = st.held[how] || 0;
+    const row = document.createElement('div');
+    row.className = 'flex items-center gap-2 mb-2';
+    row.innerHTML = `<span style="flex:1"></span><button class="needs-manage btn btn-sm btn-secondary"${n ? '' : ' disabled'}>${esc(_('Send now'))}</button>`;
+    row.firstChild.textContent = i18nFill(label, { n });
+    row.querySelector('button').onclick = async () => {
+      try { await post(`/notifications/api/summary/${how}`); showToast(_('Summary queued'), 'success'); setTimeout(load, 3000); }
+      catch (e) { showToast(e.message, 'error'); }
+    };
+    held.appendChild(row);
+  });
+  const pb = document.getElementById('problems');
+  pb.innerHTML = st.problems.length ? '' : `<span class="text-muted text-sm">${esc(_('None.'))}</span>`;
+  st.problems.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'mb-2 text-sm';
+    row.innerHTML = `${levelBadge(p.level) || `<span class="badge badge-info">${esc(_('info'))}</span>`} <span></span>
+      <span class="text-muted"> ${esc(_('since {time}', { time: fmtTime(p.since) }))}</span>`;
+    row.children[1].textContent = p.subject;
+    pb.appendChild(row);
+  });
+}
+
+async function checkNow() {
+  try {
+    const r = await post('/notifications/api/checks', { updates: true });
+    const failed = Object.keys(r.errors);
+    showToast(failed.length ? _('Some checks failed: {checks}', { checks: failed.join(', ') }) : _('Checked'), failed.length ? 'error' : 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Disk health and system mail ----
+function featureBlock(f, prefix) {
+  const usable = f.usable;
+  document.getElementById(`${prefix}-missing`).classList.toggle('hidden', usable);
+  document.getElementById(`${prefix}-form`).classList.toggle('hidden', !usable);
+  document.getElementById(`${prefix}-why`).textContent = f.unavailable || _("This needs a small package that isn't installed yet.");
+  document.getElementById(`${prefix}-install`).classList.toggle('hidden', !!f.unavailable);
+}
+
+function renderDisks() {
+  featureBlock(st.smart, 'smart');
+  ['smart_short', 'smart_long', 'smart_temp'].forEach(k => { document.getElementById(`m-${k}`).value = st.checks[k]; });
+  document.getElementById('smart-status').innerHTML = !st.smart.usable ? ''
+    : st.smart.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  featureBlock(st.sysmail, 'mail');
+  const sel = document.getElementById('mail-channel');
+  const emails = st.channels.filter(c => c.kind === 'email');
+  sel.innerHTML = `<option value="0">${esc(_('Off: keep it on this system'))}</option>`;
+  emails.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id; o.textContent = `${c.name} (${c.config.to})`;
+    sel.appendChild(o);
+  });
+  sel.value = String(st.checks.sysmail_channel);
+  if (sel.selectedIndex < 0) sel.value = '0';
+}
+
+function install(id, name) {
+  runTask(`/features/api/features/${encodeURIComponent(id)}/install`, {}, _('Install {name}', { name }), () => location.reload());
+}
+
+async function saveSmart() {
+  const body = {};
+  Object.assign(body, readForm('m-', ['smart_short', 'smart_long', 'smart_temp']));
+  try { const r = await put('/notifications/api/smart', body); if (r.task) followTask(r.task, _('Disk health monitoring'), load); else load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveMail() {
+  try { await put('/notifications/api/sysmail', { channel: document.getElementById('mail-channel').value }); showToast(_('Saved'), 'success'); load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function testMail() {
+  showToast(_('Sending…'));
+  try { await post('/notifications/api/sysmail/test'); showToast(_('Sent to root. Check that it arrived.'), 'success'); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- History ----
+function status(m) {
+  if ((m.mode === 'daily' || m.mode === 'weekly') && m.digest_id === null)
+    return `<span class="badge badge-info">${esc(m.mode === 'daily' ? _('waiting for the daily summary') : _('waiting for the weekly summary'))}</span>`;
+  if (m.digest_id === -2) return `<span class="badge badge-muted">${esc(_('discarded'))}</span>`;
+  if (m.digest_id) return m.digest_id > 0 ? `<span class="text-muted text-sm">${esc(_('in a summary'))}</span>`
+    : `<span class="text-muted text-sm">${esc(_('no channel to send to'))}</span>`;
+  if (!m.deliveries) return `<span class="text-muted text-sm">${esc(_('no channel to send to'))}</span>`;
+  if (m.failed) return `<span class="badge badge-danger">${esc(_('failed'))}</span>`;
+  if (m.waiting) return `<span class="badge badge-warning">${esc(m.next_try && m.error ? _('trying again') : _('sending'))}</span>`;
+  if (m.discarded) return `<span class="badge badge-muted">${esc(m.sent ? _('partly discarded') : _('discarded'))}</span>`;
+  return `<span class="badge badge-success">${esc(_('sent'))}</span>`;
+}
+
+function waitingCount() {
+  return st.backlog + (st.held.daily || 0) + (st.held.weekly || 0);
+}
+
+function renderMessages() {
+  const tb = document.getElementById('messages');
+  tb.innerHTML = st.messages.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('Nothing yet.'))}</td></tr>`;
+  const n = waitingCount();
+  const discardBtn = document.getElementById('discard-all');
+  discardBtn.classList.toggle('hidden', !n);
+  discardBtn.lastChild.textContent = ' ' + _('Discard waiting ({n})', { n });
+  st.messages.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.className = 'msg-row';
+    tr.innerHTML = `<td class="text-sm" style="white-space:nowrap">${fmtTime(m.ts)}</td><td class="text-sm"></td>
+      <td>${levelBadge(m.level)} <span></span></td><td>${status(m)}</td>`;
+    tr.children[1].textContent = eventName(m.event);
+    tr.children[2].querySelector('span:last-child').textContent = m.subject;
+    if (m.error) tr.children[3].title = m.error;
+    tr.onclick = () => openMessage(m.id);
+    tb.appendChild(tr);
+  });
+}
+
+async function openMessage(id) {
+  let m;
+  try { m = await get(`/notifications/api/messages/${id}`); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('message-title').textContent = m.subject;
+  const meta = document.getElementById('message-meta');
+  meta.innerHTML = `<div class="mb-2">${esc(eventName(m.event))} · ${fmtTime(m.ts)} ${levelBadge(m.level)}</div>`;
+  m.deliveries.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'mb-1';
+    const state = { sent: _('sent'), failed: _('failed'), pending: _('waiting'), discarded: _('discarded') }[d.state] || d.state;
+    row.innerHTML = `<b></b>: ${esc(d.attempts > 1 ? _('{state} after {n} tries', { state, n: d.attempts }) : state)} <span class="text-muted"></span>`;
+    row.querySelector('b').textContent = d.channel || _('channel {channel_id} (deleted)', { channel_id: d.channel_id });
+    row.querySelector('.text-muted').textContent = d.last_error || '';
+    meta.appendChild(row);
+  });
+  if (m.items.length) {
+    const row = document.createElement('div');
+    row.className = 'text-muted';
+    row.textContent = _n('This summary carried {n} notification.', 'This summary carried {n} notifications.', m.items.length);
+    meta.appendChild(row);
+  }
+  document.getElementById('message-body').textContent = m.body || _('(no text)');
+  const retry = document.getElementById('message-retry');
+  retry.classList.toggle('hidden', !m.deliveries.some(d => d.state === 'failed'));
+  retry.onclick = async () => {
+    try { await post(`/notifications/api/messages/${id}/retry`); closeModal('message-modal'); showToast(_('Trying again'), 'success'); setTimeout(load, 3000); }
+    catch (e) { showToast(e.message, 'error'); }
+  };
+  const discard = document.getElementById('message-discard');
+  const held = (m.mode === 'daily' || m.mode === 'weekly') && m.digest_id === null;
+  discard.classList.toggle('hidden', !held && !m.deliveries.some(d => d.state === 'pending' || d.state === 'failed'));
+  discard.onclick = async () => {
+    try { await post(`/notifications/api/messages/${id}/discard`); closeModal('message-modal'); showToast(_('Discarded'), 'success'); load(); }
+    catch (e) { showToast(e.message, 'error'); }
+  };
+  openModal('message-modal');
+}
+
+async function discardAll() {
+  const held = (st.held.daily || 0) + (st.held.weekly || 0);
+  const ask = st.backlog && held
+    ? _("Don't send the {backlog} still waiting or failed, or the {held} held for the daily or weekly summary? They stay in the history, marked discarded.", { backlog: st.backlog, held })
+    : st.backlog ? _n("Don't send the {n} notification still waiting or failed? It stays in the history, marked discarded.",
+                      "Don't send the {n} notifications still waiting or failed? They stay in the history, marked discarded.", st.backlog)
+    : _n("Don't send the {n} notification held for the daily or weekly summary? It stays in the history, marked discarded.",
+         "Don't send the {n} notifications held for the daily or weekly summary? They stay in the history, marked discarded.", held);
+  if (!confirmAction(ask)) return;
+  try {
+    const r = await post('/notifications/api/discard');
+    showToast(_n('Discarded {n} notification', 'Discarded {n} notifications', r.discarded), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- The mail server's queue (postfix, exim4, nullmailer) ----
+let mailq = null;
+
+async function loadMailQueue() {
+  try { mailq = await get('/notifications/api/mailqueue'); } catch (e) { mailq = null; }
+  const box = document.getElementById('mailq');
+  box.classList.toggle('hidden', !mailq || !mailq.server);
+  if (!mailq || !mailq.server) return;
+  const n = mailq.count;
+  document.getElementById('mailq-text').textContent = n === null
+    ? _("{server} is installed, but its queue couldn't be read (is it running?).", { server: mailq.server })
+    : n ? _n('{server} has {n} message waiting to be sent.', '{server} has {n} messages waiting to be sent.', n, { server: mailq.server })
+    : _("{server}'s queue is empty.", { server: mailq.server });
+  document.getElementById('mailq-clear').classList.toggle('hidden', n === 0);
+}
+
+function clearMailQueue() {
+  const n = mailq.count;
+  if (!confirmAction(n === null
+    ? _("Delete all the mail waiting in {server}'s queue? It is gone for good and won't be sent.", { server: mailq.server })
+    : _n("Delete the {n} message waiting in {server}'s queue? It is gone for good and won't be sent.",
+         "Delete the {n} messages waiting in {server}'s queue? They are gone for good and won't be sent.", n, { server: mailq.server }))) return;
+  del('/notifications/api/mailqueue').then(r => {
+    if (r.task) followTask(r.task, _("Delete the mail server's queue"), loadMailQueue); else loadMailQueue();
+  }).catch(e => showToast(e.message, 'error'));
+}
+
+async function retryAll() {
+  try { await post('/notifications/api/retry'); showToast(_('Trying the failed ones again'), 'success'); setTimeout(load, 3000); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function clearHistory() {
+  if (!confirmAction(_("Clear the notification history? What's waiting for a summary stays."))) return;
+  try { await del('/notifications/api/messages'); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

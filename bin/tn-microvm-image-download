@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+#
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# tn-microvm-image-download — fetch a Firecracker kernel + rootfs pair.
+# Downloads into a temporary location first so a failed/interrupted fetch
+# never leaves a partial image registered as usable.
+# Firecracker's own CI has published rootfs images as read-only .squashfs
+# (instead of ready-to-use .ext4) since v1.12 — it's a distribution format
+# only, never booted directly. Firecracker's own tooling (tools/setup-ci-
+# artifacts.sh) unpacks it and repacks it as a plain ext4 image before use,
+# which is exactly what this script does too, so everything else only ever
+# deals with a single ext4 file.
+#
+# Usage: tn-microvm-image-download <dest-dir> <kernel-url> <rootfs-url>
+
+set -euo pipefail
+
+DEST_DIR="${1:?usage: tn-microvm-image-download <dest-dir> <kernel-url> <rootfs-url>}"
+KERNEL_URL="${2:?missing kernel-url}"
+ROOTFS_URL="${3:?missing rootfs-url}"
+
+_log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
+}
+
+mkdir -p "${DEST_DIR%/*}"
+TMP_DIR=$(mktemp -d "${DEST_DIR%/*}/.download.XXXXXX")
+cleanup() { rm -rf "$TMP_DIR"; }
+trap cleanup EXIT
+
+_fetch() {
+    # No live progress meter: its redraws would flood the task output
+    curl -fL --retry 3 --no-progress-meter -o "$2" "$1"
+}
+
+_log "Downloading kernel from ${KERNEL_URL} ..."
+_fetch "$KERNEL_URL" "${TMP_DIR}/vmlinux"
+
+if [[ "$ROOTFS_URL" == *.squashfs ]]; then
+    _log "Downloading squashfs rootfs from ${ROOTFS_URL} ..."
+    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.squashfs"
+
+    _log "Unpacking squashfs image ..."
+    unsquashfs -d "${TMP_DIR}/rootfs-root" -f "${TMP_DIR}/rootfs.squashfs" >/dev/null
+
+    # Size the ext4 image to the unpacked content plus headroom for the VM
+    # to actually write to (logs, packages, /tmp, ...).
+    CONTENT_MB=$(du -sm "${TMP_DIR}/rootfs-root" | cut -f1)
+    IMAGE_MB=$((CONTENT_MB + 512))
+
+    _log "Building ${IMAGE_MB}MiB ext4 image from unpacked content ..."
+    truncate -s "${IMAGE_MB}M" "${TMP_DIR}/rootfs.ext4"
+    mkfs.ext4 -q -F -d "${TMP_DIR}/rootfs-root" "${TMP_DIR}/rootfs.ext4"
+else
+    _log "Downloading rootfs from ${ROOTFS_URL} ..."
+    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.ext4"
+fi
+
+mkdir -p "$DEST_DIR"
+mv -f "${TMP_DIR}/vmlinux" "${DEST_DIR}/vmlinux"
+mv -f "${TMP_DIR}/rootfs.ext4" "${DEST_DIR}/rootfs.ext4"
+
+_log "Done."
+exit 0

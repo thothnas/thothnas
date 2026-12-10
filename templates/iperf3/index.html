@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}iperf3{% endblock %}
+{% block page_title %}{{ _("Network speed (iperf3)") }}{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Test server") }}</span><span id="status"></span></div>
+    <div class="card-body">
+      <label class="flex items-center gap-2 mb-3 needs-manage" style="cursor:pointer"><input type="checkbox" id="s-enabled" onchange="saveServer()"> {{ _("Run an iperf3 server on port %(port)s", port=5201) }}</label>
+      <p class="text-muted text-sm" id="server-hint">{{ _("Other machines can then measure their speed to this one.") }}</p>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Test to another server") }}</span></div>
+    <div class="card-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Server") }}</label><input class="form-control font-mono" id="q-server" placeholder="192.168.1.10"></div>
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="q-port" type="number" value="5201"></div>
+        <div class="form-group"><label class="form-label">{{ _("Seconds") }}</label><input class="form-control" id="q-duration" type="number" value="10" min="1" max="300"></div>
+        <div class="form-group"><label class="form-label">{{ _("Direction") }}</label>
+          <select class="form-control" id="q-reverse"><option value="">{{ _("Upload (this → server)") }}</option><option value="1">{{ _("Download (server → this)") }}</option></select></div>
+      </div>
+      <div class="flex gap-2">
+        <button class="btn btn-primary needs-manage" onclick="quickTest()"><i class="fa fa-play"></i> {{ _("Run test") }}</button>
+        <button class="btn btn-secondary needs-manage" onclick="editJob(null, true)"><i class="fa fa-calendar"></i> {{ _("Save as scheduled test") }}</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Saved tests") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Server") }}</th><th>{{ _("Direction") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Last result") }}</th><th></th></tr></thead>
+    <tbody id="jobs"></tbody></table></div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Results log") }}</span></div>
+  <div class="card-body"><div class="output-box" id="log" style="max-height:320px;overflow:auto;white-space:pre-wrap"></div></div>
+</section>
+
+<div class="modal-backdrop" id="job-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Test") }}</span>
+      <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Server") }}</label><input class="form-control font-mono" id="j-server"></div>
+        <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="j-port" type="number"></div>
+        <div class="form-group"><label class="form-label">{{ _("Seconds") }}</label><input class="form-control" id="j-duration" type="number" min="1" max="300"></div>
+        <div class="form-group"><label class="form-label">{{ _("Direction") }}</label>
+          <select class="form-control" id="j-reverse"><option value="">{{ _("Upload") }}</option><option value="1">{{ _("Download") }}</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">{{ _("Schedule (cron, empty = only by hand)") }}</label>
+        <input class="form-control font-mono" id="j-cron" placeholder="0 3 * * *"></div>
+      <div class="form-group"><label class="form-label">{{ _("Comment") }}</label><input class="form-control" id="j-comment"></div>
+      <div class="flex gap-4 mb-3">
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="j-email"> {{ _("Send the result as a notification") }}</label>
+        <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="j-enabled"> {{ _("Enabled") }}</label>
+      </div>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('job-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveJob()">{{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let jobs = [], editing = null;
+
+async function load() {
+  let st;
+  try { st = await get('/iperf3/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('s-enabled').checked = st.settings.enabled === '1';
+  document.getElementById('status').innerHTML = st.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
+  // The address this page was opened at, as Samba and SFTP show: the first
+  // interface's could be a container bridge other machines can't reach
+  document.getElementById('server-hint').textContent = st.active
+    ? _('From another machine: {command}', { command: `iperf3 -c ${location.hostname}` })
+    : _('Other machines can then measure their speed to this one.');
+  jobs = st.jobs;
+  const tb = document.getElementById('jobs');
+  tb.innerHTML = jobs.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No saved tests.'))}</td></tr>`;
+  jobs.forEach(j => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="font-mono" translate="no"></td><td>${esc(j.reverse ? _('Download') : _('Upload'))}</td>
+      <td class="font-mono text-sm">${j.cron ? esc(j.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
+      <td class="text-sm"></td><td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary r needs-operate" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
+        <button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
+        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+    tr.children[0].textContent = `${j.server}:${j.port}`;
+    tr.children[3].textContent = j.last_result ? `${jobResultText(j.last_result)} (${j.last_run})` : '';
+    tr.querySelector('.r').onclick = () => runTask(`/iperf3/api/jobs/${j.id}/run`, {}, _('iperf3 to {server}', { server: j.server }), load);
+    tr.querySelector('.e').onclick = () => editJob(j);
+    tr.querySelector('.d').onclick = async () => {
+      if (!confirmAction(_('Delete the test to {server}?', { server: j.server }))) return;
+      try { await del(`/iperf3/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+  const log = document.getElementById('log');
+  setCode(log, st.log || _('No results yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function saveServer() {
+  try { const r = await put('/iperf3/api/settings', { enabled: document.getElementById('s-enabled').checked }); followTask(r.task, _('iperf3 server'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function quickBody() {
+  return { server: document.getElementById('q-server').value, port: document.getElementById('q-port').value,
+           duration: document.getElementById('q-duration').value, reverse: !!document.getElementById('q-reverse').value };
+}
+
+function quickTest() { runTask('/iperf3/api/test', quickBody(), _('iperf3 test'), load); }
+
+function editJob(j, fromQuick) {
+  editing = j;
+  const v = j || (fromQuick ? { ...quickBody(), cron: '', comment: '', email: 0, enabled: 1 } : {});
+  document.getElementById('job-title').textContent = j ? _('Edit test') : _('New scheduled test');
+  ['server', 'port', 'duration', 'cron', 'comment'].forEach(k => { document.getElementById(`j-${k}`).value = v[k] ?? ''; });
+  document.getElementById('j-reverse').value = v.reverse ? '1' : '';
+  document.getElementById('j-email').checked = !!v.email;
+  document.getElementById('j-enabled').checked = !!v.enabled;
+  openModal('job-modal');
+}
+
+async function saveJob() {
+  const body = { reverse: !!document.getElementById('j-reverse').value,
+                 email: document.getElementById('j-email').checked, enabled: document.getElementById('j-enabled').checked };
+  Object.assign(body, readForm('j-', ['server', 'port', 'duration', 'cron', 'comment']));
+  try {
+    if (editing) await put(`/iperf3/api/jobs/${editing.id}`, body); else await post('/iperf3/api/jobs', body);
+    closeModal('job-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

@@ -1,0 +1,21 @@
+---
+# Update apt's package lists, failing with apt's own error. The apt module's
+# update_cache gives an empty one when a repository fails (bad signature,
+# missing key, changed Release info), so the user can't tell which.
+# The lock timeout: unattended-upgrades can hold the apt lock for minutes,
+# especially right after boot.
+- name: Update package lists
+  command: apt-get -q -o DPkg::Lock::Timeout=600 update
+  environment:
+    LC_ALL: C
+  register: apt_update
+  changed_when: false
+  failed_when: false
+
+- name: Report why the package lists could not be updated
+  fail:
+    msg: >-
+      apt could not update its package lists. Fix or remove the repository
+      named below (System › Repositories), then try again.
+      {{ (apt_update.stderr_lines | select('match', '^[EW]:') | list | join(' ')) or apt_update.stderr }}
+  when: apt_update.rc != 0

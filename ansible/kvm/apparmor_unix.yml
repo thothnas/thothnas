@@ -1,0 +1,56 @@
+---
+# KVM feature pre-install tasks. Debian pins AppArmor to an older kernel
+# feature set (policy-features in /etc/apparmor/parser.conf). Newer kernels,
+# such as the Proxmox 7.0 one, still mediate unix sockets for policy built
+# that way, so libvirtd is refused its own sockets and won't start. Its
+# profile is therefore rebuilt against the running kernel's features each
+# time libvirtd starts, with unix sockets allowed. Built that way, the
+# profile is also checked for message queues it never mentions (libvirtd
+# stats /dev/mqueue while setting up a guest's /dev), so those are allowed
+# too. Other profiles keep the pinned feature set. The rules go in the
+# profiles' local include files, which the package leaves to the admin;
+# ThothNAS only touches its own marked block in them. Run before the
+# packages, so a first install loads the profiles with the block already
+# there.
+- name: Create the folder for local AppArmor abstractions
+  file:
+    path: /etc/apparmor.d/local/abstractions
+    state: directory
+    mode: '0755'
+
+- name: Allow unix sockets in the libvirt AppArmor profiles
+  blockinfile:
+    path: "/etc/apparmor.d/local/{{ item }}"
+    create: true
+    mode: '0644'
+    marker: "# {mark} ThothNAS: unix sockets on kernels that mediate them"
+    block: |
+      unix,
+      network unix,
+      mqueue,
+  loop: "{{ libvirt_apparmor_local }}"
+
+# The VM profiles' template is a conffile of the libvirt packages, so it's
+# edited after they're installed: see apparmor_template.yml.
+- name: Create the libvirtd drop-in folder
+  file:
+    path: /etc/systemd/system/libvirtd.service.d
+    state: directory
+    mode: '0755'
+
+# "-": without AppArmor there is nothing to rebuild, and libvirtd should
+# still start
+- name: Rebuild the libvirtd profile for the running kernel when libvirtd starts
+  copy:
+    dest: /etc/systemd/system/libvirtd.service.d/thothnas-apparmor.conf
+    mode: '0644'
+    content: |
+      # Written by ThothNAS (KVM feature): see ansible/kvm/apparmor_unix.yml
+      [Service]
+      ExecStartPre=-/usr/sbin/apparmor_parser -r -T --policy-features=/sys/kernel/security/apparmor/features /etc/apparmor.d/usr.sbin.libvirtd
+  register: libvirtd_dropin
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: libvirtd_dropin is changed

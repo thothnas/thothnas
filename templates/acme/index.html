@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}{{ _("HTTPS Certificate") }}{% endblock %}
+{% block page_title %}{{ _("HTTPS Certificate") }}{% endblock %}
+
+{% block head %}
+<style>
+  .cert-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: .9rem; }
+  .cert-facts dt { color: var(--text-muted); }
+  #log-box { max-height: 480px; overflow: auto; white-space: pre-wrap; }
+  #dns-help { max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: .8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start">
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Certificate") }}</span><span id="badge"></span></div>
+    <div class="card-body">
+      <div id="cert-none" class="hidden">
+        <p class="text-sm text-muted mb-3">{{ _("No certificate yet. Fill in the settings, save them, then get one.") }}</p>
+      </div>
+      <dl class="cert-facts mb-3 hidden" id="cert-facts">
+        <dt>{{ _("For") }}</dt><dd id="c-names" class="font-mono"></dd>
+        <dt>{{ _("From") }}</dt><dd id="c-issuer"></dd>
+        <dt>{{ _("Valid") }}</dt><dd id="c-dates"></dd>
+        <dt>{{ _("Files") }}</dt><dd class="font-mono text-sm"><span id="c-cert"></span><br><span id="c-key"></span></dd>
+        <dt>{{ _("Web interface") }}</dt><dd id="c-web"></dd>
+      </dl>
+      <div class="flex gap-2" style="flex-wrap:wrap">
+        <button class="btn btn-primary" id="b-get" onclick="getCert(false)"><i class="fa fa-certificate"></i> {{ _("Get certificate") }}</button>
+        <button class="btn btn-secondary hidden" id="b-renew" onclick="getCert(true)" title="{{ _('Renews only when it runs out within the days set below') }}"><i class="fa fa-rotate"></i> {{ _("Renew now") }}</button>
+        <button class="btn btn-secondary hidden" id="b-use" onclick="useForWeb()"><i class="fa fa-lock"></i> {{ _("Use for the web interface") }}</button>
+        <button class="btn btn-danger hidden" id="b-remove" onclick="removeCert()"><i class="fa fa-trash"></i> {{ _("Remove") }}</button>
+      </div>
+      <p class="text-sm text-muted mt-3">{{ _("Other programs on this NAS can use the same two files; they are replaced in place at each renewal.") }}</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><span class="card-title">{{ _("Settings") }}</span></div>
+    <div class="card-body">
+      <div class="form-group"><label class="form-label" for="s-domains">{{ _("Names") }}</label>
+        <input class="form-control font-mono" id="s-domains" placeholder="{{ _('nas.example.com') }}">
+        <div class="text-muted text-sm mt-1">{% trans %}The names you type in the browser to reach this NAS, separated by spaces. A name you own is needed: an IP address or a name like <span class="font-mono">nas.local</span> can't get one.{% endtrans %}</div></div>
+      <div class="form-group"><label class="form-label" for="s-email">{{ _("Email address") }}</label>
+        <input class="form-control" id="s-email" type="email" placeholder="{{ _('you@example.com') }}">
+        <div class="text-muted text-sm mt-1">{% trans %}Let's Encrypt writes here if something is wrong with the certificate.{% endtrans %}</div></div>
+      <div class="form-group"><label class="form-label" for="s-challenge">{{ _("How to prove the name is yours") }}</label>
+        <select class="form-control" id="s-challenge" onchange="syncChallenge()">
+          <option value="http">{{ _("HTTP: the name points at this NAS from the internet (port 80)") }}</option>
+          <option value="dns">{% trans %}DNS: through your DNS provider's API (works from inside your home network too){% endtrans %}</option>
+        </select></div>
+      <p class="text-sm text-muted mb-3" id="http-hint">{% trans %}Let's Encrypt connects to port 80 of the name. Your router must forward port 80 to this NAS; ThothNAS answers there only while it gets or renews the certificate.{% endtrans %}</p>
+      <div id="dns-fields">
+        <div class="form-group"><label class="form-label" for="s-dns_provider">{{ _("DNS provider") }}</label>
+          <select class="form-control" id="s-dns_provider" onchange="loadDnsHelp()"></select></div>
+        <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("What this provider needs") }}</summary>
+          <div class="output-box mt-2" id="dns-help"></div></details>
+        <div class="form-group"><label class="form-label" for="s-dns_env">{{ _("Provider settings") }}</label>
+          <textarea class="form-control font-mono" id="s-dns_env" rows="3" placeholder="{{ _('CF_DNS_API_TOKEN=...') }}"></textarea>
+          <div class="text-muted text-sm mt-1">{% trans %}One <span class="font-mono">NAME=value</span> per line, from the list above. Saved values aren't shown again: leave a value empty to keep it.{% endtrans %}</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="s-server">{{ _("Service") }}</label>
+          <select class="form-control" id="s-server">
+            {% for k, v in servers.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        <div class="form-group"><label class="form-label" for="s-renew_days">{{ _("Renew this many days before it runs out") }}</label>
+          <input class="form-control" id="s-renew_days" type="number" min="1" max="60"></div>
+        <div class="form-group"><label class="form-label" for="s-cron">{{ _("Check for renewal (cron)") }}</label>
+          <input class="form-control font-mono" id="s-cron" placeholder="17 3 * * *"></div>
+      </div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Renew by itself") }}</label>
+      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    </div>
+  </section>
+</div>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Log") }}</span>
+    <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+  <div class="card-body"><div class="output-box" id="log-box"></div></div>
+</section>
+
+<div class="modal-backdrop" id="output-modal">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:480px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let st = null;
+
+function syncChallenge() {
+  const dns = document.getElementById('s-challenge').value === 'dns';
+  document.getElementById('dns-fields').classList.toggle('hidden', !dns);
+  document.getElementById('http-hint').classList.toggle('hidden', dns);
+  if (dns) loadDnsHelp();
+}
+
+async function loadDnsHelp() {
+  const p = document.getElementById('s-dns_provider').value;
+  const box = document.getElementById('dns-help');
+  try { box.textContent = (await get(`/acme/api/dnshelp/${encodeURIComponent(p)}`)).help; }
+  catch (e) { box.textContent = e.message; }
+}
+
+async function load() {
+  try { st = await get('/acme/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = st.settings, c = st.cert;
+  // The form only on the first load, so a refresh doesn't undo typing
+  if (!load.done) {
+    load.done = true;
+    const sel = document.getElementById('s-dns_provider');
+    const rest = st.providers.filter(p => !st.common.includes(p));
+    sel.innerHTML = `<optgroup label="${esc(_('Common'))}">${st.common.map(p => `<option>${esc(p)}</option>`).join('')}</optgroup>`
+      + `<optgroup label="${esc(_('All'))}">${rest.map(p => `<option>${esc(p)}</option>`).join('')}</optgroup>`;
+    ['domains', 'email', 'challenge', 'dns_provider', 'dns_env', 'server', 'renew_days', 'cron']
+      .forEach(k => { document.getElementById(`s-${k}`).value = s[k]; });
+    document.getElementById('s-enabled').checked = s.enabled === '1';
+    syncChallenge();
+  }
+  const have = !!c.names;
+  document.getElementById('cert-none').classList.toggle('hidden', have);
+  document.getElementById('cert-facts').classList.toggle('hidden', !have);
+  ['b-renew', 'b-remove'].forEach(id => document.getElementById(id).classList.toggle('hidden', !have));
+  document.getElementById('b-use').classList.toggle('hidden', !have || st.web_uses_it);
+  document.getElementById('b-get').innerHTML = `<i class="fa fa-certificate"></i> ${esc(have ? _('Get a new one') : _('Get certificate'))}`;
+  const badge = document.getElementById('badge');
+  if (have) {
+    document.getElementById('c-names').textContent = c.names.join(', ');
+    document.getElementById('c-issuer').textContent = c.issuer;
+    document.getElementById('c-dates').textContent = c.days_left < 0 ? _('{start} to {end} (run out)', { start: c.not_before, end: c.not_after })
+      : _n('{start} to {end} ({n} day left)', '{start} to {end} ({n} days left)', c.days_left, { start: c.not_before, end: c.not_after });
+    document.getElementById('c-cert').textContent = st.cert_file;
+    document.getElementById('c-key').textContent = st.key_file;
+    document.getElementById('c-web').innerHTML = st.web_uses_it ? `<span class="badge badge-success">${esc(_('uses it'))}</span>`
+      : `<span class="text-muted">${esc(_('uses something else'))}</span>`;
+    badge.innerHTML = c.days_left < 0 ? `<span class="badge badge-danger">${esc(_('run out'))}</span>`
+      : c.days_left < 14 ? `<span class="badge badge-warning">${esc(_('runs out soon'))}</span>` : `<span class="badge badge-success">${esc(_('valid'))}</span>`;
+  } else {
+    badge.innerHTML = `<span class="badge badge-muted">${esc(_('none'))}</span>`;
+  }
+  const log = document.getElementById('log-box');
+  setCode(log, st.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+async function saveSettings() {
+  const body = { enabled: document.getElementById('s-enabled').checked };
+  ['domains', 'email', 'challenge', 'dns_provider', 'dns_env', 'server', 'renew_days', 'cron']
+    .forEach(k => { body[k] = document.getElementById(`s-${k}`).value; });
+  try { await put('/acme/api/settings', body); showToast(_('Saved'), 'success'); load.done = false; load(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function getCert(renew) {
+  runTask('/acme/api/obtain', { renew }, renew ? _('Renew the certificate') : _('Get a certificate'), load);
+}
+
+async function useForWeb() {
+  if (!confirmAction(_('Turn on HTTPS for the web interface with this certificate? ThothNAS restarts, and you confirm '
+    + "the change from the new https address (it is undone by itself if that address doesn't load)."))) return;
+  try {
+    const cur = (await get('/settings/api/server')).values;
+    const r = await put('/settings/api/server', { ...cur, use_https: true, ssl_cert: st.cert_file, ssl_key: st.key_file });
+    if (r.unchanged) { showToast(_('The web interface already uses it'), 'info'); return; }
+    // The same address as now, which surely loads; the browser trusts the
+    // certificate once the NAS is opened by the name on it
+    showToast(_('Restarting with HTTPS… confirm on the Settings page that opens'), 'info', 8000);
+    setTimeout(() => { window.location.href = r.new_url; }, 6000);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function removeCert() {
+  if (!confirmAction(_('Remove the certificate? Programs that use its files lose it.'))) return;
+  try { await del('/acme/api/certificate'); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}

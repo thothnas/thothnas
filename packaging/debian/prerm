@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+    systemctl disable --now thothnas-share.service || true
+    systemctl stop thothnas.service || true
+    systemctl disable thothnas.service || true
+fi
+
+exit 0
