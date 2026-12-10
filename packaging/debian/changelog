@@ -1,3 +1,23 @@
+thothnas (1.0.1~rc2) stable; urgency=medium
+
+  * Security: someone who could reach the web interface, without signing in,
+    could leave text in the error list that ran as a script when an
+    administrator opened that table in System › DB Editor. Requests from
+    people who aren't signed in are no longer added to the error list, and
+    the DB Editor shows every value as plain text.
+  * Two-factor codes: wrong codes are now counted on the NAS. Sending an older
+    copy of the login cookie no longer gives new tries, on the login page and
+    on the reverse proxy's login.
+  * The host name a reverse proxy passes on (X-Forwarded-Host) is now believed
+    only from ThothNAS's own reverse proxy, one on the NAS itself, or the
+    addresses in the new [server] trusted_proxies setting. If you use a
+    reverse proxy on another machine and saving now fails with "this request
+    came from another website", add its address there (see the user guide,
+    Network › Reverse proxy).
+  * About: a Support ThothNAS section, with ways to donate.
+
+ -- Aaron Murray <aaron@thothnas.org>  Thu, 10 Dec 2026 22:26:10 +0000
+
 thothnas (1.0.1~rc1) stable; urgency=medium
 
   * Initial release candidate
