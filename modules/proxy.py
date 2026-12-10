@@ -42,8 +42,8 @@ import time
 
 from flask import Blueprint, jsonify, make_response, redirect, render_template, request
 
-from auth import LOGIN_THROTTLED, USERNAME_PATTERN, check_password, is_admin, is_user_in_group, login_required, \
-    safe_next
+from auth import LOGIN_THROTTLED, PROXIED_KEY, USERNAME_PATTERN, check_password, is_admin, is_user_in_group, \
+    login_required, safe_next
 from config import load_config
 from db import get_db, save_row
 from features import Feature, guard_blueprint, is_installed, register
@@ -82,9 +82,8 @@ CODE_COOKIE = "thothnas_gate_code"
 COOKIE_STRIP = (("^thothnas_gate(_code)?=[^;]*(; *)?(.*)$", "$3"),
                 ("^(.*?); *thothnas_gate(_code)?=[^;]*(.*)$", "$1$3"))
 CODE_SECONDS = 300
-CODE_TRIES = 5
 WATCH_SECONDS = 30
-ENVIRON_KEY = "thothnas.proxied"
+ENVIRON_KEY = PROXIED_KEY
 
 NAME_RE = re.compile(r"^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
 TARGET_RE = re.compile(r"^(https?)://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?):(\d{1,5})/?$")
@@ -748,25 +747,30 @@ def gate_login():
             resp = _page(h, _("That took too long. Sign in again."), next_url=next_url)
             resp.delete_cookie(CODE_COOKIE, path="/")
             return resp
-        user = pending["u"]
+        user, attempt = pending["u"], pending.get("a")
         from modules import twofactor
+        if not twofactor.attempt_open(attempt):
+            # Its tries were used up (an earlier cookie sent again), or it timed out
+            resp = _page(h, _("Too many wrong codes. Sign in again."), next_url=next_url)
+            resp.delete_cookie(CODE_COOKIE, path="/")
+            return resp
         if twofactor.locked(user):
+            twofactor.end_attempt(attempt)
             resp = _page(h, _("Too many wrong codes. Wait a few minutes, then sign in again."), next_url=next_url)
             resp.delete_cookie(CODE_COOKIE, path="/")
             return resp
         if twofactor.verify(user, f.get("code", "")):
+            twofactor.end_attempt(attempt)
             return _signed_in(h, user, next_url)
         # The same line as a wrong password, so fail2ban counts wrong codes too
         auth_log.warning(f"Failed login for {user} from {ip}")
-        tries = int(pending.get("t", 0)) + 1
-        if tries >= CODE_TRIES:
+        if not twofactor.attempt_failed(attempt):
             resp = _page(h, _("Too many wrong codes. Sign in again."), next_url=next_url)
             resp.delete_cookie(CODE_COOKIE, path="/")
             return resp
-        resp = _page(h, _("That code isn't right. Use the code the app shows now, or a recovery code."), code=True,
+        # The cookie stays as it is: the tries are counted in twofactor
+        return _page(h, _("That code isn't right. Use the code the app shows now, or a recovery code."), code=True,
                      next_url=next_url)
-        _set(resp, CODE_COOKIE, _signer().dumps({**pending, "t": tries}, salt="thothnas-proxy-code"), CODE_SECONDS)
-        return resp
     username = f.get("username", "").strip()
     password = f.get("password", "")
     if not username or not password:
@@ -791,8 +795,8 @@ def gate_login():
     from modules import twofactor
     if twofactor.required(username):
         resp = _page(h, code=True, next_url=next_url)
-        _set(resp, CODE_COOKIE, _signer().dumps({"u": username, "h": h["name"], "t": 0}, salt="thothnas-proxy-code"),
-             CODE_SECONDS)
+        pending = {"u": username, "h": h["name"], "a": twofactor.new_attempt()}
+        _set(resp, CODE_COOKIE, _signer().dumps(pending, salt="thothnas-proxy-code"), CODE_SECONDS)
         return resp
     return _signed_in(h, username, next_url)
 

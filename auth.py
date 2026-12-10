@@ -10,6 +10,7 @@ They may sign in only when [server] user_logins is on (off by default).
 """
 
 import hmac
+import ipaddress
 import hashlib
 import secrets
 import threading
@@ -321,8 +322,9 @@ def same_origin() -> bool:
     Browsers send Origin (or at least Referer) on such requests, and another
     site can't make them lie. Without either it isn't a browser's request
     (scripts, tests), so there is no cookie to misuse. X-Forwarded-Host is
-    for a reverse proxy of the owner's that rewrites Host; a page on another
-    site can't set it either."""
+    for a reverse proxy that rewrites Host, and believed only from one
+    (forwarding_proxy): from anyone else it would be a name of the sender's
+    choosing."""
     source = request.headers.get("Origin") or request.headers.get("Referer")
     if not source:
         return True
@@ -332,9 +334,36 @@ def same_origin() -> bool:
         return False
     hosts = {request.host.lower()}
     forwarded = request.headers.get("X-Forwarded-Host", "").split(",")[0].strip().lower()
-    if forwarded:
+    if forwarded and forwarding_proxy():
         hosts.add(forwarded)
     return bool(netloc) and netloc in hosts
+
+
+# Set by modules/proxy.py's ProxiedRequests on a request that came through
+# ThothNAS's own reverse proxy (it carried the proxy's key)
+PROXIED_KEY = "thothnas.proxied"
+
+
+def forwarding_proxy() -> bool:
+    """The request came from a reverse proxy: ThothNAS's own, one on this
+    machine, or one in [server] trusted_proxies."""
+    if request.environ.get(PROXIED_KEY):
+        return True
+    try:
+        addr = ipaddress.ip_address(request.remote_addr or "")
+    except ValueError:
+        return False
+    # ::ffff:127.0.0.1, from a server listening on both kinds of address
+    addr = getattr(addr, "ipv4_mapped", None) or addr
+    if addr.is_loopback:
+        return True
+    for entry in (getattr(get_config(), "trusted_proxies", "") or "").split():
+        try:
+            if addr in ipaddress.ip_network(entry, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
 
 
 def still_signed_in(user, sid) -> bool:
@@ -706,9 +735,9 @@ def auto_login_via_hmac():
 
 
 # Two-factor login (modules/twofactor.py): after the password, the session
-# holds who is waiting to give a code, for this long and this many tries
+# holds who is waiting to give a code, for this long; the tries are counted
+# in twofactor (new_attempt), not in the cookie, which could be sent again
 CODE_SECONDS = 300
-CODE_TRIES = 5
 
 
 def _code_pending() -> Optional[str]:
@@ -742,23 +771,29 @@ def login_page():
             error = _("That took too long. Sign in again.")
         else:
             from modules import twofactor
+            attempt = session.get("2fa_attempt")
+            if not twofactor.attempt_open(attempt):
+                # Its tries were used up (an earlier cookie sent again), or it timed out
+                session.clear()
+                return render_template("login.html", error=_("Too many wrong codes. Sign in again."),
+                                       next=next_url, config=get_config(), code_user=None)
             if twofactor.locked(code_user):
+                twofactor.end_attempt(attempt)
                 session.clear()
                 return render_template("login.html", error=_("Too many wrong codes. Wait a few minutes, then sign "
                                        "in again."), next=next_url, config=get_config(), code_user=None)
             how = twofactor.verify(code_user, request.form.get("code", ""))
             if how:
+                twofactor.end_attempt(attempt)
                 return _logged_in(code_user, session.get("2fa_next"),
                                   " (with a recovery code)" if how == "recovery" else " (two-factor)")
             # The same line as a wrong password, so fail2ban counts wrong codes too
             logger.warning(f"Failed login for {code_user} from {request.remote_addr}")
-            tries = session.get("2fa_tries", 0) + 1
-            if tries >= CODE_TRIES:
+            if not twofactor.attempt_failed(attempt):
                 session.clear()
                 code_user = None
                 error = _("Too many wrong codes. Sign in again.")
             else:
-                session["2fa_tries"] = tries
                 error = _("That code isn't right. Use the code the app shows now, or a recovery code.")
     elif request.method == "POST":
         username = request.form.get("username", "").strip()
@@ -774,7 +809,7 @@ def login_page():
                 return _logged_in(username, next_url)
             session.clear()
             session.update({"2fa_user": username, "2fa_since": time.time(), "2fa_next": next_url,
-                            "2fa_tries": 0})
+                            "2fa_attempt": twofactor.new_attempt()})
             return redirect(url_for("auth.login_page"))
     elif session.get("2fa_user") and not code_user:
         session.clear()

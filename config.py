@@ -38,6 +38,9 @@ class AppConfig:
     hmac_validity: int = 60
     # Minutes without a request before a login ends
     session_timeout: int = 60
+    # Addresses or networks (spaces between) of reverse proxies of the owner's
+    # own whose X-Forwarded-Host is believed; loopback and ThothNAS's proxy always are
+    trusted_proxies: str = ""
 
 
 def load_config() -> AppConfig:
@@ -54,6 +57,7 @@ def load_config() -> AppConfig:
         "user_logins": "false",
         "hmac_validity": "60",
         "session_timeout": "60",
+        "trusted_proxies": "",
     }
     try:
         cfg.read(CONFIG_FILE)
@@ -78,6 +82,7 @@ def load_config() -> AppConfig:
         user_logins=srv.getboolean("user_logins", False),
         hmac_validity=srv.getint("hmac_validity", 60),
         session_timeout=srv.getint("session_timeout", 60),
+        trusted_proxies=" ".join(srv.get("trusted_proxies", "").split()),
     )
 
 
