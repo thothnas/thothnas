@@ -42,7 +42,7 @@ import auth  # noqa: E402
 import i18n  # noqa: E402
 import config  # noqa: E402
 from appearance import appearance_bp  # noqa: E402
-from modules import settings, systems, users  # noqa: E402
+from modules import errors, settings, systems, users  # noqa: E402
 
 PASSWORDS = {"alice": "pw-alice", "bob": "pw-bob"}
 ADMINS = {"alice"}
@@ -70,6 +70,7 @@ def make_app():
     app.before_request(auth.check_url_values)
     app.before_request(auth.auto_login_via_hmac)
     app.before_request(auth.check_access)
+    app.after_request(errors.record_request_error)
 
     @app.route("/")
     @auth.login_required
@@ -169,6 +170,37 @@ class OtherSites(Base):
         h["X-Forwarded-Host"] = "other.example, nas.example"
         with self.assertLogs("auth", "WARNING"):
             self.assertEqual(self.post(h, base_url="http://127.0.0.1:5000").status_code, 403)
+
+    def test_forwarded_host_only_from_a_proxy(self):
+        """X-Forwarded-Host from anyone else is a name of the sender's choosing:
+        it counts from loopback, ThothNAS's own proxy and [server] trusted_proxies."""
+        h = {"Origin": "https://evil.example", "X-Forwarded-Host": "evil.example"}
+        far = {"REMOTE_ADDR": "192.0.2.5"}
+        with self.assertLogs("auth", "WARNING"):
+            self.assertEqual(self.post(h, environ_base=far).status_code, 403)
+        self.assertEqual(self.post(h, environ_base={**far, auth.PROXIED_KEY: True}).status_code, 200)
+        self.assertEqual(self.post(h, environ_base={"REMOTE_ADDR": "::1"}).status_code, 200)
+        with mock.patch.object(CONFIG, "trusted_proxies", "198.51.100.7 192.0.2.0/24", create=True):
+            self.assertEqual(self.post(h, environ_base=far).status_code, 200)
+        with mock.patch.object(CONFIG, "trusted_proxies", "192.0.2.6 not-an-address", create=True), \
+                self.assertLogs("auth", "WARNING"):
+            self.assertEqual(self.post(h, environ_base=far).status_code, 403)
+
+    def test_nobody_signed_in_leaves_no_error(self):
+        """Without a login, a refused request isn't put on the Errors page:
+        anyone could fill it with paths of their choosing (once shown as
+        HTML by the database editor) and push out what's really wrong."""
+        with db.get_db() as conn:
+            conn.execute("DELETE FROM error_log")
+        c = self.app.test_client()
+        with self.assertLogs("auth", "WARNING"):
+            r = c.post("/%3Cimg%20src=x%20onerror=alert(1)%3E", headers={"Origin": "https://evil.example"})
+        self.assertEqual(r.status_code, 403)
+        with self.assertLogs("auth", "WARNING"):
+            self.assertEqual(self.post({"Origin": "https://evil.example"}).status_code, 403)
+        with db.get_db() as conn:
+            titles = [row[0] for row in conn.execute("SELECT title FROM error_log")]
+        self.assertEqual(titles, ["POST /change (403)"], "a signed-in administrator's refusal is still kept")
 
     def test_login_form_too(self):
         """Logging someone in to the attacker's account (login CSRF)."""

@@ -165,7 +165,7 @@ class Login(LoginBase):
         c = self.app.test_client()
         self.login(c)
         with self.assertLogs("auth", "WARNING") as logs:
-            for _ in range(auth.CODE_TRIES):
+            for _ in range(twofactor.ATTEMPT_TRIES):
                 page = c.post("/login", data={"code": "abc"}).get_data(as_text=True)
         # fail2ban's pattern counts these
         self.assertTrue(all(re.search(r"Failed login for alice from \S+", m) for m in logs.output))
@@ -232,19 +232,24 @@ class Login(LoginBase):
 
 
 class Lockout(LoginBase):
-    """Wrong codes are counted on the server, per user: the login's cookie
-    holds a count too, but a browser can send an old copy of it again."""
+    """Wrong codes are counted on the server: per login waiting for a code
+    (its cookie holds only an id, and a browser can send an old copy of it
+    again) and per user."""
 
     def test_replayed_cookie_doesnt_reset_the_count(self):
+        """Sending the first cookie again every time doesn't start the count
+        over, and once the tries are used up the right code doesn't help."""
         secret, _ = self.enable()
         c = self.app.test_client()
         self.login(c)
         fresh = c.get_cookie("session").value  # the code step's cookie, no wrong codes yet
+        pages = []
         with self.assertLogs("auth", "WARNING"):
-            for _ in range(twofactor.LOCK_TRIES):
+            for _ in range(twofactor.ATTEMPT_TRIES):
                 c.set_cookie("session", fresh)
-                page = c.post("/login", data={"code": "000000"}).get_data(as_text=True)
-                self.assertIn("That code isn", page)
+                pages.append(c.post("/login", data={"code": "000000"}).get_data(as_text=True))
+        self.assertTrue(all("That code isn" in p for p in pages[:-1]))
+        self.assertIn("Too many wrong codes", pages[-1])
         c.set_cookie("session", fresh)
         page = c.post("/login", data={"code": current_code(secret)}).get_data(as_text=True)
         self.assertIn("Too many wrong codes", page)

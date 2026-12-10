@@ -629,8 +629,9 @@ class Gate(unittest.TestCase):
         self.tf.start()
 
     def test_two_factor_old_cookie_sent_again(self):
-        """The wrong-code count in the gate's code cookie can be reset by
-        sending an old copy; the server's own count still locks the user."""
+        """The wrong codes are counted on the server, not in the gate's code
+        cookie: sending the first copy again every time ends the login after
+        its tries, and then the right code doesn't help either."""
         from modules import twofactor
         self.tf.stop()
         self.addCleanup(self.tf.start)
@@ -649,10 +650,13 @@ class Gate(unittest.TestCase):
         fresh = self.c.get_cookie(proxy.CODE_COOKIE, domain="app.example.com").value
         post = lambda code: self.req("POST", "/proxy/gate/login", original="/_thothnas/login",
                                      data={"code": code, "next": "/"})
+        pages = []
         with self.assertLogs("auth", "WARNING"):
-            for _ in range(twofactor.LOCK_TRIES):
+            for _ in range(twofactor.ATTEMPT_TRIES):
                 self.c.set_cookie(proxy.CODE_COOKIE, fresh, domain="app.example.com")
-                self.assertIn("That code isn", post("000000").get_data(as_text=True))
+                pages.append(post("000000").get_data(as_text=True))
+        self.assertTrue(all("That code isn" in p for p in pages[:-1]))
+        self.assertIn("Too many wrong codes", pages[-1])
         self.c.set_cookie(proxy.CODE_COOKIE, fresh, domain="app.example.com")
         right = twofactor.code_at(secret, int(time.time() // twofactor.STEP))
         r = post(right)
