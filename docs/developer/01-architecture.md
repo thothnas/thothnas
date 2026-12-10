@@ -39,7 +39,7 @@ the cron file (`sync_cron()`), and starts the threads below before serving.
 | Path | What |
 |---|---|
 | `/opt/thothnas/` | The application, from the package |
-| `/etc/thothnas.conf` | Server settings, `[server]`: `host`, `interfaces`, `port`, `use_https`, `ssl_cert`, `ssl_key`, `allowed_group`, `user_logins`, `session_timeout`, ... (`config.py`) |
+| `/etc/thothnas.conf` | Server settings, `[server]`: `host`, `interfaces`, `port`, `use_https`, `ssl_cert`, `ssl_key`, `allowed_group`, `user_logins`, `session_timeout`, `trusted_proxies` (reverse proxies whose X-Forwarded-Host is believed, besides loopback and ThothNAS's own), ... (`config.py`) |
 | `/etc/thothnas.secret` | The session and HMAC secret, made on first start |
 | `/etc/thothnas.db` | Everything else ThothNAS knows: sections' settings, jobs, users' preferences, the error log, notifications, metrics |
 | `/etc/thothnas/` | Files sections keep: keys, themes, microVM settings, ... |

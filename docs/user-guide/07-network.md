@@ -263,6 +263,23 @@ port 5000 if something goes wrong with the proxy.
 > **Tip:** With the HTTP check on *System › HTTPS Certificate*, the proxy
 > passes Let's Encrypt's check on to it, as long as the proxy's HTTP port is 80.
 
+### A reverse proxy of your own
+
+If you reach ThothNAS through another reverse proxy (Caddy, Traefik, nginx on
+another machine) that changes the name the request was sent to, ThothNAS checks
+the name that proxy passes on only when the proxy runs on the NAS itself. For a
+proxy on another machine, saving anything in ThothNAS fails with *this request
+came from another website*. Add the proxy's address to `/etc/thothnas.conf` and
+restart ThothNAS (`systemctl restart thothnas`):
+
+```ini
+[server]
+trusted_proxies = 192.168.1.20
+```
+
+Several addresses, or networks such as `192.168.1.0/24`, go on the same line
+with spaces between them.
+
 ## Dynamic DNS
 
 *Network › Dynamic DNS* keeps a name such as `mynas.duckdns.org` pointing at your
