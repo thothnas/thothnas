@@ -8,6 +8,9 @@ ThothNAS works on the system you already have. It doesn't replace the OS or
 take it over: it writes the usual configuration files (`/etc/fstab`,
 `/etc/exports`, `smb.conf`...) and changes only the parts it marks as its own.
 
+**Website:** [thothnas.org](https://thothnas.org) ·
+**Source code:** [github.com/thothnas/thothnas](https://github.com/thothnas/thothnas)
+
 ## What it does
 
 The base install is small. Everything else is an optional **feature** you install
