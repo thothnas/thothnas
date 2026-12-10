@@ -136,6 +136,51 @@ def verify(username: str, code: str) -> str:
     return how
 
 
+# One login waiting for a code (the login page's, the reverse proxy's) gets
+# a few tries. Its cookie holds only an id: the count is kept here, so a
+# browser sending an earlier cookie again gets the same count, and an id
+# whose tries are used up (or that took too long) is refused, right code or not.
+ATTEMPT_SECONDS = 5 * 60
+ATTEMPT_TRIES = 5
+_attempts = {}               # id -> [wrong codes, until]
+
+
+def new_attempt() -> str:
+    now = time.time()
+    aid = secrets.token_urlsafe(16)
+    with _failures_lock:
+        for k in [k for k, (_t, until) in _attempts.items() if until < now]:
+            del _attempts[k]
+        _attempts[aid] = [0, now + ATTEMPT_SECONDS]
+    return aid
+
+
+def attempt_open(aid) -> bool:
+    """aid is a login still waiting for a code, with tries left."""
+    with _failures_lock:
+        a = _attempts.get(aid) if isinstance(aid, str) else None
+        return bool(a) and a[1] >= time.time() and a[0] < ATTEMPT_TRIES
+
+
+def attempt_failed(aid) -> int:
+    """Count a wrong code for aid; the tries left (0: the login is over)."""
+    with _failures_lock:
+        a = _attempts.get(aid) if isinstance(aid, str) else None
+        if not a or a[1] < time.time():
+            _attempts.pop(aid, None)
+            return 0
+        a[0] += 1
+        if a[0] >= ATTEMPT_TRIES:
+            del _attempts[aid]
+            return 0
+        return ATTEMPT_TRIES - a[0]
+
+
+def end_attempt(aid):
+    with _failures_lock:
+        _attempts.pop(aid, None)
+
+
 def _verify(username: str, code: str) -> str:
     row = _row(username)
     if not row or not row["enabled"]:
