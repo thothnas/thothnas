@@ -62,9 +62,14 @@ def record_request_error(response):
             or response.direct_passthrough or response.is_streamed
             or (response.content_length or 0) > 256 * 1024):
         return response
+    # Nobody signed in: whoever can reach the page could fill the list (and
+    # push out what's really wrong) with paths of their choosing. Their
+    # wrong passwords are in the log, where fail2ban reads them
+    if not session.get("username"):
+        return response
     # A regular user (auth.py) told no, e.g. by a folder's permissions, is
     # not something wrong with the NAS
-    if response.status_code < 500 and session.get("username"):
+    if response.status_code < 500:
         from auth import is_admin
         if not is_admin():
             return response

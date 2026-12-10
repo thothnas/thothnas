@@ -141,7 +141,7 @@ async function fetchTableData() {
     document.getElementById('btn-prev').disabled = currentPage <= 1;
     document.getElementById('btn-next').disabled = currentPage >= Math.ceil(totalRows/perPage);
   } catch(e) {
-    el.innerHTML = `<div class="alert alert-danger" style="margin:16px">${e.message}</div>`;
+    el.innerHTML = `<div class="alert alert-danger" style="margin:16px">${esc(e.message)}</div>`;
   }
 }
 
@@ -153,23 +153,23 @@ function renderTable(data) {
   }
   const pkCol = data.columns.find(c => c.pk)?.name || 'id';
   const headers = data.columns.map(c =>
-    `<th>${c.name}${c.pk ? ` <span class="badge badge-info" style="font-size:.68rem">PK</span>`:''}</th>`
+    `<th>${esc(c.name)}${c.pk ? ` <span class="badge badge-info" style="font-size:.68rem">PK</span>`:''}</th>`
   ).join('');
   const rows = data.rows.map(row => {
     const cells = data.columns.map(c => {
       const val = row[c.name];
       const display = val === null ? `<em class="text-muted">NULL</em>` :
-        String(val).length > 80 ? String(val).slice(0, 80) + '…' : val;
+        esc(String(val).length > 80 ? String(val).slice(0, 80) + '…' : val);
       return `<td>${display}</td>`;
     }).join('');
     const rowId = row[pkCol];
     return `<tr>
       ${cells}
       <td style="white-space:nowrap">
-        <button class="btn btn-sm btn-secondary btn-icon" onclick="editRow(${rowId})" title="${esc(_('Edit'))}">
+        <button class="btn btn-sm btn-secondary btn-icon" onclick="editRow(${esc(JSON.stringify(rowId))})" title="${esc(_('Edit'))}">
           <i class="fa fa-pencil"></i>
         </button>
-        <button class="btn btn-sm btn-danger btn-icon" onclick="deleteRow(${rowId})" title="${esc(_('Delete'))}">
+        <button class="btn btn-sm btn-danger btn-icon" onclick="deleteRow(${esc(JSON.stringify(rowId))})" title="${esc(_('Delete'))}">
           <i class="fa fa-trash"></i>
         </button>
       </td>
@@ -191,10 +191,10 @@ function buildForm(row) {
     const disabled = col.pk && !isNewRow ? 'disabled' : '';
     const isTextarea = typeof val === 'string' && val.length > 60;
     const input = isTextarea
-      ? `<textarea class="form-control font-mono" name="${col.name}" ${disabled}>${val}</textarea>`
-      : `<input class="form-control" type="text" name="${col.name}" value="${String(val).replace(/"/g,'&quot;')}" ${disabled}>`;
+      ? `<textarea class="form-control font-mono" name="${esc(col.name)}" ${disabled}>${esc(val)}</textarea>`
+      : `<input class="form-control" type="text" name="${esc(col.name)}" value="${esc(val)}" ${disabled}>`;
     return `<div class="form-group">
-      <label class="form-label">${col.name}${col.pk ? ' (PK)' : ''}${col.notnull ? ' *' : ''}</label>
+      <label class="form-label">${esc(col.name)}${col.pk ? ' (PK)' : ''}${col.notnull ? ' *' : ''}</label>
       ${input}
     </div>`;
   }).join('');
@@ -273,14 +273,14 @@ async function runQuery() {
     const data = await post('/db/api/query', { sql });
     status.textContent = _n('{n} row', '{n} rows', data.rows.length, { n: data.rows.length });
     if (!data.rows.length) { el.innerHTML = `<div style="padding:12px 18px;color:var(--text-muted);font-size:.85rem">${esc(_('No results'))}</div>`; return; }
-    const headers = data.columns.map(c => `<th>${c}</th>`).join('');
+    const headers = data.columns.map(c => `<th>${esc(c)}</th>`).join('');
     const rows = data.rows.map(r =>
-      `<tr>${data.columns.map(c => `<td>${r[c] ?? `<em class="text-muted">NULL</em>`}</td>`).join('')}</tr>`
+      `<tr>${data.columns.map(c => `<td>${r[c] == null ? `<em class="text-muted">NULL</em>` : esc(r[c])}</td>`).join('')}</tr>`
     ).join('');
     el.innerHTML = `<div style="overflow:auto;max-height:300px"><table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
   } catch(e) {
     status.textContent = '';
-    el.innerHTML = `<div class="alert alert-danger" style="margin:12px 18px">${e.message}</div>`;
+    el.innerHTML = `<div class="alert alert-danger" style="margin:12px 18px">${esc(e.message)}</div>`;
   }
 }
 
