@@ -72,7 +72,7 @@ held again when they're installed.
    scrypt salt and parameters) comes first so the file says what it is.
 
 Encryption isn't optional: the database alone holds WireGuard private keys,
-backup repository passwords and remote mount credentials, and the file
+backup repository passwords, remote mount credentials and Wi-Fi passwords, and the file
 also has password hashes and possibly LUKS keys.
 
 `manifest.json` holds the ThothNAS version and database schema version, the

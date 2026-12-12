@@ -6,7 +6,7 @@
 
 ![The Network page](images/network.png)
 
-The page has four tabs.
+The page has five tabs.
 
 ### Interfaces
 
@@ -35,6 +35,35 @@ up there instead.
 
 > **Tip:** It's often simpler to leave the NAS on DHCP and ask your router to
 > always give it the same address.
+
+### Wi-Fi
+
+**Wi-Fi** connects the NAS to a Wi-Fi network. It's there when the NAS has a
+Wi-Fi card (a USB Wi-Fi adapter shows up once it's plugged in). A cable is
+faster and more reliable, so use Wi-Fi when a cable can't reach.
+
+1. The first time, **Install Wi-Fi** adds the programs it needs.
+2. **Look for networks** lists the networks the card can see, with their
+   signal and band (2.4, 5 or 6 GHz). Click **Join** on yours and type its
+   password. A network that doesn't show its name goes in with **Hidden
+   network…**.
+3. **Apply** (at the bottom of the tab, or on the Interfaces tab) connects.
+   As with any network change, keep it within a few minutes or it's undone.
+
+You can save more than one network, for example the main router and a
+repeater; the NAS joins whichever it can reach. **Country** (two letters, such
+as `DE` or `US`) lets the card use the channels allowed where you live; some
+5 GHz networks can't be found without it. The card's address (DHCP or a fixed
+address) is set on the **Interfaces** tab, like any other connection.
+
+Saving a network lets ThothNAS take over the network, as **Set up interfaces
+here…** does, and Wi-Fi networks already set up when Linux was installed are
+kept. WPA2 and WPA3 Personal and open networks work; the WPA Enterprise logins
+of offices and universities, and the old WEP, don't.
+
+> **Careful:** If the NAS is reached only over Wi-Fi, a wrong password cuts it
+> off until the change is undone by itself. Keep a cable at hand the first
+> time, or check the password twice.
 
 ### Names and DNS
 
