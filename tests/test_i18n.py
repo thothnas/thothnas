@@ -107,6 +107,7 @@ CONVERTED = [
     ("lvm/index.html", {}),
     ("tgt/index.html", {}),
     ("nvmet/index.html", {}),
+    ("connections/index.html", {}),
     ("microvm/index.html", {}),
     ("kvm/index.html", {"backups": [], "arm": False, "emulated": True}),
     ("compose/index.html", {"files": [], "jobs": [], "global_env": [], "dockerfiles": [], "settings": {}}),

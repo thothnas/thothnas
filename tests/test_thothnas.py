@@ -2801,7 +2801,7 @@ def t_sharing_read(ctx):
 def t_samba_tftp_read(ctx):
     """Samba and TFTP state and input checks"""
     c = ctx.c
-    for url, name, keys in (("/samba/api/state", "Samba", {"settings", "shares", "users", "connections"}),
+    for url, name, keys in (("/samba/api/state", "Samba", {"settings", "shares", "users"}),
                             ("/tftp/api/state", "TFTP", {"settings", "active", "files"})):
         ctx.step(name)
         try:
@@ -2818,6 +2818,24 @@ def t_samba_tftp_read(ctx):
                               ("PUT", "/tftp/api/settings", {"folder": "/srv", "blocksize": 10})):
         r = c.request(method, url, json=body, expect=None)
         assert r.status_code in (400, 404, 409), (url, body, r.status_code)
+
+
+@test("sharing", "read")
+def t_connections_read(ctx):
+    """Connections: the list of every service, and what a disconnect refuses"""
+    c = ctx.c
+    st = c.get("/connections/api/list")
+    assert {s["id"] for s in st["services"]} == {"nfs", "samba", "ssh", "sftp", "iscsi", "nvme"}, st["services"]
+    running = {s["id"] for s in st["services"] if s["running"]}
+    for x in st["connections"]:
+        assert x["service"] in running and x["address"], x
+    assert [s["id"] for s in c.get("/connections/api/list?service=samba")["services"]] == ["samba"]
+    c.get("/connections/api/list?service=nope", expect=404)
+    for body in ({"service": "nvme", "id": "1"}, {"service": "ssh", "id": "1; reboot"}, {"service": "nfs", "id": "../x"},
+                 {"service": "iscsi", "id": "1"}, {}):
+        c.post("/connections/api/disconnect", body, expect=400)
+    # pid 1 is never an sshd connection, so it isn't in the list to be ended
+    c.post("/connections/api/disconnect", {"service": "ssh", "id": "1"}, expect=404)
 
 
 @test("storage", "read")
@@ -6736,6 +6754,13 @@ def t_d_nfs_mount(ctx):
     assert ctx.read_file(f"{m['mountpoint']}/from-server.txt") == "served\n"
     ctx.write_file(f"{m['mountpoint']}/from-client.txt", "written\n")
     assert ctx.read_file(f"{src}/from-client.txt") == "written\n"
+    ctx.step("the mount is on Connections, and disconnecting it works")
+    conns = c.get("/connections/api/list?service=nfs")["connections"]
+    mine = [x for x in conns if x["address"] in ("127.0.0.1", "::1") and x["can_disconnect"]]
+    assert mine and mine[0]["detail"].startswith("NFSv4"), conns
+    c.ok("POST", "/connections/api/disconnect", {"service": "nfs", "id": mine[0]["id"]})
+    c.post("/connections/api/disconnect", {"service": "nfs", "id": mine[0]["id"]}, expect=404)
+    assert ctx.read_file(f"{m['mountpoint']}/from-server.txt") == "served\n", "the client didn't connect again"
     c.ok("POST", f"/remotemount/api/mounts/{m['id']}/unmount")
     assert not need(_remotemount_list(ctx), id=m["id"])["mounted"]
     c.task(c.post(f"/remotemount/api/mounts/{m['id']}/mount"))
