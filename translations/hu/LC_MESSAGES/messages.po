@@ -35,7 +35,7 @@ msgid "Interface font"
 msgstr "Interface betűtípus"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -774,7 +774,7 @@ msgstr "A fájl már eltűnt."
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "a szabály rövid neve: kisebb betűk, számok és kötőjelek"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "adja meg a csomag nevét, mint például a zfsutils- linux"
 
@@ -783,46 +783,50 @@ msgstr "adja meg a csomag nevét, mint például a zfsutils- linux"
 msgid "apt doesn't know a package named %(name)s"
 msgstr "Az apt nem ismer egy %(name)s nevű csomagot."
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "Automatikus frissítések"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "Biztonsági javítások és egyéb frissítések telepítése a menetrend szerint, anélkül, hogy bárki rákattint volna a frissítésre."
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "Frissítések › Automatikus"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "válassza ki, hogy mit kell csinálni a frissítések"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "válassza ki, mikor frissítések fut, az idő, mint HH: MM"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "válassza ki, mely frissítéseket kell telepíteni"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "a kiválasztott csomagforrások egyike nem használható"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "Válasszon ki legalább egy csomag forrást, hogy frissítéseket"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "nem egy csomagnév: %(name)s (használj kisbetűs neveket, * -al a végén minden csomagnál, ami vele kezdődik)"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "válassza ki, mikor kezdje újra, a HH: MM időbeosztással"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2047,27 +2051,27 @@ msgstr "A történelemnek git kell, ami nincs telepítve."
 msgid "NVMe over TCP"
 msgstr "NVMe a TCP-nél nagyobb"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "ilyen szolgáltatás nem áll rendelkezésre"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "ez a rendszer innen nem indulhat újra (nincs systemd)"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "a folyamat már véget ért"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8077,43 +8081,43 @@ msgstr "Egy újabb csomag váltás még folyamatban van."
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Frissítések telepítve előtt újraindítás vagy leállítás"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "Érvénytelen csomagolási név"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "Érvénytelen csomag vagy változat"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "A kioldó jegyzeteket túl sokáig tartott megjavítani."
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Nincs kiadás jegyzetek található %(package)s %(version)s. A tároló nem teszi közzé őket, vagy az internet nem érhető el."
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "A %(package)s nincs telepítve"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "Túl sokáig tartott, mire válaszoltam."
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "A %(package)s nincs telepítve"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "rossz indulási idő"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "apt képernyőnaplója a futáshoz eltűnt (a régi naplók egy év után törlésre kerülnek)"
 

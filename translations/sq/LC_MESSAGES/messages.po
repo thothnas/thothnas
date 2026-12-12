@@ -35,7 +35,7 @@ msgid "Interface font"
 msgstr "Gërmat e interfaqes"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -774,7 +774,7 @@ msgstr "File është zhdukur"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "jep rregullin si emër të shkurtër: shkronja të vogla, numra dhe viza"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "a emri"
 
@@ -783,46 +783,50 @@ msgstr "a emri"
 msgid "apt doesn't know a package named %(name)s"
 msgstr "apt nuk di një pako me emrin %(name)s"
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "Përditësime automatike"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "Instaloni rregullimet e sigurisë dhe të rejat e tjera në një orar, pa asnjë klikuar Upgrad."
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "⇩ Në menyrë automatike"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "Zgjidh çfarë të bësh me të rejat"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "Zgjidh kur të përditësohen të rinjtë, me kohën kur HH:M"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "nga instalo"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "Një nga burimet e zgjedhura të paketave nuk mund të përdoret"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "Zgjidh të paktën një burim paketash për të marrë të rejat"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "nuk është një emër paketa: %(name)s (përdor emra të rinj, me * në fund për çdo pako duke filluar me të)"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "Zgjidh kur të riniset, me orën HH:M"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2047,27 +2051,27 @@ msgstr "Historia ka nevojë për git, e cila nuk është instaluar"
 msgid "NVMe over TCP"
 msgstr "NVMe mbi TCP"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "ky shërbim nuk ekziston"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "Ky sistem nuk mund të riniset nga këtu (jo systemd)"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "Ky proces ka përfunduar tashmë"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8077,43 +8081,43 @@ msgstr "Një tjetër ndryshim paketash është ende në funksionim"
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Rifreskohen para se të riniset apo të mbyllet"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "Emër i pavlefshëm pakete"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "pakete apo version i pavlefshëm"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "Marrja e shënimeve të lirimit mori shumë kohë"
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Nuk u gjet asnjë njoftim për lirim %(package)s %(version)sDepozita mund të mos i publikojë ato, ose interneti nuk mund të arrihet."
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s nuk ka asnjë rifreskim për t'u instaluar"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "Apt mori shumë kohë për t'u përgjigjur"
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s nuk është instaluar"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "koha e nisjes është e gabuar"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "për është pas një vit"
 

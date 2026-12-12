@@ -35,7 +35,7 @@ msgid "Interface font"
 msgstr "ইন্টারফেস ফন্ট"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -774,7 +774,7 @@ msgstr "ফাইল ইতিমধ্যেই বন্ধ"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "নিয়ম একটি ছোট নাম উল্লেখ করুন: নিম্ন- বর্ণ, সংখ্যা এবং ড্যাশ"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "প্যাকেজের নাম লিখুন, যেমন zsf-linux-format"
 
@@ -783,46 +783,50 @@ msgstr "প্যাকেজের নাম লিখুন, যেমন zsf-
 msgid "apt doesn't know a package named %(name)s"
 msgstr "apt একটি প্যাকেজের নাম %(name)s খুঁজে পাওয়া যায়নি"
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "স্বয়ংক্রিয় আপডেট"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "নিরাপত্তা সংক্রান্ত সুনির্দিষ্ট আপডেট ও কর্ম ইনস্টল করার পরে, কোনো ব্যবহারকারীকে আপগ্রেড করার ব্যবস্থা উপলব্ধ করার পরিবর্তে, নিরাপত্তা সংক্রান্ত আপডেট ইনস্টল করুন।"
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "আপডেট স্বয়ংক্রিয়ভাবে করা হয়েছে"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "আপডেটের সাহায্যে কি করতে ইচ্ছুক"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "আপডেট সঞ্চালনার সময় বেছে নিন: HHMM- র হিসাবে host"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "ইনস্টল করার জন্য চিহ্নিত আপডেট নির্বাচন করুন"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "নির্বাচিত প্যাকেজের উৎস রূপে ব্যবহারযোগ্য নয়"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "আপডেট করার ফলে অন্তত একটি প্যাকেজ উৎস নির্বাচন করুন"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "প্যাকেজের নাম: %(name)s, * নাম সহি * (নাম), এর মাধ্যমে প্রতি প্রতিটি প্যাকেজের জন্য শেষে * চিহ্ন প্রয়োগ করা হয়েছে"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "নির্বাচন করা হবে, ভুল সময়ে HHME দিয়ে শুরু করুন"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2047,27 +2051,27 @@ msgstr "ইতিহাস প্রয়োজনীয় জি- আই- ড
 msgid "NVMe over TCP"
 msgstr "NVMe শেষ TCP"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "এই ধরনের কোনো পরিসেবা উপস্থিত নেই"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "এই সিস্টেম দ্বারা পুনরায় আরম্ভ করা সম্ভব নয় (o) systemd)"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "প্রসেস সমাপ্ত হয়েছে"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8077,43 +8081,43 @@ msgstr "আরেকটি প্যাকেজ পরিবর্তন এখ
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "পুনরায় আরম্ভ অথবা বন্ধ করার পূর্বে আপডেট ইনস্টল করা হচ্ছে"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "প্যাকেজের নাম বৈধ নয়"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "প্যাকেজ অথবা সংস্করণ বৈধ নয়"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "রিলিজ প্রাপ্ত করার ফলে অনেক সময় প্রদর্শন করা হবে"
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "%(package)s %(version)s-র জন্য কোনো নোট পাওয়া যায়নি। gouthের ক্ষেত্রে আপনি সেগুলি প্রকাশ করতে পারবেন না অথবা ইন্টারনেট ব্যবহার করা যাবে না।"
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s দ্বারা ইনস্টল করার জন্য কোনো আপডেট উপলব্ধ নেই"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "উত্তর দিতে অনেক সময় লেগেছে"
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s ইনস্টল করা হয়নি"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "বাজে আরম্ভের সময়"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "এই অপারেশনের জন্য একটি apt লগ (ODO spellations) অবশিষ্ট রয়েছে"
 

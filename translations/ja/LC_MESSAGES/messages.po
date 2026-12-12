@@ -35,7 +35,7 @@ msgid "Interface font"
 msgstr "画面のフォント"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -772,7 +772,7 @@ msgstr "ファイルはすでにありません"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "ルールに短い名前を付けてください: 英小文字、数字、ハイフン"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "パッケージ名を入力してください（例: zfsutils-linux）"
 
@@ -781,46 +781,50 @@ msgstr "パッケージ名を入力してください（例: zfsutils-linux）"
 msgid "apt doesn't know a package named %(name)s"
 msgstr "apt は %(name)s という名前のパッケージを知りません"
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "自動アップデート"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "誰も「アップグレード」を押さなくても、セキュリティ修正などの更新をスケジュールに沿ってインストールします。"
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "アップデート › 自動"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "更新をどう扱うかを選んでください"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "更新を実行する時刻を HH:MM で指定してください"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "インストールする更新を選んでください"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "選んだパッケージソースの 1 つが使えません"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "更新の取得元となるパッケージソースを 1 つ以上選んでください"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "パッケージ名ではありません: %(name)s（小文字の名前を使い、それで始まるすべてのパッケージなら末尾に * を付けます）"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "再起動する時刻を HH:MM で指定してください"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2042,27 +2046,27 @@ msgstr "履歴には git が必要ですが、インストールされていま�
 msgid "NVMe over TCP"
 msgstr "NVMe over TCP"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "そのようなサービスはありません"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "このシステムはここから再起動できません（systemd がありません）"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "そのプロセスはすでに終了しています"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8069,43 +8073,43 @@ msgstr "別のパッケージ変更をまだ実行中です"
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "再起動かシャットダウンの前に更新をインストールしています"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "パッケージ名が無効です"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "パッケージかバージョンが無効です"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "リリースノートの取得に時間がかかりすぎました"
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "%(package)s %(version)s のリリースノートが見つかりません。リポジトリが公開していないか、インターネットに接続できません。"
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s にはインストールできる更新がありません"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "apt の応答に時間がかかりすぎました"
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s はインストールされていません"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "開始時刻が正しくありません"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "この実行の apt の画面ログはもうありません（古いログは 1 年後に削除されます）"
 

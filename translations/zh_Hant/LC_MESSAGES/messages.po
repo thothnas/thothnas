@@ -35,7 +35,7 @@ msgid "Interface font"
 msgstr "介面字型"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -772,7 +772,7 @@ msgstr "該檔案已經丟失"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "給規則一個短名: 小寫字母、數字和破折號"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "輸入一個軟體包名稱, 如 zfsutils-linux"
 
@@ -781,46 +781,50 @@ msgstr "輸入一個軟體包名稱, 如 zfsutils-linux"
 msgid "apt doesn't know a package named %(name)s"
 msgstr "愛特不知道一個叫 %(name)s"
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "自動更新"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "在時間表上安裝安全修正和其他更新, 無需點選升級 。"
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "更新 › 自動"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "選擇要對更新做什麼"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "選擇更新執行時, 時間為 HH: MM"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "選擇要安裝的更新"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "無法使用選中的軟體包源"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "選擇至少一個軟體包源來獲取更新"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "不是一個軟體包名稱 : %(name)s (使用小寫名稱,每個軟體包的結尾為 *)"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "選擇何時重新啟動, 時間為 HH: MM"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2042,27 +2046,27 @@ msgstr "歷史需要的,沒有安裝"
 msgid "NVMe over TCP"
 msgstr "NVMe 結束 TCP"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "不得提供此類服務"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "此係統無法在此重新啟動( 無) systemd)"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "過程已經結束"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8069,43 +8073,43 @@ msgstr "還有一個軟體包更改仍在執行中"
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "更新正在安裝, 以待重新啟動或關閉"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "無效的軟體包名稱"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "無效的軟體包或版本"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "獲取發行筆記花費了太長時間"
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "沒有找到此批註 %(package)s %(version)s. 儲存器可能不會發布,或者無法連線到網際網路."
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s 沒有要安裝的更新"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "回答得太久了 說不定是想說"
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s 尚未安裝"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "啟動時間不好"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "apt的螢幕日誌用於此執行已丟失( 一年後舊日誌被刪除)"
 

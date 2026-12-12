@@ -34,7 +34,7 @@ msgid "Interface font"
 msgstr "Carattere dell’interfaccia"
 
 #: appearance.py:56 appearance.py:57 modules/acme.py:66 modules/anacron.py:30
-#: modules/autoupdate.py:62 modules/cpupower.py:56 modules/notifications.py:82
+#: modules/autoupdate.py:66 modules/cpupower.py:56 modules/notifications.py:82
 #: modules/notifications.py:208 modules/notify.py:71 modules/notify.py:73
 #: modules/notify.py:74 modules/notify.py:76 modules/notify.py:78
 #: modules/notify.py:79 modules/notify.py:81 modules/notify.py:83
@@ -773,7 +773,7 @@ msgstr "il file non esiste più"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "dare alla regola un nome breve: lettere minuscole, numeri e trattini"
 
-#: modules/aptrepos.py:1127 modules/updates.py:561
+#: modules/aptrepos.py:1127 modules/updates.py:569
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "inserisci un nome di pacchetto, come zfsutils-linux"
 
@@ -782,46 +782,50 @@ msgstr "inserisci un nome di pacchetto, come zfsutils-linux"
 msgid "apt doesn't know a package named %(name)s"
 msgstr "apt non conosce nessun pacchetto chiamato %(name)s"
 
-#: modules/autoupdate.py:62 modules/notify.py:83 modules/roles.py:136
+#: modules/autoupdate.py:66 modules/notify.py:83 modules/roles.py:136
 msgid "Automatic updates"
 msgstr "Aggiornamenti automatici"
 
-#: modules/autoupdate.py:63
+#: modules/autoupdate.py:67
 msgid "Install security fixes and other updates on a schedule, without anyone clicking Upgrade."
 msgstr "Installa correzioni di sicurezza e altri aggiornamenti secondo una pianificazione, senza che nessuno debba cliccare Aggiorna."
 
-#: modules/autoupdate.py:65
+#: modules/autoupdate.py:69
 msgid "Updates › Automatic"
 msgstr "Aggiornamenti › Automatico"
 
-#: modules/autoupdate.py:360
+#: modules/autoupdate.py:367
 msgid "choose what to do with updates"
 msgstr "scegli cosa fare con gli aggiornamenti"
 
-#: modules/autoupdate.py:362
+#: modules/autoupdate.py:369
 msgid "choose when updates run, with the time as HH:MM"
 msgstr "scegli quando eseguire gli aggiornamenti, con l'ora nel formato HH:MM"
 
-#: modules/autoupdate.py:364
+#: modules/autoupdate.py:371
 msgid "choose which updates to install"
 msgstr "scegli quali aggiornamenti installare"
 
-#: modules/autoupdate.py:368
+#: modules/autoupdate.py:375
 msgid "one of the chosen package sources can't be used"
 msgstr "una delle fonti di pacchetti scelte non può essere usata"
 
-#: modules/autoupdate.py:371
+#: modules/autoupdate.py:378
 msgid "choose at least one package source to take updates from"
 msgstr "scegli almeno una fonte di pacchetti da cui prendere gli aggiornamenti"
 
-#: modules/autoupdate.py:376
+#: modules/autoupdate.py:383
 #, python-format
 msgid "not a package name: %(name)s (use lowercase names, with * at the end for every package starting with it)"
 msgstr "non è un nome di pacchetto: %(name)s (usa nomi in minuscolo, con * alla fine per tutti i pacchetti che iniziano così)"
 
-#: modules/autoupdate.py:379
+#: modules/autoupdate.py:386
 msgid "choose when to restart, with the time as HH:MM"
 msgstr "scegli quando riavviare, con l'ora nel formato HH:MM"
+
+#: modules/autoupdate.py:535
+msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
+msgstr ""
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2046,27 +2050,27 @@ msgstr "La cronologia ha bisogno di git, che non è installato"
 msgid "NVMe over TCP"
 msgstr "NVMe su TCP"
 
-#: modules/connections.py:288
+#: modules/connections.py:287
 msgid "signing in"
 msgstr ""
 
-#: modules/connections.py:378 modules/network.py:1861
+#: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "questo servizio non esiste"
 
-#: modules/connections.py:391
+#: modules/connections.py:390
 #, fuzzy
 #| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
 msgstr "questo sistema non può essere riavviato da qui (no systemd)"
 
-#: modules/connections.py:396
+#: modules/connections.py:395
 #, fuzzy
 #| msgid "that process has already ended"
 msgid "that connection has already ended"
 msgstr "quel processo è già terminato"
 
-#: modules/connections.py:399
+#: modules/connections.py:398
 #, fuzzy, python-format
 #| msgid "couldn't make the key: %(reason)s"
 msgid "couldn't end the connection: %(reason)s"
@@ -8076,43 +8080,43 @@ msgstr "È ancora in corso un'altra modifica dei pacchetti"
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Si stanno installando aggiornamenti prima di un riavvio o di uno spegnimento"
 
-#: modules/updates.py:361 modules/updates.py:423 modules/updates.py:458
-#: modules/updates.py:472 modules/updates.py:483
+#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
+#: modules/updates.py:480 modules/updates.py:491
 msgid "Invalid package name"
 msgstr "Nome del pacchetto non valido"
 
-#: modules/updates.py:404
+#: modules/updates.py:412
 msgid "Invalid package or version"
 msgstr "Pacchetto o versione non valida"
 
-#: modules/updates.py:411
+#: modules/updates.py:419
 msgid "Fetching the release notes took too long"
 msgstr "Recuperare le note di rilascio ha richiesto troppo tempo"
 
-#: modules/updates.py:414
+#: modules/updates.py:422
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Nessuna nota di rilascio trovata per %(package)s %(version)s. Il repository potrebbe non pubblicarle, o internet non è raggiungibile."
 
-#: modules/updates.py:449
+#: modules/updates.py:457
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s non ha aggiornamenti da installare"
 
-#: modules/updates.py:464
+#: modules/updates.py:472
 msgid "apt took too long to answer"
 msgstr "apt ha impiegato troppo a rispondere"
 
-#: modules/updates.py:564
+#: modules/updates.py:572
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s non è installato"
 
-#: modules/updates.py:712
+#: modules/updates.py:720
 msgid "bad start time"
 msgstr "ora di inizio non valida"
 
-#: modules/updates.py:715
+#: modules/updates.py:723
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "il log a schermo di apt per questa esecuzione non c'è più (i log vecchi vengono eliminati dopo un anno)"
 
