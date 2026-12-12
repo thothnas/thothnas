@@ -1031,10 +1031,31 @@ async function auLoad() {
   document.getElementById('au-reboot-time').value = s.reboot_time;
   document.getElementById('au-reboot-users').checked = s.reboot_users === '1';
   document.querySelectorAll('input[name="au-sources"]').forEach(r => r.checked = r.value === s.sources);
-  auChosen = new Set(s.sources === 'chosen' ? s.patterns : auData.sources.filter(x => x.used).map(x => x.pattern));
-  const tb = document.getElementById('au-sources');
-  tb.innerHTML = auData.sources.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No package sources found.'))}</td></tr>`;
-  auData.sources.forEach(src => {
+  auChosen = new Set(s.sources === 'chosen' ? s.patterns : []);
+  auShow();
+  auHistory();
+  auSources();
+}
+
+// The sources come on their own: apt-cache can take minutes while apt is busy
+// (just after the feature is installed, it checks for updates), and the rest of
+// the page needn't wait for it.
+let auSourcesSeq = 0;
+async function auSources() {
+  const seq = ++auSourcesSeq, tb = document.getElementById('au-sources');
+  const note = (text, retry) => {
+    tb.innerHTML = `<tr><td colspan="4" class="text-muted">${retry ? '' : '<i class="fa fa-spinner fa-spin"></i> '}${esc(text)}${
+      retry ? ` <a href="#" onclick="auSources(); return false">${esc(_('Try again'))}</a>` : ''}</td></tr>`;
+  };
+  note(auData.apt_busy ? _('Reading the package sources. apt is busy right now, so this can take a few minutes…')
+                       : _('Reading the package sources…'));
+  let data;
+  try { data = await get('/autoupdate/api/sources'); }
+  catch (e) { if (seq === auSourcesSeq) note(e.message, true); return; }
+  if (seq !== auSourcesSeq) return;
+  if (auData.settings.sources !== 'chosen') auChosen = new Set(data.sources.filter(x => x.used).map(x => x.pattern));
+  tb.innerHTML = data.sources.length ? '' : `<tr><td colspan="4" class="text-muted">${esc(_('No package sources found.'))}</td></tr>`;
+  data.sources.forEach(src => {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><span translate="no">${esc(src.label || src.origin)}</span>${src.security ? ` <span class="badge badge-success">${esc(_('security'))}</span>` : ''}</td>
       <td translate="no">${esc(src.codename || src.archive)}</td><td class="text-sm text-muted" translate="no">${esc(src.site)}</td>
@@ -1045,7 +1066,6 @@ async function auLoad() {
     tb.appendChild(tr);
   });
   auShow();
-  auHistory();
 }
 
 function auShow() {

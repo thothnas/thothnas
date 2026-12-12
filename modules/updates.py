@@ -64,14 +64,22 @@ def _start_apt(cmd):
 
 def apt_busy() -> bool:
     """Whether apt or dpkg is running, from here, automatic updates or a shell:
-    someone holds dpkg's lock. Read from /proc/locks so asking doesn't take it."""
+    someone holds dpkg's lock."""
+    return locked(DPKG_LOCKS)
+
+
+def locked(paths) -> bool:
+    """Whether a process holds a lock on one of these files. Read from
+    /proc/locks so asking doesn't take it."""
     want = set()
-    for path in DPKG_LOCKS:
+    for path in paths:
         try:
             st = os.stat(path)
         except OSError:
             continue
         want.add((os.major(st.st_dev), os.minor(st.st_dev), st.st_ino))
+    if not want:
+        return False
     try:
         with open("/proc/locks") as f:
             for line in f:

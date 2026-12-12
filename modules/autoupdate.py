@@ -20,6 +20,7 @@ import json
 import os
 import re
 import tempfile
+import time
 
 from flask import Blueprint, jsonify, request
 
@@ -55,6 +56,9 @@ CONF = "/etc/apt/apt.conf.d/90thothnas-unattended-upgrades"
 TIMER = "apt-daily-upgrade.timer"
 TIMER_DROPIN = f"/etc/systemd/system/{TIMER}.d/thothnas.conf"
 LOG = "/var/log/unattended-upgrades/unattended-upgrades.log"
+# unattended-upgrade holds it while it runs; a second one started then just exits
+RUN_LOCK = "/var/run/unattended-upgrades.lock"
+WAIT = 3600
 ENV = {**os.environ, "LC_ALL": "C", "DEBIAN_FRONTEND": "noninteractive",
        "PATH": os.environ.get("PATH", "/usr/bin:/bin") + ":/usr/sbin:/sbin"}
 
@@ -190,11 +194,14 @@ def effective_patterns(conf=None) -> list:
 
 # --- Package sources ---
 
-def sources() -> list:
-    """The package sources apt knows, one per origin, suite and label, from apt-cache policy."""
-    rc, out = _run("apt-cache", "policy")
+def sources(timeout=120):
+    """The package sources apt knows, one per origin, suite and label, from
+    apt-cache policy; None when it fails or runs out of time."""
+    rc, out = _run("apt-cache", "policy", timeout=timeout)
+    if rc:
+        return None
     found, last = {}, None
-    for line in out.splitlines() if rc == 0 else []:
+    for line in out.splitlines():
         line = line.strip()
         if line.startswith("release "):
             f = dict(kv.split("=", 1) for kv in line[8:].split(",") if "=" in kv)
@@ -500,25 +507,44 @@ notify.register_check("autoupdate", check, 600)
 @autoupdate_bp.route("/api/status")
 @login_required
 def status():
+    """Everything but the package sources, which need apt-cache: while apt is at
+    work (as it is just after the feature is installed) that can take minutes,
+    so the page fetches them on their own (/api/sources)."""
+    from modules.updates import apt_busy
     conf = apt_config()
     s = _settings()
     # The file goes when the feature is uninstalled: then the system's settings apply again
     managed = bool(s["mode"]) and os.path.exists(CONF)
     form = s if managed else current(conf)
-    srcs, distro = sources(), _distro()
+    _rc, nxt = _run("systemctl", "show", TIMER, "-p", "NextElapseUSecRealtime", "--value")
+    _rc, enabled = _run("systemctl", "is-enabled", TIMER)
+    history = runs(1)
+    return jsonify({"managed": managed, "settings": {**form, "patterns": json.loads(form["patterns"] or "[]")},
+                    "now": current(conf), "codename": _distro()[1], "apt_busy": apt_busy(),
+                    "timer": {"next": nxt.strip(), "enabled": enabled.strip() in ("enabled", "static")},
+                    "last": history[0] if history else None, "reboot": reboot_needed()})
+
+
+@autoupdate_bp.route("/api/sources")
+@login_required
+def sources_api():
+    """The package sources, and which the settings use, the system would use by
+    itself and give security fixes."""
+    srcs = sources()
+    if srcs is None:
+        return jsonify({"error": _("apt couldn't list the package sources. If it's busy installing or "
+                                   "checking for updates, try again in a few minutes.")}), 503
+    conf = apt_config()
+    s = _settings()
+    managed = bool(s["mode"]) and os.path.exists(CONF)
+    distro = _distro()
     used = chosen_patterns(s) if managed and s["sources"] != "default" else effective_patterns(conf)
     default = effective_patterns(apt_config(without_ours=True)) if os.path.exists(CONF) else effective_patterns(conf)
     for src in srcs:
         src["used"] = any(matches(p, src, distro) for p in used)
         src["default"] = any(matches(p, src, distro) for p in default)
         src["security"] = any(matches(p, src, distro) for p in security_patterns())
-    _rc, nxt = _run("systemctl", "show", TIMER, "-p", "NextElapseUSecRealtime", "--value")
-    _rc, enabled = _run("systemctl", "is-enabled", TIMER)
-    history = runs(1)
-    return jsonify({"managed": managed, "settings": {**form, "patterns": json.loads(form["patterns"] or "[]")},
-                    "now": current(conf), "sources": srcs, "patterns": used, "codename": distro[1],
-                    "timer": {"next": nxt.strip(), "enabled": enabled.strip() in ("enabled", "static")},
-                    "last": history[0] if history else None, "reboot": reboot_needed()})
+    return jsonify({"sources": srcs, "patterns": used})
 
 
 @autoupdate_bp.route("/api/settings", methods=["PUT"])
@@ -544,7 +570,25 @@ def run_now():
     dry = svc.flag((request.get_json(silent=True) or {}).get("dry"))
     cmd = ["unattended-upgrade", "-v"] + (["--dry-run"] if dry else [])
     return task_response(start_task("Preview automatic updates" if dry else "Run automatic updates now",
-                                    lambda task: run_command(task, cmd, env=ENV)))
+                                    lambda task: wait_for_run(task) or run_command(task, cmd, env=ENV)))
+
+
+def wait_for_run(task) -> int:
+    """Wait for a run already going (the timer's, or one started from a shell)
+    to end, rather than fail on its lock. 0 when it's this one's turn."""
+    from modules.updates import locked
+    start, said = time.monotonic(), False
+    while locked([RUN_LOCK]):
+        if getattr(task, "cancelled", False):
+            return 130
+        if time.monotonic() - start > WAIT:
+            task.write("They are still running after an hour; try again later.\n")
+            return 1
+        if not said:
+            task.write("Automatic updates are already running; waiting for them to finish...\n")
+            said = True
+        time.sleep(5)
+    return 0
 
 
 def restore_apply(write) -> int:

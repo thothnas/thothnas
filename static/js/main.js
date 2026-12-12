@@ -392,13 +392,28 @@ function openConsoleDialog(title, url) {
 }
 
 // ---- API helpers ----
+// Set while the page is being left: the browser then cuts off requests still
+// waiting, which isn't an error worth a toast. Cleared again in case leaving
+// was called off (a page asking about unsaved changes).
+let tnLeaving = false;
+window.addEventListener('beforeunload', () => {
+  tnLeaving = true;
+  setTimeout(() => { tnLeaving = false; }, 10000);
+});
+
 async function api(method, url, body) {
   const opts = { method };
   if (body !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
     opts.body = JSON.stringify(body);
   }
-  const res = await fetch(url, opts);
+  let res;
+  try { res = await fetch(url, opts); }
+  catch (e) {
+    // Never settles: the page is going, and its callers needn't say anything
+    if (tnLeaving) return new Promise(() => {});
+    throw e;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     // The rest of the answer too, for pages that act on more than the message
