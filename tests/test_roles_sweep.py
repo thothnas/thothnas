@@ -45,7 +45,7 @@ MARK = "MARK-"
 SECRET_RE = re.compile(r"passw|passphrase|secret|token|private_?key|preshared|crypt_|salt$|(^|_)(pre|post)_?script$|^preexec$|"
                        r"^postexec$|^env$|^custom$|rsync_args|^hash$|^body$|last_error|access_key|hook_cmd")
 SECRET_COLS = {"borg_env_vars.value", "restic_repos.options", "rsync_jobs.extra", "rsync_modules.extra",
-               "cloudsync_jobs.extra", "tempmon_sensors.script"}
+               "cloudsync_jobs.extra", "tempmon_sensors.script", "network_ifaces.wifi"}
 
 
 def secret(table, col) -> bool:

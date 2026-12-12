@@ -3542,6 +3542,10 @@ def t_network_read(ctx):
     if ls["services"]:
         c.put(f"/network/api/listen/{ls['services'][0]['id']}", {"interfaces": ["nope0"]}, expect=400)
     assert "interfaces" in c.get("/settings/api/server")["values"]
+    w = c.get("/network/api/wifi")
+    assert isinstance(w["installed"], bool) and all("link" in x for x in w["cards"]), w
+    c.post("/network/api/wifi/nope0/scan", {}, expect=404)
+    c.post("/network/api/wifi/nope0/networks", {"ssid": "x", "password": "12345678"}, expect=404)
 
 
 @test("network", "read")
