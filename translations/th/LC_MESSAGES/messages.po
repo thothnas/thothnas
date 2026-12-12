@@ -824,7 +824,7 @@ msgstr "เลือกว่าจะเริ่มการทำงานใ
 
 #: modules/autoupdate.py:535
 msgid "apt couldn't list the package sources. If it's busy installing or checking for updates, try again in a few minutes."
-msgstr ""
+msgstr "apt แสดงรายการแหล่งแพ็กเกจไม่ได้ หากกำลังติดตั้งหรือตรวจหาอัปเดตอยู่ ให้ลองอีกครั้งในอีกไม่กี่นาที"
 
 #: modules/bcachefs.py:64
 #, python-format
@@ -2048,29 +2048,24 @@ msgstr "NVMe เหนือ TCP"
 
 #: modules/connections.py:287
 msgid "signing in"
-msgstr ""
+msgstr "กำลังลงชื่อเข้าใช้"
 
 #: modules/connections.py:377 modules/network.py:1861
 msgid "no such service"
 msgstr "ไม่ใช้บริการดังกล่าว"
 
 #: modules/connections.py:390
-#, fuzzy
-#| msgid "this system can't be restarted from here (no systemd)"
 msgid "this connection can't be ended from here"
-msgstr "ระบบนี้ไม่สามารถเริ่มใหม่จากที่นี่ได้ (ไม่มี systemd)"
+msgstr "ไม่สามารถยุติการเชื่อมต่อนี้จากที่นี่ได้"
 
 #: modules/connections.py:395
-#, fuzzy
-#| msgid "that process has already ended"
 msgid "that connection has already ended"
-msgstr "กระบวนการดังกล่าวสิ้นสุดลงแล้ว"
+msgstr "การเชื่อมต่อนั้นสิ้นสุดไปแล้ว"
 
 #: modules/connections.py:398
-#, fuzzy, python-format
-#| msgid "couldn't make the key: %(reason)s"
+#, python-format
 msgid "couldn't end the connection: %(reason)s"
-msgstr "ไม่สามารถสร้างกุญแจได้: %(reason)s"
+msgstr "ยุติการเชื่อมต่อไม่ได้: %(reason)s"
 
 #: modules/cpupower.py:49
 msgid "CPU power settings are applied at boot; turn them off first"
@@ -3484,16 +3479,14 @@ msgid "%(path)s not found - install the %(package)s package"
 msgstr "ไม่พบ %(path)s - ติดตั้งแพกเกจ %(package)s"
 
 #: modules/kvm.py:1420
-#, fuzzy, python-format
-#| msgid "Cannot create rootfs directory: %(error)s"
+#, python-format
 msgid "Can't reach the VM's display: %(error)s"
-msgstr "ไม่สามารถสร้างไดเร็กทอรีของราก: %(error)s ได้"
+msgstr "เข้าถึงหน้าจอของ VM ไม่ได้: %(error)s"
 
 #: modules/kvm.py:1449
-#, fuzzy, python-format
-#| msgid "The start delay must be a whole number of seconds from 0 to %(max)s."
+#, python-format
 msgid "The idle time must be a whole number of minutes from 0 to %(max)s."
-msgstr "การหน่วงเวลาเริ่มต้องเป็นจำนวนวินาทีเต็มตั้งแต่ 0 ถึง %(max)s"
+msgstr "เวลาว่างต้องเป็นจำนวนนาทีเต็มตั้งแต่ 0 ถึง %(max)s"
 
 #: modules/kvm.py:1499
 msgid "unexpected screenshot format"
@@ -4665,57 +4658,43 @@ msgstr "ควบคุมเครือข่าย ซึ่งเป็น�
 
 #: modules/network.py:631 templates/network/index.html:26
 msgid "Wi-Fi"
-msgstr ""
+msgstr "Wi-Fi"
 
 #: modules/network.py:632
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
-msgstr ""
+msgstr "เชื่อมต่อ NAS นี้กับเครือข่าย Wi-Fi ในหน้าเครือข่าย"
 
 #: modules/network.py:635
-#, fuzzy
-#| msgid "Network XML –"
 msgid "Network › Wi-Fi"
-msgstr "เครือข่าย XML -"
+msgstr "เครือข่าย › Wi-Fi"
 
 #: modules/network.py:636
-#, fuzzy
-#| msgid "the clock, which belongs to the host"
 msgid "the Wi-Fi card, which belongs to the host"
-msgstr "นาฬิกาซึ่งเป็นของโฮสต์"
+msgstr "การ์ด Wi-Fi ซึ่งเป็นของโฮสต์"
 
 #: modules/network.py:673
-#, fuzzy
-#| msgid "the new passphrase needs 8 to 512 characters"
 msgid "the network name is 1 to 32 characters long"
-msgstr "อักขระผ่านตัวใหม่ต้องการอักขระ 8 ถึง 512 ตัว"
+msgstr "ชื่อเครือข่ายยาว 1 ถึง 32 ตัวอักษร"
 
 #: modules/network.py:675
-#, fuzzy
-#| msgid "folder and file names can't hold line breaks or control characters"
 msgid "the network name can't hold control characters"
-msgstr "ชื่อโฟลเดอร์และชื่อแฟ้มไม่สามารถเก็บอักขระหรือตัวควบคุมของบรรทัดได้"
+msgstr "ชื่อเครือข่ายมีอักขระควบคุมไม่ได้"
 
 #: modules/network.py:677
-#, fuzzy
-#| msgid "unknown kind of vdev"
 msgid "unknown kind of Wi-Fi security"
-msgstr "ไม่รู้จักชนิดของ vdeview"
+msgstr "ความปลอดภัย Wi-Fi ชนิดที่ไม่รู้จัก"
 
 #: modules/network.py:686
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
-msgstr ""
+msgstr "รหัสผ่าน Wi-Fi มี 8 ถึง 63 ตัวอักษร ตัวเลข และสัญลักษณ์ (ไม่มีตัวอักษรที่มีเครื่องหมายเน้นเสียง)"
 
 #: modules/network.py:770
-#, fuzzy
-#| msgid "install Network settings on the Features page first"
 msgid "install Wi-Fi on the Features page first"
-msgstr "ติดตั้งการตั้งค่าเครือข่ายบนหน้าคุณสมบัติก่อน"
+msgstr "ติดตั้ง Wi-Fi ในหน้าฟีเจอร์ก่อน"
 
 #: modules/network.py:777 modules/network.py:779
-#, fuzzy
-#| msgid "unban failed"
 msgid "scanning failed"
-msgstr "การยกเลิกการสั่งงานล้มเหลว"
+msgstr "การค้นหาล้มเหลว"
 
 #: modules/network.py:945
 #, python-format
@@ -4754,16 +4733,14 @@ msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s ไม่ใช่การ์ดเครือข่ายในเครื่องนี้"
 
 #: modules/network.py:1061
-#, fuzzy, python-format
-#| msgid "%(name)s is not installed"
+#, python-format
 msgid "%(name)s is a Wi-Fi card"
-msgstr "%(name)s ไม่ได้ถูกติดตั้ง"
+msgstr "%(name)s เป็นการ์ด Wi-Fi"
 
 #: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
-#, fuzzy, python-format
-#| msgid "%(name)s isn't a network card in this machine"
+#, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
-msgstr "%(name)s ไม่ใช่การ์ดเครือข่ายในเครื่องนี้"
+msgstr "%(name)s ไม่ใช่การ์ด Wi-Fi ในเครื่องนี้"
 
 #: modules/network.py:1065
 #, python-format
@@ -4827,7 +4804,7 @@ msgstr "สะพานไม่สามารถบรรจุสะพาน
 #: modules/network.py:1112
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
-msgstr ""
+msgstr "%(m)s เป็นการ์ด Wi-Fi ซึ่งเป็นส่วนหนึ่งของบริดจ์หรือบอนด์ไม่ได้"
 
 #: modules/network.py:1115
 #, python-format
@@ -4835,10 +4812,9 @@ msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "คือ VLAN %(name)s ทำงานบน %(vlan_link)sซึ่งไม่ได้ตั้งเอาไว้"
 
 #: modules/network.py:1117
-#, fuzzy, python-format
-#| msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
+#, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
-msgstr "คือ VLAN %(name)s ทำงานบน %(vlan_link)sซึ่งไม่ได้ตั้งเอาไว้"
+msgstr "VLAN %(name)s ทำงานบนการ์ด Wi-Fi %(vlan_link)s ไม่ได้"
 
 #: modules/network.py:1122
 msgid "no interface would get an address, so nothing could reach this NAS"
@@ -4856,7 +4832,7 @@ msgstr "%(names)s ไม่ได้อยู่ในเครื่องน�
 
 #: modules/network.py:1131
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
-msgstr ""
+msgstr "ติดตั้ง Wi-Fi ในหน้าฟีเจอร์ก่อน เพื่อเชื่อมต่อกับเครือข่าย Wi-Fi"
 
 #: modules/network.py:1498
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
@@ -4915,32 +4891,26 @@ msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS ไม่สามารถจัดการเครือข่ายได้"
 
 #: modules/network.py:1762
-#, fuzzy
-#| msgid "Use for the web interface"
 msgid "set up the interfaces first"
-msgstr "ใช้สำหรับส่วนติดต่อผู้ใช้แบบเว็บ"
+msgstr "ตั้งค่าอินเทอร์เฟซก่อน"
 
 #: modules/network.py:1765
-#, fuzzy, python-format
-#| msgid "%(name)s is already in another entry"
+#, python-format
 msgid "%(name)s is set up as another kind of interface"
-msgstr "%(name)s มีอยู่ในรายการอื่นอยู่แล้ว"
+msgstr "%(name)s ถูกตั้งค่าเป็นอินเทอร์เฟซชนิดอื่น"
 
 #: modules/network.py:1796
 msgid "the country is a two-letter code, such as DE or US"
-msgstr ""
+msgstr "ประเทศเป็นรหัสสองตัวอักษร เช่น DE หรือ US"
 
 #: modules/network.py:1812 modules/network.py:1836
-#, fuzzy
-#| msgid "no such network"
 msgid "no such Wi-Fi network"
-msgstr "ไม่มีระบบเครือข่ายดังกล่าว"
+msgstr "ไม่มีเครือข่าย Wi-Fi นี้"
 
 #: modules/network.py:1819
-#, fuzzy, python-format
-#| msgid "%(name)s is already set up"
+#, python-format
 msgid "%(ssid)s is already saved"
-msgstr "%(name)s ได้ถูกตั้งค่าไว้แล้ว"
+msgstr "%(ssid)s ถูกบันทึกไว้แล้ว"
 
 #: modules/network.py:1863
 #, python-format
@@ -7798,11 +7768,11 @@ msgstr "ไม่อนุญาต"
 
 #: modules/systems.py:480
 msgid "this server can't pass WebSockets on"
-msgstr ""
+msgstr "เซิร์ฟเวอร์นี้ส่งต่อ WebSocket ไม่ได้"
 
 #: modules/systems.py:505
 msgid "no answer to the WebSocket"
-msgstr ""
+msgstr "ไม่มีการตอบกลับจาก WebSocket"
 
 #: modules/systems.py:648
 msgid "enter a user and password that can log in to ThothNAS there"
@@ -9872,18 +9842,16 @@ msgid "A NAS is where a household keeps its records, so it's named after the kee
 msgstr "NAS คือที่ที่ครอบครัวเก็บบันทึกเอาไว้ จึงตั้งชื่อตามผู้รักษาความรู้"
 
 #: templates/base.html:565
-#, fuzzy
-#| msgid "About ThothNAS"
 msgid "Support ThothNAS"
-msgstr "เกี่ยวกับ ThothNAS"
+msgstr "สนับสนุน ThothNAS"
 
 #: templates/base.html:566
 msgid "ThothNAS is free. If it's useful to you, please consider a small donation to cover the costs of hosting its website and updates. Even small donations are greatly appreciated. Thanks!"
-msgstr ""
+msgstr "ThothNAS ใช้ได้ฟรี หากมีประโยชน์กับคุณ โปรดพิจารณาบริจาคเล็กน้อยเพื่อช่วยค่าโฮสต์เว็บไซต์และอัปเดต แม้การบริจาคเล็กน้อยก็มีค่ามาก ขอบคุณ!"
 
 #: templates/base.html:570
 msgid "Donate with PayPal"
-msgstr ""
+msgstr "บริจาคผ่าน PayPal"
 
 #: templates/base.html:589
 msgid "Jobs started from this web UI in the last hour. Pick one to see its output."
@@ -11857,17 +11825,13 @@ msgid "All services"
 msgstr "บริการทั้งหมด"
 
 #: templates/connections/index.html:12
-#, fuzzy
-#| msgid "Renew by itself"
 msgid "Refresh by itself"
-msgstr "เริ่มการทำงานใหม่ด้วยตนเอง"
+msgstr "รีเฟรชเอง"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:116
 #: templates/samba/index.html:52
-#, fuzzy
-#| msgid "Missing"
 msgid "Using"
-msgstr "หายไป"
+msgstr "กำลังใช้"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:116
 #: templates/samba/index.html:52
@@ -11876,11 +11840,11 @@ msgstr "ตั้งแต่"
 
 #: templates/connections/index.html:20
 msgid "A device you disconnect may connect again by itself. To keep it out, take it off the share, export or target, or block it in the firewall."
-msgstr ""
+msgstr "อุปกรณ์ที่คุณตัดการเชื่อมต่ออาจเชื่อมต่อใหม่เองได้ หากต้องการกันไว้ ให้นำออกจากแชร์ export หรือเป้าหมาย หรือบล็อกในไฟร์วอลล์"
 
 #: templates/connections/index.html:21
 msgid "NFSv3 and NVMe over TCP keep no list of who is connected, so only the addresses with a connection open are shown, and they can't be disconnected here."
-msgstr ""
+msgstr "NFSv3 และ NVMe over TCP ไม่เก็บรายชื่อผู้ที่เชื่อมต่อ จึงแสดงเฉพาะที่อยู่ที่มีการเชื่อมต่อเปิดอยู่ และตัดการเชื่อมต่อจากที่นี่ไม่ได้"
 
 #: templates/cpupower/index.html:7
 msgid "This machine doesn't let the system change the processor's speed. That's usual in a virtual machine, where the host decides, and on some older processors."
@@ -13791,15 +13755,15 @@ msgstr "ถ้าเป็น 0 จะเริ่มเร็วที่สุ
 
 #: templates/kvm/index.html:246
 msgid "Web consoles"
-msgstr ""
+msgstr "คอนโซลเว็บ"
 
 #: templates/kvm/index.html:249
 msgid "Close after this many minutes without keyboard or mouse use"
-msgstr ""
+msgstr "ปิดหลังจากไม่ได้ใช้แป้นพิมพ์หรือเมาส์ตามจำนวนนาทีนี้"
 
 #: templates/kvm/index.html:254
 msgid "A VM's screen in the browser closes when nobody has typed or used the mouse in any of its windows for this long, so one left open in a forgotten tab doesn't stay open. 0 keeps it open. It also closes when the VM stops or you sign out."
-msgstr ""
+msgstr "หน้าจอ VM ในเบราว์เซอร์จะปิดเมื่อไม่มีใครพิมพ์หรือใช้เมาส์ในหน้าต่างใดของมันนานเท่านี้ เพื่อไม่ให้หน้าจอที่ลืมไว้ในแท็บเปิดค้าง 0 จะเปิดค้างไว้ และจะปิดเมื่อ VM หยุดหรือคุณออกจากระบบด้วย"
 
 #: templates/kvm/index.html:265
 msgid "New Virtual Machine"
@@ -14061,7 +14025,7 @@ msgstr "เพิ่มหน่วยประมวลผล"
 
 #: templates/kvm/index.html:635
 msgid "The web console (noVNC or spice-html5) opens here in ThothNAS, behind its login. A display added here is only reachable that way, not from other computers."
-msgstr ""
+msgstr "คอนโซลเว็บ (noVNC หรือ spice-html5) จะเปิดที่นี่ใน ThothNAS หลังการเข้าสู่ระบบ หน้าจอที่เพิ่มที่นี่เข้าถึงได้ด้วยวิธีนี้เท่านั้น ไม่ใช่จากคอมพิวเตอร์อื่น"
 
 #: templates/kvm/index.html:640
 msgid "Show boot menu"
@@ -14407,13 +14371,11 @@ msgstr "จับภาพได้"
 
 #: templates/kvm/spice.html:21
 msgid "Send Ctrl+Alt+Del"
-msgstr ""
+msgstr "ส่ง Ctrl+Alt+Del"
 
 #: templates/kvm/spice.html:22
-#, fuzzy
-#| msgid "Show or hide the terminal (Ctrl+`)"
 msgid "Show or hide the log"
-msgstr "แสดงหรือซ่อนเทอร์มินัล (Ctrl+)"
+msgstr "แสดงหรือซ่อนบันทึก"
 
 #: templates/login.html:6 templates/proxy/index.html:48
 msgid "Login"
@@ -15251,58 +15213,48 @@ msgid "Nothing changes until you apply."
 msgstr "ไม่มีอะไรเปลี่ยนแปลง จนกว่าคุณจะสมัคร"
 
 #: templates/network/index.html:261
-#, fuzzy
-#| msgid "network"
 msgid "Wi-Fi network"
-msgstr "ระบบเครือข่ายName"
+msgstr "เครือข่าย Wi-Fi"
 
 #: templates/network/index.html:264
-#, fuzzy
-#| msgid "Network &amp; Display"
 msgid "Network name (SSID)"
-msgstr "เครือข่าย &amp; แสดงผล"
+msgstr "ชื่อเครือข่าย (SSID)"
 
 #: templates/network/index.html:268
 msgid "WPA2 or WPA3 Personal"
-msgstr ""
+msgstr "WPA2 หรือ WPA3 Personal"
 
 #: templates/network/index.html:269
 msgid "WPA3 Personal only"
-msgstr ""
+msgstr "WPA3 Personal เท่านั้น"
 
 #: templates/network/index.html:270
-#, fuzzy
-#| msgid "Guests (no password)"
 msgid "Open (no password)"
-msgstr "แขก (ไม่มีรหัสผ่าน)"
+msgstr "เปิด (ไม่มีรหัสผ่าน)"
 
 #: templates/network/index.html:275
 msgid "A network that does not show its name has to be looked for by name"
-msgstr ""
+msgstr "เครือข่ายที่ไม่แสดงชื่อต้องค้นหาด้วยชื่อ"
 
 #: templates/network/index.html:276
 msgid "Hidden network (it doesn't show its name)"
-msgstr ""
+msgstr "เครือข่ายที่ซ่อน (ไม่แสดงชื่อ)"
 
 #: templates/network/index.html:288
 msgid "Wi-Fi networks nearby"
-msgstr ""
+msgstr "เครือข่าย Wi-Fi ใกล้เคียง"
 
 #: templates/network/index.html:292
-#, fuzzy
-#| msgid "Signatures"
 msgid "Signal"
-msgstr "ลายเซ็น"
+msgstr "สัญญาณ"
 
 #: templates/network/index.html:292
 msgid "Band"
-msgstr ""
+msgstr "ย่านความถี่"
 
 #: templates/network/index.html:295
-#, fuzzy
-#| msgid "Add network"
 msgid "Hidden network…"
-msgstr "เพิ่มเครือข่าย"
+msgstr "เครือข่ายที่ซ่อน…"
 
 #: templates/network/index.html:312
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
@@ -15368,7 +15320,7 @@ msgstr "ส่งออกเป็นเอกสารประเภท Expre
 #: templates/nfs/index.html:119
 #, python-format
 msgid "NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
-msgstr ""
+msgstr "NFSv3 ไม่เก็บรายชื่อไคลเอนต์ของตน จึงแสดงเฉพาะที่อยู่ที่มีการเชื่อมต่อเปิดอยู่ และตัดการเชื่อมต่อไม่ได้ ไคลเอนต์ที่คุณตัดการเชื่อมต่อจะเชื่อมต่อใหม่เองตราบใดที่ export ยังอนุญาต ทุกคนที่เชื่อมต่อกับบริการใดก็ตามอยู่ใน<a href=\"%(url)s\">การเชื่อมต่อ</a>"
 
 #: templates/nfs/index.html:132
 msgid "ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is."
@@ -16941,7 +16893,7 @@ msgstr "รหัสผ่าน Samba"
 #: templates/samba/index.html:55
 #, python-format
 msgid "A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
-msgstr ""
+msgstr "อุปกรณ์ที่คุณตัดการเชื่อมต่อจะเชื่อมต่อใหม่เมื่อใช้งานแชร์ครั้งถัดไป ทุกคนที่เชื่อมต่อกับบริการใดก็ตามอยู่ใน<a href=\"%(url)s\">การเชื่อมต่อ</a>"
 
 #: templates/samba/index.html:64
 msgid "Workgroup"
