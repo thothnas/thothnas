@@ -20,6 +20,7 @@
   <div class="tabs">
     <button class="tab active" data-tab="tab-exports">{{ _("Exports") }}</button>
     <button class="tab" data-tab="tab-active">{{ _("Active Exports") }}</button>
+    <button class="tab" data-tab="tab-connected">{{ _("Connected") }}</button>
     <button class="tab" data-tab="tab-preview">{{ _("Preview /etc/exports") }}</button>
     <button class="tab" data-tab="tab-settings">{{ _("Settings") }}</button>
   </div>
@@ -104,6 +105,18 @@
       </div>
       <div id="active-content" class="card-body"></div>
     </div>
+  </div>
+
+  <!-- Connected -->
+  <div class="tab-panel" id="tab-connected">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Connected now") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadConnected()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("User") }}</th><th>{{ _("From") }}</th><th>{{ _("Using") }}</th><th>{{ _("Since") }}</th><th></th></tr></thead>
+        <tbody id="connections"></tbody></table></div>
+    </section>
+    <p class="text-muted text-sm mt-3">{% trans url=url_for('connections.index') %}NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href="{{ url }}">Connections</a>.{% endtrans %}</p>
   </div>
 
   <!-- Preview -->
@@ -239,6 +252,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/connections.js') }}"></script>
 <script>
 const SVC_DONE = { start: _('NFS started'), stop: _('NFS stopped'), restart: _('NFS restarted') };
 function setOpts(v) { document.getElementById('client-options').value = v; }
@@ -312,8 +326,13 @@ async function saveSettings() {
 
 // These tabs load (and refresh) whenever they are opened
 document.getElementById('tab-active').addEventListener('tabshow', loadActive);
+document.getElementById('tab-connected').addEventListener('tabshow', loadConnected);
 document.getElementById('tab-preview').addEventListener('tabshow', loadPreview);
 document.getElementById('tab-settings').addEventListener('tabshow', loadSettings);
+
+function loadConnected() {
+  return loadConnections({ tbody: document.getElementById('connections'), service: 'nfs', reload: loadConnected });
+}
 
 // Export CRUD
 function newExport() {

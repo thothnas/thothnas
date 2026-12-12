@@ -107,8 +107,12 @@ The recycle icon on a share empties its recycle bin.
 
 ### Connected
 
-The **Connected** tab lists who has which share open, from which device and
-since when.
+The **Connected** tab lists who is connected now: the user, the device's
+address, the Samba version, which shares and files it has open, and since when.
+**Disconnect** ends a device's connection, which closes its open files (unsaved
+changes in them may be lost). The device connects again the next time someone
+uses the share, so to keep it out, take it off the share. Every service's
+connections are together on [Connections](#connections).
 
 ## NFS shares
 
@@ -129,7 +133,9 @@ only allow the devices or network you mean to.
    with spaces (`192.168.1.20 192.168.1.21`).
 
 Each change takes effect when you save it. **Active Exports** shows what's being
-shared right now, and **Preview /etc/exports** shows the file ThothNAS writes.
+shared right now, **Connected** shows which computers are using the exports
+(see [Connections](#connections)), and **Preview /etc/exports** shows the file
+ThothNAS writes.
 **Start**, **Stop** and **Restart** control the NFS service.
 
 Folders you shared before ThothNAS, by editing `/etc/exports` yourself, keep
@@ -340,6 +346,27 @@ The server answers on port 7070 on your network. For HTTPS, or to reach it
 from outside, add a host on [Network › Reverse proxy](07-network.md#reverse-proxy)
 pointing at `http://127.0.0.1:7070`. Programs should use *path-style*
 addresses, which most do by themselves.
+
+## Connections
+
+*Sharing › Connections* shows everyone connected to the NAS's sharing services
+right now, in one list that refreshes every few seconds: who it is, the
+device's address, what they're using (shares, open files, iSCSI targets) and
+since when. Pick a service at the top to see only its connections.
+
+| Service | What's shown |
+|---|---|
+| **NFS** | Computers using NFS version 4, with their name and open files. Version 3 keeps no list of its computers, so only the addresses with a connection open show, without a **Disconnect** button. |
+| **Samba** | Each user and device, the shares and files they have open, and whether the connection is encrypted. |
+| **SSH** and **SFTP** | Each login, by user. Someone still typing their password shows as *signing in*. |
+| **iSCSI** | Each computer logged in to an iSCSI target. |
+| **NVMe over TCP** | The addresses with a connection open. The kernel keeps no other list, so these can't be disconnected. |
+
+**Disconnect** ends a connection: open files are closed and an SSH session
+stops, along with anything running in it. NFS, Samba and iSCSI computers
+usually connect again by themselves, as long as they're still allowed to. To
+keep a device out, remove it from the share, export or target, or block it on
+the [firewall](07-network.md#firewall).
 
 ## Share links
 

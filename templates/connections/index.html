@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Connections") }}{% endblock %}
+{% block page_title %}{{ _("Connections") }}{% endblock %}
+
+{% block content %}
+<section class="card">
+  <div class="card-header"><span class="card-title">{{ _("Connected now") }}</span>
+    <div class="flex items-center gap-2">
+      <select class="form-control" id="service" style="width:auto" aria-label="{{ _('Service') }}" onchange="load()">
+        <option value="">{{ _("All services") }}</option>
+      </select>
+      <label class="flex items-center gap-2 text-sm" style="cursor:pointer"><input type="checkbox" id="auto" checked> {{ _("Refresh by itself") }}</label>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
+    </div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Service") }}</th><th>{{ _("User") }}</th><th>{{ _("From") }}</th><th>{{ _("Using") }}</th><th>{{ _("Since") }}</th><th></th></tr></thead>
+    <tbody id="connections"></tbody></table></div>
+</section>
+<p class="text-muted text-sm mt-3">{{ _("A device you disconnect may connect again by itself. To keep it out, take it off the share, export or target, or block it in the firewall.") }}</p>
+<p class="text-muted text-sm">{{ _("NFSv3 and NVMe over TCP keep no list of who is connected, so only the addresses with a connection open are shown, and they can't be disconnected here.") }}</p>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/connections.js') }}"></script>
+<script>
+let busy = false;
+
+async function load() {
+  if (busy) return;
+  busy = true;
+  const sel = document.getElementById('service');
+  const pick = sel.value;
+  const r = await loadConnections({ tbody: document.getElementById('connections'), showService: true, reload: load,
+                                    filter: pick ? c => c.service === pick : null });
+  busy = false;
+  if (!r) return;
+  // The choice lists the services running now, and keeps one picked that stopped
+  const want = r.services.filter(s => s.running || s.id === pick);
+  if (want.map(s => s.id).join() !== [...sel.options].slice(1).map(o => o.value).join()) {
+    sel.length = 1;
+    want.forEach(s => { const o = new Option(s.name, s.id); o.translate = false; sel.add(o); });
+    sel.value = pick;
+  }
+}
+
+load();
+setInterval(() => {
+  if (document.getElementById('auto').checked && !document.hidden) load();
+}, 5000);
+</script>
+{% endblock %}

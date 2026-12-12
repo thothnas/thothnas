@@ -96,6 +96,7 @@ from modules.sftp import sftp_bp
 from modules.ssh import ssh_bp
 from modules.tgt import tgt_bp
 from modules.nvmet import nvmet_bp
+from modules.connections import connections_bp
 from modules.samba import samba_bp
 from modules.tftp import tftp_bp
 from modules.mdadm import mdadm_bp, mask_oneshot
@@ -242,6 +243,7 @@ app.register_blueprint(sftp_bp, url_prefix="/sftp")
 app.register_blueprint(ssh_bp, url_prefix="/ssh")
 app.register_blueprint(tgt_bp, url_prefix="/tgt")
 app.register_blueprint(nvmet_bp, url_prefix="/nvmet")
+app.register_blueprint(connections_bp, url_prefix="/connections")
 app.register_blueprint(samba_bp, url_prefix="/samba")
 app.register_blueprint(tftp_bp, url_prefix="/tftp")
 app.register_blueprint(mdadm_bp, url_prefix="/mdadm")

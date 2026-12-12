@@ -13,7 +13,6 @@ password on the Users page while Samba is installed.
 """
 
 import grp
-import json
 import os
 import pwd
 import re
@@ -350,23 +349,6 @@ def index():
     return render_template("samba/index.html", guest=GUEST, protocols=list(PROTOCOLS))
 
 
-def _connections():
-    r = subprocess.run(["smbstatus", "--json"], capture_output=True, text=True, timeout=15)
-    try:
-        data = json.loads(r.stdout)
-    except ValueError:
-        return []
-    sessions = data.get("sessions") or {}
-    out = []
-    for t in (data.get("tcons") or {}).values():
-        sess = sessions.get(str(t.get("session_id")), {})
-        out.append({"share": t.get("service"), "user": sess.get("username", ""),
-                    "machine": t.get("machine") or sess.get("remote_machine", ""),
-                    "since": t.get("connected_at", ""),
-                    "encrypted": (t.get("encryption") or {}).get("cipher", "") not in ("", "-")})
-    return sorted(out, key=lambda c: (c["share"] or "", c["user"]))
-
-
 @samba_bp.route("/api/state")
 @login_required
 def state():
@@ -378,7 +360,6 @@ def state():
     return jsonify({"settings": s, "active": svc.active(SMBD), "shares": shares,
                     "users": [{"name": u, "samba": u in users} for u in _local_users()],
                     "groups": sorted(g.gr_name for g in grp.getgrall() if 1000 <= g.gr_gid < 60000 or g.gr_name == "users"),
-                    "connections": _connections() if svc.active(SMBD) else [],
                     "hostname": socket.gethostname()})
 
 

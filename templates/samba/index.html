@@ -47,11 +47,12 @@
   <div class="tab-panel" id="tab-connected">
     <section class="card">
       <div class="card-header"><span class="card-title">{{ _("Connected now") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+        <button class="btn btn-sm btn-secondary" onclick="loadConnected()" title="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>{{ _("Share") }}</th><th>{{ _("User") }}</th><th>{{ _("From") }}</th><th>{{ _("Since") }}</th></tr></thead>
+        <thead><tr><th>{{ _("User") }}</th><th>{{ _("From") }}</th><th>{{ _("Using") }}</th><th>{{ _("Since") }}</th><th></th></tr></thead>
         <tbody id="connections"></tbody></table></div>
     </section>
+    <p class="text-muted text-sm mt-3">{% trans url=url_for('connections.index') %}A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href="{{ url }}">Connections</a>.{% endtrans %}</p>
   </div>
 
   <div class="tab-panel" id="tab-settings">
@@ -162,6 +163,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/connections.js') }}"></script>
 <script>
 const GUEST = {{ guest|tojson }};
 const KEYS = ['workgroup', 'description', 'minprotocol', 'recycle_maxage', 'loglevel', 'extra'];
@@ -209,11 +211,10 @@ async function load() {
         <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteShare(${sh.id})"><i class="fa fa-trash"></i></button>
       </div></td></tr>`;
   }).join('') : `<tr><td colspan="5" class="text-muted">${esc(_('No shares yet.'))}</td></tr>`;
+}
 
-  document.getElementById('connections').innerHTML = st.connections.length ? st.connections.map(c => `<tr>
-      <td translate="no">${esc(c.share)}</td><td>${c.user ? `<span translate="no">${esc(c.user)}</span>` : esc(_('guest'))}</td><td class="font-mono text-sm" translate="no">${esc(c.machine)}</td>
-      <td class="text-sm">${esc((c.since || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('')
-    : `<tr><td colspan="4" class="text-muted">${esc(st.active ? _('Nobody is connected.') : _('Samba is off.'))}</td></tr>`;
+function loadConnected() {
+  return loadConnections({ tbody: document.getElementById('connections'), service: 'samba', reload: loadConnected });
 }
 
 async function emptyRecycle(id, name) {
@@ -300,7 +301,7 @@ async function removeUser(user) {
 }
 
 // Who is connected changes all the time; read it again when the tab opens
-document.getElementById('tab-connected').addEventListener('tabshow', load);
+document.getElementById('tab-connected').addEventListener('tabshow', loadConnected);
 load();
 </script>
 {% endblock %}

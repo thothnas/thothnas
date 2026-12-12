@@ -54,6 +54,7 @@ HELP = {
     "aptmirror": "03-sharing#apt-mirror",
     "tgt": "03-sharing#iscsi-targets",
     "nvmet": "03-sharing#nvme-over-tcp",
+    "connections": "03-sharing#connections",
     "sharelinks": "03-sharing#share-links",
     "borgbackup": "04-backup#borgbackup",
     "restic": "04-backup#restic",

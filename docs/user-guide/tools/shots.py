@@ -55,6 +55,7 @@ SHOTS = [
     ("aptmirror", "/aptmirror/", []),
     ("iscsi", "/tgt/", []),
     ("nvmet", "/nvmet/", []),
+    ("connections", "/connections/", []),
     ("borgbackup", "/borgbackup/", []),
     ("restic", "/restic/", []),
     ("rsnapshot", "/rsnapshot/", []),

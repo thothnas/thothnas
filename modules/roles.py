@@ -91,6 +91,7 @@ SECTIONS = {
     "s3": (N_("S3 storage"), N_("Sharing"), None),
     "tgt": (N_("iSCSI Targets"), N_("Sharing"), None),
     "nvmet": (N_("NVMe over TCP"), N_("Sharing"), None),
+    "connections": (N_("Connections"), N_("Sharing"), None),
     # Backup
     "borgbackup": (N_("BorgBackup"), N_("Backup"), "operate"),
     "restic": (N_("restic"), N_("Backup"), "operate"),
