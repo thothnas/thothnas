@@ -354,6 +354,8 @@ right now, in one list that refreshes every few seconds: who it is, the
 device's address, what they're using (shares, open files, iSCSI targets) and
 since when. Pick a service at the top to see only its connections.
 
+![Connections](images/connections.png)
+
 | Service | What's shown |
 |---|---|
 | **NFS** | Computers using NFS version 4, with their name and open files. Version 3 keeps no list of its computers, so only the addresses with a connection open show, without a **Disconnect** button. |

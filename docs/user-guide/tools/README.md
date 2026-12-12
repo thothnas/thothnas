@@ -40,6 +40,12 @@ in its run folder under `tests/vm/.artifacts/` until you delete it.
 - Only images referenced from the chapters are kept in `images/`. To use another
   tab's shot, reference it as `images/<page>-<tab>.png` (for example
   `images/compose-volumes.png`) and run `update-images.sh` again.
+- The Connections shot needs devices connected. Its `("around", ...)` step in
+  `shots.py` runs `demo-data.py connections` first (the NAS mounts its own NFS
+  export and opens Samba shares as alex, jo and a guest, through `192.168.1.50`)
+  and `demo-data.py connections_off` after it, so the mount never shows in the
+  other shots. These two steps run only when named. The SSH row is
+  `update-images.sh`'s own login.
 - A new page needs a line in `SHOTS` in `shots.py`; a new dialog shot uses a
   `("js", ...)` step that opens it and a `("shot", DIALOG)` step.
 - The RAID array's first sync is slowed to 100 KB/s (until the VM restarts), so

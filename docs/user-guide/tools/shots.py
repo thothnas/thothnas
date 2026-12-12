@@ -13,6 +13,7 @@ its tabs as <name>-<tab>.png.
 
 import argparse
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,8 @@ MAX_HEIGHT = 1600     # a full-width shot this tall still fits on a PDF page
 #   ("js", code)          run the page's own JavaScript, such as opening a dialog
 #   ("shot", selector)    capture only that element instead of the page
 #   ("scroll", selector)  scroll the element into view first
+#   ("around", up, down)  shell commands run before the page opens and after its
+#                         shot, such as demo-data.py steps that only that shot wants
 # Shots with steps don't get a shot of each tab.
 DIALOG = ".modal-backdrop.open .modal"
 SHOTS = [
@@ -55,7 +58,8 @@ SHOTS = [
     ("aptmirror", "/aptmirror/", []),
     ("iscsi", "/tgt/", []),
     ("nvmet", "/nvmet/", []),
-    ("connections", "/connections/", []),
+    ("connections", "/connections/", [("around", "sudo python3 demo-data.py connections",
+                                       "sudo python3 demo-data.py connections_off")]),
     ("borgbackup", "/borgbackup/", []),
     ("restic", "/restic/", []),
     ("rsnapshot", "/rsnapshot/", []),
@@ -163,6 +167,8 @@ def run_steps(page, steps):
             page.locator(s[1]).first.scroll_into_view_if_needed()
         elif kind == "shot":
             target = s[1]
+        elif kind == "around":
+            pass
     return target
 
 
@@ -220,43 +226,61 @@ def main():
         for name, path, steps in wanted:
             if name == "login":
                 continue
-            page.goto(a.url + path)
-            settle(page)
-            first_tab = page.locator(".main-content .tabs .tab").first
-            if not steps and first_tab.count() and first_tab.is_visible():
-                # Pages reopen the tab used last; the page's own shot is of the first
-                first_tab.click()
-                settle(page)
+            around = [s for s in steps if s[0] == "around"]
             try:
-                if any(s[0] == "shot" for s in steps):
-                    # Room for a long dialog, which otherwise scrolls inside the window
-                    page.set_viewport_size({"width": a.width, "height": MAX_HEIGHT})
-                target = run_steps(page, steps)
-                if target:
-                    page.locator(target).first.screenshot(path=str(out / f"{name}.png"))
-                    page.set_viewport_size({"width": a.width, "height": a.height})
-                else:
-                    shoot(page, str(out / f"{name}.png"), a.width, a.height)
-                print(f"ok   {name}", flush=True)
-            except Exception as e:
-                print(f"FAIL {name}: {str(e).splitlines()[0]}", flush=True)
+                for s in around:
+                    subprocess.run(s[1], shell=True, check=True)
+            except subprocess.CalledProcessError as e:
+                print(f"FAIL {name}: {e}", flush=True)
+                for s in around:
+                    subprocess.run(s[2], shell=True)
                 continue
-            if a.no_tabs or steps:
-                continue
-            tabs = page.locator(".main-content .tabs").first.locator(".tab")
-            for i in range(1, tabs.count() if page.locator(".main-content .tabs").count() else 0):
-                tab = tabs.nth(i)
-                if not tab.is_visible():
-                    continue
-                tname = f"{name}-{slug(tab.inner_text())}"
-                try:
-                    tab.click()
-                    settle(page)
-                    shoot(page, str(out / f"{tname}.png"), a.width, a.height)
-                    print(f"ok   {tname}", flush=True)
-                except Exception as e:
-                    print(f"FAIL {tname}: {str(e).splitlines()[0]}", flush=True)
+            try:
+                take(page, a, out, name, path, steps)
+            finally:
+                for s in around:
+                    subprocess.run(s[2], shell=True)
         browser.close()
+
+
+def take(page, a, out, name, path, steps):
+    """One page's shot, and its tabs' when it has no steps."""
+    page.goto(a.url + path)
+    settle(page)
+    first_tab = page.locator(".main-content .tabs .tab").first
+    if not steps and first_tab.count() and first_tab.is_visible():
+        # Pages reopen the tab used last; the page's own shot is of the first
+        first_tab.click()
+        settle(page)
+    try:
+        if any(s[0] == "shot" for s in steps):
+            # Room for a long dialog, which otherwise scrolls inside the window
+            page.set_viewport_size({"width": a.width, "height": MAX_HEIGHT})
+        target = run_steps(page, steps)
+        if target:
+            page.locator(target).first.screenshot(path=str(out / f"{name}.png"))
+            page.set_viewport_size({"width": a.width, "height": a.height})
+        else:
+            shoot(page, str(out / f"{name}.png"), a.width, a.height)
+        print(f"ok   {name}", flush=True)
+    except Exception as e:
+        print(f"FAIL {name}: {str(e).splitlines()[0]}", flush=True)
+        return
+    if a.no_tabs or steps:
+        return
+    tabs = page.locator(".main-content .tabs").first.locator(".tab")
+    for i in range(1, tabs.count() if page.locator(".main-content .tabs").count() else 0):
+        tab = tabs.nth(i)
+        if not tab.is_visible():
+            continue
+        tname = f"{name}-{slug(tab.inner_text())}"
+        try:
+            tab.click()
+            settle(page)
+            shoot(page, str(out / f"{tname}.png"), a.width, a.height)
+            print(f"ok   {tname}", flush=True)
+        except Exception as e:
+            print(f"FAIL {tname}: {str(e).splitlines()[0]}", flush=True)
 
 
 if __name__ == "__main__":

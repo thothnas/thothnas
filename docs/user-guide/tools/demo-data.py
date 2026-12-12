@@ -9,6 +9,9 @@ of tests/test_thothnas.py for its client. Never run it on a real NAS: it formats
 the spare disks (serial tn-disk*).
 
     sudo python3 demo-data.py [step ...]      # no steps: all of them, in order
+
+The connections and connections_off steps run only when named: shots.py runs
+them around the Connections shot.
 """
 
 import argparse
@@ -28,6 +31,12 @@ STEPS = []
 def step(fn):
     STEPS.append(fn)
     return fn
+
+
+def on_request(fn):
+    """A step left out of a run with no steps named."""
+    fn.on_request = True
+    return step(fn)
 
 
 def sh(cmd, check=True):
@@ -651,6 +660,45 @@ def newer_sections():
                                                  "password": PASSWORD})
 
 
+# The demo's devices, told apart from anything else by their names in ps. The
+# patterns' brackets keep pgrep and pkill from matching the shell they run in
+HOLD, HOLD_RE = "tn-demo-hold", "[t]n-demo-hold"
+SMB_RE = "[s]mbclient //192.168.1.50/"
+TV_BOX = "/mnt/tv-box"
+
+
+@on_request
+def connections():
+    """Devices using the shares, for the Connections shot: the NAS mounts its own
+    NFS export and opens Samba shares, through 192.168.1.50 so the rows show a
+    home address. Not for the other shots: the mount would show on Filesystems.
+    Undone by connections_off or a reboot."""
+    address()
+    sh("command -v smbclient >/dev/null || DEBIAN_FRONTEND=noninteractive apt-get install -y -q smbclient >/dev/null")
+    for name in ("alex", "jo"):
+        try_ok("PUT", f"/samba/api/users/{name}/password", {"password": PASSWORD})
+    if sh(f"findmnt -n {TV_BOX}", check=False).strip() == "":
+        sh(f"mkdir -p {TV_BOX} && mount -t nfs -o ro,vers=4.2 192.168.1.50:/tank/media {TV_BOX}")
+    if sh(f"pgrep -f '{HOLD_RE}'", check=False).strip():
+        return
+    # Each stays connected while its stdin stays open; a film playing on the TV box
+    # is a file held open over NFS
+    hold = f"bash -c 'exec -a {HOLD} sleep 86400'"
+    for cmd in (f"exec 3< '{TV_BOX}/Movies/Holiday 2025.mkv'; exec -a {HOLD} sleep 86400",
+                f"{hold} | smbclient //192.168.1.50/Photos -U alex%{PASSWORD} --client-protection=encrypt",
+                f"{hold} | smbclient //192.168.1.50/Documents -U jo%{PASSWORD}",
+                f"{hold} | smbclient //192.168.1.50/Public -N"):
+        subprocess.run(["setsid", "-f", "bash", "-c", cmd], stdin=subprocess.DEVNULL,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    time.sleep(3)
+
+
+@on_request
+def connections_off():
+    sh(f"pkill -f '{HOLD_RE}'; pkill -f '{SMB_RE}'; sleep 1; "
+       f"! findmnt -n {TV_BOX} >/dev/null || umount {TV_BOX} || umount -l {TV_BOX}", check=False)
+
+
 def main():
     global c
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -658,7 +706,7 @@ def main():
     ap.add_argument("--url", default="http://127.0.0.1:5000")
     ap.add_argument("--user", default="alex", help="who the rest is done as, once the users step made them")
     a = ap.parse_args()
-    names = a.steps or [f.__name__ for f in STEPS]
+    names = a.steps or [f.__name__ for f in STEPS if not getattr(f, "on_request", False)]
     # The VM's own tester account makes the family; everything after is done as
     # alex, so pages show "by alex"
     for user in ("tester", a.user):
