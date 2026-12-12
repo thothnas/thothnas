@@ -2694,9 +2694,11 @@ def t_autoupdate_read(ctx):
     need_feature(ctx, "unattended-upgrades")
     c = ctx.c
     st = c.get("/autoupdate/api/status")
-    assert {"managed", "settings", "now", "sources", "timer", "reboot"} <= set(st), st
+    assert {"managed", "settings", "now", "timer", "reboot", "apt_busy"} <= set(st), st
     assert st["now"]["mode"] in ("install", "download", "off"), st["now"]
-    assert any(s["security"] for s in st["sources"]), st["sources"]
+    # The sources come on their own, so the page needn't wait for apt-cache
+    srcs = c.get("/autoupdate/api/sources")["sources"]
+    assert any(s["security"] for s in srcs), srcs
     assert isinstance(c.get("/autoupdate/api/history"), list)
     for bad in ({"mode": "sometimes"}, {"mode": "install", "time": "25:00"},
                 {"mode": "install", "frequency": "weekly", "day": "Someday"},
@@ -2720,7 +2722,8 @@ def t_autoupdate_disposable(ctx):
     assert st["managed"] and st["now"]["mode"] == "install", st
     assert st["now"]["frequency"] == "weekly" and st["now"]["day"] == "Wed" and st["now"]["time"] == "03:15", st["now"]
     assert st["now"]["blacklist"] == "g++ linux-image*", st["now"]
-    used = [s for s in st["sources"] if s["used"]]
+    srcs = c.get("/autoupdate/api/sources")["sources"]
+    used = [s for s in srcs if s["used"]]
     assert used and all(s["security"] for s in used), used
     dump = ctx.sh("apt-config dump | grep -E '^(APT::Periodic::Unattended-Upgrade|Unattended-Upgrade::)'")
     assert 'Package-Blacklist:: "g[+][+]$"' in dump and 'Package-Blacklist:: "linux-image";' in dump, dump
@@ -2728,7 +2731,7 @@ def t_autoupdate_disposable(ctx):
     assert "Wed *-*-* 03:15:00" in ctx.sh("systemctl show apt-daily-upgrade.timer -p TimersCalendar --value")
 
     ctx.step("chosen sources")
-    pattern = next(s["pattern"] for s in st["sources"] if s["security"] and s["pattern"])
+    pattern = next(s["pattern"] for s in srcs if s["security"] and s["pattern"])
     c.task(c.put("/autoupdate/api/settings", {"sources": "chosen", "patterns": [pattern]}))
     st = c.get("/autoupdate/api/status")
     assert st["settings"]["sources"] == "chosen" and st["settings"]["patterns"] == [pattern], st["settings"]

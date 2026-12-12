@@ -16,6 +16,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import unittest
 from unittest import mock
 
@@ -169,6 +170,106 @@ class Reading(unittest.TestCase):
                             ("{ OnCalendar=Sun *-*-* 04:30:00 ; }", ("Sun", "04:30")), ("", (None, "06:00"))):
             with self.subTest(out), mock.patch.object(au, "_run", return_value=(0, out)):
                 self.assertEqual(au._timer_calendar(), expect)
+
+
+POLICY = """Package files:
+ 500 http://deb.debian.org/debian-security trixie-security/main amd64 Packages
+     release v=13,o=Debian,a=stable-security,n=trixie-security,l=Debian-Security,c=main,b=amd64
+     origin deb.debian.org
+"""
+
+
+class Routes(unittest.TestCase):
+    """The page shows at once: the status never waits for apt-cache, which
+    is slow while apt is busy; the sources come on their own."""
+
+    def setUp(self):
+        support.installed(self)
+        self.c = support.client(support.make_app((au.autoupdate_bp, "/autoupdate")))
+        for name, value in (("CONF", os.path.join(support.scratch("au-"), "none")),
+                            ("LOG", os.path.join(support.scratch("au-"), "log"))):
+            p = mock.patch.object(au, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_with(self, policy):
+        return support.FakeRun({"apt-cache": policy, "apt-config": (0, "", ""), "systemctl": (0, "", "")})
+
+    def test_status_needs_no_apt_cache(self):
+        fake = self.run_with(None)
+        with mock.patch("subprocess.run", fake), mock.patch("modules.updates.apt_busy", return_value=True):
+            r = self.c.get("/autoupdate/api/status")
+        self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+        self.assertTrue(r.json["apt_busy"])
+        self.assertNotIn("sources", r.json)
+        self.assertFalse(fake.ran("apt-cache"))
+
+    def test_sources(self):
+        with mock.patch("subprocess.run", self.run_with((0, POLICY, ""))):
+            r = self.c.get("/autoupdate/api/sources")
+        self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+        [src] = r.json["sources"]
+        self.assertEqual((src["label"], src["codename"]), ("Debian-Security", "trixie-security"))
+        self.assertTrue(src["security"])
+
+    def test_sources_when_apt_cache_fails(self):
+        def slow(cmd, kw):
+            raise subprocess.TimeoutExpired(cmd, kw.get("timeout"))
+        with mock.patch("subprocess.run", self.run_with(slow)):
+            r = self.c.get("/autoupdate/api/sources")
+        self.assertEqual(r.status_code, 503)
+        self.assertIn("try again", r.json["error"])
+
+
+class WaitForRun(unittest.TestCase):
+    """Preview and Run now wait for a run already going instead of failing on
+    unattended-upgrade's lock."""
+
+    def test_locked_sees_a_real_lock(self):
+        from modules import updates
+        path = os.path.join(support.scratch("aulock-"), "lock")
+        open(path, "w").close()
+        self.assertFalse(updates.locked([path]))
+        # Held by another process, as unattended-upgrade would
+        holder = subprocess.Popen([sys.executable, "-c",
+                                   "import fcntl,sys,time; f=open(sys.argv[1],'w'); fcntl.lockf(f, fcntl.LOCK_EX);"
+                                   " print('held', flush=True); time.sleep(30)", path],
+                                  stdout=subprocess.PIPE, text=True)
+        self.addCleanup(holder.kill)
+        self.assertEqual(holder.stdout.readline().strip(), "held")
+        self.assertTrue(updates.locked([path]))
+        self.assertFalse(updates.locked([path + ".missing"]))
+
+    def task(self):
+        t = mock.Mock(cancelled=False)
+        t.out = []
+        t.write.side_effect = t.out.append
+        return t
+
+    def test_waits_then_runs(self):
+        t = self.task()
+        with mock.patch("modules.updates.locked", side_effect=[True, True, False]), \
+                mock.patch.object(au.time, "sleep") as sleep:
+            self.assertEqual(au.wait_for_run(t), 0)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(len(t.out), 1, t.out)
+        self.assertIn("already running", t.out[0])
+
+    def test_not_running_needs_no_wait(self):
+        t = self.task()
+        with mock.patch("modules.updates.locked", return_value=False):
+            self.assertEqual(au.wait_for_run(t), 0)
+        self.assertEqual(t.out, [])
+
+    def test_cancelled_and_given_up(self):
+        t = self.task()
+        t.cancelled = True
+        with mock.patch("modules.updates.locked", return_value=True):
+            self.assertEqual(au.wait_for_run(t), 130)
+        t = self.task()
+        with mock.patch("modules.updates.locked", return_value=True), mock.patch.object(au, "WAIT", -1):
+            self.assertEqual(au.wait_for_run(t), 1)
+        self.assertIn("after an hour", t.out[-1])
 
 
 if __name__ == "__main__":
