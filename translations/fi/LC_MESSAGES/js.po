@@ -26,6 +26,83 @@ msgstr "Aika"
 msgid "No data yet"
 msgstr "Ei vielä tietoja"
 
+#: static/js/connections.js:18
+msgid "Disconnect {address}? Its open files and locks are dropped. It connects again by itself as long as the export allows it."
+msgstr ""
+
+#: static/js/connections.js:19
+msgid "Disconnect {who} at {address}? Files open on it are closed, and unsaved changes in them may be lost. The device connects again when the share is next used."
+msgstr ""
+
+#: static/js/connections.js:21
+msgid "End the session of {who} from {address}? Anything running in it stops."
+msgstr ""
+
+#: static/js/connections.js:22
+msgid "Disconnect {initiator} from {target}? Writes in progress may be lost, and it connects again by itself as long as the target allows it."
+msgstr ""
+
+#: static/js/connections.js:24
+#, fuzzy
+#| msgid "Disconnect {name}"
+msgid "Disconnect {address}?"
+msgstr "Irrota {name}"
+
+#: static/js/connections.js:36
+#, fuzzy
+#| msgid "No services."
+msgid "{service} is off."
+msgstr "Ei palveluita."
+
+#: static/js/connections.js:36
+#, fuzzy
+#| msgid "The NFS server isn't running."
+msgid "None of the sharing services is running."
+msgstr "NFS-palvelin ei toimi."
+
+#: static/js/connections.js:37
+msgid "Nobody is connected."
+msgstr "Ketään ei ole yhdistetty."
+
+#: static/js/connections.js:45
+msgid "guest"
+msgstr "vieras"
+
+#: static/js/connections.js:47
+#, fuzzy
+#| msgid "Encrypted"
+msgid "encrypted"
+msgstr "Salattu"
+
+#: static/js/connections.js:48
+#, fuzzy
+#| msgid "{n} file"
+#| msgid_plural "{n} files"
+msgid "{n} open file"
+msgid_plural "{n} open files"
+msgstr[0] "{n} tiedosto"
+msgstr[1] "{n} tiedostoa"
+
+#: static/js/connections.js:50
+#, fuzzy
+#| msgid "{n} more"
+#| msgid_plural "{n} more"
+msgid "…and {n} more"
+msgstr "{n} lisää"
+
+#: static/js/connections.js:58 templates/iscsi/index.html:93
+#: templates/wireguard/index.html:428
+msgid "Disconnect"
+msgstr "Irrota yhteys"
+
+#: static/js/connections.js:59
+msgid "This kind of connection can't be ended from here."
+msgstr ""
+
+#: static/js/connections.js:65 static/js/terminal.js:139
+msgid "Disconnected."
+msgstr "-Ei yhteyttä."
+
 #: static/js/main.js:107
 msgid "Couldn't list the systems: {error}"
 msgstr "Järjestelmät: {error}"
@@ -131,10 +208,10 @@ msgstr "Valmis"
 #: templates/compose/index.html:1532 templates/compose/index.html:1583
 #: templates/compose/index.html:1592 templates/compose/index.html:1665
 #: templates/dashboard.html:439 templates/dashboard.html:460
-#: templates/kvm/index.html:1283 templates/kvm/index.html:1433
-#: templates/kvm/index.html:1653 templates/kvm/index.html:2629
-#: templates/kvm/index.html:2717 templates/kvm/index.html:2726
-#: templates/kvm/index.html:2736 templates/mergerfs/index.html:395
+#: templates/kvm/index.html:1301 templates/kvm/index.html:1451
+#: templates/kvm/index.html:1670 templates/kvm/index.html:2663
+#: templates/kvm/index.html:2751 templates/kvm/index.html:2760
+#: templates/kvm/index.html:2770 templates/mergerfs/index.html:395
 #: templates/services/index.html:124 templates/updates/index.html:1095
 #: templates/updates/index.html:1106 templates/updates/index.html:1157
 msgid "Failed"
@@ -154,7 +231,7 @@ msgid "Copy output"
 msgstr "Kopioi tuloste"
 
 #: static/js/main.js:775 static/js/main.js:862 templates/errors/index.html:106
-#: templates/kvm/index.html:1986 templates/nvidia/index.html:201
+#: templates/kvm/index.html:2003 templates/nvidia/index.html:201
 #: templates/services/index.html:285 templates/updates/index.html:1217
 msgid "Copied to clipboard"
 msgstr "Kopioi leikepöydälle"
@@ -172,8 +249,8 @@ msgid "This is the output of a task."
 msgstr "Tämä on tehtävän tulos."
 
 #: static/js/main.js:792 templates/compose/index.html:1188
-#: templates/compose/index.html:1364 templates/kvm/index.html:2028
-#: templates/kvm/index.html:2131 templates/services/index.html:145
+#: templates/compose/index.html:1364 templates/kvm/index.html:2045
+#: templates/kvm/index.html:2147 templates/services/index.html:145
 msgid "Stop"
 msgstr "Pysäytä"
 
@@ -206,7 +283,7 @@ msgid "This can hold user names, IP addresses, host and folder names: remove any
 msgstr "Tämä voi pitää käyttäjänimet, IP-osoitteet, isäntä ja kansion nimet: poistaa kaiken haluat mieluummin ei jakaa. Sinun täytyy kirjautua sivustoon."
 
 #: static/js/main.js:843 static/js/main.js:1251 static/js/main.js:1577
-#: templates/network/index.html:482
+#: templates/network/index.html:543
 msgid "Cancel"
 msgstr "Peruuta"
 
@@ -286,7 +363,7 @@ msgstr "{task}: epäonnistui"
 
 #: static/js/main.js:1075 templates/aptrepos/index.html:623
 #: templates/btrfs/index.html:247 templates/compose/index.html:1583
-#: templates/compose/index.html:1887 templates/kvm/index.html:1281
+#: templates/compose/index.html:1887 templates/kvm/index.html:1299
 #: templates/luks/index.html:172 templates/luks/index.html:211
 #: templates/updates/index.html:1158 templates/zfs/index.html:428
 #: templates/zfs/index.html:481 templates/zfs/index.html:580
@@ -356,7 +433,7 @@ msgstr "Kantakansio"
 #: templates/cloudsync/index.html:156 templates/cloudsync/index.html:157
 #: templates/cloudsync/index.html:159 templates/cloudsync/index.html:160
 #: templates/cloudsync/index.html:161 templates/cloudsync/index.html:162
-#: templates/nfs/index.html:368 templates/remotemount/index.html:182
+#: templates/nfs/index.html:387 templates/remotemount/index.html:182
 #: templates/remotemount/index.html:184 templates/remotemount/index.html:185
 #: templates/restic/index.html:353
 msgid "Folder"
@@ -449,10 +526,10 @@ msgstr "Lähetä yhteys"
 #: templates/compose/index.html:1478 templates/compose/index.html:1571
 #: templates/compose/index.html:1656 templates/confighistory/index.html:272
 #: templates/confighistory/index.html:291 templates/filesystems/index.html:457
-#: templates/kernel/index.html:266 templates/kvm/index.html:1991
-#: templates/kvm/index.html:2055 templates/kvm/index.html:2265
-#: templates/kvm/index.html:2651 templates/microvm/index.html:453
-#: templates/nfs/index.html:282 templates/processes/index.html:328
+#: templates/kernel/index.html:266 templates/kvm/index.html:2008
+#: templates/kvm/index.html:2072 templates/kvm/index.html:2299
+#: templates/kvm/index.html:2685 templates/microvm/index.html:453
+#: templates/nfs/index.html:296 templates/processes/index.html:328
 #: templates/restic/index.html:489 templates/services/index.html:239
 #: templates/updates/index.html:1229 templates/updates/index.html:1296
 #: templates/zfs/index.html:766
@@ -532,7 +609,7 @@ msgid "Move down"
 msgstr "Siirry alas"
 
 #: static/js/main.js:2087 templates/btrfs/index.html:357
-#: templates/kvm/index.html:1402
+#: templates/kvm/index.html:1420
 msgid "Reset"
 msgstr "Nollaa"
 
@@ -565,10 +642,6 @@ msgstr "Yhteysvirhe: {error}"
 #: static/js/terminal.js:115
 msgid "Connecting..."
 msgstr "Yhdistetään..."
-
-#: static/js/terminal.js:139
-msgid "Disconnected."
-msgstr "-Ei yhteyttä."
 
 #: templates/acme/index.html:119
 msgid "Common"
@@ -619,8 +692,8 @@ msgstr "voimassa"
 #: templates/acme/index.html:145 templates/aptmirror/index.html:160
 #: templates/compose/index.html:1100 templates/cpupower/index.html:107
 #: templates/hardware/index.html:118 templates/lvm/index.html:103
-#: templates/network/index.html:312 templates/network/index.html:419
-#: templates/nvmet/index.html:122 templates/samba/index.html:187
+#: templates/network/index.html:371 templates/network/index.html:478
+#: templates/nvmet/index.html:122 templates/samba/index.html:189
 #: templates/zfs/index.html:902
 msgid "none"
 msgstr "ei mitään"
@@ -636,8 +709,8 @@ msgstr "Ei vielä mitään."
 #: templates/bcachefs/index.html:677 templates/btrfs/index.html:311
 #: templates/btrfs/index.html:417 templates/btrfs/index.html:455
 #: templates/clamav/index.html:192 templates/filebrowser/index.html:1060
-#: templates/filebrowser/index.html:1327 templates/microvm/index.html:793
-#: templates/notifications/index.html:325
+#: templates/filebrowser/index.html:1327 templates/kvm/index.html:2196
+#: templates/microvm/index.html:793 templates/notifications/index.html:325
 #: templates/notifications/index.html:377
 #: templates/notifications/index.html:456 templates/restic/index.html:591
 #: templates/rsnapshot/index.html:168 templates/settings/index.html:864
@@ -705,9 +778,9 @@ msgstr "käsin"
 #: templates/cpupower/index.html:107 templates/ddns/index.html:85
 #: templates/fail2ban/index.html:130 templates/filebrowser/index.html:1450
 #: templates/firewall/index.html:137 templates/firewall/index.html:166
-#: templates/kvm/index.html:2495 templates/kvm/index.html:2520
-#: templates/network/index.html:424 templates/notifications/index.html:240
-#: templates/nut/index.html:83 templates/samba/index.html:204
+#: templates/kvm/index.html:2529 templates/kvm/index.html:2554
+#: templates/network/index.html:483 templates/notifications/index.html:240
+#: templates/nut/index.html:83 templates/samba/index.html:206
 #: templates/spindown/index.html:99 templates/systems/index.html:119
 #: templates/usbbackup/index.html:104 templates/writecache/index.html:193
 msgid "off"
@@ -736,19 +809,20 @@ msgstr "Viimeisen päivityksen loki"
 #: templates/firewall/index.html:169 templates/iperf3/index.html:104
 #: templates/iscsi/index.html:95 templates/microvm/index.html:410
 #: templates/microvm/index.html:621 templates/microvm/index.html:705
-#: templates/microvm/index.html:756 templates/network/index.html:466
-#: templates/network/index.html:670 templates/notifications/index.html:244
+#: templates/microvm/index.html:756 templates/network/index.html:527
+#: templates/network/index.html:812 templates/network/index.html:930
+#: templates/network/index.html:950 templates/notifications/index.html:244
 #: templates/nvmet/index.html:117 templates/nvmet/index.html:132
 #: templates/powersched/index.html:112 templates/proxy/index.html:159
 #: templates/remotemount/index.html:161 templates/restic/index.html:322
 #: templates/restic/index.html:336 templates/rsnapshot/index.html:124
 #: templates/rsync/index.html:270 templates/rsync/index.html:345
-#: templates/s3/index.html:114 templates/samba/index.html:208
+#: templates/s3/index.html:114 templates/samba/index.html:210
 #: templates/scripts/index.html:777 templates/settings/index.html:1172
 #: templates/snapraid/index.html:363 templates/spindown/index.html:109
 #: templates/systems/index.html:122 templates/tempmon/index.html:181
 #: templates/tgt/index.html:110 templates/usbbackup/index.html:100
-#: templates/users/index.html:485 templates/wireguard/index.html:430
+#: templates/users/index.html:509 templates/wireguard/index.html:430
 #: templates/zfs/index.html:844
 msgid "Edit"
 msgstr "Muokkaa"
@@ -766,32 +840,33 @@ msgstr "Muokkaa"
 #: templates/filebrowser/index.html:850 templates/filebrowser/index.html:982
 #: templates/filebrowser/index.html:1161 templates/filesystems/index.html:677
 #: templates/firewall/index.html:170 templates/iperf3/index.html:105
-#: templates/iscsi/index.html:96 templates/kvm/index.html:1410
-#: templates/kvm/index.html:1879 templates/kvm/index.html:2032
-#: templates/kvm/index.html:2136 templates/kvm/index.html:2255
-#: templates/kvm/index.html:2434 templates/kvm/index.html:2614
-#: templates/kvm/index.html:2704 templates/lvm/index.html:93
+#: templates/iscsi/index.html:96 templates/kvm/index.html:1428
+#: templates/kvm/index.html:1896 templates/kvm/index.html:2049
+#: templates/kvm/index.html:2152 templates/kvm/index.html:2289
+#: templates/kvm/index.html:2468 templates/kvm/index.html:2648
+#: templates/kvm/index.html:2738 templates/lvm/index.html:93
 #: templates/lvm/index.html:112 templates/mdadm/index.html:113
 #: templates/microvm/index.html:412 templates/microvm/index.html:531
 #: templates/microvm/index.html:586 templates/microvm/index.html:673
 #: templates/microvm/index.html:706 templates/microvm/index.html:757
-#: templates/minidlna/index.html:77 templates/network/index.html:466
-#: templates/notifications/index.html:245 templates/nvmet/index.html:117
-#: templates/nvmet/index.html:133 templates/powersched/index.html:113
-#: templates/proxy/index.html:160 templates/remotemount/index.html:162
-#: templates/restic/index.html:323 templates/restic/index.html:337
-#: templates/rsnapshot/index.html:125 templates/rsync/index.html:271
-#: templates/rsync/index.html:320 templates/rsync/index.html:346
-#: templates/s3/index.html:115 templates/samba/index.html:209
-#: templates/scripts/index.html:605 templates/scripts/index.html:750
-#: templates/scripts/index.html:778 templates/settings/index.html:1037
-#: templates/settings/index.html:1175 templates/sftp/index.html:88
-#: templates/snapraid/index.html:364 templates/snapraid/index.html:381
-#: templates/sysbackup/index.html:192 templates/sysbackup/index.html:304
-#: templates/tempmon/index.html:182 templates/tgt/index.html:111
-#: templates/tgt/index.html:127 templates/usbbackup/index.html:101
-#: templates/users/index.html:486 templates/wireguard/index.html:432
-#: templates/zfs/index.html:656 templates/zfs/index.html:845
+#: templates/minidlna/index.html:77 templates/network/index.html:527
+#: templates/network/index.html:812 templates/notifications/index.html:245
+#: templates/nvmet/index.html:117 templates/nvmet/index.html:133
+#: templates/powersched/index.html:113 templates/proxy/index.html:160
+#: templates/remotemount/index.html:162 templates/restic/index.html:323
+#: templates/restic/index.html:337 templates/rsnapshot/index.html:125
+#: templates/rsync/index.html:271 templates/rsync/index.html:320
+#: templates/rsync/index.html:346 templates/s3/index.html:115
+#: templates/samba/index.html:211 templates/scripts/index.html:605
+#: templates/scripts/index.html:750 templates/scripts/index.html:778
+#: templates/settings/index.html:1037 templates/settings/index.html:1175
+#: templates/sftp/index.html:88 templates/snapraid/index.html:364
+#: templates/snapraid/index.html:381 templates/sysbackup/index.html:192
+#: templates/sysbackup/index.html:304 templates/tempmon/index.html:182
+#: templates/tgt/index.html:111 templates/tgt/index.html:127
+#: templates/usbbackup/index.html:101 templates/users/index.html:510
+#: templates/wireguard/index.html:432 templates/zfs/index.html:656
+#: templates/zfs/index.html:845
 msgid "Delete"
 msgstr "Poista"
 
@@ -930,15 +1005,15 @@ msgstr "Päällä"
 
 #: templates/aptrepos/index.html:281 templates/filebrowser/index.html:1355
 #: templates/filesystems/index.html:327 templates/hardware/index.html:178
-#: templates/kvm/index.html:1736 templates/kvm/index.html:1764
-#: templates/kvm/index.html:1829 templates/kvm/index.html:2115
-#: templates/kvm/index.html:2237 templates/kvm/index.html:2423
-#: templates/kvm/index.html:2698
+#: templates/kvm/index.html:1753 templates/kvm/index.html:1781
+#: templates/kvm/index.html:1846 templates/kvm/index.html:2131
+#: templates/kvm/index.html:2271 templates/kvm/index.html:2457
+#: templates/kvm/index.html:2732
 msgid "Type"
 msgstr "Tyyppi"
 
 #: templates/aptrepos/index.html:281 templates/cloudsync/index.html:158
-#: templates/hardware/index.html:178 templates/kvm/index.html:2013
+#: templates/hardware/index.html:178 templates/kvm/index.html:2030
 msgid "Address"
 msgstr "Osoite"
 
@@ -1101,8 +1176,8 @@ msgstr "Poista {path}? Sen sääntöjä ei enää käytetä. Se voidaan palautta
 #: templates/compose/index.html:1327 templates/compose/index.html:1505
 #: templates/compose/index.html:1924 templates/filebrowser/index.html:697
 #: templates/filebrowser/index.html:893 templates/filebrowser/index.html:994
-#: templates/kvm/index.html:2048 templates/kvm/index.html:2309
-#: templates/kvm/index.html:2410 templates/kvm/index.html:2726
+#: templates/kvm/index.html:2065 templates/kvm/index.html:2343
+#: templates/kvm/index.html:2444 templates/kvm/index.html:2760
 #: templates/scripts/index.html:554 templates/scripts/index.html:714
 #: templates/scripts/index.html:729
 msgid "Deleted"
@@ -1220,27 +1295,27 @@ msgstr "Laittaa {path} takaisin entiselleen ennen tätä muutosta?"
 msgid "Put back"
 msgstr "Laita takaisin"
 
-#: templates/base.html:595
+#: templates/base.html:611
 msgid "Could not load the terminal"
 msgstr "Päätettä ei voitu ladata"
 
-#: templates/base.html:718
+#: templates/base.html:734
 msgid "{name}: the page you're on stays shown"
 msgstr "{name}: sivu, jolla olet, pysyy esillä"
 
-#: templates/base.html:719
+#: templates/base.html:735
 msgid "{name}: shown, click to hide (not installed)"
 msgstr "{name}: näytetään, napsauta piilottaa (ei asennettu)"
 
-#: templates/base.html:719
+#: templates/base.html:735
 msgid "{name}: shown, click to hide"
 msgstr "{name}: näytetään, napsauta piilottaaksesi"
 
-#: templates/base.html:720
+#: templates/base.html:736
 msgid "{name}: hidden, click to show (not installed)"
 msgstr "{name}: piilotettu, napsauta näyttääksesi (ei asennettu)"
 
-#: templates/base.html:720
+#: templates/base.html:736
 msgid "{name}: hidden, click to show"
 msgstr "{name}: piilotettu, klikkaa näyttää"
 
@@ -1474,8 +1549,8 @@ msgid "No mounted filesystem."
 msgstr "Ei asennettua tiedostojärjestelmää."
 
 #: templates/bcachefs/index.html:501 templates/compose/index.html:1351
-#: templates/hardware/index.html:165 templates/kvm/index.html:1874
-#: templates/kvm/index.html:2115 templates/kvm/index.html:2506
+#: templates/hardware/index.html:165 templates/kvm/index.html:1891
+#: templates/kvm/index.html:2131 templates/kvm/index.html:2540
 msgid "State"
 msgstr "Tila"
 
@@ -1827,7 +1902,7 @@ msgstr "Avaa olemassa olevat"
 msgid "Run…"
 msgstr "Suorita…"
 
-#: templates/borgbackup/index.html:337 templates/kvm/index.html:2249
+#: templates/borgbackup/index.html:337 templates/kvm/index.html:2283
 #: templates/settings/index.html:1116 templates/updates/index.html:891
 msgid "Info"
 msgstr "Tiedot"
@@ -1836,7 +1911,7 @@ msgstr "Tiedot"
 msgid "List archives"
 msgstr "Listaa arkistot"
 
-#: templates/borgbackup/index.html:338 templates/kvm/index.html:2250
+#: templates/borgbackup/index.html:338 templates/kvm/index.html:2284
 #: templates/mdadm/index.html:112 templates/restic/index.html:333
 msgid "Check"
 msgstr "Tarkista"
@@ -1934,7 +2009,7 @@ msgstr "arvo"
 #: templates/proxy/index.html:197 templates/remotemount/index.html:204
 #: templates/restic/index.html:378 templates/restic/index.html:449
 #: templates/rsync/index.html:393 templates/rsync/index.html:427
-#: templates/samba/index.html:252 templates/scripts/index.html:659
+#: templates/samba/index.html:253 templates/scripts/index.html:659
 #: templates/scripts/index.html:794 templates/settings/index.html:1430
 #: templates/tempmon/index.html:265 templates/tgt/index.html:143
 #: templates/wireguard/index.html:464
@@ -2060,7 +2135,7 @@ msgid "Export as .tar.gz"
 msgstr "Vie nimellä .tar.gz"
 
 #: templates/borgbackup/index.html:557 templates/borgbackup/index.html:585
-#: templates/compose/index.html:1773 templates/kvm/index.html:2433
+#: templates/compose/index.html:1773 templates/kvm/index.html:2467
 #: templates/luks/index.html:258 templates/microvm/index.html:530
 #: templates/microvm/index.html:585 templates/restic/index.html:499
 #: templates/settings/index.html:933 templates/sysbackup/index.html:303
@@ -2253,15 +2328,16 @@ msgstr "Korvaa"
 #: templates/btrfs/index.html:326 templates/compose/index.html:1373
 #: templates/compose/index.html:1561 templates/compose/index.html:1646
 #: templates/errors/index.html:76 templates/kernel/index.html:308
-#: templates/kvm/index.html:1740 templates/kvm/index.html:1767
-#: templates/kvm/index.html:1803 templates/kvm/index.html:1834
+#: templates/kvm/index.html:1757 templates/kvm/index.html:1784
+#: templates/kvm/index.html:1820 templates/kvm/index.html:1851
 #: templates/luks/index.html:225 templates/lvm/index.html:182
 #: templates/mdadm/index.html:188 templates/microvm/index.html:623
-#: templates/network/index.html:670 templates/nvmet/index.html:159
+#: templates/network/index.html:950 templates/nvmet/index.html:159
 #: templates/restic/index.html:557 templates/snapraid/index.html:368
 #: templates/systems/index.html:123 templates/updates/index.html:1321
-#: templates/updates/index.html:1322 templates/writecache/index.html:150
-#: templates/writecache/index.html:161 templates/zfs/index.html:542
+#: templates/updates/index.html:1322 templates/users/index.html:424
+#: templates/writecache/index.html:150 templates/writecache/index.html:161
+#: templates/zfs/index.html:542
 msgid "Remove"
 msgstr "Poista"
 
@@ -2277,7 +2353,7 @@ msgstr "Korvaa levy"
 msgid "Remove {path}? Its data is moved to the other disks first, which can take hours."
 msgstr "Poista {path}? Sen tiedot siirretään muille levyille ensin, mikä voi viedä tunteja."
 
-#: templates/btrfs/index.html:331 templates/kvm/index.html:1710
+#: templates/btrfs/index.html:331 templates/kvm/index.html:1727
 #: templates/lvm/index.html:91 templates/mdadm/index.html:109
 msgid "Remove disk"
 msgstr "Poista levy"
@@ -2387,7 +2463,7 @@ msgid "Roll back"
 msgstr "Palaa"
 
 #: templates/btrfs/index.html:450 templates/compose/index.html:1422
-#: templates/kvm/index.html:1874 templates/zfs/index.html:697
+#: templates/kvm/index.html:1891 templates/zfs/index.html:697
 msgid "Created"
 msgstr "Luotu"
 
@@ -2627,7 +2703,8 @@ msgid "Add remote"
 msgstr "Lisää etä"
 
 #: templates/cloudsync/index.html:248 templates/iscsi/index.html:124
-#: templates/rsync/index.html:399 templates/settings/index.html:927
+#: templates/network/index.html:871 templates/rsync/index.html:399
+#: templates/settings/index.html:927
 msgid "unchanged"
 msgstr "muuttumaton"
 
@@ -2691,10 +2768,10 @@ msgstr "{path}: stä tai sen alikansioista ei löydy Dockerfile- tiedostoja"
 
 #: templates/compose/index.html:1078 templates/compose/index.html:1351
 #: templates/compose/index.html:1546 templates/compose/index.html:1635
-#: templates/compose/index.html:1853 templates/kvm/index.html:1874
-#: templates/kvm/index.html:2013 templates/kvm/index.html:2115
-#: templates/kvm/index.html:2237 templates/kvm/index.html:2506
-#: templates/kvm/index.html:2698 templates/lvm/index.html:156
+#: templates/compose/index.html:1853 templates/kvm/index.html:1891
+#: templates/kvm/index.html:2030 templates/kvm/index.html:2131
+#: templates/kvm/index.html:2271 templates/kvm/index.html:2540
+#: templates/kvm/index.html:2732 templates/lvm/index.html:156
 #: templates/lvm/index.html:206 templates/lvm/index.html:233
 #: templates/mdadm/index.html:151 templates/snapraid/index.html:352
 msgid "Name"
@@ -2792,8 +2869,8 @@ msgid "Restart"
 msgstr "Käynnistä uudelleen"
 
 #: templates/compose/index.html:1189 templates/compose/index.html:1367
-#: templates/kvm/index.html:1407 templates/kvm/index.html:2029
-#: templates/kvm/index.html:2132 templates/kvm/index.html:2611
+#: templates/kvm/index.html:1425 templates/kvm/index.html:2046
+#: templates/kvm/index.html:2148 templates/kvm/index.html:2645
 #: templates/microvm/index.html:406 templates/services/index.html:146
 msgid "Start"
 msgstr "Käynnistä"
@@ -2856,14 +2933,14 @@ msgstr "Portit"
 #: templates/compose/index.html:1766 templates/db_editor.html:179
 #: templates/filesystems/index.html:327 templates/filesystems/index.html:497
 #: templates/filesystems/index.html:557 templates/filesystems/index.html:666
-#: templates/kvm/index.html:1666 templates/kvm/index.html:1829
-#: templates/kvm/index.html:1874 templates/kvm/index.html:2013
-#: templates/kvm/index.html:2115 templates/kvm/index.html:2237
-#: templates/kvm/index.html:2423 templates/kvm/index.html:2698
+#: templates/kvm/index.html:1683 templates/kvm/index.html:1846
+#: templates/kvm/index.html:1891 templates/kvm/index.html:2030
+#: templates/kvm/index.html:2131 templates/kvm/index.html:2271
+#: templates/kvm/index.html:2457 templates/kvm/index.html:2732
 msgid "Actions"
 msgstr "Toiminnot"
 
-#: templates/compose/index.html:1365 templates/kvm/index.html:1403
+#: templates/compose/index.html:1365 templates/kvm/index.html:1421
 #: templates/processes/index.html:334
 msgid "Pause"
 msgstr "Keskeytä"
@@ -2889,8 +2966,8 @@ msgstr "Prosessit"
 msgid "Shell: {name}"
 msgstr "Komentotulkki: {name}"
 
-#: templates/compose/index.html:1390 templates/kvm/index.html:2043
-#: templates/kvm/index.html:2146
+#: templates/compose/index.html:1390 templates/kvm/index.html:2060
+#: templates/kvm/index.html:2162
 msgid "{command}: OK"
 msgstr "{command}: OK"
 
@@ -2899,8 +2976,8 @@ msgid "Remove container {name}?"
 msgstr "Poistetaanko kontti {name}?"
 
 #: templates/compose/index.html:1407 templates/compose/index.html:1592
-#: templates/compose/index.html:1665 templates/kvm/index.html:1710
-#: templates/kvm/index.html:1818
+#: templates/compose/index.html:1665 templates/kvm/index.html:1727
+#: templates/kvm/index.html:1835
 msgid "Removed"
 msgstr "Poistettu"
 
@@ -2913,13 +2990,13 @@ msgid "Repository"
 msgstr "Ohjelmalähde"
 
 #: templates/compose/index.html:1422 templates/compose/index.html:1439
-#: templates/kvm/index.html:1800
+#: templates/kvm/index.html:1817
 msgid "Tag"
 msgstr "Tunniste"
 
 #: templates/compose/index.html:1422 templates/filebrowser/index.html:1356
 #: templates/filesystems/index.html:327 templates/filesystems/index.html:610
-#: templates/hardware/index.html:132 templates/kvm/index.html:2423
+#: templates/hardware/index.html:132 templates/kvm/index.html:2457
 #: templates/lvm/index.html:209 templates/zfs/index.html:901
 msgid "Size"
 msgstr "Koko"
@@ -3012,14 +3089,14 @@ msgstr "Kirjautuminen epäonnistui"
 msgid "Logged out"
 msgstr "Kirjautunut ulos"
 
-#: templates/compose/index.html:1543 templates/kvm/index.html:2011
+#: templates/compose/index.html:1543 templates/kvm/index.html:2028
 msgid "No networks"
 msgstr "Ei verkkoja"
 
 #: templates/compose/index.html:1546 templates/compose/index.html:1635
 #: templates/cpupower/index.html:107 templates/hardware/index.html:147
 #: templates/hardware/index.html:165 templates/hardware/index.html:178
-#: templates/kvm/index.html:1800
+#: templates/kvm/index.html:1817
 msgid "Driver"
 msgstr "Ajuri"
 
@@ -3027,7 +3104,7 @@ msgstr "Ajuri"
 msgid "Subnet"
 msgstr "Aliverkko"
 
-#: templates/compose/index.html:1546 templates/network/index.html:315
+#: templates/compose/index.html:1546 templates/network/index.html:374
 msgid "Gateway"
 msgstr "Yhdyskäytävä"
 
@@ -3071,7 +3148,7 @@ msgstr "Staattinen IP (valinnainen):"
 msgid "Remove network {name}?"
 msgstr "Poista verkko {name}?"
 
-#: templates/compose/index.html:1621 templates/kvm/index.html:2099
+#: templates/compose/index.html:1621 templates/kvm/index.html:2116
 msgid "Network created"
 msgstr "Verkko luotu"
 
@@ -3079,7 +3156,7 @@ msgstr "Verkko luotu"
 msgid "Create network failed"
 msgstr "Verkkoa ei luotu"
 
-#: templates/compose/index.html:1633 templates/kvm/index.html:2233
+#: templates/compose/index.html:1633 templates/kvm/index.html:2267
 msgid "No volumes"
 msgstr "Ei tilavuuksia"
 
@@ -3093,7 +3170,7 @@ msgstr "Liitoskohta"
 msgid "Remove volume {name}? This cannot be undone."
 msgstr "Poistetaanko taltio {name}? Tätä ei voi perua."
 
-#: templates/compose/index.html:1674 templates/kvm/index.html:2327
+#: templates/compose/index.html:1674 templates/kvm/index.html:2361
 #: templates/lvm/index.html:211
 msgid "Volume created"
 msgstr "Taltio luotu"
@@ -3180,7 +3257,7 @@ msgstr "Vapaat (ei pinoissa eikä kuuntelussa): {ports}"
 msgid "No backups (set a backup directory under Settings and use \"Back up app data\" or a scheduled job)"
 msgstr "Ei varmuuskopioita (aseta varmuuskopiohakemisto asetusten alle ja käytä \"Takaisin app-tietoja\" tai ajoitettua työtä)"
 
-#: templates/compose/index.html:1766 templates/kvm/index.html:2423
+#: templates/compose/index.html:1766 templates/kvm/index.html:2457
 msgid "Date"
 msgstr "Päivämäärä"
 
@@ -3208,7 +3285,7 @@ msgstr "Käynnistetäänkö pino palautuksen jälkeen?"
 msgid "Delete the backup of {name}?"
 msgstr "Poista varmuuskopio {name}?"
 
-#: templates/compose/index.html:1790 templates/kvm/index.html:2465
+#: templates/compose/index.html:1790 templates/kvm/index.html:2499
 msgid "Backup deleted"
 msgstr "Varmuuskopiointi poistettu"
 
@@ -3233,8 +3310,8 @@ msgid "No running containers"
 msgstr "Ei säiliöitä"
 
 #: templates/compose/index.html:1853 templates/dashboard.html:472
-#: templates/hardware/index.html:117 templates/kvm/index.html:1611
-#: templates/kvm/index.html:2506 templates/processes/index.html:175
+#: templates/hardware/index.html:117 templates/kvm/index.html:1628
+#: templates/kvm/index.html:2540 templates/processes/index.html:175
 msgid "Memory"
 msgstr "Muisti"
 
@@ -3428,7 +3505,7 @@ msgid "Nothing recorded: recording is turned off."
 msgstr "Mitään ei ole tallennettu: nauhoitus on pois päältä."
 
 #: templates/confighistory/index.html:205 templates/luks/index.html:223
-#: templates/network/index.html:733 templates/samba/index.html:189
+#: templates/network/index.html:1013 templates/samba/index.html:191
 #: templates/updates/index.html:1181
 msgid "Change"
 msgstr "Vaihda"
@@ -3543,7 +3620,8 @@ msgstr "Tämä prosessori kulkee {min} {max}."
 msgid "not in use"
 msgstr "ei käytössä"
 
-#: templates/cpupower/index.html:105 templates/zfs/index.html:643
+#: templates/cpupower/index.html:105 templates/network/index.html:814
+#: templates/zfs/index.html:643
 msgid "in use"
 msgstr "käytössä"
 
@@ -3605,14 +3683,14 @@ msgid_plural "{n} more, filter to find them"
 msgstr[0] "{n} lisää, suodata löytääksesi ne"
 msgstr[1] "{n} lisää, suodata löytääksesi ne"
 
-#: templates/dashboard.html:318 templates/kvm/index.html:1365
+#: templates/dashboard.html:318 templates/kvm/index.html:1383
 msgid "No VMs found"
 msgstr "VM: ää ei löytynyt"
 
 #: templates/dashboard.html:319 templates/dashboard.html:347
 #: templates/fail2ban/index.html:124 templates/filebrowser/index.html:1450
 #: templates/iperf3/index.html:89 templates/kernel/index.html:183
-#: templates/kvm/index.html:1259 templates/kvm/index.html:2495
+#: templates/kvm/index.html:1277 templates/kvm/index.html:2529
 #: templates/microvm/index.html:354 templates/minidlna/index.html:69
 #: templates/notifications/index.html:430 templates/nvidia/index.html:139
 #: templates/nvmet/index.html:110 templates/proxy/index.html:131
@@ -3624,7 +3702,7 @@ msgstr "käynnissä"
 
 #: templates/dashboard.html:319 templates/dashboard.html:347
 #: templates/ddns/index.html:86 templates/fail2ban/index.html:124
-#: templates/iperf3/index.html:89 templates/kvm/index.html:1260
+#: templates/iperf3/index.html:89 templates/kvm/index.html:1278
 #: templates/microvm/index.html:354 templates/minidlna/index.html:70
 #: templates/notifications/index.html:430 templates/nvmet/index.html:110
 #: templates/proxy/index.html:131 templates/restic/index.html:555
@@ -3680,7 +3758,7 @@ msgid "Mounted"
 msgstr "Liitetty"
 
 #: templates/dashboard.html:366 templates/dashboard.html:399
-#: templates/dashboard.html:449 templates/kvm/index.html:1284
+#: templates/dashboard.html:449 templates/kvm/index.html:1302
 msgid "Error"
 msgstr "Virhe"
 
@@ -3981,150 +4059,151 @@ msgstr "Lisää jail"
 msgid "default {value}"
 msgstr "oletus {value}"
 
-#: templates/features/index.html:85 templates/hardware/index.html:118
+#: templates/features/index.html:86 templates/hardware/index.html:118
 #: templates/updates/index.html:1095 templates/updates/index.html:1106
 msgid "Installed"
 msgstr "Asennettu"
 
-#: templates/features/index.html:86
+#: templates/features/index.html:87
 msgid "Update available"
 msgstr "Päivitys saatavilla"
 
-#: templates/features/index.html:87
+#: templates/features/index.html:88
 msgid "Installed outside ThothNAS"
 msgstr "Asennettu ThothNASin ulkopuolella"
 
-#: templates/features/index.html:88
+#: templates/features/index.html:89
 msgid "Not installed"
 msgstr "Ei asennettu"
 
-#: templates/features/index.html:96
+#: templates/features/index.html:97
 msgid "Uninstall"
 msgstr "Poista asennus"
 
-#: templates/features/index.html:98
+#: templates/features/index.html:99
 msgid "Put back missing packages and start the services it needs"
 msgstr "Palauta puuttuvat paketit ja käynnistä tarvitsemasi palvelut"
 
-#: templates/features/index.html:99
+#: templates/features/index.html:100
 msgid "Repair"
 msgstr "Korjaus"
 
-#: templates/features/index.html:102 templates/kernel/index.html:302
+#: templates/features/index.html:103 templates/kernel/index.html:302
 msgid "Update"
 msgstr "Päivitä"
 
-#: templates/features/index.html:106
+#: templates/features/index.html:107
 msgid "Track this feature in ThothNAS so it gets updates to its package list"
 msgstr "Seuraa tätä ominaisuutta ThothNAS:ssä, jotta se saa päivitykset pakettiluetteloonsa"
 
-#: templates/features/index.html:107 templates/kvm/index.html:1408
-#: templates/kvm/index.html:2612 templates/users/index.html:470
+#: templates/features/index.html:108 templates/kvm/index.html:1426
+#: templates/kvm/index.html:2646 templates/users/index.html:494
 msgid "Manage"
 msgstr "Hallitse"
 
-#: templates/features/index.html:109
+#: templates/features/index.html:110
 msgid "Not available here"
 msgstr "Julkisasiamies ehdottaa, että yhteisöjen tuomioistuin"
 
-#: templates/features/index.html:109 templates/kernel/index.html:302
+#: templates/features/index.html:110 templates/kernel/index.html:302
 #: templates/updates/index.html:713
 msgid "Install"
 msgstr "Asenna"
 
-#: templates/features/index.html:116
+#: templates/features/index.html:119
 msgid "No optional features are available."
 msgstr "Valinnaisia ominaisuuksia ei ole saatavilla."
 
-#: templates/features/index.html:121
+#: templates/features/index.html:124
 msgid "No features match."
 msgstr "-Ei mitään."
 
-#: templates/features/index.html:133 templates/kernel/index.html:299
+#: templates/features/index.html:136 templates/kernel/index.html:299
 #: templates/restic/index.html:554 templates/updates/index.html:807
 msgid "not installed"
 msgstr "ei asennettu"
 
-#: templates/features/index.html:139
+#: templates/features/index.html:142
 msgid "Installing may need a reboot"
 msgstr "Asentaminen saattaa vaatia uudelleenkäynnistystä"
 
-#: templates/features/index.html:139
+#: templates/features/index.html:142
 msgid "reboot"
 msgstr "uudelleenkäynnistys"
 
-#: templates/features/index.html:142
+#: templates/features/index.html:145
 msgid "Update: {reason}"
 msgstr "Päivitys: {reason}"
 
-#: templates/features/index.html:143
+#: templates/features/index.html:146
 msgid "Can't be installed on this system: {reason}."
 msgstr "Ei voida asentaa tähän järjestelmään: {reason}."
 
-#: templates/features/index.html:170
+#: templates/features/index.html:173
 msgid "Used on {page}"
 msgstr "Käytetään {page}:ssä"
 
-#: templates/features/index.html:172
+#: templates/features/index.html:175
 msgid "Show in sidebar"
 msgstr "Näytä sivupalkissa"
 
-#: templates/features/index.html:202 templates/updates/index.html:752
+#: templates/features/index.html:205 templates/updates/index.html:752
 msgid "Update {name}"
 msgstr "Päivitä {name}"
 
-#: templates/features/index.html:202
+#: templates/features/index.html:205
 msgid "Update {name}? This installs: {packages}"
 msgstr "Päivitys {name}? Tämä asentaa: {packages}"
 
-#: templates/features/index.html:204
+#: templates/features/index.html:207
 msgid "Manage {name}"
 msgstr "Hallitse {name}:ää"
 
-#: templates/features/index.html:204
+#: templates/features/index.html:207
 msgid "Let ThothNAS manage {name}? Nothing is reinstalled. Packages you installed yourself stay installed even if you uninstall {name} here later."
 msgstr "Anna ThothNAS:n hallita {name}:tä? Asensitko paketit itsesi paikoilleen, vaikka poistat {name}:n myöhemmin."
 
-#: templates/features/index.html:206 templates/features/missing.html:59
+#: templates/features/index.html:209 templates/features/missing.html:59
 #: templates/filesystems/index.html:467 templates/kernel/index.html:290
-#: templates/kernel/index.html:318 templates/network/index.html:394
-#: templates/notifications/index.html:445 templates/nvidia/index.html:197
+#: templates/kernel/index.html:318 templates/network/index.html:453
+#: templates/network/index.html:842 templates/notifications/index.html:445
+#: templates/nvidia/index.html:197
 msgid "Install {name}"
 msgstr "Asenna {name}"
 
-#: templates/features/index.html:206 templates/features/missing.html:57
+#: templates/features/index.html:209 templates/features/missing.html:57
 msgid "Install {name}? This installs: {packages}"
 msgstr "Asenna {name}? Tämä asentaa: {packages}"
 
-#: templates/features/index.html:208
+#: templates/features/index.html:211
 msgid "A reboot may be needed afterwards."
 msgstr "Uudelleenkäynnistys saattaa olla tarpeen sen jälkeen."
 
-#: templates/features/index.html:215
+#: templates/features/index.html:218
 msgid "Repair {name}? This puts back any missing packages and starts the services it needs. Your settings and data are kept."
 msgstr "Korjaa {name}? Tämä palauttaa kaikki puuttuvat paketit ja aloittaa palvelut se tarvitsee. asetukset ja tiedot säilytetään."
 
-#: templates/features/index.html:217
+#: templates/features/index.html:220
 msgid "Repair {name}"
 msgstr "Korjaus {name}"
 
-#: templates/features/index.html:224
+#: templates/features/index.html:227
 msgid "Uninstall {name}"
 msgstr "Poista {name}-asennus"
 
-#: templates/features/index.html:227 templates/kernel/index.html:234
+#: templates/features/index.html:230 templates/kernel/index.html:234
 msgid "Working out what would be removed…"
 msgstr "Selvitän, mikä poistetaan..."
 
-#: templates/features/index.html:235
+#: templates/features/index.html:238
 msgid "These packages are removed. Configuration and data are kept."
 msgstr "Nämä paketit poistetaan. Asetukset ja tiedot säilytetään."
 
-#: templates/features/index.html:236
+#: templates/features/index.html:239
 msgid "No packages are removed. ThothNAS just stops managing {name}."
 msgstr "ThothNAS vain lopettaa {name}:n hallinnan."
 
-#: templates/features/index.html:238
+#: templates/features/index.html:241
 msgid "These stay installed, because they were installed separately or another installed package depends on or recommends them:"
 msgstr "Nämä pysyvät asennettuina, koska ne on asennettu erikseen tai toinen asennettu paketti riippuu tai suosittelee niitä:"
 
@@ -4514,7 +4593,7 @@ msgstr "Ominaisuudet"
 msgid "Copy {name}"
 msgstr "Kopioi {name}"
 
-#: templates/filebrowser/index.html:1287 templates/kvm/index.html:1928
+#: templates/filebrowser/index.html:1287 templates/kvm/index.html:1945
 msgid "Move {name}"
 msgstr "Siirrä {name}"
 
@@ -4544,8 +4623,8 @@ msgid_plural "{size} in {n} items"
 msgstr[0] "{size} {n} kohteessa"
 msgstr[1] "{size} {n} kohteessa"
 
-#: templates/filebrowser/index.html:1355 templates/kvm/index.html:2115
-#: templates/kvm/index.html:2237 templates/kvm/index.html:2423
+#: templates/filebrowser/index.html:1355 templates/kvm/index.html:2131
+#: templates/kvm/index.html:2271 templates/kvm/index.html:2457
 #: templates/snapraid/index.html:352
 msgid "Path"
 msgstr "Polku"
@@ -4562,7 +4641,7 @@ msgstr "Muokattu"
 msgid "Owner"
 msgstr "Omistaja"
 
-#: templates/filebrowser/index.html:1356 templates/kvm/index.html:2013
+#: templates/filebrowser/index.html:1356 templates/kvm/index.html:2030
 msgid "Mode"
 msgstr "Tila"
 
@@ -4636,7 +4715,7 @@ msgstr[1] "Poistettiin {n} linkkiä"
 msgid "Share links"
 msgstr "Jakolinkit"
 
-#: templates/filesystems/index.html:289 templates/kvm/index.html:1666
+#: templates/filesystems/index.html:289 templates/kvm/index.html:1683
 msgid "Format"
 msgstr "Alusta"
 
@@ -4671,8 +4750,8 @@ msgstr "Lohkolaitteita ei löytynyt"
 #: templates/filesystems/index.html:327 templates/filesystems/index.html:497
 #: templates/filesystems/index.html:610 templates/filesystems/index.html:666
 #: templates/hardware/index.html:165 templates/hardware/index.html:178
-#: templates/hardware/index.html:186 templates/kvm/index.html:1666
-#: templates/kvm/index.html:1764 templates/luks/index.html:181
+#: templates/hardware/index.html:186 templates/kvm/index.html:1683
+#: templates/kvm/index.html:1781 templates/luks/index.html:181
 msgid "Device"
 msgstr "Laite"
 
@@ -4683,7 +4762,7 @@ msgstr "FS"
 
 #: templates/filesystems/index.html:327 templates/hardware/index.html:101
 #: templates/hardware/index.html:108 templates/hardware/index.html:132
-#: templates/kvm/index.html:1736 templates/nut/index.html:80
+#: templates/kvm/index.html:1753 templates/nut/index.html:80
 msgid "Model"
 msgstr "Malli"
 
@@ -5064,12 +5143,12 @@ msgid_plural "The firewall rules changed. Keep them? Otherwise they're undone in
 msgstr[0] "Palomuurin säännöt muuttuivat. Säilytetäänkö ne? Muuten ne perutaan {n} sekunnin kuluttua."
 msgstr[1] "Palomuurin säännöt muuttuivat. Säilytetäänkö ne? Muuten ne perutaan {n} sekunnin kuluttua."
 
-#: templates/firewall/index.html:247 templates/network/index.html:539
+#: templates/firewall/index.html:247 templates/network/index.html:600
 #: templates/writecache/index.html:147
 msgid "Keep"
 msgstr "Säilytä"
 
-#: templates/firewall/index.html:248 templates/network/index.html:540
+#: templates/firewall/index.html:248 templates/network/index.html:601
 msgid "Undo now"
 msgstr "Kumoa nyt"
 
@@ -5081,7 +5160,7 @@ msgstr "Palomuurin säännöt"
 msgid "Putting the previous rules back…"
 msgstr "-Edelliset säännöt..."
 
-#: templates/guide/index.html:61
+#: templates/guide/index.html:65
 msgid "Nothing found"
 msgstr "Mitään ei löytynyt"
 
@@ -5146,7 +5225,7 @@ msgstr "Luoja"
 msgid "Board"
 msgstr "Johtokunta"
 
-#: templates/hardware/index.html:102 templates/kvm/index.html:1610
+#: templates/hardware/index.html:102 templates/kvm/index.html:1627
 msgid "Firmware"
 msgstr "Firmware"
 
@@ -5187,7 +5266,7 @@ msgid "{cores} cores, {threads} threads"
 msgstr "{cores}-ytimet, {threads}-langat"
 
 #: templates/hardware/index.html:111 templates/hardware/index.html:121
-#: templates/hardware/index.html:186
+#: templates/hardware/index.html:186 templates/network/index.html:790
 msgid "Speed"
 msgstr "Nopeus"
 
@@ -5285,7 +5364,7 @@ msgstr "Levyn terveys"
 msgid "Network ports"
 msgstr "Verkkoportit"
 
-#: templates/hardware/index.html:147 templates/kvm/index.html:1829
+#: templates/hardware/index.html:147 templates/kvm/index.html:1846
 msgid "Port"
 msgstr "Portti"
 
@@ -5405,20 +5484,18 @@ msgstr "Ei vielä kohteita."
 msgid "connects"
 msgstr "liitä"
 
-#: templates/iscsi/index.html:93 templates/wireguard/index.html:428
-msgid "Disconnect"
-msgstr "Irrota yhteys"
-
 #: templates/iscsi/index.html:94 templates/iscsi/index.html:153
 #: templates/wireguard/index.html:429
 msgid "Connect"
 msgstr "Yhdistä"
 
-#: templates/iscsi/index.html:101 templates/spindown/index.html:75
+#: templates/iscsi/index.html:101 templates/network/index.html:786
+#: templates/spindown/index.html:75
 msgid "not connected"
 msgstr "ei yhdistetty"
 
-#: templates/iscsi/index.html:102
+#: templates/iscsi/index.html:102 templates/network/index.html:785
+#: templates/network/index.html:927
 msgid "connected"
 msgstr "yhdistetty"
 
@@ -5615,916 +5692,916 @@ msgstr "Tämä POISTAA kaiken laitteelta {device} ja kirjoittaa sille {iso}. Jat
 msgid "Write ISO to {device}"
 msgstr "Kirjoita ISO {device}: lle"
 
-#: templates/kvm/index.html:1259
+#: templates/kvm/index.html:1277
 msgid "shut off"
 msgstr "sammutettu"
 
-#: templates/kvm/index.html:1259
+#: templates/kvm/index.html:1277
 msgid "paused"
 msgstr "tauko"
 
-#: templates/kvm/index.html:1259
+#: templates/kvm/index.html:1277
 msgid "suspended"
 msgstr "keskeytetty"
 
-#: templates/kvm/index.html:1260
+#: templates/kvm/index.html:1278
 msgid "idle"
 msgstr "joutokäynnissä"
 
-#: templates/kvm/index.html:1260
+#: templates/kvm/index.html:1278
 msgid "crashed"
 msgstr "kaatunut"
 
-#: templates/kvm/index.html:1260
+#: templates/kvm/index.html:1278
 msgid "shutting down"
 msgstr "Sammutetaan"
 
-#: templates/kvm/index.html:1260
+#: templates/kvm/index.html:1278
 msgid "blocked"
 msgstr "estetty"
 
-#: templates/kvm/index.html:1261 templates/microvm/index.html:354
+#: templates/kvm/index.html:1279 templates/microvm/index.html:354
 msgid "starting"
 msgstr "käynnistyy"
 
-#: templates/kvm/index.html:1261 templates/microvm/index.html:354
+#: templates/kvm/index.html:1279 templates/microvm/index.html:354
 msgid "stopping"
 msgstr "pysähtyy"
 
-#: templates/kvm/index.html:1261
+#: templates/kvm/index.html:1279
 msgid "frozen"
 msgstr "jäädytetty"
 
-#: templates/kvm/index.html:1284
+#: templates/kvm/index.html:1302
 msgid "Unknown error"
 msgstr "Tuntematon virhe"
 
-#: templates/kvm/index.html:1376
+#: templates/kvm/index.html:1394
 msgid "Open {name} web console"
 msgstr "Avaa {name}-verkkokonsoli"
 
-#: templates/kvm/index.html:1380
+#: templates/kvm/index.html:1398
 msgid "Serial console: text only; the guest must send its console there (Linux: console=ttyS0). Leave with Ctrl+]"
 msgstr "Sarjakonsoli: teksti; vieras on lähetettävä konsolinsa sinne (Linux: konsoli=ttyS0)."
 
-#: templates/kvm/index.html:1380 templates/nut/index.html:81
+#: templates/kvm/index.html:1398 templates/nut/index.html:81
 msgid "Serial"
 msgstr "Sarja"
 
-#: templates/kvm/index.html:1385
+#: templates/kvm/index.html:1403
 msgid "Open console"
 msgstr "Avaa konsoli"
 
-#: templates/kvm/index.html:1399 templates/kvm/index.html:2607
+#: templates/kvm/index.html:1417 templates/kvm/index.html:2641
 msgid "Shutdown"
 msgstr "Sammutus"
 
-#: templates/kvm/index.html:1400 templates/kvm/index.html:1406
+#: templates/kvm/index.html:1418 templates/kvm/index.html:1424
 msgid "Force off"
 msgstr "Pakota sammutus"
 
-#: templates/kvm/index.html:1401 templates/kvm/index.html:2609
+#: templates/kvm/index.html:1419 templates/kvm/index.html:2643
 msgid "Reboot"
 msgstr "Käynnistä uudelleen"
 
-#: templates/kvm/index.html:1405 templates/processes/index.html:334
+#: templates/kvm/index.html:1423 templates/processes/index.html:334
 msgid "Resume"
 msgstr "Jatka"
 
-#: templates/kvm/index.html:1409 templates/zfs/index.html:653
+#: templates/kvm/index.html:1427 templates/zfs/index.html:653
 msgid "Clone"
 msgstr "Kloonaa"
 
-#: templates/kvm/index.html:1423
+#: templates/kvm/index.html:1441
 msgid "Shut down {name}?"
 msgstr "Sulkemaan {name}?"
 
-#: templates/kvm/index.html:1424
+#: templates/kvm/index.html:1442
 msgid "Reboot {name}?"
 msgstr "Käynnistä {name} uudelleen?"
 
-#: templates/kvm/index.html:1425
+#: templates/kvm/index.html:1443
 msgid "Force off {name}? This is like pulling the power cord: unsaved data in it is lost."
 msgstr "Sammutetaanko {name} väkisin? Se on kuin irrottaisi virtajohdon: tallentamattomat tiedot menetetään."
 
-#: templates/kvm/index.html:1426
+#: templates/kvm/index.html:1444
 msgid "Reset {name}? This is like pressing the reset button: unsaved data in it is lost."
 msgstr "Nollataanko {name}? Se on kuin painaisi reset-painiketta: tallentamattomat tiedot menetetään."
 
-#: templates/kvm/index.html:1433 templates/kvm/index.html:2629
+#: templates/kvm/index.html:1451 templates/kvm/index.html:2663
 msgid "{command} sent to {name}"
 msgstr "{command} lähetetty {name}:lle"
 
-#: templates/kvm/index.html:1439
+#: templates/kvm/index.html:1457
 msgid "Delete VM \"{name}\"? Snapshots and NVRAM are removed too."
 msgstr "Poista VM \" {name} \"? Snapshots ja NVRAM poistetaan myös."
 
-#: templates/kvm/index.html:1440
+#: templates/kvm/index.html:1458
 msgid "Also delete the disk images of \"{name}\"?"
 msgstr "Poistatko myös \" {name} \" -levykuvat?"
 
-#: templates/kvm/index.html:1440
+#: templates/kvm/index.html:1458
 msgid "OK = delete disks (ISOs are kept), Cancel = keep disks."
 msgstr "OK = poista levyjä (ISOt säilytetään), Peruuta = pidä levyjä."
 
-#: templates/kvm/index.html:1443
+#: templates/kvm/index.html:1461
 msgid "VM deleted"
 msgstr "VM poistettu"
 
-#: templates/kvm/index.html:1443
+#: templates/kvm/index.html:1461
 msgid "Delete VM"
 msgstr "Poista VM"
 
-#: templates/kvm/index.html:1474
+#: templates/kvm/index.html:1491
 msgid "{name} – serial console"
 msgstr "{name} ... Sarjakonsoli"
 
-#: templates/kvm/index.html:1536 templates/kvm/index.html:1558
-#: templates/kvm/index.html:1933 templates/kvm/index.html:2098
-#: templates/kvm/index.html:2206 templates/kvm/index.html:2670
+#: templates/kvm/index.html:1553 templates/kvm/index.html:1575
+#: templates/kvm/index.html:1950 templates/kvm/index.html:2115
+#: templates/kvm/index.html:2240 templates/kvm/index.html:2704
 msgid "Name required"
 msgstr "Nimi vaaditaan"
 
-#: templates/kvm/index.html:1538
+#: templates/kvm/index.html:1555
 msgid "Creating VM…"
 msgstr "Luodaan VM:ää…"
 
-#: templates/kvm/index.html:1540
+#: templates/kvm/index.html:1557
 msgid "VM created"
 msgstr "VM- luotu"
 
-#: templates/kvm/index.html:1540
+#: templates/kvm/index.html:1557
 msgid "Create VM error"
 msgstr "Luo VM- virhe"
 
-#: templates/kvm/index.html:1577
+#: templates/kvm/index.html:1594
 msgid "VM"
 msgstr "VM"
 
-#: templates/kvm/index.html:1577
+#: templates/kvm/index.html:1594
 msgid "Container"
 msgstr "Kontti"
 
-#: templates/kvm/index.html:1580
+#: templates/kvm/index.html:1597
 msgid "Mount tag"
 msgstr "Liitostunniste"
 
-#: templates/kvm/index.html:1580
+#: templates/kvm/index.html:1597
 msgid "Mount point in container"
 msgstr "Asennuspiste säiliössä"
 
-#: templates/kvm/index.html:1609
+#: templates/kvm/index.html:1626
 msgid "Architecture"
 msgstr "Arkkitehtuuri"
 
-#: templates/kvm/index.html:1609
+#: templates/kvm/index.html:1626
 msgid "Machine"
 msgstr "Kone"
 
-#: templates/kvm/index.html:1610
+#: templates/kvm/index.html:1627
 msgid "CPU mode"
 msgstr "CPU-tila"
 
-#: templates/kvm/index.html:1611
+#: templates/kvm/index.html:1628
 msgid "vCPUs"
 msgstr "vCPUs"
 
-#: templates/kvm/index.html:1638
+#: templates/kvm/index.html:1655
 msgid "Saved – applies on next boot"
 msgstr "Tallennettu ... koskee seuraavaa bookia"
 
-#: templates/kvm/index.html:1638
+#: templates/kvm/index.html:1655
 msgid "CPU / memory"
 msgstr "CPU / muisti"
 
-#: templates/kvm/index.html:1642
+#: templates/kvm/index.html:1659
 msgid "Migratable on"
 msgstr "Muutettavissa"
 
-#: templates/kvm/index.html:1642
+#: templates/kvm/index.html:1659
 msgid "Migratable off"
 msgstr "Muutettavissa olevat"
 
-#: templates/kvm/index.html:1646
+#: templates/kvm/index.html:1663
 msgid "Memory sharing on – applies on next boot"
 msgstr "Muistin jakaminen ... sovelletaan seuraavassa kengässä"
 
-#: templates/kvm/index.html:1646
+#: templates/kvm/index.html:1663
 msgid "Memory sharing off – applies on next boot"
 msgstr "Muistin jakaminen pois ... sovelletaan seuraavassa kengässä"
 
-#: templates/kvm/index.html:1653
+#: templates/kvm/index.html:1670
 msgid "Autostart enabled"
 msgstr "Automoottoroitu"
 
-#: templates/kvm/index.html:1653
+#: templates/kvm/index.html:1670
 msgid "Autostart disabled"
 msgstr "Autostart- käytöstä pois päältä"
 
-#: templates/kvm/index.html:1658
+#: templates/kvm/index.html:1675
 msgid "Notes saved"
 msgstr "Muistiinpanot tallennettu"
 
-#: templates/kvm/index.html:1664
+#: templates/kvm/index.html:1681
 msgid "No disks"
 msgstr "Ei levyjä"
 
-#: templates/kvm/index.html:1666 templates/zfs/index.html:901
+#: templates/kvm/index.html:1683 templates/zfs/index.html:901
 msgid "Target"
 msgstr "Kohde"
 
-#: templates/kvm/index.html:1666
+#: templates/kvm/index.html:1683
 msgid "Bus"
 msgstr "Väylä"
 
-#: templates/kvm/index.html:1666 templates/kvm/index.html:1736
+#: templates/kvm/index.html:1683 templates/kvm/index.html:1753
 msgid "Source"
 msgstr "Lähde"
 
-#: templates/kvm/index.html:1674 templates/kvm/index.html:1724
+#: templates/kvm/index.html:1691 templates/kvm/index.html:1741
 msgid "Change disc"
 msgstr "Vaihda levyä"
 
-#: templates/kvm/index.html:1675 templates/kvm/index.html:1728
+#: templates/kvm/index.html:1692 templates/kvm/index.html:1745
 msgid "Eject"
 msgstr "Poista ase"
 
-#: templates/kvm/index.html:1676 templates/kvm/index.html:1716
+#: templates/kvm/index.html:1693 templates/kvm/index.html:1733
 #: templates/lvm/index.html:109 templates/lvm/index.html:222
 msgid "Resize"
 msgstr "Muuta kokoa"
 
-#: templates/kvm/index.html:1677
+#: templates/kvm/index.html:1694
 msgid "Remove from VM"
 msgstr "Poista VM:stä"
 
-#: templates/kvm/index.html:1705
+#: templates/kvm/index.html:1722
 msgid "Storage added"
 msgstr "Varasto lisätty"
 
-#: templates/kvm/index.html:1705
+#: templates/kvm/index.html:1722
 msgid "Add storage"
 msgstr "Lisää tallennus"
 
-#: templates/kvm/index.html:1709
+#: templates/kvm/index.html:1726
 msgid "Remove {target} from {name}? The image file is kept."
 msgstr "Poista {target} {name}: stä? Kuvatiedosto säilytetään."
 
-#: templates/kvm/index.html:1714
+#: templates/kvm/index.html:1731
 msgid "Resize {target} by how many GB? (negative shrinks – the VM must be off and the guest filesystem shrunk first)"
 msgstr "Muuta {target}:n kokoa kuinka monta GB:tä? (negatiivinen kutistuu ... VM:n on oltava pois päältä ja vierastiedostojärjestelmä kutistuu ensin)"
 
-#: templates/kvm/index.html:1716
+#: templates/kvm/index.html:1733
 msgid "Resized – grow the partition inside the guest"
 msgstr "Muuttunut ... kasvata osion sisällä vieraalla"
 
-#: templates/kvm/index.html:1722
+#: templates/kvm/index.html:1739
 msgid "ISO path for {target}:"
 msgstr "ISO-polku {target}:lle:"
 
-#: templates/kvm/index.html:1722
+#: templates/kvm/index.html:1739
 msgid "Available:"
 msgstr "Saatavilla:"
 
-#: templates/kvm/index.html:1722
+#: templates/kvm/index.html:1739
 msgid "(no ISOs in pools)"
 msgstr "(pooleissa ei ole ISO-tiedostoja)"
 
-#: templates/kvm/index.html:1724
+#: templates/kvm/index.html:1741
 msgid "Disc changed"
 msgstr "Levy muuttunut"
 
-#: templates/kvm/index.html:1728
+#: templates/kvm/index.html:1745
 msgid "Ejected"
 msgstr "Poistin hylätyn"
 
-#: templates/kvm/index.html:1734
+#: templates/kvm/index.html:1751
 msgid "No network adapters"
 msgstr "Ei verkkosovittimia"
 
-#: templates/kvm/index.html:1736
+#: templates/kvm/index.html:1753
 msgid "Host device"
 msgstr "Isännän laite"
 
-#: templates/kvm/index.html:1749
+#: templates/kvm/index.html:1766
 msgid "Adapter added"
 msgstr "Lisätty adapteri"
 
-#: templates/kvm/index.html:1749
+#: templates/kvm/index.html:1766
 msgid "Add adapter"
 msgstr "Lisää adapteri"
 
-#: templates/kvm/index.html:1756
+#: templates/kvm/index.html:1773
 msgid "Remove adapter {mac}?"
 msgstr "Poista adapteri {mac}?"
 
-#: templates/kvm/index.html:1757
+#: templates/kvm/index.html:1774
 msgid "Adapter removed"
 msgstr "Adapteri poistettu"
 
-#: templates/kvm/index.html:1757
+#: templates/kvm/index.html:1774
 msgid "Remove adapter"
 msgstr "Poista adapteri"
 
-#: templates/kvm/index.html:1768
+#: templates/kvm/index.html:1785
 msgid "No passthrough devices"
 msgstr "Ei läpikulkulaitteita"
 
-#: templates/kvm/index.html:1782
+#: templates/kvm/index.html:1799
 msgid "USB device added"
 msgstr "USB-laite lisätty"
 
-#: templates/kvm/index.html:1782
+#: templates/kvm/index.html:1799
 msgid "Add USB"
 msgstr "Lisää USB"
 
-#: templates/kvm/index.html:1787
+#: templates/kvm/index.html:1804
 msgid "Pass through PCI device {address}? It will be detached from the host."
 msgstr "Siirry PCI-laitteen {address} kautta? Se irrotetaan isäntään."
 
-#: templates/kvm/index.html:1788
+#: templates/kvm/index.html:1805
 msgid "PCI device added"
 msgstr "Lisätty PCI-laite"
 
-#: templates/kvm/index.html:1788
+#: templates/kvm/index.html:1805
 msgid "Add PCI"
 msgstr "Lisää PCI"
 
-#: templates/kvm/index.html:1792
+#: templates/kvm/index.html:1809
 msgid "Remove this passthrough device?"
 msgstr "Poistaa tämän läpivientilaitteen?"
 
-#: templates/kvm/index.html:1793
+#: templates/kvm/index.html:1810
 msgid "Device removed"
 msgstr "Laite poistettu"
 
-#: templates/kvm/index.html:1793
+#: templates/kvm/index.html:1810
 msgid "Remove device"
 msgstr "Poista laite"
 
-#: templates/kvm/index.html:1800
+#: templates/kvm/index.html:1817
 msgid "Host directory"
 msgstr "Isännän hakemisto"
 
-#: templates/kvm/index.html:1800
+#: templates/kvm/index.html:1817
 msgid "Mount point"
 msgstr "Liitoskohta"
 
-#: templates/kvm/index.html:1804
+#: templates/kvm/index.html:1821
 msgid "No shared filesystems"
 msgstr "Ei jaettuja tiedostojärjestelmiä"
 
-#: templates/kvm/index.html:1813
+#: templates/kvm/index.html:1830
 msgid "Filesystem added"
 msgstr "Lisätty tiedostojärjestelmä"
 
-#: templates/kvm/index.html:1813
+#: templates/kvm/index.html:1830
 msgid "Add filesystem"
 msgstr "Lisää tiedostojärjestelmä"
 
-#: templates/kvm/index.html:1817
+#: templates/kvm/index.html:1834
 msgid "Remove {source} → {target}?"
 msgstr "Poista {source} → {target}?"
 
-#: templates/kvm/index.html:1818
+#: templates/kvm/index.html:1835
 msgid "Remove filesystem"
 msgstr "Poista tiedostojärjestelmä"
 
-#: templates/kvm/index.html:1829
+#: templates/kvm/index.html:1846
 msgid "Listen"
 msgstr "Kuuntele"
 
-#: templates/kvm/index.html:1833 templates/microvm/index.html:408
+#: templates/kvm/index.html:1850 templates/microvm/index.html:408
 msgid "Console"
 msgstr "Konsoli"
 
-#: templates/kvm/index.html:1836
+#: templates/kvm/index.html:1853
 msgid "No graphical display"
 msgstr "Ei graafista näyttöä"
 
-#: templates/kvm/index.html:1840
+#: templates/kvm/index.html:1857
 msgid "{name} added – applies on next boot"
 msgstr "{name} lisätty ... sovelletaan seuraavassa kengässä"
 
-#: templates/kvm/index.html:1840
+#: templates/kvm/index.html:1857
 msgid "Add display"
 msgstr "Lisää näyttö"
 
-#: templates/kvm/index.html:1844
+#: templates/kvm/index.html:1861
 msgid "Remove {name} display?"
 msgstr "Poistaa {name}-näytön?"
 
-#: templates/kvm/index.html:1845
+#: templates/kvm/index.html:1862
 msgid "Display removed"
 msgstr "Näyttö poistettu"
 
-#: templates/kvm/index.html:1845
+#: templates/kvm/index.html:1862
 msgid "Remove display"
 msgstr "Poista näyttö"
 
-#: templates/kvm/index.html:1850 templates/snapraid/index.html:591
+#: templates/kvm/index.html:1867 templates/snapraid/index.html:591
 msgid "None"
 msgstr "Ei mitään"
 
-#: templates/kvm/index.html:1864
+#: templates/kvm/index.html:1881
 msgid "Boot order saved"
 msgstr "Saapastilaus tallennettu"
 
-#: templates/kvm/index.html:1864
+#: templates/kvm/index.html:1881
 msgid "Boot order"
 msgstr "Saapasjärjestys"
 
-#: templates/kvm/index.html:1873 templates/kvm/index.html:2696
+#: templates/kvm/index.html:1890 templates/kvm/index.html:2730
 msgid "No snapshots"
 msgstr "Ei valokuvia"
 
-#: templates/kvm/index.html:1878 templates/kvm/index.html:2703
+#: templates/kvm/index.html:1895 templates/kvm/index.html:2737
 msgid "Revert"
 msgstr "Peru"
 
-#: templates/kvm/index.html:1890 templates/kvm/index.html:2715
+#: templates/kvm/index.html:1907 templates/kvm/index.html:2749
 msgid "Creating snapshot…"
 msgstr "Luodaan tilannevedosta…"
 
-#: templates/kvm/index.html:1891 templates/kvm/index.html:2717
+#: templates/kvm/index.html:1908 templates/kvm/index.html:2751
 #: templates/lvm/index.html:237
 msgid "Snapshot created"
 msgstr "Snapshot luotu"
 
-#: templates/kvm/index.html:1891 templates/lvm/index.html:110
+#: templates/kvm/index.html:1908 templates/lvm/index.html:110
 msgid "Snapshot"
 msgstr "Tilannevedos"
 
-#: templates/kvm/index.html:1899 templates/kvm/index.html:2723
+#: templates/kvm/index.html:1916 templates/kvm/index.html:2757
 msgid "Delete snapshot {name}?"
 msgstr "Poista kuva {name}?"
 
-#: templates/kvm/index.html:1900
+#: templates/kvm/index.html:1917
 msgid "Snapshot deleted"
 msgstr "Kuvan kuvaus poistettu"
 
-#: templates/kvm/index.html:1900
+#: templates/kvm/index.html:1917
 msgid "Delete snapshot"
 msgstr "Poista kuva"
 
-#: templates/kvm/index.html:1904
+#: templates/kvm/index.html:1921
 msgid "Delete ALL snapshots of {name}?"
 msgstr "Poistetaanko KAIKKI kohteen {name} tilannevedokset?"
 
-#: templates/kvm/index.html:1905
+#: templates/kvm/index.html:1922
 msgid "All snapshots deleted"
 msgstr "Kaikki kuvakaappaukset poistettu"
 
-#: templates/kvm/index.html:1905 templates/restic/index.html:521
+#: templates/kvm/index.html:1922 templates/restic/index.html:521
 #: templates/zfs/index.html:823
 msgid "Delete snapshots"
 msgstr "Poista kuvat"
 
-#: templates/kvm/index.html:1909
+#: templates/kvm/index.html:1926
 msgid "Revert {name} to snapshot {snap}? Current state is lost."
 msgstr "Palautetaanko {name} tilannevedokseen {snap}? Nykyinen tila menetetään."
 
-#: templates/kvm/index.html:1910
+#: templates/kvm/index.html:1927
 msgid "Reverted"
 msgstr "Reverted"
 
-#: templates/kvm/index.html:1910
+#: templates/kvm/index.html:1927
 msgid "Revert snapshot"
 msgstr "Peru kuvakuva"
 
-#: templates/kvm/index.html:1916
+#: templates/kvm/index.html:1933
 msgid "Backup directory required"
 msgstr "Varmuuskopiointikansio vaaditaan"
 
-#: templates/kvm/index.html:1922
+#: templates/kvm/index.html:1939
 msgid "Backup {name}"
 msgstr "Varmuuskopiointi {name}"
 
-#: templates/kvm/index.html:1927
+#: templates/kvm/index.html:1944
 msgid "Move the disks of {name} to pool {pool}?"
 msgstr "Siirrä {name}:n levykkeet pooliin {pool}?"
 
-#: templates/kvm/index.html:1934
+#: templates/kvm/index.html:1951
 msgid "Linked clone {name}"
 msgstr "Linkitetty klooni {name}"
 
-#: templates/kvm/index.html:1999
+#: templates/kvm/index.html:2016
 msgid "Save the edited XML definition?"
 msgstr "Tallenna muokattu XML-määritelmä?"
 
-#: templates/kvm/index.html:2000
+#: templates/kvm/index.html:2017
 msgid "XML saved"
 msgstr "XML tallennettu"
 
-#: templates/kvm/index.html:2000
+#: templates/kvm/index.html:2017
 msgid "Save XML"
 msgstr "Tallenna XML"
 
-#: templates/kvm/index.html:2013 templates/kvm/index.html:2020
-#: templates/kvm/index.html:2123
+#: templates/kvm/index.html:2030 templates/kvm/index.html:2037
+#: templates/kvm/index.html:2139
 msgid "Active"
 msgstr "Aktiivinen"
 
-#: templates/kvm/index.html:2013 templates/kvm/index.html:2115
+#: templates/kvm/index.html:2030 templates/kvm/index.html:2131
 msgid "Autostart"
 msgstr "Automaattinen käynnistys"
 
-#: templates/kvm/index.html:2013
+#: templates/kvm/index.html:2030
 msgid "Bridge / Device"
 msgstr "Silta / laite"
 
-#: templates/kvm/index.html:2020 templates/kvm/index.html:2123
+#: templates/kvm/index.html:2037 templates/kvm/index.html:2139
 msgid "Inactive"
 msgstr "Ei aktiivinen"
 
-#: templates/kvm/index.html:2030 templates/kvm/index.html:2134
+#: templates/kvm/index.html:2047 templates/kvm/index.html:2150
 msgid "Toggle autostart"
 msgstr "Valitse automaattinen käynnistys"
 
-#: templates/kvm/index.html:2031
+#: templates/kvm/index.html:2048
 msgid "Edit XML"
 msgstr "Muokkaa XML:ää"
 
-#: templates/kvm/index.html:2042
+#: templates/kvm/index.html:2059
 msgid "Stop network {name}? Running VMs on it lose their network connection."
 msgstr "Pysäytetäänkö verkko {name}? Siinä käynnissä olevat VM:t menettävät verkkoyhteyden."
 
-#: templates/kvm/index.html:2043
+#: templates/kvm/index.html:2060 templates/network/index.html:787
 msgid "Network"
 msgstr "Verkko"
 
-#: templates/kvm/index.html:2047
+#: templates/kvm/index.html:2064
 msgid "Delete network {name}? This will stop and undefine it."
 msgstr "Poista verkko {name}? Tämä lopettaa ja poistaa sen."
 
-#: templates/kvm/index.html:2048
+#: templates/kvm/index.html:2065
 msgid "Delete network"
 msgstr "Poista verkko"
 
-#: templates/kvm/index.html:2065
+#: templates/kvm/index.html:2082
 msgid "Network saved"
 msgstr "Verkko tallennettu"
 
-#: templates/kvm/index.html:2065
+#: templates/kvm/index.html:2082
 msgid "Network XML"
 msgstr "Verkko XML"
 
-#: templates/kvm/index.html:2080
+#: templates/kvm/index.html:2097
 msgid "(no host bridges)"
 msgstr "(ei isäntäsiltoja)"
 
-#: templates/kvm/index.html:2099
+#: templates/kvm/index.html:2116
 msgid "Create network"
 msgstr "Luo verkko"
 
-#: templates/kvm/index.html:2113
+#: templates/kvm/index.html:2129
 msgid "No pools"
 msgstr "Ei pooleja"
 
-#: templates/kvm/index.html:2115 templates/kvm/index.html:2237
+#: templates/kvm/index.html:2131 templates/kvm/index.html:2271
 msgid "Capacity"
 msgstr "Kapasiteetti"
 
-#: templates/kvm/index.html:2115 templates/kvm/index.html:2237
+#: templates/kvm/index.html:2131 templates/kvm/index.html:2271
 msgid "Allocation"
 msgstr "Varaus"
 
-#: templates/kvm/index.html:2115
+#: templates/kvm/index.html:2131
 msgid "Available"
 msgstr "Vapaana"
 
-#: templates/kvm/index.html:2133
+#: templates/kvm/index.html:2149
 msgid "Refresh"
 msgstr "Päivitä"
 
-#: templates/kvm/index.html:2135 templates/kvm/index.html:2188
+#: templates/kvm/index.html:2151 templates/kvm/index.html:2222
 msgid "Fix permissions"
 msgstr "Korjaa oikeudet"
 
-#: templates/kvm/index.html:2146 templates/kvm/index.html:2237
+#: templates/kvm/index.html:2162 templates/kvm/index.html:2271
 msgid "Pool"
 msgstr "Pooli"
 
-#: templates/kvm/index.html:2154
+#: templates/kvm/index.html:2170
 msgid "Waiting for:"
 msgstr "Odottaa:"
 
-#: templates/kvm/index.html:2155
+#: templates/kvm/index.html:2171
 msgid "No pools with folders yet."
 msgstr "Ei vielä pooleja, joissa on kansioita."
 
-#: templates/kvm/index.html:2161
+#: templates/kvm/index.html:2177
 msgid "Saved. It applies from the next start."
 msgstr "Tallennettu. Pätee seuraavasta käynnistyksestä."
 
-#: templates/kvm/index.html:2167
+#: templates/kvm/index.html:2201
 msgid "Remove pool \"{name}\" from libvirt?"
 msgstr "Poistetaanko pooli \"{name}\" libvirtistä?"
 
-#: templates/kvm/index.html:2168
+#: templates/kvm/index.html:2202
 msgid "Also DELETE the pool's storage (directory / volume group / dataset)?"
 msgstr "POISTETAANKO myös poolin tallennustila (kansio / taltioryhmä / tietojoukko)?"
 
-#: templates/kvm/index.html:2168
+#: templates/kvm/index.html:2202
 msgid "OK = delete data, Cancel = keep data."
 msgstr "OK = Poista tiedot, Peruuta = Pidä tiedot."
 
-#: templates/kvm/index.html:2173
+#: templates/kvm/index.html:2207
 msgid "Storage deleted"
 msgstr "Tallennus poistettu"
 
-#: templates/kvm/index.html:2173
+#: templates/kvm/index.html:2207
 msgid "Delete pool storage"
 msgstr "Poista poolin tallennustila"
 
-#: templates/kvm/index.html:2175
+#: templates/kvm/index.html:2209
 msgid "Pool removed"
 msgstr "Pooli poistettu"
 
-#: templates/kvm/index.html:2175
+#: templates/kvm/index.html:2209
 msgid "Remove pool"
 msgstr "Poista pooli"
 
-#: templates/kvm/index.html:2188
+#: templates/kvm/index.html:2222
 msgid "Permissions fixed"
 msgstr "Luvat kiinteä"
 
-#: templates/kvm/index.html:2207
+#: templates/kvm/index.html:2241
 msgid "Pool created"
 msgstr "Pooli luotu"
 
-#: templates/kvm/index.html:2207
+#: templates/kvm/index.html:2241
 msgid "Create pool"
 msgstr "Luo pooli"
 
-#: templates/kvm/index.html:2215
+#: templates/kvm/index.html:2249
 msgid "All volumes & ISOs"
 msgstr "Kaikki tilavuudet ja ISO- arvot"
 
-#: templates/kvm/index.html:2215
+#: templates/kvm/index.html:2249
 msgid "All volumes"
 msgstr "Kaikki määrät"
 
-#: templates/kvm/index.html:2215
+#: templates/kvm/index.html:2249
 msgid "All ISOs"
 msgstr "Kaikki ISO-standardit"
 
-#: templates/kvm/index.html:2233
+#: templates/kvm/index.html:2267
 msgid "No ISOs"
 msgstr "ISO-nro"
 
-#: templates/kvm/index.html:2251
+#: templates/kvm/index.html:2285
 msgid "Convert"
 msgstr "Muunna"
 
-#: templates/kvm/index.html:2252
+#: templates/kvm/index.html:2286
 msgid "Shrink (sparsify)"
 msgstr "Kutistusta (parsifioi)"
 
-#: templates/kvm/index.html:2253
+#: templates/kvm/index.html:2287
 msgid "New overlay backed by this image"
 msgstr "Uusi overlay tämän kuvan tukemana"
 
-#: templates/kvm/index.html:2254
+#: templates/kvm/index.html:2288
 msgid "Move to another pool"
 msgstr "Siirrä toiseen pooliin"
 
-#: templates/kvm/index.html:2274
+#: templates/kvm/index.html:2308
 msgid "Shrink {path}? The VM using it must be powered off."
 msgstr "Kutista {path}? VM käyttää sitä on kytkettävä pois."
 
-#: templates/kvm/index.html:2279
+#: templates/kvm/index.html:2313
 msgid "Convert to format (qcow2, raw, vmdk, vdi, vhdx):"
 msgstr "Muunna muotoon (qcow2, raw, vmdk, vdi, vhdx):"
 
-#: templates/kvm/index.html:2293
+#: templates/kvm/index.html:2327
 msgid "There is no other pool to move it to"
 msgstr "Ei ole toista poolia, johon sen voisi siirtää"
 
-#: templates/kvm/index.html:2308
+#: templates/kvm/index.html:2342
 msgid "Delete volume {name}? This permanently deletes the disk image."
 msgstr "Poistetaanko taltio {name}? Tämä poistaa levykuvan pysyvästi."
 
-#: templates/kvm/index.html:2309
+#: templates/kvm/index.html:2343
 msgid "Delete volume"
 msgstr "Poista taltio"
 
-#: templates/kvm/index.html:2326
+#: templates/kvm/index.html:2360
 msgid "Pool and name required"
 msgstr "Pooli ja nimi vaaditaan"
 
-#: templates/kvm/index.html:2327
+#: templates/kvm/index.html:2361
 msgid "Create volume"
 msgstr "Luo taltio"
 
-#: templates/kvm/index.html:2354
+#: templates/kvm/index.html:2388
 msgid "URL and pool required"
 msgstr "URL ja pooli vaaditaan"
 
-#: templates/kvm/index.html:2356
+#: templates/kvm/index.html:2390
 msgid "Download ISO"
 msgstr "Lataa ISO"
 
-#: templates/kvm/index.html:2363
+#: templates/kvm/index.html:2397
 msgid "Edit Backup Job"
 msgstr "Muokkaa varmuuskopiota"
 
-#: templates/kvm/index.html:2363
+#: templates/kvm/index.html:2397
 msgid "Add Backup Job"
 msgstr "Lisää varmuuskopio"
 
-#: templates/kvm/index.html:2397
+#: templates/kvm/index.html:2431
 msgid "Backup job saved"
 msgstr "Varatyö tallennettu"
 
-#: templates/kvm/index.html:2404
+#: templates/kvm/index.html:2438
 msgid "Backup job"
 msgstr "Varatyö"
 
-#: templates/kvm/index.html:2408
+#: templates/kvm/index.html:2442
 msgid "Delete backup job? Existing backups are kept."
 msgstr "Poista varmuuskopiot?"
 
-#: templates/kvm/index.html:2421
+#: templates/kvm/index.html:2455
 msgid "No backups recorded yet"
 msgstr "Ei varmuuskopioita vielä tallennettu"
 
-#: templates/kvm/index.html:2423
+#: templates/kvm/index.html:2457
 msgid "Chain"
 msgstr "Ketju"
 
-#: templates/kvm/index.html:2423
+#: templates/kvm/index.html:2457
 msgid "On disk"
 msgstr "Levyllä"
 
-#: templates/kvm/index.html:2453
+#: templates/kvm/index.html:2487
 msgid "Restore {name} from {date} as {newname}?"
 msgstr "Palauttaa {name} {date} {newname}?"
 
-#: templates/kvm/index.html:2454
+#: templates/kvm/index.html:2488
 msgid "Restore {name} from {date}?"
 msgstr "Palauttaa {name} {date}?"
 
-#: templates/kvm/index.html:2461
+#: templates/kvm/index.html:2495
 msgid "This is part of an incremental chain – the WHOLE chain is deleted."
 msgstr "Tämä on osa ketjua."
 
-#: templates/kvm/index.html:2462
+#: templates/kvm/index.html:2496
 msgid "Delete backup {name} @ {date}?"
 msgstr "Poista varmuuskopio {name} @ {date}?"
 
-#: templates/kvm/index.html:2483
+#: templates/kvm/index.html:2517
 msgid "No guests"
 msgstr "Ei vieraita"
 
-#: templates/kvm/index.html:2506
+#: templates/kvm/index.html:2540
 msgid "Kind"
 msgstr "Laji"
 
-#: templates/kvm/index.html:2506
+#: templates/kvm/index.html:2540
 msgid "Disk read"
 msgstr "Levyn luku"
 
-#: templates/kvm/index.html:2506
+#: templates/kvm/index.html:2540
 msgid "Disk write"
 msgstr "Levyn kirjoitus"
 
-#: templates/kvm/index.html:2506
+#: templates/kvm/index.html:2540
 msgid "Net RX"
 msgstr "Verkko RX"
 
-#: templates/kvm/index.html:2506
+#: templates/kvm/index.html:2540
 msgid "Net TX"
 msgstr "Verkko TX"
 
-#: templates/kvm/index.html:2508
+#: templates/kvm/index.html:2542
 msgid "Rates appear after the second sample."
 msgstr "Toisen näytteen jälkeen määrät ovat merkityksellisiä."
 
-#: templates/kvm/index.html:2518
+#: templates/kvm/index.html:2552
 msgid "not in this kernel"
 msgstr "ei tässä ytimessä"
 
-#: templates/kvm/index.html:2519
+#: templates/kvm/index.html:2553
 msgid "update KVM on the Features page"
 msgstr "Päivitä KVM Ominaisuudet -sivulla"
 
-#: templates/kvm/index.html:2521
+#: templates/kvm/index.html:2555
 msgid "sharing"
 msgstr "jaettu"
 
-#: templates/kvm/index.html:2522
+#: templates/kvm/index.html:2556
 msgid "waiting for low memory"
 msgstr "Odottaa huonoa muistia"
 
-#: templates/kvm/index.html:2523
+#: templates/kvm/index.html:2557
 msgid "Saving {saved} of RAM right now."
 msgstr "Säästän {saved}:n RAM:n juuri nyt."
 
-#: templates/kvm/index.html:2527
+#: templates/kvm/index.html:2561
 msgid "Memory sharing (KSM)"
 msgstr "Muistin jakaminen (KSM)"
 
-#: templates/kvm/index.html:2546
+#: templates/kvm/index.html:2580
 msgid "Downloads the Home Assistant OS image and starts it as a UEFI VM."
 msgstr "Lataa kotiapulaisen käyttöjärjestelmän kuvan ja aloittaa sen UEFI VM:nä."
 
-#: templates/kvm/index.html:2547
+#: templates/kvm/index.html:2581
 msgid "Downloads the OpenMediaVault 8 ISO and creates a VM ready for installation over VNC (amd64 only)."
 msgstr "Lataa OpenMediaVault 8 ISO ja luo VM valmis asennettavaksi VNC (vain amd64)."
 
-#: templates/kvm/index.html:2548
+#: templates/kvm/index.html:2582
 msgid "Downloads the IPFire ISO. Consider adding a second NIC for RED/GREEN separation."
 msgstr "Lataa IPFire ISO. Harkitkaa toisen kansallisen henkilökortin lisäämistä RED/GREEN-erotukseen."
 
-#: templates/kvm/index.html:2549
+#: templates/kvm/index.html:2583
 msgid "Downloads Talos Linux (with QEMU guest agent) and boots it into maintenance mode for talosctl."
 msgstr "Lataa Talos Linux (QEMU:n vierasagentin kanssa) ja käynnistää sen talosctlin huoltotilaan."
 
-#: templates/kvm/index.html:2550
+#: templates/kvm/index.html:2584
 msgid "Downloads the latest Redox OS image (amd64 only)."
 msgstr "Lataa uusimman Redox OS -kuvan (vain amd64)."
 
-#: templates/kvm/index.html:2592
+#: templates/kvm/index.html:2626
 msgid "No LXC containers found"
 msgstr "LXC-säiliöitä ei löytynyt"
 
-#: templates/kvm/index.html:2608 templates/microvm/index.html:411
+#: templates/kvm/index.html:2642 templates/microvm/index.html:411
 msgid "Force stop"
 msgstr "Voimapysäytys"
 
-#: templates/kvm/index.html:2610
+#: templates/kvm/index.html:2644
 msgid "Console (leave with Ctrl+])"
 msgstr "Konsoli (vapaa Ctrl+:lla)"
 
-#: templates/kvm/index.html:2613 templates/microvm/index.html:409
+#: templates/kvm/index.html:2647 templates/microvm/index.html:409
 #: templates/zfs/index.html:649
 msgid "Snapshots"
 msgstr "Tilannevedokset"
 
-#: templates/kvm/index.html:2624
+#: templates/kvm/index.html:2658
 msgid "Force stop {name}? This is like pulling the power cord: unsaved data in it is lost."
 msgstr "Pysäytetäänkö {name} väkisin? Se on kuin irrottaisi virtajohdon: tallentamattomat tiedot menetetään."
 
-#: templates/kvm/index.html:2635
+#: templates/kvm/index.html:2669
 msgid "Delete LXC container \"{name}\"?"
 msgstr "Poista LXC-säiliö \" {name} \"?"
 
-#: templates/kvm/index.html:2636
+#: templates/kvm/index.html:2670
 msgid "Also delete the container's rootfs directory?"
 msgstr "Poistatko myös säiliön juurikansiot?"
 
-#: templates/kvm/index.html:2636
+#: templates/kvm/index.html:2670
 msgid "OK = delete rootfs, Cancel = keep it."
 msgstr "OK = Poista guorfs, Peruuta = Pidä se."
 
-#: templates/kvm/index.html:2639
+#: templates/kvm/index.html:2673
 msgid "Container deleted"
 msgstr "Kontti poistettu"
 
-#: templates/kvm/index.html:2639 templates/luks/index.html:123
+#: templates/kvm/index.html:2673 templates/luks/index.html:123
 msgid "Delete container"
 msgstr "Poista kontti"
 
-#: templates/kvm/index.html:2654
+#: templates/kvm/index.html:2688
 msgid "None (use existing rootfs)"
 msgstr "Ei mitään (käytä olemassa olevia juuria)"
 
-#: templates/kvm/index.html:2656
+#: templates/kvm/index.html:2690
 msgid "{n} image loaded"
 msgid_plural "{n} images loaded"
 msgstr[0] "{n} levykuva ladattu"
 msgstr[1] "{n} levykuvaa ladattu"
 
-#: templates/kvm/index.html:2658 templates/tempmon/index.html:283
+#: templates/kvm/index.html:2692 templates/tempmon/index.html:283
 msgid "Failed: {error}"
 msgstr "Epäonnistui: {error}"
 
-#: templates/kvm/index.html:2671
+#: templates/kvm/index.html:2705
 msgid "Rootfs path required"
 msgstr "Rootf-polku vaaditaan"
 
-#: templates/kvm/index.html:2673
+#: templates/kvm/index.html:2707
 msgid "Creating container…"
 msgstr "Luodaan konttia…"
 
-#: templates/kvm/index.html:2675
+#: templates/kvm/index.html:2709
 msgid "Container created"
 msgstr "Kontti luotu"
 
-#: templates/kvm/index.html:2675
+#: templates/kvm/index.html:2709
 msgid "Create LXC error"
 msgstr "Luo LXC- virhe"
 
-#: templates/kvm/index.html:2732
+#: templates/kvm/index.html:2766
 msgid "Revert container {name} to snapshot {snap}? Container will be stopped."
 msgstr "Peru kontti {name} valokuvaukseen {snap}? Kontti pysäytetään."
 
-#: templates/kvm/index.html:2734 templates/settings/index.html:813
+#: templates/kvm/index.html:2768 templates/settings/index.html:813
 msgid "Reverting…"
 msgstr "Perutaan…"
 
-#: templates/kvm/index.html:2736
+#: templates/kvm/index.html:2770
 msgid "Reverted successfully"
 msgstr "Palautettu onnistuneesti"
 
@@ -7456,7 +7533,7 @@ msgstr "Isännän silta"
 msgid "Delete network {name}?"
 msgstr "Poista verkko {name}?"
 
-#: templates/microvm/index.html:725
+#: templates/microvm/index.html:725 templates/network/index.html:791
 msgid "Add network"
 msgstr "Lisää verkko"
 
@@ -7501,472 +7578,666 @@ msgstr "Ei kansioita vielä."
 msgid "DLNA server"
 msgstr "DLNA-palvelin"
 
-#: templates/network/index.html:280
+#: templates/network/index.html:339
 msgid "{speed}, {duplex} duplex"
 msgstr "{speed}, {duplex} duplex"
 
-#: templates/network/index.html:284
+#: templates/network/index.html:343
 msgid "Ethernet"
 msgstr "Ethernet"
 
-#: templates/network/index.html:284 templates/network/index.html:407
+#: templates/network/index.html:343 templates/network/index.html:466
 msgid "Bridge"
 msgstr "Silta"
 
-#: templates/network/index.html:284 templates/network/index.html:407
+#: templates/network/index.html:343 templates/network/index.html:466
 msgid "Bond"
 msgstr "Bond"
 
-#: templates/network/index.html:284
+#: templates/network/index.html:343
 msgid "Virtual"
 msgstr "Virtuaali"
 
-#: templates/network/index.html:284
+#: templates/network/index.html:343
 msgid "Tunnel"
 msgstr "Tunneli"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:354
 msgid "No interfaces."
 msgstr "Ei rajapintoja."
 
-#: templates/network/index.html:299 templates/network/index.html:418
+#: templates/network/index.html:358 templates/network/index.html:477
 msgid "in {name}"
 msgstr "{name}:ssä"
 
-#: templates/network/index.html:301
+#: templates/network/index.html:360
 msgid "up"
 msgstr "ylhäällä"
 
-#: templates/network/index.html:301
+#: templates/network/index.html:360
 msgid "down"
 msgstr "alhaalla"
 
-#: templates/network/index.html:313
+#: templates/network/index.html:372
 msgid "via {name}"
 msgstr "{name}:n kautta"
 
-#: templates/network/index.html:314
+#: templates/network/index.html:373
 msgid "from {name}"
 msgstr "alkaen {name}"
 
-#: templates/network/index.html:316
+#: templates/network/index.html:375
 msgid "DNS servers"
 msgstr "DNS-palvelimet"
 
-#: templates/network/index.html:317
+#: templates/network/index.html:376
 msgid "Search domains"
 msgstr "Hakualueet"
 
-#: templates/network/index.html:324
+#: templates/network/index.html:383
 msgid "Other machines on the network also find it as {name}."
 msgstr "Muut koneet verkossa myös löytää se {name}."
 
-#: templates/network/index.html:325
+#: templates/network/index.html:384
 msgid "In {container}, the host may set the name again when the container restarts."
 msgstr "{container}: ssä isäntä voi asettaa nimen uudelleen, kun säiliö käynnistyy uudelleen."
 
-#: templates/network/index.html:330
+#: templates/network/index.html:389
 msgid "the host ({container})"
 msgstr "isäntä ({container})"
 
-#: templates/network/index.html:330
+#: templates/network/index.html:389
 msgid "nothing: the clock isn't set from time servers"
 msgstr "ei mitään: kelloa ei ole asetettu aikapalvelimista"
 
-#: templates/network/index.html:331
+#: templates/network/index.html:390
 msgid "synchronized"
 msgstr "synkronoitu"
 
-#: templates/network/index.html:332
+#: templates/network/index.html:391
 msgid "not synchronized"
 msgstr "ei synkronoitu"
 
-#: templates/network/index.html:343
+#: templates/network/index.html:402
 msgid "A container uses the host's clock; only the time zone can be changed here."
 msgstr "Kontti käyttää isäntän kelloa; vain aikavyöhyke voidaan vaihtaa täällä."
 
-#: templates/network/index.html:344
+#: templates/network/index.html:403
 msgid "chrony is installed but not running, so the clock isn't set from time servers. Start it on the Services page."
 msgstr "Chrony on asennettu, mutta ei käynnissä, joten kello ei ole asetettu aikapalvelimia. Käynnistä se Palvelut-sivulla."
 
-#: templates/network/index.html:346
+#: templates/network/index.html:405
 msgid "{name} keeps the time here. Install time sync (chrony) to choose the time servers; it replaces systemd-timesyncd."
 msgstr "Täällä aikaa ylläpitää {name}. Asenna ajan synkronointi (chrony) valitaksesi aikapalvelimet; se korvaa systemd-timesyncd:n."
 
-#: templates/network/index.html:347
+#: templates/network/index.html:406
 msgid "Nothing sets the clock from time servers here. Install time sync (chrony) to choose the time servers and keep the clock right."
 msgstr "Mikään ei aseta kelloa aikapalvelimista täällä. Asenna aika synkronoida (chrony) valita aikapalvelimia ja pitää kellon oikein."
 
-#: templates/network/index.html:348
+#: templates/network/index.html:407
 msgid "{name} keeps the time here, so ThothNAS can't set its servers."
 msgstr "{name} pitää ajan täällä, joten ThothNAS ei voi asettaa palvelimiaan."
 
-#: templates/network/index.html:349
+#: templates/network/index.html:408
 msgid "Getting the time from {server}."
 msgstr "Saat aikaa {server}."
 
-#: templates/network/index.html:355
+#: templates/network/index.html:414
 msgid "Empty uses the servers from DHCP or the network settings."
 msgstr "Tyhjä käyttää palvelimia DHCP tai verkkoasetuksista."
 
-#: templates/network/index.html:356
+#: templates/network/index.html:415
 msgid "DNS servers are set by {name} here, not systemd-resolved, so they can't be changed from this page yet."
 msgstr "DNS-palvelimet on asettanut {name} tässä, ei systemd -resolved, joten niitä ei voi muuttaa tältä sivulta vielä."
 
-#: templates/network/index.html:371
+#: templates/network/index.html:430
 msgid "Rename this NAS to {name}? Machines that know it by its old name will need the new one."
 msgstr "Nimeä tämä NAS {name}? Koneet, jotka tuntevat sen vanhalla nimellä tarvitsee uuden."
 
-#: templates/network/index.html:374
+#: templates/network/index.html:433
 msgid "Host name saved"
 msgstr "Isäntänimi tallennettu"
 
-#: templates/network/index.html:386
+#: templates/network/index.html:445
 msgid "Time settings saved"
 msgstr "Aika-asetukset tallennettu"
 
-#: templates/network/index.html:392
+#: templates/network/index.html:451
 msgid "Install chrony to set the clock from time servers?"
 msgstr "Asenna kronikka asettaa kello aikapalvelimet?"
 
-#: templates/network/index.html:393
+#: templates/network/index.html:452
 msgid "It replaces systemd-timesyncd."
 msgstr "Se korvaa systemd-timesyncd:n."
 
-#: templates/network/index.html:394
+#: templates/network/index.html:453
 msgid "Time sync (chrony)"
 msgstr "Ajan synkronointi (chrony)"
 
-#: templates/network/index.html:400
+#: templates/network/index.html:459
 msgid "DNS servers saved"
 msgstr "DNS-palvelimet tallennettu"
 
-#: templates/network/index.html:407
+#: templates/network/index.html:466
 msgid "Network card"
 msgstr "Verkkokortti"
 
-#: templates/network/index.html:408
+#: templates/network/index.html:466
+msgid "Wi-Fi card"
+msgstr ""
+
+#: templates/network/index.html:467
 msgid "New network card"
 msgstr "Uusi verkkokortti"
 
-#: templates/network/index.html:408
+#: templates/network/index.html:467
 msgid "New bridge"
 msgstr "Uusi silta"
 
-#: templates/network/index.html:408
+#: templates/network/index.html:467
 msgid "New bond"
 msgstr "Uusi bond"
 
-#: templates/network/index.html:408
+#: templates/network/index.html:467
 msgid "New VLAN"
 msgstr "Uusi VLAN"
 
-#: templates/network/index.html:419 templates/network/index.html:425
+#: templates/network/index.html:478 templates/network/index.html:484
 msgid "{addresses} via {gateway}"
 msgstr "{addresses} {gateway}-järjestelmän kautta"
 
-#: templates/network/index.html:424
+#: templates/network/index.html:483
 msgid "automatic"
 msgstr "automaattinen"
 
-#: templates/network/index.html:435
+#: templates/network/index.html:494
 msgid "Interfaces can be set up here once ThothNAS manages the network: {reason}."
 msgstr "Liitännät voidaan perustaa täällä, kun ThothNAS hallinnoi verkkoa: {reason}."
 
-#: templates/network/index.html:437
+#: templates/network/index.html:496
 msgid "Set up interfaces here…"
 msgstr "Määritä liitännät täällä…"
 
-#: templates/network/index.html:444
+#: templates/network/index.html:503
 msgid "Interface settings"
 msgstr "Liitäntäasetukset"
 
-#: templates/network/index.html:444
+#: templates/network/index.html:503
 msgid "Interface settings: taking over"
 msgstr "Liitäntäasetukset: haltuunotto"
 
-#: templates/network/index.html:447
+#: templates/network/index.html:506
 msgid "This is how the network is set up now (by {name}). Check it, change what you want, then switch over: ThothNAS installs systemd-resolved, hands the network to systemd-networkd with these settings, and keeps the old files. The switch is undone by itself unless you keep it within {n} minutes."
 msgstr "Näin verkko on nyt perustettu ({name}:n toimesta). Tarkista se, muuta mitä haluat, vaihda sitten: ThothNAS asentaa systemd -resolved, ojentaa verkon systemd -verkkoihin näillä asetuksilla ja säilyttää vanhat tiedostot. Kytkimen itse, ellet pidä sitä {n}:n sisällä."
 
-#: templates/network/index.html:454
+#: templates/network/index.html:513
 msgid "ID {id} on {name}"
 msgstr "Henkilökortti {id} {name}:llä"
 
-#: templates/network/index.html:455
+#: templates/network/index.html:514
 msgid "with {names}"
 msgstr "{names}:n kanssa"
 
-#: templates/network/index.html:476
+#: templates/network/index.html:516
+#, fuzzy
+#| msgid "in {name}"
+msgid "Wi-Fi: {names}"
+msgstr "{name}:ssä"
+
+#: templates/network/index.html:517
+#, fuzzy
+#| msgid "Network saved"
+msgid "no Wi-Fi network saved"
+msgstr "Verkko tallennettu"
+
+#: templates/network/index.html:537
 msgid "Can't apply yet: {reason}."
 msgstr "Ei vielä voi hakea: {reason}."
 
-#: templates/network/index.html:477
+#: templates/network/index.html:538
 msgid "Apply"
 msgstr "Käytä"
 
-#: templates/network/index.html:477
+#: templates/network/index.html:538
 msgid "Switch over"
 msgstr "Vaihda"
 
-#: templates/network/index.html:482
+#: templates/network/index.html:543
 msgid "Discard changes"
 msgstr "Hylkää muutokset"
 
-#: templates/network/index.html:483
+#: templates/network/index.html:544
 msgid "These settings are in use."
 msgstr "Nämä asetukset ovat käytössä."
 
-#: templates/network/index.html:484
+#: templates/network/index.html:545
 msgid "Changed settings aren't used until you apply them."
 msgstr "Muuttuneita asetuksia ei käytetä ennen kuin käytät niitä."
 
-#: templates/network/index.html:494
+#: templates/network/index.html:555
 msgid "Forget these settings? The network stays as it is."
 msgstr "-Eikö tämä ole tv-yhtiö?"
 
-#: templates/network/index.html:510
+#: templates/network/index.html:571
 msgid "Switch the network over to these settings?"
 msgstr "Siirrätkö verkon näihin asetuksiin?"
 
-#: templates/network/index.html:510
+#: templates/network/index.html:571
 msgid "Apply these network settings?"
 msgstr "Käytä näitä verkkoasetuksia?"
 
-#: templates/network/index.html:513
+#: templates/network/index.html:574
 msgid "or"
 msgstr "tai"
 
-#: templates/network/index.html:512
+#: templates/network/index.html:573
 msgid "The connection may drop for a moment. If it doesn't come back, open {addresses} and keep the settings there; otherwise they're undone after {n} minutes."
 msgstr "Yhteys voi pudota hetkeksi. Jos se ei palaa, avaa {addresses} ja pidä asetukset siellä; muuten ne poistetaan {n} minuuttia."
 
-#: templates/network/index.html:514
+#: templates/network/index.html:575
 msgid "The connection may drop for a moment. If it doesn't come back, keep the settings there; otherwise they're undone after {n} minutes."
 msgstr "Yhteys voi pudota hetkeksi. Jos se ei palaa, pidä asetukset siellä; muuten ne perutaan {n} minuuttia."
 
-#: templates/network/index.html:518
+#: templates/network/index.html:579
 msgid "Network: taking over"
 msgstr "Verkko: haltuunotto"
 
-#: templates/network/index.html:518
+#: templates/network/index.html:579
 msgid "Network settings"
 msgstr "Verkkoasetukset"
 
-#: templates/network/index.html:533
+#: templates/network/index.html:594
 msgid "Applying the network settings…"
 msgstr "Otetaan verkkoasetuksia käyttöön…"
 
-#: templates/network/index.html:537
+#: templates/network/index.html:598
 msgid "The network settings changed. Keep them? Otherwise they're undone in {time}."
 msgstr "Verkkoasetukset muuttuivat. Pidä ne? Muuten ne poistetaan {time}."
 
-#: templates/network/index.html:549
+#: templates/network/index.html:610
 msgid "Put back the network settings from before ThothNAS took over?"
 msgstr "Palauttaa verkkoasetukset ennen ThothNAS:n käyttöönottoa?"
 
-#: templates/network/index.html:550
+#: templates/network/index.html:611
 msgid "The settings made here are dropped and the old program sets up the network again. The connection may drop for a moment, and the address can change; keep the change from the address the NAS has afterwards, or it's undone after 5 minutes."
 msgstr "Tässä tehdyt asetukset jätetään pois ja vanha ohjelma asettaa verkon uudelleen. Yhteys voi pudota hetkeksi, ja osoite voi muuttua; pitää muutoksen NAS on jälkeenpäin, tai se on peruttu 5 minuuttia."
 
-#: templates/network/index.html:555
+#: templates/network/index.html:616
 msgid "Network: handing back"
 msgstr "Verkko: takaisinluovuttaminen"
 
-#: templates/network/index.html:560
+#: templates/network/index.html:621
 msgid "Network settings kept"
 msgstr "Verkkoasetukset"
 
-#: templates/network/index.html:565
+#: templates/network/index.html:626
 msgid "Putting the previous settings back…"
 msgstr "Laitan aiemmat asetukset takaisin..."
 
-#: templates/network/index.html:603
+#: templates/network/index.html:664
 msgid "Nothing free to add."
 msgstr "Ei mitään ilmaista lisättävää."
 
-#: templates/network/index.html:604
+#: templates/network/index.html:665
 msgid "Network cards in it"
 msgstr "Verkkokortit"
 
-#: templates/network/index.html:604
+#: templates/network/index.html:665
 msgid "Interfaces in it"
 msgstr "Liitännät siinä"
 
-#: templates/network/index.html:606
+#: templates/network/index.html:667
 msgid "Virtual machines on this bridge are on the same network as these. A card in a bridge gets its address from the bridge."
 msgstr "Sillan virtuaalikoneet ovat samassa verkossa kuin nämä. Sillalla oleva kortti saa osoitteensa sillalta."
 
-#: templates/network/index.html:615
+#: templates/network/index.html:676
 msgid "The bond takes over {name}'s address settings"
 msgstr "Bond ottaa käyttöön liitännän {name} osoiteasetukset"
 
-#: templates/network/index.html:616
+#: templates/network/index.html:677
 msgid "The bridge takes over {name}'s address settings"
 msgstr "Silta ottaa haltuunsa {name}:n osoiteasetukset"
 
-#: templates/network/index.html:620
+#: templates/network/index.html:681
 msgid "{name} is in {parent}, so its addresses are {parent}'s."
 msgstr "{name} on {parent}, joten sen osoitteet ovat {parent} 's."
 
-#: templates/network/index.html:656
+#: templates/network/index.html:717
 msgid "Remove {name} from the settings? Nothing changes until you apply."
 msgstr "Poista {name} asetuksista? Mikään ei muutu ennen kuin käytät."
 
-#: templates/network/index.html:667
+#: templates/network/index.html:723
+msgid "open"
+msgstr ""
+
+#: templates/network/index.html:723
+msgid "WPA Enterprise (not supported)"
+msgstr ""
+
+#: templates/network/index.html:724
+#, fuzzy
+#| msgid "some unsupported"
+msgid "WEP (not supported)"
+msgstr "osaa ei tueta"
+
+#: templates/network/index.html:733
+msgid "excellent"
+msgstr ""
+
+#: templates/network/index.html:733
+msgid "good"
+msgstr ""
+
+#: templates/network/index.html:733
+msgid "fair"
+msgstr ""
+
+#: templates/network/index.html:733
+msgid "weak"
+msgstr ""
+
+#: templates/network/index.html:734
+msgid "{quality} ({dbm} dBm)"
+msgstr ""
+
+#: templates/network/index.html:759
+msgid "ThothNAS is running in {container}, so Wi-Fi is set up on the host."
+msgstr ""
+
+#: templates/network/index.html:764
+msgid "This NAS has no Wi-Fi card. A USB Wi-Fi adapter shows up here once it's plugged in and its driver is loaded."
+msgstr ""
+
+#: templates/network/index.html:770
+msgid "Connecting to Wi-Fi needs the Wi-Fi programs (wpa_supplicant and iw). Install them first."
+msgstr ""
+
+#: templates/network/index.html:771
+#, fuzzy
+#| msgid "Install"
+msgid "Install Wi-Fi"
+msgstr "Asenna"
+
+#: templates/network/index.html:775
+#, fuzzy
+#| msgid "Interfaces can be set up here once ThothNAS manages the network: {reason}."
+msgid "Wi-Fi networks can be saved here once ThothNAS manages the network: {reason}."
+msgstr "Liitännät voidaan perustaa täällä, kun ThothNAS hallinnoi verkkoa: {reason}."
+
+#: templates/network/index.html:776
+msgid "Saving a Wi-Fi network here lets ThothNAS take over the network: the way it is set up now is the starting point, as on the Interfaces tab, and nothing changes until you switch over."
+msgstr ""
+
+#: templates/network/index.html:788
+msgid "Signal"
+msgstr ""
+
+#: templates/network/index.html:789
+msgid "Band"
+msgstr ""
+
+#: templates/network/index.html:791
+#, fuzzy
+#| msgid "No networks"
+msgid "Look for networks"
+msgstr "Ei verkkoja"
+
+#: templates/network/index.html:798
+#, fuzzy
+#| msgid "Add network"
+msgid "Saved network"
+msgstr "Lisää verkko"
+
+#: templates/network/index.html:798
+#, fuzzy
+#| msgid "security"
+msgid "Security"
+msgstr "tietoturva"
+
+#: templates/network/index.html:802
+#, fuzzy
+#| msgid "Mount"
+msgid "Country"
+msgstr "Liitä"
+
+#: templates/network/index.html:803
+msgid "e.g. DE"
+msgstr ""
+
+#: templates/network/index.html:804
+#, fuzzy
+#| msgid "Saved"
+msgid "Save"
+msgstr "Tallennettu"
+
+#: templates/network/index.html:805
+msgid "Two letters, such as DE or US: the channels and power allowed where you are. Its addresses (DHCP or a fixed address) are on the Interfaces tab."
+msgstr ""
+
+#: templates/network/index.html:809
+#, fuzzy
+#| msgid "Network saved"
+msgid "No networks saved yet."
+msgstr "Verkko tallennettu"
+
+#: templates/network/index.html:813 templates/samba/index.html:202
+msgid "hidden"
+msgstr "piilotettu"
+
+#: templates/network/index.html:841
+msgid "Install the Wi-Fi programs (wpa_supplicant and iw)?"
+msgstr ""
+
+#: templates/network/index.html:842
+msgid "Wi-Fi"
+msgstr ""
+
+#: templates/network/index.html:860
+#, fuzzy
+#| msgid "Leave empty to keep the saved one"
+msgid "Leave it empty to keep the saved password."
+msgstr "Jätä tyhjä säilyttääksesi pelastetun"
+
+#: templates/network/index.html:867
+#, fuzzy
+#| msgid "Remove network {name}?"
+msgid "Wi-Fi network {name}"
+msgstr "Poista verkko {name}?"
+
+#: templates/network/index.html:867
+#, fuzzy
+#| msgid "Add network"
+msgid "Add a Wi-Fi network"
+msgstr "Lisää verkko"
+
+#: templates/network/index.html:887
+msgid "Wi-Fi network saved. Apply the settings to connect."
+msgstr ""
+
+#: templates/network/index.html:893
+#, fuzzy
+#| msgid "Remove {name} from the settings? Nothing changes until you apply."
+msgid "Forget the Wi-Fi network {name}? Nothing changes until you apply."
+msgstr "Poista {name} asetuksista? Mikään ei muutu ennen kuin käytät."
+
+#: templates/network/index.html:901
+msgid "Country saved. Apply the settings to use it."
+msgstr ""
+
+#: templates/network/index.html:913
+msgid "Wi-Fi networks {name} can see"
+msgstr ""
+
+#: templates/network/index.html:915
+#, fuzzy
+#| msgid "Looking for symlinks…"
+msgid "Looking for networks…"
+msgstr "Etsitään symbolisia linkkejä…"
+
+#: templates/network/index.html:921
+#, fuzzy
+#| msgid "No network ports found"
+msgid "No networks found."
+msgstr "Verkkoportteja ei löytynyt"
+
+#: templates/network/index.html:930
+msgid "Join"
+msgstr ""
+
+#: templates/network/index.html:947
 msgid "No entries yet."
 msgstr "Ei vielä merkintöjä."
 
-#: templates/network/index.html:687
+#: templates/network/index.html:967
 msgid "{name} writes /etc/hosts again when the NAS starts, so these entries may be lost after a restart."
 msgstr "{name} kirjoittaa /etc/hosts-tiedoston uudelleen NAS:n käynnistyessä, joten nämä merkinnät voivat kadota uudelleenkäynnistyksen jälkeen."
 
-#: templates/network/index.html:692
+#: templates/network/index.html:972
 msgid "Edit hosts entry"
 msgstr "Muokkaa isäntien tietuetta"
 
-#: templates/network/index.html:692
+#: templates/network/index.html:972
 msgid "Add hosts entry"
 msgstr "Lisää isännät"
 
-#: templates/network/index.html:706
+#: templates/network/index.html:986
 msgid "Hosts file saved"
 msgstr "Isäntätiedosto tallennettu"
 
-#: templates/network/index.html:712
+#: templates/network/index.html:992
 msgid "Remove {names} ({address}) from the hosts file?"
 msgstr "Poista {names} ({address}) isäntätiedostosta?"
 
-#: templates/network/index.html:720
+#: templates/network/index.html:1000
 msgid "All interfaces"
 msgstr "Kaikki rajapinnat"
 
-#: templates/network/index.html:723
+#: templates/network/index.html:1003
 msgid "Without an address the service is only reachable from this machine"
 msgstr "Ilman osoitetta palvelu on tavoitettavissa vain tästä koneesta"
 
-#: templates/network/index.html:723 templates/network/index.html:755
+#: templates/network/index.html:1003 templates/network/index.html:1035
 #: templates/settings/index.html:753
 msgid "no address"
 msgstr "ei osoitetta"
 
-#: templates/network/index.html:728
+#: templates/network/index.html:1008
 msgid "Web interface (ThothNAS)"
 msgstr "Verkkoliitäntä (ThothNAS)"
 
-#: templates/network/index.html:729
+#: templates/network/index.html:1009
 msgid "Set on Settings › Server, which can undo a change that locks you out"
 msgstr "Aseta Asetukset › Palvelin, joka voi peruuttaa muutoksen, joka lukitsee sinut ulos"
 
-#: templates/network/index.html:730
+#: templates/network/index.html:1010
 msgid "Settings"
 msgstr "Asetukset"
 
-#: templates/network/index.html:731
+#: templates/network/index.html:1011
 msgid "(off)"
 msgstr "(pois)"
 
-#: templates/network/index.html:734
+#: templates/network/index.html:1014
 msgid "No sharing services installed yet (Samba, SFTP, DLNA...)."
 msgstr "Ei jakamispalveluja vielä asennettu (Samba, SFTP, DLNA...)."
 
-#: templates/network/index.html:751
+#: templates/network/index.html:1031
 msgid "{name}: listen on"
 msgstr "{name}: kuuntele"
 
-#: templates/network/index.html:756
+#: templates/network/index.html:1036
 msgid "This service can only listen on one interface (its first address)."
 msgstr "Tämä palvelu voi kuunnella vain yhdellä käyttöliittymällä (sen ensimmäinen osoite)."
 
-#: templates/network/index.html:766
+#: templates/network/index.html:1046
 msgid "{name}: network interfaces"
 msgstr "{name}: verkkoliitännät"
 
-#: templates/nfs/index.html:243
+#: templates/nfs/index.html:257
 msgid "NFS started"
 msgstr "NFS alkoi"
 
-#: templates/nfs/index.html:243
+#: templates/nfs/index.html:257
 msgid "NFS stopped"
 msgstr "NFS- pysäytetty"
 
-#: templates/nfs/index.html:243
+#: templates/nfs/index.html:257
 msgid "NFS restarted"
 msgstr "NFS käynnistettiin uudelleen"
 
-#: templates/nfs/index.html:266
+#: templates/nfs/index.html:280
 msgid "NFS exports"
 msgstr "NFS-vienti"
 
-#: templates/nfs/index.html:273
+#: templates/nfs/index.html:287
 msgid "No active exports (NFS may not be running)"
 msgstr "Ei aktiivista vientiä (NFS ei välttämättä ole käynnissä)"
 
-#: templates/nfs/index.html:287
+#: templates/nfs/index.html:301
 msgid "ThothNAS can't write its exports until this is fixed:"
 msgstr "ThothNAS ei voi kirjoittaa vientiään ennen kuin tämä on vahvistettu:"
 
-#: templates/nfs/index.html:301
+#: templates/nfs/index.html:315
 msgid "Running now with {threads} threads, versions {versions}."
 msgstr "Suoritan nyt {threads}-langoilla, versiot {versions}."
 
-#: templates/nfs/index.html:302
+#: templates/nfs/index.html:316
 msgid "The NFS server isn't running."
 msgstr "NFS-palvelin ei toimi."
 
-#: templates/nfs/index.html:309
+#: templates/nfs/index.html:323
 msgid "NFS settings"
 msgstr "NFS:n asetukset"
 
-#: templates/nfs/index.html:320
+#: templates/nfs/index.html:339
 msgid "Add Export"
 msgstr "Lisää vienti"
 
-#: templates/nfs/index.html:327
+#: templates/nfs/index.html:346
 msgid "Edit Export"
 msgstr "Muokkaa vientiä"
 
-#: templates/nfs/index.html:350
+#: templates/nfs/index.html:369
 msgid "Delete this export and all its clients?"
 msgstr "Poistaa tämän viennin ja kaikki sen asiakkaat?"
 
-#: templates/nfs/index.html:364
+#: templates/nfs/index.html:383
 msgid "There are no exports in /etc/exports outside this page."
 msgstr "Tämän sivun ulkopuolella /etc/exports:ssä ei ole vientiä."
 
-#: templates/nfs/index.html:368
+#: templates/nfs/index.html:387
 msgid "Clients"
 msgstr "Asiakkaat"
 
-#: templates/nfs/index.html:371
+#: templates/nfs/index.html:390
 msgid "Can't import: {reason}"
 msgstr "Ei voi tuoda: {reason}"
 
-#: templates/nfs/index.html:382
+#: templates/nfs/index.html:401
 msgid "Choose the exports to import"
 msgstr "Valitse vienti tuonti"
 
-#: templates/nfs/index.html:392
+#: templates/nfs/index.html:411
 msgid "Add Clients"
 msgstr "Lisää asiakkaat"
 
-#: templates/nfs/index.html:393
+#: templates/nfs/index.html:412
 msgid "Hosts / Networks *"
 msgstr "Isännät / verkostot"
 
-#: templates/nfs/index.html:403
+#: templates/nfs/index.html:422
 msgid "Edit Client"
 msgstr "Muokkaa asiakasta"
 
-#: templates/nfs/index.html:404
+#: templates/nfs/index.html:423
 msgid "Host / Network *"
 msgstr "Verkko"
 
-#: templates/nfs/index.html:428
+#: templates/nfs/index.html:447
 msgid "Remove this client?"
 msgstr "Poistetaanko tämä asiakas?"
 
-#: templates/nfs/index.html:445
+#: templates/nfs/index.html:464
 msgid "{shown} of {total}"
 msgstr "{shown}/{total}"
 
@@ -8887,7 +9158,7 @@ msgstr "{app}: portti {port} ({inside} sisällä)"
 msgid "{app}: port {port}"
 msgstr "{app}: portti {port}"
 
-#: templates/remotemount/index.html:138 templates/samba/index.html:211
+#: templates/remotemount/index.html:138 templates/samba/index.html:213
 #: templates/sftp/index.html:82
 msgid "No shares yet."
 msgstr "Ei vielä osakkeita."
@@ -8996,7 +9267,7 @@ msgstr "Lisäliput rclone-asennus"
 msgid "Mount options (see {manual})"
 msgstr "Asennusvalinnat (ks. {manual})"
 
-#: templates/remotemount/index.html:204 templates/samba/index.html:252
+#: templates/remotemount/index.html:204 templates/samba/index.html:253
 msgid "Add share"
 msgstr "Lisää jako"
 
@@ -9298,11 +9569,11 @@ msgstr "rsync-palvelin"
 msgid "No modules yet."
 msgstr "Ei vielä moduulia."
 
-#: templates/rsync/index.html:339 templates/samba/index.html:195
+#: templates/rsync/index.html:339 templates/samba/index.html:197
 msgid "read/write: {users}"
 msgstr "lue/kirjoita: {users}"
 
-#: templates/rsync/index.html:339 templates/samba/index.html:196
+#: templates/rsync/index.html:339 templates/samba/index.html:198
 msgid "read: {users}"
 msgstr "seuraavasti: {users}"
 
@@ -9442,127 +9713,111 @@ msgstr "Uuden kauhan nimi (pieni kirjain, numero, pisteet ja viivat):"
 msgid "S3 bucket"
 msgstr "S3-bucket"
 
-#: templates/samba/index.html:187
+#: templates/samba/index.html:189
 msgid "set"
 msgstr "asetettu"
 
-#: templates/samba/index.html:189
+#: templates/samba/index.html:191
 msgid "Set"
 msgstr "Aseta"
 
-#: templates/samba/index.html:190
+#: templates/samba/index.html:192
 msgid "Remove Samba access"
 msgstr "Poista Samba-yhteys"
 
-#: templates/samba/index.html:191
+#: templates/samba/index.html:193
 msgid "No users yet. Add them on the Users page."
 msgstr "Ei käyttäjiä vielä. Lisää ne Käyttäjät-sivulle."
 
-#: templates/samba/index.html:194
+#: templates/samba/index.html:196
 msgid "guests only"
 msgstr "Vain vieraat"
 
-#: templates/samba/index.html:197
+#: templates/samba/index.html:199
 msgid "everyone with a Samba password"
 msgstr "kaikki, joilla on Samba-salasana"
 
-#: templates/samba/index.html:198 templates/sftp/index.html:86
+#: templates/samba/index.html:200 templates/sftp/index.html:86
 msgid "read only"
 msgstr "vain luku"
 
-#: templates/samba/index.html:198
+#: templates/samba/index.html:200
 msgid "guests"
 msgstr "vieraat"
 
-#: templates/samba/index.html:198
+#: templates/samba/index.html:200
 msgid "recycle bin"
 msgstr "kierrätysastia"
 
-#: templates/samba/index.html:199
+#: templates/samba/index.html:201
 msgid "Time Machine"
 msgstr "Time Machine"
 
-#: templates/samba/index.html:199
+#: templates/samba/index.html:201
 msgid "Previous Versions"
 msgstr "Edellinen versio"
 
-#: templates/samba/index.html:200
-msgid "hidden"
-msgstr "piilotettu"
-
-#: templates/samba/index.html:202
+#: templates/samba/index.html:204
 msgid "Nothing snapshots this folder yet: add a snapshot job on the Btrfs, ZFS or bcachefs page"
 msgstr "Ei mitään kuvakaappauksia tähän kansioon vielä: lisää kuvakaappaus työtä Btrfs, ZFS tai bcachefs sivu"
 
-#: templates/samba/index.html:202
+#: templates/samba/index.html:204
 msgid "no snapshots"
 msgstr "ei tilannevedoksia"
 
-#: templates/samba/index.html:207
+#: templates/samba/index.html:209
 msgid "Empty recycle bin"
 msgstr "Tyhjä kierrätysastia"
 
-#: templates/samba/index.html:214
-msgid "guest"
-msgstr "vieras"
-
-#: templates/samba/index.html:216
-msgid "Nobody is connected."
-msgstr "Ketään ei ole yhdistetty."
-
-#: templates/samba/index.html:216
-msgid "Samba is off."
-msgstr "Samba on pois päältä."
-
-#: templates/samba/index.html:223
+#: templates/samba/index.html:224
 msgid "Nothing to empty: every recycle bin is empty"
 msgstr "Tyhjä: jokainen kierrätysastia on tyhjä"
 
-#: templates/samba/index.html:224
+#: templates/samba/index.html:225
 msgid "Nothing to empty: the recycle bin of {name} is empty"
 msgstr "Ei mitään tyhjennettävää: {name}:n kierrätysastia on tyhjä"
 
-#: templates/samba/index.html:229
+#: templates/samba/index.html:230
 msgid "Empty every recycle bin? {n} file ({size}) is deleted for good."
 msgid_plural "Empty every recycle bin? {n} files ({size}) are deleted for good."
 msgstr[0] "Tyhjennetäänkö kaikki roskakorit? {n} tiedosto ({size}) poistetaan pysyvästi."
 msgstr[1] "Tyhjennetäänkö kaikki roskakorit? {n} tiedostoa ({size}) poistetaan pysyvästi."
 
-#: templates/samba/index.html:231
+#: templates/samba/index.html:232
 msgid "Empty the recycle bin of {name}? {n} file ({size}) is deleted for good."
 msgid_plural "Empty the recycle bin of {name}? {n} files ({size}) are deleted for good."
 msgstr[0] "Tyhjennetäänkö jaon {name} roskakori? {n} tiedosto ({size}) poistetaan pysyvästi."
 msgstr[1] "Tyhjennetäänkö jaon {name} roskakori? {n} tiedostoa ({size}) poistetaan pysyvästi."
 
-#: templates/samba/index.html:233
+#: templates/samba/index.html:234
 msgid "Empty recycle bins"
 msgstr "Tyhjät kierrätysastiat"
 
-#: templates/samba/index.html:240
+#: templates/samba/index.html:241
 msgid "Samba"
 msgstr "Samba"
 
-#: templates/samba/index.html:267 templates/samba/index.html:274
+#: templates/samba/index.html:268 templates/samba/index.html:275
 msgid "Samba shares"
 msgstr "Samba:n osakkeet"
 
-#: templates/samba/index.html:273
+#: templates/samba/index.html:274
 msgid "Stop sharing {name}? The folder and its files stay."
 msgstr "Lopeta {name}-kansio ja sen tiedostot pysyvät."
 
-#: templates/samba/index.html:280
+#: templates/samba/index.html:281
 msgid "Samba password for {user}"
 msgstr "Samba- salasana {user}: lle"
 
-#: templates/samba/index.html:288
+#: templates/samba/index.html:289
 msgid "the passwords differ"
 msgstr "salasanat eroavat toisistaan"
 
-#: templates/samba/index.html:292
+#: templates/samba/index.html:293
 msgid "Password set"
 msgstr "Salasana asetettu"
 
-#: templates/samba/index.html:298
+#: templates/samba/index.html:299
 msgid "Remove {user}'s Samba password? They can't use shares until one is set again."
 msgstr "Poista {user}:n Samba-salasana? He eivät voi käyttää osakkeita ennen kuin yksi on asetettu uudelleen."
 
@@ -11755,75 +12010,75 @@ msgstr "Lukitustili: {name}?"
 msgid "Account locked"
 msgstr "Tili lukittu"
 
-#: templates/users/index.html:417
+#: templates/users/index.html:428
 msgid "No supplementary groups"
 msgstr "Ei lisäryhmiä"
 
-#: templates/users/index.html:425
+#: templates/users/index.html:440
 msgid "Added to {group}"
 msgstr "Lisätty {group}: lle"
 
-#: templates/users/index.html:431
+#: templates/users/index.html:452
 msgid "Removed from {group}"
 msgstr "Poistattu {group}:stä"
 
-#: templates/users/index.html:442
+#: templates/users/index.html:466
 msgid "Group created"
 msgstr "Ryhmä luotu"
 
-#: templates/users/index.html:455
+#: templates/users/index.html:479
 msgid "{done}: updating shares"
 msgstr "{done}: osakkeiden päivittäminen"
 
-#: templates/users/index.html:460
+#: templates/users/index.html:484
 msgid "Delete group: {name}?"
 msgstr "Poista ryhmä: {name}?"
 
-#: templates/users/index.html:463
+#: templates/users/index.html:487
 msgid "Group deleted"
 msgstr "Ryhmä poistettu"
 
-#: templates/users/index.html:470
+#: templates/users/index.html:494
 msgid "View"
 msgstr "Näytä"
 
-#: templates/users/index.html:470
+#: templates/users/index.html:494
 msgid "Operate"
 msgstr "Toimii"
 
-#: templates/users/index.html:477
+#: templates/users/index.html:501
 msgid "No section can be given to a role yet: they are opened one by one as each is checked to be safe. You can make roles and choose their groups already."
 msgstr "Yhtään osaa ei voida vielä antaa: ne avataan yksi kerrallaan, koska jokainen tarkastetaan turvalliseksi. Voit tehdä rooleja ja valita niiden ryhmät jo."
 
-#: templates/users/index.html:480
+#: templates/users/index.html:504
 msgid "No roles."
 msgstr "Ei rooleja."
 
-#: templates/users/index.html:489
+#: templates/users/index.html:513
 msgid "{group} (gone)"
 msgstr "{group} (poissa)"
 
-#: templates/users/index.html:491
+#: templates/users/index.html:515
 msgid "nothing yet"
 msgstr "Ei vielä mitään"
 
-#: templates/users/index.html:494
+#: templates/users/index.html:518
 msgid "Delete the role {name}? Its groups' members lose what it gave them at once."
 msgstr "Poistetaanko rooli {name}? Sen ryhmien jäsenet menettävät heti sen, mitä rooli antoi."
 
-#: templates/users/index.html:503
+#: templates/users/index.html:527
 msgid "Edit role: {name}"
 msgstr "Muokkaa roolia: {name}"
 
-#: templates/users/index.html:503
+#: templates/users/index.html:527
 msgid "New role"
 msgstr "Uusi rooli"
 
-#: templates/users/index.html:524
+#: templates/users/index.html:548
 msgid "administrators only"
 msgstr "Vain hallintovirkamiehet"
 
-#: templates/users/index.html:531
+#: templates/users/index.html:555
 msgid "No access"
 msgstr "Ei pääsyä"
 
@@ -12444,3 +12699,6 @@ msgstr "Osumasuhde"
 #: templates/zfs/index.html:914
 msgid "Apply ZFS settings"
 msgstr "Toteuta ZFS-asetukset"
+
+#~ msgid "Samba is off."
+#~ msgstr "Samba on pois päältä."
