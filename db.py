@@ -1376,6 +1376,8 @@ def init_db():
         _add_column(conn, "fail2ban_jails", "docker", "INTEGER DEFAULT 0")
         # API tokens: the owner's uid, so a new account with the same name doesn't get them
         _add_column(conn, "api_tokens", "uid", "INTEGER")
+        # Network: a Wi-Fi card's networks and country, as JSON (modules/network.py)
+        _add_column(conn, "network_ifaces", "wifi", "TEXT DEFAULT ''")
         # Running other systems became something to turn on; where some were
         # added already, it's on, so they keep working
         conn.execute("INSERT OR IGNORE INTO settings (key, value) SELECT 'systems_run_others', '1' "

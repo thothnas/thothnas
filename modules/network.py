@@ -23,6 +23,7 @@ browser, so it's undone by tn-network-rollback unless confirmed in time, as
 with Settings › Server.
 """
 
+import configparser
 import glob
 import ipaddress
 import json
@@ -74,14 +75,22 @@ ROLLBACK_UNIT = "thothnas-network-rollback"
 ROLLBACK_SECONDS = 120
 # Taking over installs a package first
 TAKEOVER_SECONDS = 300
-IFACE_KINDS = ("ethernet", "bridge", "bond", "vlan")
+IFACE_KINDS = ("ethernet", "wifi", "bridge", "bond", "vlan")
 BOND_MODES = ("active-backup", "802.3ad", "balance-alb", "balance-tlb", "balance-rr", "balance-xor", "broadcast")
 IPV4_MODES = ("dhcp", "static", "none")
 IPV6_MODES = ("auto", "dhcp", "static", "off")
 # Linux allows 15 characters
 IFNAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,14}$")
 IFACE_FIELDS = ("name", "kind", "members", "vlan_id", "vlan_link", "bond_mode", "stp", "ipv4", "addresses4",
-                "gateway4", "ipv6", "addresses6", "gateway6", "mtu", "wol")
+                "gateway4", "ipv6", "addresses6", "gateway6", "mtu", "wol", "wifi")
+# What the interface form sets; a Wi-Fi card's networks are saved on their own
+EDIT_FIELDS = tuple(k for k in IFACE_FIELDS if k != "wifi")
+# Wi-Fi security: WPA2 (and WPA2/WPA3 mixed) personal, WPA3 only, open
+WIFI_SECURITY = ("psk", "sae", "none")
+COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
+HEX_PSK_RE = re.compile(r"^[0-9A-Fa-f]{64}$")
+# Shown instead of a Wi-Fi password in the netplan preview
+PASSWORD_MASK = "********"
 # Interface kinds as the page names them
 KINDS = {"bridge": "Bridge", "bond": "Bond", "vlan": "VLAN", "wireguard": "WireGuard", "veth": "Virtual",
          "tun": "Tunnel", "macvlan": "Virtual", "macvtap": "Virtual", "dummy": "Virtual", "vxlan": "VXLAN"}
@@ -607,6 +616,329 @@ FEATURE = register(Feature(
 ))
 
 
+# --- Wi-Fi ---
+# A Wi-Fi card is an interface row of kind "wifi"; its networks and country
+# are JSON in the row's wifi column, written to netplan's wifis section, which
+# systemd-networkd connects with wpa_supplicant (the wifi feature).
+
+def _wifi_in_use() -> str:
+    if _managed() and any(_wifi(r)["networks"] for r in _rows() if r["kind"] == "wifi"):
+        return "ThothNAS connects to Wi-Fi with it"
+    return ""
+
+
+WIFI = register(Feature(
+    id="wifi", name=N_("Wi-Fi"), section=N_("Network"), icon="fa fa-wifi",
+    description=N_("Connect this NAS to a Wi-Fi network on the Network page."),
+    packages=["wpasupplicant", "iw", "wireless-regdb"],
+    install_recommends=False,
+    lives_on=N_("Network › Wi-Fi"),
+    host_only=N_("the Wi-Fi card, which belongs to the host"),
+    in_use=_wifi_in_use,
+))
+
+
+def wifi_cards() -> set:
+    return {i["name"] for i in interfaces() if i.get("kind") == "Wi-Fi"}
+
+
+def _wifi(row) -> dict:
+    """A row's Wi-Fi settings, whatever the column holds."""
+    try:
+        w = json.loads((row or {}).get("wifi") or "{}")
+    except (TypeError, ValueError):
+        w = {}
+    if not isinstance(w, dict):
+        w = {}
+    nets = [n for n in w.get("networks") or [] if isinstance(n, dict) and isinstance(n.get("ssid"), str)]
+    return {"country": str(w.get("country") or ""), "networks": nets}
+
+
+def _wifi_json(w) -> str:
+    return json.dumps({"country": w.get("country", ""), "networks": w.get("networks", [])}, sort_keys=True)
+
+
+def _printable(s) -> bool:
+    return all(32 <= ord(c) < 127 for c in s)
+
+
+def wifi_network_values(d, old=None) -> dict:
+    """A Wi-Fi network from the form. An empty password keeps old's."""
+    ssid = d.get("ssid")
+    ssid = ssid if isinstance(ssid, str) else ""
+    security = str(d.get("security") or "psk")
+    password = d.get("password")
+    password = password if isinstance(password, str) else ""
+    if not ssid or len(ssid.encode()) > 32:
+        raise ValueError(_("the network name is 1 to 32 characters long"))
+    if any(ord(c) < 32 or ord(c) == 127 for c in ssid):
+        raise ValueError(_("the network name can't hold control characters"))
+    if security not in WIFI_SECURITY:
+        raise ValueError(_("unknown kind of Wi-Fi security"))
+    if security == "none":
+        password = ""
+    else:
+        if not password and old and old.get("security") != "none":
+            password = old.get("password", "")
+        if HEX_PSK_RE.match(password) and security == "psk":
+            pass
+        elif not (8 <= len(password) <= 63 and _printable(password)):
+            raise ValueError(_("the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"))
+    return {"ssid": ssid, "security": security, "password": password, "hidden": bool(svc.flag(d.get("hidden")))}
+
+
+def _public_wifi(row) -> dict:
+    """A row's Wi-Fi settings for the page: never the passwords."""
+    w = _wifi(row)
+    return {"country": w["country"],
+            "networks": [{"ssid": n["ssid"], "security": n.get("security", "psk"), "hidden": bool(n.get("hidden")),
+                          "has_password": bool(n.get("password"))} for n in w["networks"]]}
+
+
+def _access_points(w, mask=False) -> dict:
+    aps = {}
+    for n in w["networks"]:
+        sec = n.get("security") if n.get("security") in WIFI_SECURITY else "psk"
+        auth = {"key-management": sec}
+        if sec != "none":
+            auth["password"] = PASSWORD_MASK if mask else n.get("password", "")
+        aps[n["ssid"]] = {"auth": auth, **({"hidden": True} if n.get("hidden") else {})}
+    return aps
+
+
+def _unescape_iw(s) -> str:
+    """iw prints an SSID's unprintable bytes (and spaces at its ends) as \\xNN."""
+    raw = re.sub(rb"\\x([0-9a-fA-F]{2})", lambda m: bytes([int(m.group(1), 16)]), s.encode("utf-8", "surrogateescape"))
+    return raw.decode("utf-8", "replace")
+
+
+def parse_scan(text) -> list:
+    """iw dev CARD scan's output: one entry per network name, the strongest
+    access point's signal, sorted by signal."""
+    found = {}
+    for block in re.split(r"^BSS ", text, flags=re.M)[1:]:
+        m = re.search(r"^\s*SSID: ?(.*)$", block, re.M)
+        ssid = _unescape_iw(m.group(1)) if m else ""
+        if not ssid or not ssid.strip("\x00"):
+            continue
+        sig = re.search(r"^\s*signal: (-?[\d.]+) dBm", block, re.M)
+        freq = re.search(r"^\s*freq: ([\d.]+)", block, re.M)
+        rsn = re.search(r"^\s*RSN:.*?(?=^\s\S|\Z)", block, re.M | re.S)
+        suites = re.findall(r"Authentication suites: (.*)", rsn.group(0) if rsn else "")
+        suites = " ".join(suites).split()
+        if "PSK" in suites or (not rsn and re.search(r"^\s*WPA:", block, re.M)):
+            security = "psk"
+        elif "SAE" in suites:
+            security = "sae"
+        elif rsn:
+            security = "enterprise"
+        elif re.search(r"^\s*capability:.*\bPrivacy\b", block, re.M):
+            security = "wep"
+        else:
+            security = "none"
+        entry = {"ssid": ssid, "signal": round(float(sig.group(1))) if sig else None,
+                 "freq": round(float(freq.group(1))) if freq else None, "security": security,
+                 "connected": "-- associated" in block.split("\n", 1)[0]}
+        have = found.get(ssid)
+        if not have or (entry["signal"] or -999) > (have["signal"] or -999):
+            entry["connected"] = entry["connected"] or bool(have and have["connected"])
+            found[ssid] = entry
+        elif entry["connected"]:
+            have["connected"] = True
+    return sorted(found.values(), key=lambda e: -(e["signal"] if e["signal"] is not None else -999))
+
+
+def wifi_link(card) -> dict | None:
+    """The network a Wi-Fi card is connected to now, or None."""
+    if not shutil.which("iw"):
+        return None
+    rc, out, _x = _run("iw", "dev", card, "link")
+    if rc or not out.startswith("Connected"):
+        return None
+    get = lambda key: (re.search(rf"^\s*{key}: ?(.*)$", out, re.M) or [None, ""])[1].strip()
+    sig, freq = get("signal"), get("freq")
+    return {"ssid": _unescape_iw(get("SSID")),
+            "signal": round(float(sig.split()[0])) if re.match(r"^-?[\d.]+", sig) else None,
+            "freq": round(float(freq)) if re.match(r"^[\d.]+$", freq) else None,
+            "bitrate": get("tx bitrate").split(" MBit/s")[0]}
+
+
+def wifi_scan(card) -> tuple:
+    """(networks, error) for what the card can see. It's brought up first,
+    as a card that's down can't scan."""
+    if not shutil.which("iw"):
+        return [], _("install Wi-Fi on the Features page first")
+    _run("ip", "link", "set", card, "up")
+    for attempt in range(4):
+        rc, out, err = _run("iw", "dev", card, "scan", timeout=30)
+        if rc == 0:
+            return parse_scan(out), ""
+        if "busy" not in err.lower() or attempt == 3:
+            return [], (err or out).strip() or _("scanning failed")
+        time.sleep(1.5)
+    return [], _("scanning failed")
+
+
+# --- Wi-Fi: importing what's set up now ---
+
+def _wpa_conf_networks(path) -> list:
+    """The networks in a wpa_supplicant.conf (ifupdown's wpa-conf, wpa_supplicant@CARD)."""
+    try:
+        with open(path) as f:
+            text = f.read()
+    except OSError:
+        return []
+    out = []
+    for body in re.findall(r"^\s*network\s*=\s*\{(.*?)^\s*\}", text, re.M | re.S):
+        kv = {}
+        for line in body.splitlines():
+            m = re.match(r"^\s*(\w+)=(.*)$", line)
+            if m:
+                kv[m.group(1)] = m.group(2).strip()
+        if "wep_key0" in kv or "identity" in kv:
+            continue
+        psk = _conf_string(kv.get("psk", ""))
+        n = _wifi_entry(_conf_string(kv.get("ssid", "")), psk, kv.get("key_mgmt") or ("WPA-PSK" if psk else "NONE"),
+                        kv.get("scan_ssid") == "1")
+        if n:
+            out.append(n)
+    return out
+
+
+def _conf_string(v) -> str:
+    """A wpa_supplicant value: "text", P"printf-escaped", or hex."""
+    if v.startswith('P"') and v.endswith('"'):
+        return bytes(v[2:-1], "utf-8").decode("unicode_escape").encode("latin-1").decode("utf-8", "replace")
+    if v.startswith('"') and v.endswith('"') and len(v) > 1:
+        return v[1:-1]
+    if HEX_PSK_RE.match(v):
+        return v
+    if re.match(r"^([0-9A-Fa-f]{2})+$", v):
+        try:
+            return bytes.fromhex(v).decode("utf-8")
+        except ValueError:
+            return ""
+    return v
+
+
+def _wifi_entry(ssid, password, key_mgmt, hidden) -> dict | None:
+    """A network as stored, from another program's settings; None for kinds
+    ThothNAS doesn't set up (WPA Enterprise, WEP, OWE)."""
+    km = key_mgmt.upper().replace("-", "_")
+    if "PSK" in km:
+        security = "psk"
+    elif "SAE" in km:
+        security = "sae"
+    elif any(x in km for x in ("EAP", "8021X", "802.1X", "WEP", "OWE")):
+        return None
+    else:
+        security = "psk" if password else "none"
+    try:
+        return wifi_network_values({"ssid": ssid, "security": security, "password": password, "hidden": hidden})
+    except ValueError:
+        return None
+
+
+def _ifupdown_wifi(paths=None) -> dict:
+    """Wi-Fi networks ifupdown connects: wpa-ssid/wpa-psk lines (as the Debian
+    installer writes them) or a wpa-conf file, by card."""
+    found = {}
+    for path in paths or ["/etc/network/interfaces"] + glob.glob("/etc/network/interfaces.d/*"):
+        try:
+            with open(path) as f:
+                text = f.read()
+        except OSError:
+            continue
+        card = None
+        stanza = {}
+        for line in text.splitlines() + ["iface -"]:
+            words = line.split(None, 1)
+            if words and words[0] in ("iface", "auto", "allow-hotplug", "mapping", "source"):
+                if card and "wpa-wep-key0" not in stanza and (stanza.get("wpa-ssid") or stanza.get("wpa-conf")):
+                    if stanza.get("wpa-conf"):
+                        found.setdefault(card, []).extend(_wpa_conf_networks(stanza["wpa-conf"]))
+                    else:
+                        ssid = stanza["wpa-ssid"]
+                        ssid = ssid[1:-1] if len(ssid) > 1 and ssid[0] == ssid[-1] == '"' else ssid
+                        psk = stanza.get("wpa-psk", "")
+                        psk = psk[1:-1] if len(psk) > 1 and psk[0] == psk[-1] == '"' else psk
+                        n = _wifi_entry(ssid, psk, stanza.get("wpa-key-mgmt", ""), stanza.get("wpa-scan-ssid") == "1")
+                        if n:
+                            found.setdefault(card, []).append(n)
+                card, stanza = (line.split()[1] if words[0] == "iface" and len(line.split()) > 1 else None), {}
+            elif card and len(words) == 2 and words[0].startswith("wpa-"):
+                stanza[words[0]] = words[1].strip()
+    return found
+
+
+def _netplan_wifi(paths=None) -> dict:
+    """Wi-Fi networks in the netplan files, by card: {card: (country, networks)}."""
+    found = {}
+    for path in paths or sorted(glob.glob("/etc/netplan/*.yaml") + glob.glob("/etc/netplan/*.yml")):
+        try:
+            with open(path) as f:
+                wifis = ((yaml.safe_load(f) or {}).get("network") or {}).get("wifis") or {}
+        except (OSError, yaml.YAMLError, AttributeError):
+            continue
+        for card, c in wifis.items():
+            c = c if isinstance(c, dict) else {}
+            nets = []
+            for ssid, ap in (c.get("access-points") or {}).items():
+                ap = ap if isinstance(ap, dict) else {}
+                auth = ap.get("auth") if isinstance(ap.get("auth"), dict) else {}
+                password = str(auth.get("password") or ap.get("password") or "")
+                km = str(auth.get("key-management") or ("psk" if password else "none"))
+                n = _wifi_entry(str(ssid), password, km, ap.get("hidden"))
+                if n:
+                    nets.append(n)
+            country, old = found.get(card, ("", []))
+            found[card] = (str(c.get("regulatory-domain") or country), old + nets)
+    return found
+
+
+def _nm_wifi(paths=None) -> list:
+    """NetworkManager's Wi-Fi connections: [(card or "", network)]."""
+    out = []
+    for path in paths or sorted(glob.glob("/etc/NetworkManager/system-connections/*")):
+        cp = configparser.RawConfigParser(strict=False, interpolation=None)
+        try:
+            cp.read(path)
+        except (configparser.Error, OSError, UnicodeDecodeError):
+            continue
+        if cp.get("connection", "type", fallback="") not in ("wifi", "802-11-wireless"):
+            continue
+        if any(cp.has_option(s, "wep-key0") for s in cp.sections()):
+            continue
+        sec = "wifi-security" if cp.has_section("wifi-security") else "802-11-wireless-security"
+        n = _wifi_entry(cp.get("wifi", "ssid", fallback=""), cp.get(sec, "psk", fallback=""),
+                        cp.get(sec, "key-mgmt", fallback="none"),
+                        cp.get("wifi", "hidden", fallback="false").lower() == "true")
+        if n:
+            out.append((cp.get("connection", "interface-name", fallback=""), n))
+    return out
+
+
+def import_wifi(cards) -> dict:
+    """{card: {"country", "networks"}} from netplan, ifupdown, wpa_supplicant@CARD
+    and NetworkManager, so taking over keeps the NAS on its Wi-Fi."""
+    plan = _netplan_wifi()
+    ifup = _ifupdown_wifi()
+    nm = _nm_wifi()
+    out = {}
+    for card in cards:
+        country, nets = plan.get(card, ("", []))
+        nets = nets + ifup.get(card, [])
+        nets += _wpa_conf_networks(f"/etc/wpa_supplicant/wpa_supplicant-{card}.conf")
+        nets += [n for c, n in nm if c in ("", card)]
+        seen, unique = set(), []
+        for n in nets:
+            if n["ssid"] not in seen:
+                seen.add(n["ssid"])
+                unique.append(n)
+        out[card] = {"country": country if COUNTRY_RE.match(country) else "", "networks": unique}
+    return out
+
+
 def manage_reason() -> str:
     """Why ThothNAS can't take over the network here, or ""."""
     if container():
@@ -632,7 +964,7 @@ def import_current() -> list:
     bridges, bonds and VLANs built on them (not Docker's or libvirt's)."""
     ifs = {i["name"]: i for i in interfaces()}
     gws = gateways()
-    keep = {n for n, i in ifs.items() if i["physical"] and i["kind"] == "Ethernet"}
+    keep = {n for n, i in ifs.items() if i["physical"] and i["kind"] in ("Ethernet", "Wi-Fi")}
     while True:
         more = {n for n, i in ifs.items() if n not in keep and (
             (i["kind"] in ("Bridge", "Bond") and any(ifs[m]["master"] == n for m in keep))
@@ -640,17 +972,20 @@ def import_current() -> list:
         if not more:
             break
         keep |= more
+    wifi = import_wifi([n for n in keep if ifs[n]["kind"] == "Wi-Fi"])
     rows = []
-    for name in sorted(keep, key=lambda n: (["Ethernet", "Bond", "VLAN", "Bridge"].index(ifs[n]["kind"]), n)):
+    for name in sorted(keep, key=lambda n: (["Ethernet", "Wi-Fi", "Bond", "VLAN", "Bridge"].index(ifs[n]["kind"]), n)):
         i = ifs[name]
         v4 = [a for a in i["addresses"] if a["family"] == "inet"]
         v6 = [a for a in i["addresses"] if a["family"] == "inet6"]
-        row = {"name": name, "kind": {"Ethernet": "ethernet", "Bridge": "bridge", "Bond": "bond", "VLAN": "vlan"}[i["kind"]],
+        row = {"name": name, "kind": {"Ethernet": "ethernet", "Wi-Fi": "wifi", "Bridge": "bridge", "Bond": "bond",
+                                      "VLAN": "vlan"}[i["kind"]],
                "members": " ".join(sorted(m for m in keep if ifs[m]["master"] == name)),
                "vlan_id": i["vlan_id"], "vlan_link": i["link"] if i["kind"] == "VLAN" else "",
                "bond_mode": i["bond_mode"] if i["bond_mode"] in BOND_MODES else "active-backup",
                "stp": 1 if i["stp"] else 0, "mtu": i["mtu"] if i["mtu"] and i["mtu"] != 1500 else None, "wol": 0,
-               "ipv4": "none", "addresses4": "", "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": ""}
+               "ipv4": "none", "addresses4": "", "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "",
+               "wifi": _wifi_json(wifi[name]) if name in wifi else ""}
         if i["master"]:
             row["ipv6"] = "off"
         elif v4 and all(a["dynamic"] for a in v4):
@@ -683,7 +1018,8 @@ def _applied_rows() -> list:
 
 
 def _comparable(rows) -> list:
-    return sorted(({k: r.get(k) for k in IFACE_FIELDS} for r in rows), key=lambda r: r["name"])
+    return sorted(({k: (r.get(k) or "") if k == "wifi" else r.get(k) for k in IFACE_FIELDS} for r in rows),
+                  key=lambda r: r["name"])
 
 
 def _addresses(text, version) -> list:
@@ -721,7 +1057,11 @@ def iface_values(d, iface_id=None) -> dict:
     physical = {i["name"] for i in interfaces() if i["physical"]}
     if v["kind"] == "ethernet" and v["name"] not in physical:
         raise ValueError(_("%(name)s isn't a network card in this machine", name=v['name']))
-    if v["kind"] != "ethernet" and v["name"] in physical:
+    if v["kind"] == "ethernet" and v["name"] in wifi_cards():
+        raise ValueError(_("%(name)s is a Wi-Fi card", name=v['name']))
+    if v["kind"] == "wifi" and v["name"] not in wifi_cards():
+        raise ValueError(_("%(name)s isn't a Wi-Fi card in this machine", name=v['name']))
+    if v["kind"] not in ("ethernet", "wifi") and v["name"] in physical:
         raise ValueError(_("%(name)s is the name of a network card", name=v['name']))
     if v["kind"] == "vlan" and (not v["vlan_id"] or not 1 <= v["vlan_id"] <= 4094 or not v["vlan_link"]):
         raise ValueError(_("a VLAN needs an ID from 1 to 4094 and the interface it runs on"))
@@ -729,6 +1069,8 @@ def iface_values(d, iface_id=None) -> dict:
         raise ValueError(_("unknown bond mode"))
     if v["kind"] == "bond" and not _names(v["members"]):
         raise ValueError(_("a bond needs at least one network card"))
+    if v["kind"] != "ethernet":
+        v["wol"] = 0
     if v["mtu"] is not None and not 576 <= v["mtu"] <= 9216:
         raise ValueError(_("MTU: 576 to 9216"))
     v["addresses4"] = " ".join(_addresses(v["addresses4"], 4)) if v["ipv4"] == "static" else ""
@@ -766,10 +1108,15 @@ def check_all(rows) -> str:
                 return _("a bond is made of network cards; %(m)s isn't one", m=m)
             if r["kind"] == "bridge" and names[m]["kind"] == "bridge":
                 return _("a bridge can't contain the bridge %(m)s", m=m)
+            if names[m]["kind"] == "wifi":
+                return _("%(m)s is a Wi-Fi card, which can't be in a bridge or bond", m=m)
             parent[m] = r["name"]
         if r["kind"] == "vlan" and (r["vlan_link"] not in names or r["vlan_link"] == r["name"]):
             return _("the VLAN %(name)s runs on %(vlan_link)s, which isn't set up", name=r['name'], vlan_link=r['vlan_link'])
-    on_net = [r for r in rows if r["name"] not in parent
+        if r["kind"] == "vlan" and names[r["vlan_link"]]["kind"] == "wifi":
+            return _("the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s", name=r['name'], vlan_link=r['vlan_link'])
+    # A Wi-Fi card without a network to join connects nothing
+    on_net = [r for r in rows if r["name"] not in parent and (r["kind"] != "wifi" or _wifi(r)["networks"])
               and (r["ipv4"] != "none" or r["ipv6"] in ("dhcp", "static"))]
     if not on_net:
         return _("no interface would get an address, so nothing could reach this NAS")
@@ -777,19 +1124,29 @@ def check_all(rows) -> str:
         if len([r for r in rows if r[key]]) > 1:
             return _("only one interface can have the %(family)s gateway", family=family)
     physical = {i["name"] for i in interfaces() if i["physical"]}
-    missing = [r["name"] for r in rows if r["kind"] == "ethernet" and r["name"] not in physical]
+    missing = [r["name"] for r in rows if r["kind"] in ("ethernet", "wifi") and r["name"] not in physical]
     if missing:
         return _("%(names)s isn't in this machine any more", names=', '.join(missing))
+    if any(r["kind"] == "wifi" and _wifi(r)["networks"] for r in rows) and not is_installed("wifi"):
+        return _("install Wi-Fi on the Features page first, to connect to Wi-Fi networks")
     return ""
 
 
-def netplan_config(rows) -> dict:
+def netplan_config(rows, mask=False) -> dict:
+    """The netplan settings; mask puts PASSWORD_MASK for Wi-Fi passwords, to show them."""
     members = {m for r in rows for m in _names(r["members"])}
     # Boot waits for these to be up; unplugged spare NICs shouldn't hold it up
     required = {r["name"] for r in rows if r["gateway4"] or r["gateway6"] or r["ipv4"] == "dhcp"}
-    sections = {"ethernets": {}, "bonds": {}, "vlans": {}, "bridges": {}}
+    sections = {"ethernets": {}, "wifis": {}, "bonds": {}, "vlans": {}, "bridges": {}}
     for r in rows:
         c = {}
+        if r["kind"] == "wifi":
+            w = _wifi(r)
+            if not w["networks"]:
+                continue
+            if w["country"]:
+                c["regulatory-domain"] = w["country"]
+            c["access-points"] = _access_points(w, mask)
         if r["kind"] in ("bridge", "bond"):
             c["interfaces"] = _names(r["members"])
         if r["kind"] == "bridge":
@@ -821,13 +1178,14 @@ def netplan_config(rows) -> dict:
             c["wakeonlan"] = True
         if r["name"] not in required:
             c["optional"] = True
-        sections[{"ethernet": "ethernets", "bond": "bonds", "vlan": "vlans", "bridge": "bridges"}[r["kind"]]][r["name"]] = c
+        sections[{"ethernet": "ethernets", "wifi": "wifis", "bond": "bonds", "vlan": "vlans",
+                  "bridge": "bridges"}[r["kind"]]][r["name"]] = c
     return {"network": {"version": 2, "renderer": "networkd", **{k: v for k, v in sections.items() if v}}}
 
 
-def netplan_text(rows) -> str:
+def netplan_text(rows, mask=False) -> str:
     return "# Written by ThothNAS - change it on the Network page\n" + \
-        yaml.safe_dump(netplan_config(rows), sort_keys=False, default_flow_style=False)
+        yaml.safe_dump(netplan_config(rows, mask), sort_keys=False, default_flow_style=False)
 
 
 def _validate_netplan(text) -> str:
@@ -885,10 +1243,16 @@ def _snapshot(full) -> dict:
         if os.path.exists(CLOUD_CFG):
             shutil.copy2(CLOUD_CFG, BEFORE)
             p["cloud_cfg"] = True
-        for unit in ("systemd-networkd", "systemd-resolved") + NM_UNITS:
+        for unit in ("systemd-networkd", "systemd-resolved") + NM_UNITS + _wpa_units():
             p["units"][unit] = _run("systemctl", "is-enabled", unit)[1].strip() or "missing"
         p["ifupdown"] = _ifupdown_names()
     return p
+
+
+def _wpa_units() -> tuple:
+    """wpa_supplicant run for one card by systemd (as on Raspberry Pi OS), which
+    would fight netplan's own over the card."""
+    return tuple(f"wpa_supplicant@{c}" for c in sorted(wifi_cards()))
 
 
 def _keep_original(p):
@@ -906,7 +1270,7 @@ def _take_over(task, p):
     if res.get("rc", 1):
         raise RuntimeError("installing systemd-resolved or starting systemd-networkd failed")
     # networkd and NetworkManager would both set up the same interfaces
-    for unit in NM_UNITS:
+    for unit in NM_UNITS + tuple(u for u in p["units"] if u.startswith("wpa_supplicant@")):
         if p["units"].get(unit) == "enabled" or svc.active(unit):
             rc, out, err = _run("systemctl", "disable", "--now", unit, timeout=120)
             task.write(f"{unit}: {'turned off' if rc == 0 else (err or out).strip()}\n")
@@ -958,7 +1322,7 @@ def _hand_back(task, info):
     if not info.get("cloud_cfg") and os.path.exists(CLOUD_CFG):
         os.remove(CLOUD_CFG)
     # NetworkManager first, so it is there for the netplan files that name it
-    for unit in NM_UNITS:
+    for unit in NM_UNITS + tuple(u for u in info.get("units") or {} if u.startswith("wpa_supplicant@")):
         if (info.get("units") or {}).get(unit) == "enabled":
             _run("systemctl", "enable", "--now", unit, timeout=120)
     resolv = info.get("resolv") or {}
@@ -1111,7 +1475,8 @@ def state():
                     "settings": svc.settings(PREFIX, DEFAULTS), "resolved": _resolved(),
                     "container": container_name(),
                     "manage": {"managed": managed, "reason": "" if managed else manage_reason(),
-                               "rows": rows, "problem": check_all(rows) if rows else "",
+                               "rows": [{**r, "wifi": _public_wifi(r)} for r in rows],
+                               "problem": check_all(rows) if rows else "",
                                "dirty": _comparable(rows) != _comparable(_applied_rows()),
                                "pending": pending(), "now": time.time(),
                                "bond_modes": BOND_MODES}})
@@ -1271,8 +1636,8 @@ def save_iface(iface_id=None):
             old = conn.execute("SELECT name FROM network_ifaces WHERE id = ?", (iface_id,)).fetchone()
             if not old:
                 return jsonify({"error": _("no such interface")}), 404
-            conn.execute(f"UPDATE network_ifaces SET {', '.join(k + ' = ?' for k in IFACE_FIELDS)} WHERE id = ?",
-                         [v[k] for k in IFACE_FIELDS] + [iface_id])
+            conn.execute(f"UPDATE network_ifaces SET {', '.join(k + ' = ?' for k in EDIT_FIELDS)} WHERE id = ?",
+                         [v[k] for k in EDIT_FIELDS] + [iface_id])
             if old["name"] != v["name"]:
                 # Keep what refers to it by name
                 for r in conn.execute("SELECT id, members, vlan_link FROM network_ifaces").fetchall():
@@ -1281,8 +1646,8 @@ def save_iface(iface_id=None):
                     conn.execute("UPDATE network_ifaces SET members = ?, vlan_link = ? WHERE id = ?",
                                  (members, link, r["id"]))
         else:
-            conn.execute(f"INSERT INTO network_ifaces ({', '.join(IFACE_FIELDS)}) VALUES "
-                         f"({', '.join('?' for _f in IFACE_FIELDS)})", [v[k] for k in IFACE_FIELDS])
+            conn.execute(f"INSERT INTO network_ifaces ({', '.join(EDIT_FIELDS)}) VALUES "
+                         f"({', '.join('?' for _f in EDIT_FIELDS)})", [v[k] for k in EDIT_FIELDS])
     return jsonify({"ok": True})
 
 
@@ -1308,7 +1673,7 @@ def delete_iface(iface_id):
 @login_required
 def preview_ifaces():
     rows = _rows()
-    return jsonify({"netplan": netplan_text(rows), "problem": check_all(rows)})
+    return jsonify({"netplan": netplan_text(rows, mask=True), "problem": check_all(rows)})
 
 
 @network_bp.route("/api/ifaces/apply", methods=["POST"])
@@ -1373,6 +1738,106 @@ def discard_ifaces():
             conn.execute(f"INSERT INTO network_ifaces ({', '.join(IFACE_FIELDS)}) VALUES "
                          f"({', '.join('?' for _f in IFACE_FIELDS)})", [r.get(k) for k in IFACE_FIELDS])
     return jsonify({"ok": True})
+
+# --- Wi-Fi routes ---
+
+@network_bp.route("/api/wifi")
+@login_required
+def wifi_state():
+    ifs = {i["name"]: i for i in interfaces()}
+    cards = [{"name": n, "up": ifs[n]["up"], "link": wifi_link(n)} for n in sorted(wifi_cards())]
+    return jsonify({"installed": is_installed("wifi"), "cards": cards})
+
+
+def _wifi_row(card):
+    """(row, None) for the card's interface row, made when the card is new
+    to the settings; (None, error reply) when its networks can't be edited."""
+    err = _editable()
+    if err:
+        return None, err
+    if card not in wifi_cards():
+        return None, (jsonify({"error": _("%(name)s isn't a Wi-Fi card in this machine", name=card)}), 404)
+    rows = _rows()
+    if not _managed() and not rows:
+        return None, (jsonify({"error": _("set up the interfaces first")}), 409)
+    row = next((r for r in rows if r["name"] == card), None)
+    if row and row["kind"] != "wifi":
+        return None, (jsonify({"error": _("%(name)s is set up as another kind of interface", name=card)}), 409)
+    if not row:
+        with get_db() as conn:
+            conn.execute("INSERT INTO network_ifaces (name, kind, ipv4, ipv6, wifi) VALUES (?, 'wifi', 'dhcp', 'auto', '')",
+                         (card,))
+        row = next(r for r in _rows() if r["name"] == card)
+    return row, None
+
+
+def _save_wifi(row, w):
+    with get_db() as conn:
+        conn.execute("UPDATE network_ifaces SET wifi = ? WHERE id = ?", (_wifi_json(w), row["id"]))
+
+
+@network_bp.route("/api/wifi/<card>/scan", methods=["POST"])
+@login_required
+def wifi_scan_route(card):
+    if card not in wifi_cards():
+        return jsonify({"error": _("%(name)s isn't a Wi-Fi card in this machine", name=card)}), 404
+    nets, err = wifi_scan(card)
+    return (jsonify({"error": err}), 500) if err else jsonify({"networks": nets})
+
+
+@network_bp.route("/api/wifi/<card>", methods=["PUT"])
+@login_required
+def wifi_country(card):
+    row, err = _wifi_row(card)
+    if err:
+        return err
+    country = str((request.get_json(silent=True) or {}).get("country") or "").strip().upper()
+    if country and not COUNTRY_RE.match(country):
+        return jsonify({"error": _("the country is a two-letter code, such as DE or US")}), 400
+    w = _wifi(row)
+    w["country"] = country
+    _save_wifi(row, w)
+    return jsonify({"ok": True})
+
+
+@network_bp.route("/api/wifi/<card>/networks", methods=["POST"])
+@network_bp.route("/api/wifi/<card>/networks/<int:index>", methods=["PUT"])
+@login_required
+def save_wifi_network(card, index=None):
+    row, err = _wifi_row(card)
+    if err:
+        return err
+    w = _wifi(row)
+    if index is not None and not 0 <= index < len(w["networks"]):
+        return jsonify({"error": _("no such Wi-Fi network")}), 404
+    old = w["networks"][index] if index is not None else None
+    try:
+        n = wifi_network_values(request.get_json(silent=True) or {}, old)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if any(x["ssid"] == n["ssid"] for i, x in enumerate(w["networks"]) if i != index):
+        return jsonify({"error": _("%(ssid)s is already saved", ssid=n["ssid"])}), 409
+    if index is None:
+        w["networks"].append(n)
+    else:
+        w["networks"][index] = n
+    _save_wifi(row, w)
+    return jsonify({"ok": True})
+
+
+@network_bp.route("/api/wifi/<card>/networks/<int:index>", methods=["DELETE"])
+@login_required
+def delete_wifi_network(card, index):
+    row, err = _wifi_row(card)
+    if err:
+        return err
+    w = _wifi(row)
+    if not 0 <= index < len(w["networks"]):
+        return jsonify({"error": _("no such Wi-Fi network")}), 404
+    del w["networks"][index]
+    _save_wifi(row, w)
+    return jsonify({"ok": True})
+
 
 # --- Where services listen (svc.register_listener) ---
 

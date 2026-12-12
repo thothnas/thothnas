@@ -23,6 +23,7 @@
 <div data-tabs>
   <div class="tabs">
     <button class="tab active" data-tab="tab-ifaces">{{ _("Interfaces") }}</button>
+    <button class="tab" data-tab="tab-wifi">{{ _("Wi-Fi") }}</button>
     <button class="tab" data-tab="tab-names">{{ _("Names and DNS") }}</button>
     <button class="tab" data-tab="tab-time">{{ _("Time") }}</button>
     <button class="tab" data-tab="tab-listen">{{ _("Where services listen") }}</button>
@@ -63,6 +64,20 @@
                   title="{{ _('Put back the network settings from before ThothNAS took over') }}">{{ _("Hand the network back…") }}</button>
           <button class="btn btn-secondary" id="discard-btn" onclick="discardChanges()">{{ _("Discard changes") }}</button>
           <button class="btn btn-primary" id="apply-btn" onclick="applyChanges()"><i class="fa fa-check"></i> {{ _("Apply") }}</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="tab-panel" id="tab-wifi">
+    <div id="wifi-note"></div>
+    <div id="wifi-cards"></div>
+    <section class="card mt-4" id="wifi-apply-card" hidden>
+      <div class="card-body">
+        <div class="alert alert-danger" id="wifi-problem" hidden></div>
+        <div class="flex gap-2 items-center">
+          <span class="text-sm text-muted" id="wifi-hint" style="flex:1"></span>
+          <button class="btn btn-primary" id="wifi-apply-btn" onclick="applyChanges()"></button>
         </div>
       </div>
     </section>
@@ -241,6 +256,49 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="wifi-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="wifi-title">{{ _("Wi-Fi network") }}</span>
+      <button class="modal-close" onclick="closeModal('wifi-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="w-ssid">{{ _("Network name (SSID)") }}</label>
+        <input class="form-control" id="w-ssid" autocomplete="off" spellcheck="false" maxlength="32"></div>
+      <div class="form-group"><label class="form-label" for="w-security">{{ _("Security") }}</label>
+        <select class="form-control" id="w-security" onchange="wifiFields()">
+          <option value="psk">{{ _("WPA2 or WPA3 Personal") }}</option>
+          <option value="sae">{{ _("WPA3 Personal only") }}</option>
+          <option value="none">{{ _("Open (no password)") }}</option></select></div>
+      <div class="form-group" id="g-w-password"><label class="form-label" for="w-password">{{ _("Password") }}</label>
+        <div class="input-pick"><input class="form-control" id="w-password" type="password" autocomplete="off" spellcheck="false" maxlength="64">
+          <button type="button" class="btn btn-secondary" data-pw="show" onclick="setPasswordShown($('w-password'), $('w-password').type === 'password')"></button></div>
+        <div class="text-sm text-muted mt-1" id="w-password-hint"></div></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer" title="{{ _('A network that does not show its name has to be looked for by name') }}">
+        <input type="checkbox" id="w-hidden"> {{ _("Hidden network (it doesn't show its name)") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('wifi-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary" onclick="saveWifiNetwork()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+      <p class="text-sm text-muted mt-2">{{ _("Nothing changes until you apply.") }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="scan-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header"><span class="modal-title" id="scan-title">{{ _("Wi-Fi networks nearby") }}</span>
+      <button class="modal-close" onclick="closeModal('scan-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Network") }}</th><th>{{ _("Signal") }}</th><th>{{ _("Band") }}</th><th>{{ _("Security") }}</th><th></th></tr></thead>
+        <tbody id="scan-rows"></tbody></table></div>
+      <div class="flex gap-2 mt-3" style="justify-content:space-between">
+        <button class="btn btn-secondary" onclick="addHiddenNetwork()">{{ _("Hidden network…") }}</button>
+        <button class="btn btn-secondary" onclick="scanWifi(wifiCard)"><i class="fa fa-refresh"></i> {{ _("Look again") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="output-modal">
   <div class="modal" style="max-width:760px">
     <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
@@ -271,6 +329,7 @@ async function load() {
   renderInUse();
   renderForms();
   renderSetup();
+  if (wifi) renderWifi();
 }
 
 function speed(i) {
@@ -404,7 +463,7 @@ async function saveDns() {
 
 // ---- Interface settings ----
 
-const KIND_NAMES = { ethernet: _('Network card'), bridge: _('Bridge'), bond: _('Bond'), vlan: 'VLAN' };
+const KIND_NAMES = { ethernet: _('Network card'), wifi: _('Wi-Fi card'), bridge: _('Bridge'), bond: _('Bond'), vlan: 'VLAN' };
 const NEW_KIND = { ethernet: _('New network card'), bridge: _('New bridge'), bond: _('New bond'), vlan: _('New VLAN') };
 const IFACE_TEXT = ['name', 'vlan_id', 'addresses4', 'gateway4', 'addresses6', 'gateway6', 'mtu'];
 let editingIface = null, editingKind = null, pendingTimer = null, setupOpen = false;
@@ -453,7 +512,9 @@ function renderSetup() {
     const tr = document.createElement('tr');
     const opts = [r.kind === 'bond' && r.bond_mode, r.kind === 'vlan' && _('ID {id} on {name}', { id: r.vlan_id, name: r.vlan_link }),
                   (r.kind === 'bridge' || r.kind === 'bond') && r.members && _('with {names}', { names: r.members }),
-                  r.mtu && `MTU ${r.mtu}`, r.wol && 'Wake-on-LAN', r.kind === 'bridge' && r.stp && 'STP'].filter(Boolean).join(', ');
+                  r.mtu && `MTU ${r.mtu}`, r.wol && 'Wake-on-LAN', r.kind === 'bridge' && r.stp && 'STP',
+                  r.kind === 'wifi' && (r.wifi.networks.length ? _('Wi-Fi: {names}', { names: r.wifi.networks.map(n => n.ssid).join(', ') })
+                                                               : _('no Wi-Fi network saved'))].filter(Boolean).join(', ');
     tr.innerHTML = `<td><strong class="font-mono" translate="no"></strong></td><td></td><td class="font-mono text-sm"></td>
       <td class="font-mono text-sm"></td><td class="text-sm"></td><td></td>`;
     tr.children[0].firstChild.textContent = r.name;
@@ -465,7 +526,7 @@ function renderSetup() {
     acts.className = 'row-actions';
     const ed = esc(_('Edit')), dl = esc(_('Delete'));
     acts.innerHTML = `<button class="btn btn-sm btn-secondary e" title="${ed}" aria-label="${ed}"><i class="fa fa-pencil"></i></button>`
-      + (r.kind !== 'ethernet' ? `<button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"><i class="fa fa-trash"></i></button>` : '');
+      + (r.kind !== 'ethernet' && r.kind !== 'wifi' ? `<button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"><i class="fa fa-trash"></i></button>` : '');
     acts.querySelector('.e').onclick = () => editIface(r, r.kind);
     acts.querySelector('.d')?.addEventListener('click', () => deleteIface(r));
     tr.children[5].appendChild(acts);
@@ -557,7 +618,7 @@ async function handBack() {
 }
 
 async function keepChange() {
-  try { await post('/network/api/ifaces/confirm', {}); showToast(_('Network settings kept'), 'success'); setupOpen = false; load(); }
+  try { await post('/network/api/ifaces/confirm', {}); showToast(_('Network settings kept'), 'success'); setupOpen = false; load(); loadWifi(); }
   catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -586,18 +647,18 @@ function editIface(r, kind) {
   const v = r || { kind, name: '', bond_mode: 'active-backup', ipv4: 'dhcp', ipv6: 'auto', stp: 0, wol: 0, members: '' };
   $('iface-title').textContent = r ? `${KIND_NAMES[kind]} ${r.name}` : NEW_KIND[kind];
   IFACE_TEXT.forEach(k => { $(`f-${k}`).value = v[k] ?? ''; });
-  $('f-name').readOnly = kind === 'ethernet';
+  $('f-name').readOnly = kind === 'ethernet' || kind === 'wifi';
   $('f-name').placeholder = { bridge: 'br0', bond: 'bond0', vlan: 'vlan10' }[kind] || '';
   $('f-ipv4').value = v.ipv4; $('f-ipv6').value = v.ipv6;
   $('f-stp').checked = !!v.stp; $('f-wol').checked = !!v.wol;
   $('f-bond_mode').innerHTML = st.manage.bond_modes.map(b => `<option>${esc(b)}</option>`).join('');
   $('f-bond_mode').value = v.bond_mode || 'active-backup';
-  $('f-vlan_link').innerHTML = rows.filter(x => x.kind !== 'vlan' && x.name !== v.name)
+  $('f-vlan_link').innerHTML = rows.filter(x => x.kind !== 'vlan' && x.kind !== 'wifi' && x.name !== v.name)
     .map(x => `<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('');
   $('f-vlan_link').value = v.vlan_link || '';
   // Members: network cards for a bond; cards, bonds and VLANs for a bridge, not already in something else
   const mine = (v.members || '').split(' ').filter(Boolean);
-  const choices = rows.filter(x => x.name !== v.name && (kind === 'bond' ? x.kind === 'ethernet' : x.kind !== 'bridge')
+  const choices = rows.filter(x => x.name !== v.name && (kind === 'bond' ? x.kind === 'ethernet' : x.kind !== 'bridge' && x.kind !== 'wifi')
     && (mine.includes(x.name) || !memberOf(x.name)));
   $('f-members').innerHTML = choices.length ? choices.map(x => `<label><input type="checkbox" value="${esc(x.name)}"${mine.includes(x.name) ? ' checked' : ''}> ${esc(x.name)}</label>`).join('')
     : `<span class="text-muted text-sm">${esc(_('Nothing free to add.'))}</span>`;
@@ -655,6 +716,225 @@ async function saveIface() {
 async function deleteIface(r) {
   if (!confirmAction(_('Remove {name} from the settings? Nothing changes until you apply.', { name: r.name }))) return;
   try { await del(`/network/api/ifaces/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ---- Wi-Fi ----
+let wifi = null, wifiCard = null, wifiIndex = null;
+const SECURITY_TEXT = { psk: 'WPA2/WPA3', sae: 'WPA3', none: _('open'), enterprise: _('WPA Enterprise (not supported)'),
+                        wep: _('WEP (not supported)') };
+
+async function loadWifi() {
+  try { wifi = await get('/network/api/wifi'); } catch (e) { showToast(e.message, 'error'); return; }
+  if (st) renderWifi();
+}
+
+function signalText(dbm) {
+  if (dbm === null || dbm === undefined) return '';
+  const q = dbm >= -55 ? _('excellent') : dbm >= -67 ? _('good') : dbm >= -75 ? _('fair') : _('weak');
+  return _('{quality} ({dbm} dBm)', { quality: q, dbm });
+}
+
+function bandText(freq) {
+  if (!freq) return '';
+  return freq >= 5925 ? '6 GHz' : freq >= 4900 ? '5 GHz' : '2.4 GHz';
+}
+
+function wifiRow(card) {
+  const r = st.manage.rows.find(x => x.name === card);
+  return r && r.kind === 'wifi' ? r : null;
+}
+
+// Networks can be saved unless a change is waiting, or ThothNAS can't take the network over here
+function wifiEditable() {
+  const m = st.manage;
+  return !m.pending && (m.managed || m.rows.length > 0 || !m.reason);
+}
+
+function renderWifi() {
+  const m = st.manage, note = $('wifi-note'), box = $('wifi-cards');
+  box.innerHTML = '';
+  $('wifi-apply-card').hidden = true;
+  if (st.container) {
+    note.innerHTML = `<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(
+      _('ThothNAS is running in {container}, so Wi-Fi is set up on the host.', { container: st.container }))}</span></div>`;
+    return;
+  }
+  if (!wifi.cards.length) {
+    note.innerHTML = `<section class="card"><div class="card-body text-muted">${esc(
+      _("This NAS has no Wi-Fi card. A USB Wi-Fi adapter shows up here once it's plugged in and its driver is loaded."))}</div></section>`;
+    return;
+  }
+  const notes = [];
+  if (!wifi.installed) {
+    notes.push(`<div class="alert alert-warning"><i class="fa fa-download"></i><span style="flex:1">${esc(
+      _('Connecting to Wi-Fi needs the Wi-Fi programs (wpa_supplicant and iw). Install them first.'))}</span>
+      <button class="btn btn-sm btn-primary" onclick="installWifi()">${esc(_('Install Wi-Fi'))}</button></div>`);
+  }
+  if (!m.managed && !m.rows.length) {
+    notes.push(`<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(m.reason
+      ? _('Wi-Fi networks can be saved here once ThothNAS manages the network: {reason}.', { reason: m.reason })
+      : _('Saving a Wi-Fi network here lets ThothNAS take over the network: the way it is set up now is the starting point, as on the Interfaces tab, and nothing changes until you switch over.'))}</span></div>`);
+  }
+  note.innerHTML = notes.join('');
+  const editable = wifiEditable();
+  wifi.cards.forEach(c => {
+    const r = wifiRow(c.name), w = r ? r.wifi : { country: '', networks: [] };
+    const sec = document.createElement('section');
+    sec.className = 'card mb-4';
+    const l = c.link;
+    const status = l ? `<span class="badge badge-dot badge-success">${esc(_('connected'))}</span>`
+      : `<span class="badge badge-muted">${esc(_('not connected'))}</span>`;
+    const facts = l ? `<dl class="facts"><dt>${esc(_('Network'))}</dt><dd translate="no">${esc(l.ssid)}</dd>
+        <dt>${esc(_('Signal'))}</dt><dd>${esc(signalText(l.signal)) || '—'}</dd>
+        <dt>${esc(_('Band'))}</dt><dd>${esc(bandText(l.freq)) || '—'}</dd>
+        ${l.bitrate ? `<dt>${esc(_('Speed'))}</dt><dd>${esc(l.bitrate)} Mb/s</dd>` : ''}</dl>` : '';
+    const scan = esc(_('Look for networks')), add = esc(_('Add network'));
+    sec.innerHTML = `<div class="card-header"><span class="card-title font-mono" translate="no">${esc(c.name)}</span> ${status}
+        <div class="row-actions" style="margin-left:auto">
+          <button class="btn btn-sm btn-secondary s"${wifi.installed ? '' : ' disabled'}><i class="fa fa-magnifying-glass"></i> ${scan}</button>
+          <button class="btn btn-sm btn-secondary a"${editable ? '' : ' disabled'}><i class="fa fa-plus"></i> ${add}</button></div></div>
+      <div class="card-body" style="padding-bottom:0">${facts}</div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>${esc(_('Saved network'))}</th><th>${esc(_('Security'))}</th><th></th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="card-body">
+        <div class="flex gap-2 items-center" style="flex-wrap:wrap">
+          <label class="form-label" style="margin:0" for="wc-${esc(c.name)}">${esc(_('Country'))}</label>
+          <input class="form-control font-mono" id="wc-${esc(c.name)}" style="width:6em" maxlength="2" placeholder="${esc(_('e.g. DE'))}" spellcheck="false">
+          <button class="btn btn-sm btn-secondary c"${editable ? '' : ' disabled'}>${esc(_('Save'))}</button>
+          <span class="text-sm text-muted" style="flex:1">${esc(_("Two letters, such as DE or US: the channels and power allowed where you are. Its addresses (DHCP or a fixed address) are on the Interfaces tab."))}</span>
+        </div></div>`;
+    sec.querySelector(`#wc-${CSS.escape(c.name)}`).value = w.country;
+    const tb = sec.querySelector('tbody');
+    if (!w.networks.length) tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('No networks saved yet.'))}</td></tr>`;
+    w.networks.forEach((n, i) => {
+      const tr = document.createElement('tr');
+      const ed = esc(_('Edit')), dl = esc(_('Delete'));
+      tr.innerHTML = `<td><strong translate="no"></strong>${n.hidden ? ` <span class="badge badge-muted">${esc(_('hidden'))}</span>` : ''}
+          ${l && l.ssid === n.ssid ? ` <span class="badge badge-dot badge-success">${esc(_('in use'))}</span>` : ''}</td>
+        <td>${esc(SECURITY_TEXT[n.security] || n.security)}</td>
+        <td><div class="row-actions">
+          <button class="btn btn-sm btn-secondary e" title="${ed}" aria-label="${ed}"${editable ? '' : ' disabled'}><i class="fa fa-pencil"></i></button>
+          <button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"${editable ? '' : ' disabled'}><i class="fa fa-trash"></i></button></div></td>`;
+      tr.querySelector('strong').textContent = n.ssid;
+      tr.querySelector('.e').onclick = () => editWifiNetwork(c.name, i);
+      tr.querySelector('.d').onclick = () => deleteWifiNetwork(c.name, i, n.ssid);
+      tb.appendChild(tr);
+    });
+    sec.querySelector('.s').onclick = () => scanWifi(c.name);
+    sec.querySelector('.a').onclick = () => editWifiNetwork(c.name, null);
+    sec.querySelector('.c').onclick = () => saveCountry(c.name);
+    box.appendChild(sec);
+  });
+  // The same apply step as the Interfaces tab, so a saved network needn't be applied from there
+  if (m.managed || m.rows.length) {
+    $('wifi-apply-card').hidden = false;
+    $('wifi-problem').hidden = $('setup-problem').hidden;
+    $('wifi-problem').textContent = $('setup-problem').textContent;
+    $('wifi-hint').textContent = $('setup-hint').textContent;
+    $('wifi-apply-btn').innerHTML = $('apply-btn').innerHTML;
+    $('wifi-apply-btn').disabled = $('apply-btn').disabled;
+  }
+}
+
+function installWifi() {
+  if (!confirmAction(_('Install the Wi-Fi programs (wpa_supplicant and iw)?'))) return;
+  runTask('/features/api/features/wifi/install', {}, _('Install {name}', { name: _('Wi-Fi') }), () => { loadWifi(); load(); });
+}
+
+// Before ThothNAS manages the network, saving starts from the current setup
+async function ensureSetup() {
+  if (st.manage.managed || st.manage.rows.length) return;
+  await post('/network/api/ifaces/import', {});
+  setupOpen = true;
+}
+
+function wifiUrl(card, index) {
+  return `/network/api/wifi/${encodeURIComponent(card)}` + (index === undefined ? '' : `/networks${index === null ? '' : `/${index}`}`);
+}
+
+function wifiFields() {
+  const open = $('w-security').value === 'none';
+  $('g-w-password').hidden = open;
+  const n = wifiIndex !== null ? wifiRow(wifiCard)?.wifi.networks[wifiIndex] : null;
+  $('w-password-hint').textContent = n && n.has_password ? _('Leave it empty to keep the saved password.') : '';
+}
+
+function editWifiNetwork(card, index, preset) {
+  wifiCard = card;
+  wifiIndex = index;
+  const n = index !== null ? wifiRow(card).wifi.networks[index] : { ssid: '', security: 'psk', hidden: false, ...(preset || {}) };
+  $('wifi-title').textContent = index !== null ? _('Wi-Fi network {name}', { name: n.ssid }) : _('Add a Wi-Fi network');
+  $('w-ssid').value = n.ssid;
+  $('w-security').value = ['psk', 'sae', 'none'].includes(n.security) ? n.security : 'psk';
+  $('w-password').value = '';
+  $('w-password').placeholder = n.has_password ? _('unchanged') : '';
+  setPasswordShown($('w-password'), false);
+  $('w-hidden').checked = !!n.hidden;
+  wifiFields();
+  openModal('wifi-modal');
+  (n.ssid ? $('w-password') : $('w-ssid')).focus();
+}
+
+async function saveWifiNetwork() {
+  const body = { ssid: $('w-ssid').value, security: $('w-security').value, password: $('w-password').value,
+                 hidden: $('w-hidden').checked };
+  try {
+    await ensureSetup();
+    if (wifiIndex === null) await post(wifiUrl(wifiCard, null), body);
+    else await put(wifiUrl(wifiCard, wifiIndex), body);
+    closeModal('wifi-modal');
+    showToast(_('Wi-Fi network saved. Apply the settings to connect.'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); load(); }
+}
+
+async function deleteWifiNetwork(card, index, ssid) {
+  if (!confirmAction(_('Forget the Wi-Fi network {name}? Nothing changes until you apply.', { name: ssid }))) return;
+  try { await del(wifiUrl(card, index)); load(); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function saveCountry(card) {
+  try {
+    await ensureSetup();
+    await put(wifiUrl(card), { country: $(`wc-${card}`).value });
+    showToast(_('Country saved. Apply the settings to use it.'), 'success');
+    load();
+  } catch (e) { showToast(e.message, 'error'); load(); }
+}
+
+function addHiddenNetwork() {
+  closeModal('scan-modal');
+  editWifiNetwork(wifiCard, null, { hidden: true });
+}
+
+async function scanWifi(card) {
+  wifiCard = card;
+  $('scan-title').textContent = _('Wi-Fi networks {name} can see', { name: card });
+  const tb = $('scan-rows');
+  tb.innerHTML = `<tr><td colspan="5" class="text-muted"><i class="fa fa-spinner fa-spin"></i> ${esc(_('Looking for networks…'))}</td></tr>`;
+  openModal('scan-modal');
+  let r;
+  try { r = await post(wifiUrl(card) + '/scan', {}); }
+  catch (e) { tb.innerHTML = `<tr><td colspan="5" style="color:var(--danger)"></td></tr>`; tb.querySelector('td').textContent = e.message; return; }
+  const saved = (wifiRow(card)?.wifi.networks || []).map(n => n.ssid);
+  tb.innerHTML = r.networks.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No networks found.'))}</td></tr>`;
+  const editable = wifiEditable();
+  r.networks.forEach(n => {
+    const tr = document.createElement('tr');
+    const ok = ['psk', 'sae', 'none'].includes(n.security);
+    const idx = saved.indexOf(n.ssid);
+    tr.innerHTML = `<td><strong translate="no"></strong>${n.connected ? ` <span class="badge badge-dot badge-success">${esc(_('connected'))}</span>` : ''}</td>
+      <td class="nowrap">${esc(signalText(n.signal))}</td><td class="nowrap">${esc(bandText(n.freq))}</td>
+      <td>${esc(SECURITY_TEXT[n.security] || n.security)}</td>
+      <td class="text-right"><button class="btn btn-sm btn-primary"${ok && editable ? '' : ' disabled'}>${esc(idx >= 0 ? _('Edit') : _('Join'))}</button></td>`;
+    tr.querySelector('strong').textContent = n.ssid;
+    tr.querySelector('button').onclick = () => {
+      closeModal('scan-modal');
+      editWifiNetwork(card, idx >= 0 ? idx : null, { ssid: n.ssid, security: n.security });
+    };
+    tb.appendChild(tr);
+  });
 }
 
 // ---- Hosts file ----
@@ -770,6 +1050,8 @@ async function saveListen() {
 load();
 loadListen();
 loadHosts();
+loadWifi();
+$('tab-wifi').addEventListener('tabshow', loadWifi);
 // Services come and go as features are installed, so look again on opening the tab
 $('tab-listen').addEventListener('tabshow', loadListen);
 </script>

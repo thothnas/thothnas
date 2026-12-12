@@ -341,7 +341,7 @@ def status(_args) -> int:
             ifs = {i["name"]: i for i in network.interfaces()}
             rows = network._applied_rows()
             for r in rows:
-                if r["kind"] == "ethernet" and not (ifs.get(r["name"]) or {}).get("physical"):
+                if r["kind"] in ("ethernet", "wifi") and not (ifs.get(r["name"]) or {}).get("physical"):
                     problem(f"ThothNAS's network settings name {r['name']}, which isn't in this machine",
                             "tn-firstaid network, and pick the card that replaced it")
             known = {r["name"] for r in rows}
@@ -638,9 +638,13 @@ def _static(args, name, rows) -> tuple | None:
 def _replace_card(rows, old, new):
     """The new card takes the missing one's place, in bridges, bonds and VLANs too."""
     from modules import network
+    wifi = new in network.wifi_cards()
     for r in rows:
         if r["name"] == old:
             r["name"] = new
+            # A Wi-Fi card for a wired one, or the other way round: the addresses move, not the networks
+            if wifi != (r["kind"] == "wifi"):
+                r["kind"], r["wifi"] = ("wifi" if wifi else "ethernet"), ""
         r["members"] = " ".join(new if m == old else m for m in network._names(r["members"]))
         if r["vlan_link"] == old:
             r["vlan_link"] = new
@@ -666,7 +670,7 @@ def _fix_missing(rows, name) -> list | None:
     a new card can take a missing one's place, the rest are taken out."""
     from modules import network
     physical = {i["name"] for i in network.interfaces() if i["physical"]}
-    missing = [r["name"] for r in rows if r["kind"] == "ethernet" and r["name"] not in physical]
+    missing = [r["name"] for r in rows if r["kind"] in ("ethernet", "wifi") and r["name"] not in physical]
     if not missing:
         return rows
     say(f"ThothNAS's settings name {', '.join(missing)}, which {'isn' if len(missing) == 1 else 'aren'}'t "
@@ -831,7 +835,7 @@ def net_fix(args) -> int:
         say("Nothing changed.")
         return 1
     if name not in {i["name"] for i in network.interfaces()} and \
-            next((r["kind"] for r in rows if r["name"] == name), "ethernet") == "ethernet":
+            next((r["kind"] for r in rows if r["name"] == name), "ethernet") in ("ethernet", "wifi"):
         say(f"{name} isn't in this machine." + (" Pick the card that replaced it; its settings can move there."
                                                 if name in names else ""))
         return 1
@@ -861,9 +865,10 @@ def net_fix(args) -> int:
             return 1
         if not any(r["name"] == name for r in rows):
             say(f"{name} isn't set up by ThothNAS yet; it's added to the network settings.")
-            rows.append({"name": name, "kind": "ethernet", "members": "", "vlan_id": None, "vlan_link": "",
+            rows.append({"name": name, "kind": "wifi" if name in network.wifi_cards() else "ethernet", "members": "", "vlan_id": None, "vlan_link": "",
                          "bond_mode": "active-backup", "stp": 0, "ipv4": "none", "addresses4": "",
-                         "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "", "mtu": None, "wol": 0})
+                         "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "", "mtu": None, "wol": 0,
+                         "wifi": ""})
         return _apply_netplan(rows, name, mode, static, False)
 
     # Not ThothNAS's to set up: for now with ip, or ThothNAS takes the network over

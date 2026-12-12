@@ -293,7 +293,7 @@ and the compose examples URL.
   the checks before formatting or wiping), `test_movepaths.py` (moving a mount point:
   paths rewritten folder by folder, every section's registrations rewritable, the
   move's checks, putting back on failure, the old-place symlink), `test_network.py` (host name, /etc/hosts,
-  DNS, interfaces, netplan), `test_samba.py` (smb.conf, checked by testparm when
+  DNS, interfaces, netplan, Wi-Fi networks, scans and importing them), `test_samba.py` (smb.conf, checked by testparm when
   it's there; recycle bins), `test_rsync.py` (job commands and checks, the rsync
   server), `test_borgbackup.py` (borg's environment, backup runs, the authorized_keys
   block for clients), `test_restic.py` (runs, retention, the REST server's drop-in),
