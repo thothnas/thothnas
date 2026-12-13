@@ -372,7 +372,10 @@ fast SSD in front of big, slow hard disks. It needs Linux 6.16 or newer: if your
 kernel is older, installing the feature says so; a newer one can be installed on
 the [Kernel](08-system.md#kernel) page. The module that runs bcachefs is
 downloaded ready-made when one exists for your kernel, and otherwise built on
-the NAS, which takes a few minutes.
+the NAS, which takes a few minutes. Since bcachefs 1.40 that build needs a newer
+Rust than Debian 13 has, so it's done in a container with its own toolchain
+(using Docker if you have it, otherwise Podman is added); the first build takes
+longer, as the toolchain is set up too.
 
 > **Tip:** bcachefs is young. For data you can't afford to lose, ZFS or RAID are
 > older and better known; if you use bcachefs, keep good backups.
@@ -415,8 +418,12 @@ Click **Create filesystem**. Everything on the chosen devices is erased.
   the other copies.
 - **Damage**: files whose data couldn't be read or repaired. Restore them from a
   backup, then clear the record.
-- **Settings** chooses where the bcachefs tools come from, and **Log** shows
-  what the jobs did.
+- **Settings** shows where the kernel module came from, and why, if it couldn't
+  be built. **Build the module** picks how it's built when there's no
+  ready-made one: *Automatically* (DKMS when it can, otherwise in a container),
+  *With DKMS*, or *In a container*; saving installs bcachefs again to switch
+  over. It also chooses where the bcachefs tools come from. **Log** shows what
+  the jobs did.
 
 ## MergerFS
 

@@ -92,7 +92,16 @@
 
   <div class="tab-panel" id="tab-settings">
     <section class="card mb-4" style="max-width:760px"><div class="card-header"><span class="card-title">{{ _("Kernel module") }}</span></div>
-      <div class="card-body"><table><tbody id="module-rows"></tbody></table></div></section>
+      <div class="card-body"><table><tbody id="module-rows"></tbody></table>
+        <div id="module-errors"></div>
+        <div class="form-group mt-3"><label class="form-label">{{ _("Build the module") }}</label>
+          <select class="form-control" id="modulebuild">
+            <option value="auto">{{ _("Automatically (DKMS when it can, otherwise in a container)") }}</option>
+            <option value="dkms">{{ _("With DKMS") }}</option>
+            <option value="container">{{ _("In a container (Docker or Podman)") }}</option></select>
+          <div class="text-muted text-sm mt-1">{% trans %}Used when module.bcachefs.org has no prebuilt module for your kernel, as with Proxmox kernels. Since bcachefs 1.40 the module is written in Rust: DKMS builds it on this system and needs rustc 1.89 or newer, newer than Debian 13 has. A container brings its own toolchain; Docker is used if it's installed, otherwise Podman is added. Saving installs bcachefs again to switch over.{% endtrans %}</div></div>
+        <button class="needs-manage btn btn-primary" onclick="saveModuleBuild()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div></section>
     <section class="card" style="max-width:760px"><div class="card-header"><span class="card-title">{{ _("Packages") }}</span></div>
       <div class="card-body">
         <div class="form-group"><label class="form-label">{{ _("bcachefs-tools from") }}</label>
@@ -303,11 +312,18 @@ async function load() {
     : m.newer_kernel_missing ? _("Kernel {kernel} has no bcachefs module yet, so its filesystems won't mount if you boot it. Update bcachefs on the {features} page first.", { kernel: esc(m.newer_kernel_missing), features }) : '';
   document.getElementById('module-warn').classList.toggle('hidden', !warn);
   document.getElementById('module-warn-text').innerHTML = warn ? `<i class="fa fa-triangle-exclamation"></i> ${warn}` : '';
-  const source = m.provider === 'prebuilt' ? _('prebuilt from module.bcachefs.org') : m.provider === 'dkms' ? _('built with DKMS') : _('unknown source');
+  const source = m.provider === 'prebuilt' ? _('prebuilt from module.bcachefs.org') : m.provider === 'dkms' ? _('built with DKMS')
+    : m.provider === 'container' ? _('built in a container') : _('unknown source');
   const mod = m.built ? (m.loaded ? _('{version} ({source}), loaded', { version: m.module_version || '?', source })
                                   : _('{version} ({source})', { version: m.module_version || '?', source })) : _('missing');
   document.getElementById('module-rows').innerHTML = [[_('Kernel'), m.kernel], [_('Module'), mod],
     ['bcachefs-tools', m.tools || '?']].map(([k, v]) => `<tr><td class="text-muted" style="width:140px">${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  const errors = [];
+  if (m.kernel_removed) errors.push(_('The running kernel ({kernel}) has been uninstalled, so no bcachefs module can be built or loaded for it. Reboot into an installed kernel, then update bcachefs on the {features} page.', { kernel: esc(m.kernel), features }));
+  if (m.build_error) errors.push(esc(m.build_error));
+  if (m.dkms === 'failed') errors.push(_('The bcachefs-kernel-dkms package did not finish installing, usually because the module build failed, and apt tries again each time it runs. Choose the container build below, or fix the cause and update bcachefs on the {features} page.', { features }));
+  document.getElementById('module-errors').innerHTML = errors.map(e => `<div class="alert alert-danger text-sm mt-2"><i class="fa fa-circle-exclamation"></i> ${e}</div>`).join('');
+  document.getElementById('modulebuild').value = m.build;
   document.getElementById('suite').value = st.repo?.managed ? st.repo.suite || st.suite : st.suite;
   document.getElementById('suite').disabled = !!(st.repo && !st.repo.managed);
   document.getElementById('repo-note').textContent = !st.repo ? _('No apt source for apt.bcachefs.org was found.')
@@ -675,6 +691,12 @@ async function saveSuite() {
   try {
     const r = await put('/bcachefs/api/suite', { suite: document.getElementById('suite').value });
     if (r.task) followTask(r.task, _('bcachefs packages'), load); else showToast(r.note || _('Saved'), 'success');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+async function saveModuleBuild() {
+  try {
+    const r = await put('/bcachefs/api/modulebuild', { build: document.getElementById('modulebuild').value });
+    if (r.task) followTask(r.task, _('bcachefs module'), load);
   } catch (e) { showToast(e.message, 'error'); }
 }
 async function loadLog() {

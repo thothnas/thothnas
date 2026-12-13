@@ -16,13 +16,36 @@
   loop:
     - /etc/systemd/system/thothnas-bcachefs-autounlock.service
     - /etc/kernel/postinst.d/zz-thothnas-bcachefs
+    - /etc/kernel/header_postinst.d/zz-thothnas-bcachefs
+    - /etc/apt/apt.conf.d/80thothnas-bcachefs
+    - /etc/default/thothnas-bcachefs
     - /etc/modules-load.d/thothnas-bcachefs.conf
+    # The container build's module source (its logs stay, small and what
+    # says why a build failed)
+    - /var/lib/thothnas/bcachefs/src
 
 - name: Reload systemd
   systemd:
     daemon_reload: true
 
-# Only modules tn-bcachefs-module installed: they carry its marker file
+# Work folders a build that was stopped left behind (~500M each)
+- name: Remove the container build's work folders
+  shell: rm -rf /var/lib/thothnas/bcachefs/work.*
+  changed_when: false
+
+# The container build's toolchain image. Podman goes with the feature; a
+# Docker that stays keeps the image unless it's removed here.
+- name: Remove the toolchain image
+  shell: |
+    for e in docker podman; do
+      command -v "$e" >/dev/null 2>&1 || continue
+      "$e" images --format '{{ '{{' }}.Repository{{ '}}' }}:{{ '{{' }}.Tag{{ '}}' }}' 2>/dev/null |
+        grep -E '^(localhost/)?thothnas-bcachefs-builder:' | xargs -r "$e" rmi >/dev/null 2>&1 || true
+    done
+  changed_when: false
+
+# Only modules tn-bcachefs-module installed (prebuilt or built in a
+# container): they carry its marker file
 - name: Find prebuilt bcachefs modules
   shell: ls -d /lib/modules/*/updates/.bcachefs-prebuilt-version 2>/dev/null | cut -d/ -f4 || true
   register: bcachefs_prebuilt_kernels

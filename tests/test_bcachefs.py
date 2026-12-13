@@ -6,8 +6,9 @@
 (built byte by byte here), sysfs values and sizes, ThothNAS's own lines in
 /etc/fstab (others kept, a missing last newline handled), the format
 command for a new filesystem (groups, failure domains, encryption), options
-written through sysfs, subvolumes kept inside their filesystem, and the
-saved unlock key. fstab, sysfs and the key folder are scratch ones;
+written through sysfs, subvolumes kept inside their filesystem, the saved
+unlock key, commands that can't wait for a passphrase, and how the kernel
+module is built (the choice, and why a build failed). fstab, sysfs and the key folder are scratch ones;
 bcachefs, wipefs and mount are faked. Runs without root:
 
     python3 tests/test_bcachefs.py
@@ -289,6 +290,90 @@ class OnAFilesystem(unittest.TestCase):
                 with self.subTest(d):
                     self.assertEqual(self.c.post(f"/bcachefs/api/fs/{UUID}/subvolumes", json=d).status_code, 400)
             self.assertEqual(run.call_count, 1)
+
+
+class NoPassphrasePrompt(unittest.TestCase):
+    """Since 1.40 bcachefs takes stdin on /dev/null as "started by init" and
+    waits on systemd-ask-password: every command gets an empty pipe."""
+    PIPE = ["sh", "-c", "[ -p /dev/stdin ] && ! read x"]
+
+    def test_captured(self):
+        self.assertEqual(bc._run(*self.PIPE)[0], 0)
+
+    def test_in_a_task(self):
+        from tasks import run_command
+        task = mock.Mock(cancelled=False)
+        self.assertEqual(run_command(task, self.PIPE, no_input=True), 0)
+
+    def test_streamed(self):
+        self.assertEqual(bc._stream(self.PIPE, lambda text: None), 0)
+
+
+class ModuleBuild(unittest.TestCase):
+    def setUp(self):
+        support.installed(self)
+        self.c = support.client(support.make_app((bc.bcachefs_bp, "/bcachefs")))
+        self.tasks = support.InlineTasks(bc)
+        self.tasks.__enter__()
+        self.addCleanup(self.tasks.__exit__)
+
+    def test_dpkg_state(self):
+        for status, want in (("install ok installed", "installed"), ("install ok half-configured", "failed"),
+                             ("install reinstreq unpacked", "failed"), ("deinstall ok config-files", "absent"),
+                             ("install ok triggers-pending", "installed"), ("", "absent")):
+            with self.subTest(status):
+                self.assertEqual(bc.dpkg_state(status), want)
+
+    def test_build_error_line(self):
+        rust = ("/var/lib/dkms/bcachefs/1.40/build/fs/Makefile:12: *** bcachefs requires Rust. "
+                "Missing: rustc >= 1.89 (found 1.85.0), bindgen.  Stop.")
+        self.assertEqual(bc.build_error_line(["make -C ...", "fs/super.c:3:1: error: oops", rust]),
+                         "bcachefs requires Rust. Missing: rustc >= 1.89 (found 1.85.0), bindgen")
+        self.assertEqual(bc.build_error_line(["CC x.o", "error[E0425]: cannot find value `gen`", "x"]),
+                         "error[E0425]: cannot find value `gen`")
+        self.assertEqual(bc.build_error_line(["CC x.o", "LD bcachefs.ko"]), "")
+
+    def test_rustc_versions(self):
+        self.assertEqual(bc.rustc_too_old("rustc 1.85.1 (4eb161250 2025-03-15)"), "1.85.1")
+        self.assertIsNone(bc.rustc_too_old("rustc 1.89.0 (29483883e 2025-08-04)"))
+        self.assertIsNone(bc.rustc_too_old("rustc 1.100.0"))
+        self.assertEqual(bc.rustc_too_old(""), "")
+
+    def test_container_build_error(self):
+        logs = support.scratch("bclogs-")
+        with mock.patch.object(bc, "BUILD_LOGS", logs):
+            with open(f"{logs}/6.17.1-pve.log", "w") as f:
+                f.write("tn-bcachefs-module container build\n\nError: short-name resolution failed\n# exit code: 125\n")
+            self.assertIn("short-name resolution failed", bc._container_build_error("6.17.1-pve"))
+            self.assertIn(f"{logs}/6.17.1-pve.log", bc._container_build_error("6.17.1-pve"))
+            self.assertIn("kernel headers for 9.9.9-none", bc._container_build_error("9.9.9-none"))
+
+    def test_choice_saved_and_applied(self):
+        with mock.patch.object(bc, "update_in_task", return_value=0) as update:
+            r = self.c.put("/bcachefs/api/modulebuild", json={"build": "container"})
+            self.assertEqual(r.status_code, 200, r.get_json())
+            self.assertIs(update.call_args.args[0], bc.FEATURE)
+            self.assertEqual(bc._module_build(), "container")
+            self.assertEqual(bc.FEATURE.hook_vars()["bcachefs_modulebuild"], "container")
+            for bad in ("chroot", "", None):
+                with self.subTest(bad):
+                    self.assertEqual(self.c.put("/bcachefs/api/modulebuild", json={"build": bad}).status_code, 400)
+            self.assertEqual(update.call_count, 1)
+            self.assertEqual(bc._module_build(), "container")
+
+    def test_switching_over_is_an_update(self):
+        dkms = {"installed": "install ok installed", "absent": ""}
+        for build, dkms_state, marker, why in (("container", "installed", "", "DKMS still builds it"),
+                                              ("dkms", "absent", "container:1:1.40.0-1", "built in a container"),
+                                              ("container", "absent", "container:1:1.40.0-1", ""),
+                                              ("auto", "installed", "", "")):
+            with self.subTest(build=build, dkms=dkms_state, marker=marker), \
+                 mock.patch.object(bc, "_kernel_without_module", return_value=""), \
+                 mock.patch.object(bc, "_module_build", return_value=build), \
+                 mock.patch.object(bc, "_marker", return_value=marker), \
+                 mock.patch.object(bc, "_run", return_value=(0, dkms[dkms_state], "")):
+                reason = bc._update_reason()
+                self.assertIn(why, reason) if why else self.assertEqual(reason, "")
 
 
 if __name__ == "__main__":

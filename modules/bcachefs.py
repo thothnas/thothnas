@@ -13,6 +13,7 @@ import glob
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import uuid as uuidlib
@@ -22,7 +23,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from auth import login_required, operate
 from db import get_db, get_settings, set_setting, insert_row, update_row
-from features import Feature, guard_blueprint, not_on_arm32, register
+from features import Feature, guard_blueprint, not_on_arm32, register, update_in_task
 from i18n import N_, gettext as _, ngettext
 from scheduler import sync_cron, valid_cron
 from tasks import attach, detach, run_command, start_task, task_response
@@ -38,6 +39,14 @@ FSTAB = "/etc/fstab"
 FSTAB_MARK = "# thothnas-bcachefs"
 LOG_FILE = "/var/log/thothnas-bcachefs.log"
 SUITES = ("bcachefs-tools-release", "bcachefs-tools-snapshot")
+# How a module is built when there's no prebuilt one; auto is DKMS unless
+# the toolchain it would get is too old (see bcachefs_prepare.yml)
+MODULE_BUILDS = ("auto", "dkms", "container")
+MODULE_DEFAULTS = "/etc/default/thothnas-bcachefs"
+BUILD_LOGS = "/var/lib/thothnas/bcachefs/build"
+# The oldest rustc the module builds with (bcachefs-tools 1.40 and newer;
+# fs/Makefile.rust's RUSTC_MIN)
+RUSTC_MIN = (1, 89, 0)
 UUID_RE = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 COMPRESSION = ("none", "lz4", "gzip", "zstd")
@@ -55,6 +64,17 @@ def _suite() -> str:
     return s if s in SUITES else SUITES[0]
 
 
+def _module_build() -> str:
+    b = get_settings("bcachefs_").get("modulebuild")
+    return b if b in MODULE_BUILDS else MODULE_BUILDS[0]
+
+
+def _build_in_use() -> str:
+    """dkms or container: what the last install chose (auto resolved)."""
+    m = re.search(r"(?m)^BCACHEFS_MODULE_BUILD=(\w+)", _read(MODULE_DEFAULTS))
+    return m.group(1) if m else "dkms"
+
+
 def _mounted_names() -> list:
     return [f["mountpoint"] for f in filesystems()]
 
@@ -63,6 +83,13 @@ def _in_use() -> str:
     m = _mounted_names()
     return _("bcachefs filesystems are mounted (%(paths)s); unmount them first", paths=', '.join(m)) if m else ""
 
+
+# No bcachefs command may wait for a passphrase: ThothNAS runs them
+# unattended. Since 1.40, stdin on /dev/null means "started by init" and the
+# question goes to systemd-ask-password with no timeout (mount or fsck of an
+# encrypted filesystem whose key isn't loaded, show-super without the key);
+# an empty pipe reads as a script with no answer, and it gives up. So every
+# command here gets one (_run, run_command's no_input, _stream).
 
 # bcachefs, modinfo and wipefs live in /usr/sbin
 ENV = {**os.environ, "PATH": os.environ.get("PATH", "/usr/bin:/bin") + ":/usr/sbin:/sbin"}
@@ -98,9 +125,20 @@ def _unavailable() -> str:
     return "" if distro == "debian" else "its packages are published for Debian only"
 
 
+def _marker(kver) -> str:
+    return _read(f"/lib/modules/{kver}/updates/.bcachefs-prebuilt-version").strip()
+
+
 def _update_reason() -> str:
     k = _kernel_without_module()
-    return _("kernel %(kernel)s has no bcachefs module yet; updating builds one", kernel=k) if k else ""
+    if k:
+        return _("kernel %(kernel)s has no bcachefs module yet; updating builds one", kernel=k)
+    chosen, dkms = _module_build(), dpkg_state(_run("dpkg-query", "-W", "-f=${Status}", "bcachefs-kernel-dkms")[1])
+    if chosen == "container" and dkms != "absent":
+        return _("the module is to be built in a container, but DKMS still builds it; updating switches over")
+    if chosen == "dkms" and _marker(os.uname().release).startswith("container:"):
+        return _("the module is to be built with DKMS, but it was built in a container; updating switches over")
+    return ""
 
 
 FEATURE = register(Feature(
@@ -112,11 +150,13 @@ FEATURE = register(Feature(
     pre_install="filesystems/bcachefs_prepare.yml",
     post_install="filesystems/bcachefs_loaded.yml",
     post_uninstall="filesystems/bcachefs_cleanup.yml",
-    hook_vars=lambda: {"bcachefs_suite": _suite()},
+    hook_vars=lambda: {"bcachefs_suite": _suite(), "bcachefs_modulebuild": _module_build()},
     install_note=N_("bcachefs-tools comes from apt.bcachefs.org, which is added to your apt sources if it isn't there. "
                     "bcachefs is no longer part of the Linux kernel: a prebuilt module for your kernel is downloaded "
-                    "from module.bcachefs.org when one exists, otherwise DKMS builds it (Proxmox kernels always), "
-                    "which can take several minutes."),
+                    "from module.bcachefs.org when one exists, otherwise it is built here (Proxmox kernels always), "
+                    "which can take several minutes. Since bcachefs 1.40 that build needs a newer Rust than Debian 13 "
+                    "has, so it runs in a container (with Docker if it's installed, otherwise Podman is added) "
+                    "unless DKMS can build it."),
     in_use=_in_use,
     update_reason=_update_reason,
     unavailable=_unavailable,
@@ -127,7 +167,8 @@ guard_blueprint(bcachefs_bp, "bcachefs")
 # --- Discovery ---
 
 def _run(*cmd, timeout=60):
-    return svc.capture(cmd, timeout=timeout, env=ENV)
+    # An empty pipe for stdin, never /dev/null (see ENV)
+    return svc.capture(cmd, timeout=timeout, env=ENV, input="")
 
 
 def _unescape(path):
@@ -411,7 +452,7 @@ def _unlock(task, device, passphrase) -> int:
     try:
         with os.fdopen(fd, "w") as f:
             f.write(passphrase)
-        return run_command(task, UNLOCK + ["-f", tmp, device], env=ENV)
+        return run_command(task, UNLOCK + ["-f", tmp, device], env=ENV, no_input=True)
     finally:
         os.unlink(tmp)
 
@@ -419,7 +460,7 @@ def _unlock(task, device, passphrase) -> int:
 def _mount(task, uuid, devices, boot) -> int:
     mnt = _mountpoint(uuid)
     os.makedirs(mnt, exist_ok=True)
-    rc = run_command(task, ["mount", "-t", "bcachefs", ":".join(devices), mnt], env=ENV)
+    rc = run_command(task, ["mount", "-t", "bcachefs", ":".join(devices), mnt], env=ENV, no_input=True)
     if rc == 0 and boot:
         fstab_add(uuid, mnt)
         task.write(f"Mounted at {mnt}, also at boot.\n")
@@ -436,17 +477,118 @@ def index():
     return render_template("bcachefs/index.html", compression=COMPRESSION, checksums=CHECKSUMS, states=DEVICE_STATES)
 
 
+def dpkg_state(status) -> str:
+    """installed, failed (unpacked or half-configured: what a DKMS build
+    failing in postinst leaves) or absent, from dpkg-query's ${Status}."""
+    word = (status.split() or [""])[-1]
+    if word in ("installed", "triggers-awaited", "triggers-pending"):
+        return "installed"
+    return "failed" if word in ("unpacked", "half-configured", "half-installed") else "absent"
+
+
+def build_error_line(lines) -> str:
+    """Why a module build failed, from its log: bcachefs's own "bcachefs
+    requires Rust ..." (it lists all that's missing), else the first
+    compiler or make error, else ""."""
+    first = ""
+    for line in lines:
+        line = line.strip()
+        m = re.search(r"(bcachefs requires Rust\..*?)(\s*\.\s*Stop\.)?$", line)
+        if m:
+            return m.group(1)
+        if not first and re.search(r"(\berror(\[E\d+\])?:|\*\*\*.*Stop\.)", line, re.I):
+            first = line
+    return first
+
+
+def rustc_too_old(version_output):
+    """The rustc version from `rustc --version` when older than RUSTC_MIN,
+    "" when there is none, None when it is new enough."""
+    m = re.match(r"rustc (\d+)\.(\d+)\.(\d+)", version_output.strip())
+    if not m:
+        return ""
+    v = tuple(int(x) for x in m.groups())
+    return ".".join(m.groups()) if v < RUSTC_MIN else None
+
+
+def _log_lines(path) -> list:
+    try:
+        with open(path, errors="replace") as f:
+            return f.read().splitlines()
+    except OSError:
+        return []
+
+
+def _container_build_error(kver) -> str:
+    log = f"{BUILD_LOGS}/{kver}.log"
+    lines = _log_lines(log)
+    why = build_error_line(lines)
+    if not why:
+        # No compiler error: the image or source step failed, and its last
+        # line says why (not the exit code line the helper adds)
+        why = next((l.strip() for l in reversed(lines) if l.strip() and not l.startswith("# exit code:")), "")
+    if why:
+        return _("%(reason)s (build log: %(log)s)", reason=why, log=log)
+    if not os.path.isfile(f"/lib/modules/{kver}/build/Makefile"):
+        return _("Missing: kernel headers for %(kernel)s.", kernel=kver)
+    if not any(shutil.which(e, path=ENV["PATH"]) for e in ("docker", "podman")):
+        return _("No container engine is installed. Update bcachefs on the Features page to add Podman.")
+    return _("No module has been built yet. Update bcachefs on the Features page to build it.")
+
+
+def _dkms_build_error(kver) -> str:
+    logs = glob.glob(f"/var/lib/dkms/bcachefs/*/{kver}/*/log/make.log") + glob.glob("/var/lib/dkms/bcachefs/*/build/make.log")
+    for log in sorted(logs, key=lambda p: os.path.getmtime(p) if os.path.exists(p) else 0, reverse=True):
+        lines = _log_lines(log)
+        why = build_error_line(lines)
+        if not why:
+            continue
+        # DKMS reuses build/ for every kernel, and its first line names
+        # which; a failure for another kernel need not apply to this one
+        m = re.search(r" for kernel (\S+)", lines[0] if lines else "")
+        if m and m.group(1) != kver:
+            continue
+        return _("%(reason)s (build log: %(log)s)", reason=why, log=log)
+    missing = []
+    if not os.path.isdir(f"/lib/modules/{kver}/build"):
+        missing.append(_("kernel headers for %(kernel)s", kernel=kver))
+    old = rustc_too_old(_run("rustc", "--version")[1])
+    want = ".".join(map(str, RUSTC_MIN))
+    if old == "":
+        missing.append(_("rustc %(version)s or newer", version=want))
+    elif old:
+        missing.append(_("rustc %(version)s or newer (installed: %(installed)s)", version=want, installed=old))
+    else:
+        sysroot = _run("rustc", "--print", "sysroot")[1].strip()
+        if not os.path.isdir(f"{sysroot}/lib/rustlib/src/rust/library"):
+            missing.append(_("rust-src for the installed rustc"))
+    if not shutil.which("bindgen", path=ENV["PATH"]):
+        missing.append("bindgen")
+    return _("Missing: %(what)s.", what=", ".join(missing)) if missing else ""
+
+
 def _module_state():
     kver = os.uname().release
     loaded = os.path.isdir("/sys/module/bcachefs")
-    prebuilt = os.path.exists(f"/lib/modules/{kver}/updates/.bcachefs-prebuilt-version")
-    rc, out, _x = _run("dpkg-query", "-W", "-f=${db:Status-Abbrev}", "bcachefs-kernel-dkms")
-    dkms = out.startswith("ii")
+    marker = _marker(kver)
+    dkms = dpkg_state(_run("dpkg-query", "-W", "-f=${Status}", "bcachefs-kernel-dkms")[1])
+    in_use = _build_in_use()
+    provider = ("container" if marker.startswith("container:") else "prebuilt" if marker
+                else "container" if in_use == "container" else "dkms" if dkms != "absent" else "none")
     rc_mi, mi, _x = _run("modinfo", "-k", kver, "-F", "version", "bcachefs")
     rc_v, ver, _x = _run("bcachefs", "version")
-    return {"kernel": kver, "loaded": loaded, "built": loaded or rc_mi == 0, "module_version": mi.strip(),
-            "provider": "prebuilt" if prebuilt else "dkms" if dkms else "none", "tools": ver.strip() if rc_v == 0 else "",
-            "newer_kernel_missing": _kernel_without_module()}
+    built = loaded or rc_mi == 0
+    error = ""
+    if not built:
+        error = (_container_build_error(kver) if provider == "container"
+                 else _dkms_build_error(kver) if provider == "dkms" else "")
+    return {"kernel": kver, "loaded": loaded, "built": built, "module_version": mi.strip(),
+            "provider": provider, "tools": ver.strip() if rc_v == 0 else "",
+            "newer_kernel_missing": _kernel_without_module(),
+            # The running kernel's package was removed (by autoremove, say):
+            # nothing can be built or loaded for it until a reboot
+            "kernel_removed": not os.path.isdir(f"/lib/modules/{kver}/kernel"),
+            "dkms": dkms, "build_error": error, "build": _module_build(), "build_in_use": in_use}
 
 
 def _repo_state():
@@ -488,11 +630,26 @@ def put_suite():
         with open(SOURCES, "w") as f:
             f.write(re.sub(r"(?m)^Suites:.*$", f"Suites: {suite}", text))
         task.write(f"Switched the bcachefs apt source to {suite}.\n")
-        rc = run_command(task, ["apt-get", "update"], env=ENV)
+        rc = run_command(task, ["apt-get", "update"], env=ENV, no_input=True)
         task.write("Newer packages from it arrive through the Updates page. Going from snapshot back to release "
                    "doesn't downgrade what is installed.\n")
         return rc
     return task_response(start_task("bcachefs packages", work))
+
+
+@bcachefs_bp.route("/api/modulebuild", methods=["PUT"])
+@login_required
+def put_modulebuild():
+    """Saves how the module is built and installs the feature again, which
+    switches the module over (and builds it in a container, if chosen)."""
+    build = str((request.get_json(silent=True) or {}).get("build", ""))
+    if build not in MODULE_BUILDS:
+        return jsonify({"error": _("unknown module build")}), 400
+    set_setting("bcachefs_modulebuild", build)
+
+    def work(task):
+        return update_in_task(FEATURE, task, note=f"Module build set to {build}; installing bcachefs again to apply it.")
+    return task_response(start_task("bcachefs module", work))
 
 
 @bcachefs_bp.route("/api/candidates")
@@ -555,7 +712,7 @@ def create():
 
     def work(task):
         for dev in devs:
-            if run_command(task, ["wipefs", "-a", dev], env=ENV):
+            if run_command(task, ["wipefs", "-a", dev], env=ENV, no_input=True):
                 return 1
         cmd = ["bcachefs", "format", "--force", f"--uuid={fs_uuid}", f"--replicas={replicas}"]
         if label:
@@ -587,7 +744,7 @@ def create():
                 cmd.append(f"--failure_domain={domain}")
             cmd.append(dev)
         try:
-            rc = run_command(task, cmd, env=ENV)
+            rc = run_command(task, cmd, env=ENV, no_input=True)
         finally:
             if pfile:
                 os.unlink(pfile)
@@ -623,7 +780,7 @@ def api_mount():
                 if _unlock(task, fs["devices"][0], passphrase):
                     return 1
             elif fs["autounlock"]:
-                if run_command(task, UNLOCK + ["-f", f"{KEYS_DIR}/{fs['uuid']}.key", fs["devices"][0]], env=ENV):
+                if run_command(task, UNLOCK + ["-f", f"{KEYS_DIR}/{fs['uuid']}.key", fs["devices"][0]], env=ENV, no_input=True):
                     return 1
         return _mount(task, fs["uuid"], fs["devices"], bool(d.get("boot", True)))
     return task_response(start_task(f"Mount bcachefs {fs['label'] or fs['uuid'][:8]}", work))
@@ -639,7 +796,7 @@ def api_unmount():
         return jsonify({"error": str(e)}), 404
 
     def work(task):
-        rc = run_command(task, ["umount", fs["mountpoint"]], env=ENV)
+        rc = run_command(task, ["umount", fs["mountpoint"]], env=ENV, no_input=True)
         if rc == 0:
             svc.note_mount("bcachefs", "/bcachefs/", fs["mountpoint"], on=False)
         if rc == 0 and d.get("boot_off") and fs["uuid"]:
@@ -825,10 +982,10 @@ def add_device(uuid):
         return jsonify({"error": _("group and failure domain names: letters, numbers, dot, dash, underscore")}), 400
 
     def work(task):
-        if run_command(task, ["wipefs", "-a", dev], env=ENV):
+        if run_command(task, ["wipefs", "-a", dev], env=ENV, no_input=True):
             return 1
         cmd = ["bcachefs", "device", "add", "--force"] + ([f"--label={label}"] if label else []) + [fs["mountpoint"], dev]
-        if run_command(task, cmd, env=ENV):
+        if run_command(task, cmd, env=ENV, no_input=True):
             return 1
         # device add takes --failure_domain but doesn't apply it
         if domain:
@@ -848,7 +1005,7 @@ def _set_domain(task, fs, slot, domain) -> int:
         return 0
     except OSError:
         return run_command(task, ["bcachefs", "set-fs-option", f"--failure_domain={domain}", f"--dev-idx={slot}",
-                                  fs["members"][slot]], env=ENV)
+                                  fs["members"][slot]], env=ENV, no_input=True)
 
 
 def _grown(fs) -> list:
@@ -936,7 +1093,7 @@ def device_action(uuid, slot, action):
         return task_response(start_task(f"Failure domain of {dev}", lambda task: _set_domain(task, fs, slot, domain)))
     else:
         return jsonify({"error": _("not possible for this device")}), 400
-    return task_response(start_task(f"{action.capitalize()} {dev}", lambda task: run_command(task, cmd, env=ENV)))
+    return task_response(start_task(f"{action.capitalize()} {dev}", lambda task: run_command(task, cmd, env=ENV, no_input=True)))
 
 
 # --- Subvolumes and snapshots ---
@@ -1035,7 +1192,7 @@ def delete_subvolume(uuid):
     if not _inside(fs, path):
         return jsonify({"error": _("not a subvolume of this filesystem")}), 400
     return task_response(start_task(f"Delete {path}", lambda task: run_command(
-        task, ["bcachefs", "subvolume", "delete", os.path.realpath(path)], env=ENV)))
+        task, ["bcachefs", "subvolume", "delete", os.path.realpath(path)], env=ENV, no_input=True)))
 
 
 def snapshot(source, prefix, readonly, write) -> tuple:
@@ -1122,7 +1279,7 @@ def damage_action(uuid, action):
     except (LookupError, ValueError) as e:
         return jsonify({"error": str(e)}), 400
     if action == "details":
-        return task_response(start_task(f"Damage of {path}", lambda task: run_command(task, ["bcachefs", "damage", path], env=ENV)))
+        return task_response(start_task(f"Damage of {path}", lambda task: run_command(task, ["bcachefs", "damage", path], env=ENV, no_input=True)))
     if action == "clear":
         rc, out, err = _run("bcachefs", "damage", "clear", path)
     elif action == "clear-all":
@@ -1137,11 +1294,12 @@ def damage_action(uuid, action):
 def _stream(cmd, write) -> int:
     write(f"$ {' '.join(cmd)}\n")
     try:
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.DEVNULL, env=ENV,
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, stdin=subprocess.PIPE, env=ENV,
                              start_new_session=True)
     except OSError as e:
         write(f"{e}\n")
         return 127
+    p.stdin.close()
     attach(p)
     for line in p.stdout:
         write(line)

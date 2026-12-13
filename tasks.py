@@ -143,21 +143,25 @@ def detach(proc):
         task.proc = None
 
 
-def run_command(task, cmd, cwd=None, env=None, timeout=None, shown=None, lines=None, pass_fds=()):
+def run_command(task, cmd, cwd=None, env=None, timeout=None, shown=None, lines=None, pass_fds=(), no_input=False):
     """Run cmd (list) inside a task, streaming merged stdout/stderr. Returns rc.
     shown replaces the command line printed first (bash -c is noise there).
     lines, when given, gets each output line and returns the text to show in
     its place (None for nothing), so machine output can become progress bars.
     pass_fds: file descriptors the command keeps (such as a directory it
-    reaches as /proc/self/fd/N)."""
+    reaches as /proc/self/fd/N). no_input gives it an empty pipe for stdin
+    instead of the server's /dev/null: some tools (bcachefs) take /dev/null
+    to mean "started by init" and wait for a passphrase with no timeout."""
     if getattr(task, "cancelled", False):
         return 130
     task.write(f"$ {shown or ' '.join(cmd)}\n")
     try:
         proc = subprocess.Popen(
             cmd, cwd=cwd, env=env, text=True, bufsize=1, start_new_session=True, pass_fds=pass_fds,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE if no_input else None,
         )
+        if no_input:
+            proc.stdin.close()
     except FileNotFoundError:
         task.write(f"Command not found: {cmd[0]}\n")
         return 127

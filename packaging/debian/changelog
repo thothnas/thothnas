@@ -1,3 +1,21 @@
+thothnas (1.0.1~rc6) stable; urgency=medium
+
+  * bcachefs: bcachefs 1.40's kernel module is written in Rust, newer than
+    Debian 13's, so when there is no ready-made module for your kernel (as
+    with Proxmox kernels) it can now be built in a Docker or Podman container
+    with its own toolchain. Settings has a new Build the module choice:
+    automatically (the default: DKMS when it can, otherwise a container),
+    with DKMS, or in a container. The module is built again for new kernels
+    and when bcachefs-tools is updated.
+  * bcachefs: Settings says why the module couldn't be built (the error from
+    the build log, or what is missing), when the DKMS package was left half
+    installed, and when the running kernel has been uninstalled.
+  * bcachefs: commands no longer wait forever for a passphrase on an
+    encrypted filesystem whose key isn't loaded (bcachefs 1.40 asks for one
+    when run in the background), and unlocking at boot logs why it failed.
+
+ -- Aaron Murray <aaron@thothnas.org>  Sun, 13 Dec 2026 12:00:00 +0000
+
 thothnas (1.0.1~rc5) stable; urgency=medium
 
   * Updates: the Automatic tab shows at once, even right after the

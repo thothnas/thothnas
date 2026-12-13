@@ -1,8 +1,50 @@
 ---
-# bcachefs feature post-install tasks: load the module and keep it working:
-# loaded at boot, encrypted filesystems unlocked before they are mounted, and
-# a prebuilt module fetched for each newly installed kernel (DKMS rebuilds
-# with its own kernel hook).
+# bcachefs feature post-install tasks: build the module in a container when
+# that was chosen, load it and keep it working: loaded at boot, encrypted
+# filesystems unlocked before they are mounted, and a prebuilt or
+# container-built module provided for each newly installed kernel and after
+# bcachefs-tools changes (DKMS rebuilds with its own hooks).
+
+# Read by tn-bcachefs-module, also from the kernel and apt hooks below
+- name: Save how the module is provided
+  copy:
+    dest: /etc/default/thothnas-bcachefs
+    mode: '0644'
+    content: |
+      # Written by ThothNAS (bcachefs feature); changes are overwritten.
+      BCACHEFS_MODULE_CHANNEL={{ bcachefs_channel }}
+      BCACHEFS_MODULE_BUILD={{ 'container' if bcachefs_container else 'dkms' }}
+
+# Every installed kernel with headers (their hook builds for later ones).
+# The first build also builds the toolchain image, which takes a few minutes.
+- name: Build the bcachefs module in a container
+  shell: |
+    rc=0
+    for d in /lib/modules/*/; do
+      k=$(basename "$d")
+      [ -e "/boot/vmlinuz-$k" ] && [ -d "$d/kernel" ] || continue
+      [ "$k" = {{ ansible_facts.kernel | quote }} ] || [ -e "$d/build/Makefile" ] || continue
+      {{ thothnas_bin }}/tn-bcachefs-module install "$k" || {
+        log=/var/lib/thothnas/bcachefs/build/$k.log
+        if [ "$k" = {{ ansible_facts.kernel | quote }} ]; then
+          rc=1
+          # The reason, here where the error of the install shows it
+          [ -f "$log" ] && { echo "--- end of $log:"; tail -n 25 "$log"; } >&2
+        fi
+        echo "No bcachefs module for kernel $k: see $log" >&2
+      }
+    done
+    exit $rc
+  register: bcachefs_container_build
+  changed_when: bcachefs_container_build.stderr is search('installed (prebuilt|container-built)')
+  failed_when: false
+  when: bcachefs_container
+
+- name: Show the container build
+  debug:
+    msg: "{{ bcachefs_container_build.stderr_lines }}"
+  when: bcachefs_container and bcachefs_container_build.stderr_lines | length > 0
+
 - name: Check a bcachefs module exists for {{ ansible_facts.kernel }}
   command: modinfo -k {{ ansible_facts.kernel }} bcachefs
   register: bcachefs_modinfo
@@ -13,7 +55,10 @@
   fail:
     msg: >-
       No bcachefs kernel module is available for {{ ansible_facts.kernel }}.
-      If DKMS was used, its build log is in /var/lib/dkms/bcachefs/*/build/make.log.
+      {{ ('The container build log is /var/lib/thothnas/bcachefs/build/' + ansible_facts.kernel + '.log.')
+         if bcachefs_container else
+         'If DKMS was used, its build log is in /var/lib/dkms/bcachefs/*/build/make.log. bcachefs 1.40 and newer
+          need rustc 1.89 or newer to build with DKMS; choosing the container build on the bcachefs page avoids that.' }}
   when: bcachefs_modinfo.rc != 0
 
 - name: Load the bcachefs module
@@ -56,25 +101,62 @@
     enabled: true
     daemon_reload: true
 
-# A prebuilt module is built for one kernel; DKMS has its own hook. When the
-# mirror has nothing for a new kernel yet, the Features page offers to
-# update bcachefs, which switches to DKMS.
-- name: Fetch a prebuilt module for new kernels
+# A prebuilt or container-built module is for one kernel; DKMS has its own
+# hook. A container build runs here, like DKMS, so the module is there before
+# a reboot, when the kernel's headers already are; when they come later, the
+# headers hook builds it. When there is still no module, the Features page
+# offers to update bcachefs.
+- name: Provide a module for new kernels
   copy:
     dest: /etc/kernel/postinst.d/zz-thothnas-bcachefs
     mode: '0755'
     content: |
       #!/bin/sh
       # Added by ThothNAS (bcachefs feature): fetch the prebuilt bcachefs
-      # module for a newly installed kernel. Args: kernel version, image path.
+      # module for a newly installed kernel, or build it in a container.
+      # Args: kernel version, image path.
       [ -n "$1" ] && [ -d "/lib/modules/$1" ] || exit 0
       [ -x {{ thothnas_bin }}/tn-bcachefs-module ] || exit 0
-      # The same channel as the bcachefs-tools packages
-      channel=release
-      grep -qrs 'bcachefs-tools-snapshot' /etc/apt/sources.list /etc/apt/sources.list.d/ && channel=snapshot
-      BCACHEFS_MODULE_CHANNEL=$channel {{ thothnas_bin }}/tn-bcachefs-module install "$1" ||
-        echo "zz-thothnas-bcachefs: no prebuilt bcachefs module for $1 yet; update bcachefs on the ThothNAS Features page to build it with DKMS" >&2
+      {{ thothnas_bin }}/tn-bcachefs-module install "$1" ||
+        echo "zz-thothnas-bcachefs: no bcachefs module for $1 yet; update bcachefs on the ThothNAS Features page" >&2
       exit 0
+
+# Debian's headers packages run these hooks when the folder is there; DKMS
+# makes it, but isn't installed for a container build
+- name: Add the folder for kernel headers hooks
+  file:
+    path: /etc/kernel/header_postinst.d
+    state: directory
+    mode: '0755'
+
+- name: Build the module when a kernel's headers arrive
+  copy:
+    dest: /etc/kernel/header_postinst.d/zz-thothnas-bcachefs
+    mode: '0755'
+    content: |
+      #!/bin/sh
+      # Added by ThothNAS (bcachefs feature): in container mode, build the
+      # bcachefs module once a kernel's headers are installed. The kernel's
+      # own hook can run before them. Args: kernel version.
+      [ -n "$1" ] && [ -d "/lib/modules/$1" ] || exit 0
+      [ -x {{ thothnas_bin }}/tn-bcachefs-module ] || exit 0
+      grep -qs '^BCACHEFS_MODULE_BUILD=container' /etc/default/thothnas-bcachefs || exit 0
+      [ -f "/lib/modules/$1/updates/bcachefs.ko" ] && exit 0
+      {{ thothnas_bin }}/tn-bcachefs-module install "$1" ||
+        echo "zz-thothnas-bcachefs: no bcachefs module for $1; see /var/lib/thothnas/bcachefs/build/$1.log" >&2
+      exit 0
+
+# DKMS rebuilds when bcachefs-kernel-dkms is upgraded with bcachefs-tools;
+# nothing does that for a container build, so after each apt run
+# tn-bcachefs-module rebuilds modules built for another version (in the
+# background, once apt is done). It does nothing in DKMS mode.
+- name: Rebuild container-built modules after bcachefs-tools changes
+  copy:
+    dest: /etc/apt/apt.conf.d/80thothnas-bcachefs
+    mode: '0644'
+    content: |
+      // Added by ThothNAS (bcachefs feature)
+      DPkg::Post-Invoke { "if [ -x {{ thothnas_bin }}/tn-bcachefs-module ]; then {{ thothnas_bin }}/tn-bcachefs-module stale || true; fi"; };
 
 - name: Get bcachefs-tools version
   command: bcachefs version
@@ -86,4 +168,4 @@
   debug:
     msg:
       - "bcachefs-tools {{ bcachefs_version.stdout | trim }}"
-      - "module: {{ (bcachefs_modinfo.stdout_lines | select('match', '^version:') | first | default('version: ?')) }} ({{ 'DKMS' if bcachefs_dkms else 'prebuilt' }})"
+      - "module: {{ (bcachefs_modinfo.stdout_lines | select('match', '^version:') | first | default('version: ?')) }} ({{ 'DKMS' if bcachefs_dkms else 'container' if bcachefs_container and bcachefs_container_build.stderr | default('') is search('container-built') else 'prebuilt' }})"

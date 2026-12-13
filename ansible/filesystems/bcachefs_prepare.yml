@@ -8,11 +8,21 @@
 #              kernel from module.bcachefs.org (Debian amd64/arm64 kernels).
 #   dkms     - bcachefs-kernel-dkms builds it, with headers for the running
 #              kernel (Proxmox and other kernels without a prebuilt module).
-# Once DKMS provides the module it stays the provider. DKMS and the headers
-# go into the feature's metapackage through extra_packages, so uninstalling
-# bcachefs removes them again.
+#              Since 1.40 the module is Rust and needs rustc 1.89 or newer,
+#              the matching rust-src and bindgen; Debian 13 has rustc 1.85.
+#   container - tn-bcachefs-module builds it in a Docker or Podman container
+#              with its own toolchain (in bcachefs_loaded.yml, once Podman is
+#              installed), from bcachefs-kernel-dkms's source, never
+#              installing that package.
+# Once DKMS provides the module it stays the provider, unless the container
+# build is chosen. DKMS, the headers and Podman go into the feature's
+# metapackage through extra_packages, so uninstalling bcachefs removes them
+# again.
 #
-# Vars: bcachefs_suite (bcachefs-tools-release or bcachefs-tools-snapshot)
+# Vars: bcachefs_suite (bcachefs-tools-release or bcachefs-tools-snapshot),
+#       bcachefs_modulebuild (auto, dkms or container: how a module is built
+#       when there is no prebuilt one; auto is DKMS unless the toolchain it
+#       would get is too old for the module)
 - name: Check distribution
   fail:
     msg: "bcachefs packages are published for Debian only, not {{ ansible_facts.distribution }}"
@@ -23,6 +33,7 @@
     bcachefs_channel: "{{ 'snapshot' if bcachefs_suite == 'bcachefs-tools-snapshot' else 'release' }}"
     bcachefs_sources: /etc/apt/sources.list.d/thothnas-bcachefs.sources
     bcachefs_keyring: /etc/apt/keyrings/thothnas-bcachefs.asc
+    bcachefs_build_setting: "{{ bcachefs_modulebuild | default('auto') }}"
 
 - name: Update package lists
   include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
@@ -78,6 +89,11 @@
           Components: main
           Signed-By: {{ bcachefs_keyring }}
 
+- name: Update package lists
+  include_tasks: "{{ playbook_dir }}/../common/apt_update.yml"
+
+# ii is installed; iU or iF is a package whose module build failed in its
+# postinst, which makes every later apt run try (and fail) again
 - name: Check whether DKMS already provides the module
   command: dpkg-query -W -f=${db:Status-Abbrev} bcachefs-kernel-dkms
   register: bcachefs_dkms_status
@@ -85,19 +101,90 @@
   failed_when: false
   check_mode: false
 
+# Prints container when bcachefs-kernel-dkms's module is Rust (1.40 and
+# newer) and the rustc there or to be installed is older than it needs
+- name: Check whether DKMS can build the module here
+  shell: |
+    cand() { apt-cache policy "$1" | sed -n 's/^  Candidate: //p'; }
+    dkms=$(cand bcachefs-kernel-dkms)
+    case "$dkms" in ''|'(none)') echo dkms; exit 0 ;; esac
+    rustc=$(rustc --version 2>/dev/null | awk '{print $2}')
+    [ -n "$rustc" ] || rustc=$(cand rustc)
+    if dpkg --compare-versions "${dkms#*:}" ge 1.40~ &&
+       ! dpkg --compare-versions "${rustc#*:}" ge 1.89~; then
+      echo container
+    else
+      echo dkms
+    fi
+  environment:
+    LC_ALL: C
+  register: bcachefs_toolchain
+  changed_when: false
+  check_mode: false
+  when: bcachefs_build_setting == 'auto' and bcachefs_dkms_status.stdout[:1] != 'i'
+
+- name: Decide how a module is built
+  set_fact:
+    bcachefs_container: >-
+      {{ (bcachefs_build_setting == 'container'
+          or (bcachefs_build_setting == 'auto' and bcachefs_dkms_status.stdout[:1] != 'i'
+              and bcachefs_toolchain.stdout | default('') | trim == 'container')
+          or (bcachefs_build_setting == 'auto' and bcachefs_dkms_status.stdout[:2] in ['iU', 'iF', 'iH'])) | bool }}
+
+# A container-built module and a DKMS one would be two bcachefs modules for
+# one kernel, and a DKMS package whose build fails breaks every apt run.
+# Removing it takes the feature's metapackage with it; the install puts that
+# back without it.
+- name: Remove bcachefs-kernel-dkms for the container build
+  apt:
+    name: bcachefs-kernel-dkms
+    state: absent
+    purge: true
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  when: bcachefs_container and bcachefs_dkms_status.stdout[:1] in ['i', 'r']
+
+- name: Check DKMS again
+  command: dpkg-query -W -f=${db:Status-Abbrev} bcachefs-kernel-dkms
+  register: bcachefs_dkms_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Back from the container build: its modules go, so DKMS (or a prebuilt
+# module) takes over
+- name: Remove container-built modules
+  shell: |
+    for m in /lib/modules/*/updates/.bcachefs-prebuilt-version; do
+      [ -f "$m" ] && grep -q '^container:' "$m" || continue
+      d=$(dirname "$m"); k=$(basename "$(dirname "$d")")
+      rm -f "$d/bcachefs.ko" "$m"
+      depmod -a "$k" || true
+      echo "$k"
+    done
+  register: bcachefs_container_removed
+  changed_when: bcachefs_container_removed.stdout != ""
+  when: not bcachefs_container
+
 # Exits non-zero when module.bcachefs.org has no module for this kernel
 - name: Try a prebuilt module for {{ ansible_facts.kernel }}
   command: "{{ thothnas_bin }}/tn-bcachefs-module install {{ ansible_facts.kernel }}"
   environment:
     BCACHEFS_MODULE_CHANNEL: "{{ bcachefs_channel }}"
+    # Only a prebuilt one here: the container build waits for Podman
+    BCACHEFS_MODULE_BUILD: dkms
   register: bcachefs_prebuilt
   changed_when: bcachefs_prebuilt.stderr is search('installed prebuilt')
   failed_when: false
   when: not bcachefs_dkms_status.stdout.startswith('ii')
 
+- name: Decide whether the module is built here
+  set_fact:
+    bcachefs_local: "{{ bcachefs_dkms_status.stdout.startswith('ii') or bcachefs_prebuilt.rc | default(1) != 0 }}"
+
 - name: Decide how the module is provided
   set_fact:
-    bcachefs_dkms: "{{ bcachefs_dkms_status.stdout.startswith('ii') or bcachefs_prebuilt.rc | default(1) != 0 }}"
+    bcachefs_dkms: "{{ bcachefs_local and not bcachefs_container }}"
 
 # bcachefs-kernel-dkms depends on headers >= 6.16; without this check apt
 # fails later with a long dependency error
@@ -109,18 +196,22 @@
       (Debian backports or Proxmox), reboot into it, then install bcachefs again.
   # The version part of 6.12.113+deb13-amd64 or 6.8.12-4-pve (a '\1' in
   # regex_replace here became a control character, so the test always failed)
-  when: bcachefs_dkms and ansible_facts.kernel.split('-')[0].split('+')[0] is version('6.16', '<')
+  when: bcachefs_local and ansible_facts.kernel.split('-')[0].split('+')[0] is version('6.16', '<')
 
 - name: Report how the bcachefs module is provided
   debug:
     msg: >-
       {{ 'bcachefs-kernel-dkms is installed and keeps building the module' if bcachefs_dkms_status.stdout.startswith('ii') else
+         ('No prebuilt module for kernel ' + ansible_facts.kernel + ': building it in a container, which takes several '
+          + 'minutes the first time (the toolchain image is built too)') if bcachefs_local and bcachefs_container else
          ('No prebuilt module for kernel ' + ansible_facts.kernel + ': building it with DKMS, which can take several minutes')
          if bcachefs_dkms else
          ('Using the prebuilt module for kernel ' + ansible_facts.kernel + ' from module.bcachefs.org') }}
 
+# The container build needs headers too, for this kernel and the next ones
+# (their header hook builds for them), even while a prebuilt module serves
 - name: Add DKMS and kernel headers
-  when: bcachefs_dkms
+  when: bcachefs_dkms or bcachefs_container
   block:
     - name: Get package architecture
       command: dpkg --print-architecture
@@ -159,11 +250,19 @@
       changed_when: false
       check_mode: false
 
-    - name: Build the bcachefs module with DKMS
+    # Docker (the Docker feature's) is used when it's there
+    - name: Look for a container engine
+      shell: command -v docker || command -v podman || true
+      register: bcachefs_engine
+      changed_when: false
+      check_mode: false
+
+    - name: Build the bcachefs module with DKMS or in a container
       set_fact:
         extra_packages: >-
-          {{ ['bcachefs-kernel-dkms'] + kernel_header_pkgs
-             + ([headers_meta.stdout | trim] if headers_meta.stdout | trim else []) }}
+          {{ ([] if bcachefs_container else ['bcachefs-kernel-dkms']) + kernel_header_pkgs
+             + ([headers_meta.stdout | trim] if headers_meta.stdout | trim else [])
+             + (['podman'] if bcachefs_container and not bcachefs_engine.stdout | trim else []) }}
         package_versions: "{{ kernel_header_versions }}"
 
 - name: Update package lists

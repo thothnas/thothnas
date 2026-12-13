@@ -28,8 +28,8 @@ SUPPORTED_FS = ["ext4", "xfs", "btrfs", "zfs", "bcachefs"]
 _mount_lock = threading.Lock()
 
 
-def _run(*args, timeout=30) -> dict:
-    rc, out, err = svc.capture(args, timeout=timeout)
+def _run(*args, timeout=30, input=None) -> dict:
+    rc, out, err = svc.capture(args, timeout=timeout, input=input)
     return {"ok": rc == 0, "stdout": out.strip(), "stderr": err.strip(), "rc": rc}
 
 
@@ -864,7 +864,9 @@ def check_fs():
     elif fstype == "btrfs":
         r = _run("btrfs", "check", "--readonly", device, timeout=120)
     elif fstype == "bcachefs":
-        r = _run("bcachefs", "fsck", device, timeout=120)
+        # An empty pipe, not /dev/null, or an encrypted one waits for its
+        # passphrase (see modules/bcachefs.py)
+        r = _run("bcachefs", "fsck", device, timeout=120, input="")
     elif fstype == "zfs_member":
         # A pool is checked as a whole (a scrub, on Storage › ZFS): show its
         # state and errors, which is what a check of one disk can tell

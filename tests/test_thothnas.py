@@ -3359,6 +3359,12 @@ def t_bcachefs_read(ctx):
     st = c.get("/bcachefs/api/state")
     assert st["module"]["kernel"] and st["suite"] in ("bcachefs-tools-release", "bcachefs-tools-snapshot"), st["module"]
     assert st["module"]["tools"], f"bcachefs-tools not found: {st['module']}"
+    m = st["module"]
+    assert m["build"] in ("auto", "dkms", "container") and m["build_in_use"] in ("dkms", "container"), m
+    assert m["provider"] in ("prebuilt", "container", "dkms", "none") and m["dkms"] in ("installed", "failed", "absent"), m
+    # A module that's missing says why (or it's a fresh install with nothing tried yet)
+    assert m["built"] or m["build_error"] or m["kernel_removed"] or m["provider"] == "none", m
+    c.put("/bcachefs/api/modulebuild", {"build": "chroot"}, expect=400)
     for f in st["filesystems"] + st["unmounted"]:
         assert UUID_RX.match(f["uuid"]) and f["devices"], f
     assert isinstance(c.get("/bcachefs/api/candidates"), list)
