@@ -62,7 +62,11 @@ The buttons on each row, from left to right:
 - **Check FS** checks the filesystem for errors and repairs them. It has to be
   unmounted first.
 - **SMART** shows the disk's own health report (see
-  [Hardware](08-system.md#hardware)).
+  [Hardware](08-system.md#hardware)) and its past self-tests. **Run short test**
+  (a couple of minutes) or **Run long test** (hours on a big disk; the report says
+  how long) has the disk test itself now, on top of the tests the **smart**
+  feature schedules. The disk stays usable meanwhile. Open **SMART** again to see
+  how far it got and, once it ends, the result; **Stop test** cancels it.
 
 Greyed-out buttons mean the disk is in use, for example by the running system,
 and can't be changed.
