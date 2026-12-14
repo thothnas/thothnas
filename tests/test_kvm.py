@@ -632,5 +632,54 @@ class Consoles(unittest.TestCase):
         self.assertFalse(os.path.exists(run))
 
 
+class DeletePoolStorage(unittest.TestCase):
+    """Deleting a pool's storage that's already gone succeeds, so the pool can be removed."""
+
+    def setUp(self):
+        support.installed(self)
+        self.dir = support.scratch("kvm-pools")
+        self.virsh = []
+        self.xml = ""
+
+        def virsh(*a, **kw):
+            self.virsh.append(a)
+            if a[0] == "pool-dumpxml":
+                return self.xml, "", 0
+            return "", "error: cannot delete", 1
+        p = mock.patch.object(kvm, "_virsh", side_effect=virsh)
+        p.start()
+        self.addCleanup(p.stop)
+        self.c = support.client(support.make_app((kvm.kvm_bp, "/kvm")))
+
+    def delete(self):
+        return self.c.post("/kvm/api/pools/p1/command", json={"command": "delete"}).get_json()
+
+    def test_missing_folder(self):
+        self.xml = f'<pool type="dir"><name>p1</name><target><path>{self.dir}/gone</path></target></pool>'
+        self.assertTrue(self.delete()["ok"])
+        self.assertNotIn(("pool-delete", "p1"), self.virsh)
+
+    def test_folder_there(self):
+        self.xml = f'<pool type="dir"><name>p1</name><target><path>{self.dir}</path></target></pool>'
+        self.assertFalse(self.delete()["ok"], "libvirt's own answer")
+        self.assertIn(("pool-delete", "p1"), self.virsh)
+
+    def test_volume_group(self):
+        self.xml = '<pool type="logical"><name>p1</name><source><name>vg1</name></source></pool>'
+        with mock.patch.object(kvm.shutil, "which", return_value="/sbin/vgs"), \
+                mock.patch.object(kvm, "_run", return_value=("", 'Volume group "vg1" not found', 5)) as run:
+            self.assertTrue(self.delete()["ok"])
+        self.assertEqual(run.call_args[0][0][-1], "vg1")
+        with mock.patch.object(kvm.shutil, "which", return_value="/sbin/vgs"), \
+                mock.patch.object(kvm, "_run", return_value=("", "permission denied", 5)):
+            self.assertFalse(self.delete()["ok"], "only a definite no counts")
+
+    def test_dataset(self):
+        self.xml = '<pool type="zfs"><name>p1</name><source><name>tank/vms</name></source></pool>'
+        with mock.patch.object(kvm.shutil, "which", return_value="/sbin/zfs"), \
+                mock.patch.object(kvm, "_run", return_value=("", "cannot open 'tank/vms': dataset does not exist", 1)):
+            self.assertTrue(self.delete()["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

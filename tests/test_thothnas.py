@@ -7975,6 +7975,23 @@ def t_d_kvm_repair(ctx):
 
 
 @test("kvm", "disposable")
+def t_d_kvm_pool_gone(ctx):
+    """A pool whose folder is already gone is removed with its storage, as the page does it"""
+    need_feature(ctx, "kvm")
+    c, pool = ctx.c, f"{PREFIX}-gonepool"
+    path = f"{ctx.scratch}/{pool}"
+    c.ok("POST", "/kvm/api/pools", {"name": pool, "type": "dir", "path": path})
+    ctx.cleanup(c.post, f"/kvm/api/pools/{pool}/command", {"command": "undefine"})
+    ctx.cleanup(c.post, f"/kvm/api/pools/{pool}/command", {"command": "stop"})
+    c.ok("POST", f"/kvm/api/pools/{pool}/command", {"command": "stop"})
+    ctx.sh(f"rmdir {shlex.quote(path)}")
+    ctx.step("delete storage that's gone")
+    c.ok("POST", f"/kvm/api/pools/{pool}/command", {"command": "delete"})
+    c.ok("POST", f"/kvm/api/pools/{pool}/command", {"command": "undefine"})
+    assert pool not in ctx.sh("virsh -c qemu:///system pool-list --all --name").split()
+
+
+@test("kvm", "disposable")
 def t_d_kvm_restore(ctx):
     """VM backup restored as a copy, restore point deleted, VM moved to another pool"""
     need_feature(ctx, "kvm")

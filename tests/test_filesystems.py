@@ -351,7 +351,7 @@ class Smart(unittest.TestCase):
                 mock.patch.object(fs.shutil, "which", return_value="/usr/sbin/smartctl"), \
                 mock.patch.object(fs, "_run", return_value={"ok": False, "rc": 1, "stdout": out, "stderr": ""}) as run:
             r = c.get("/filesystems/api/smart/dev/mtdblock0")
-        self.assertEqual(run.call_args.args, ("smartctl", "-H", "-i", "-A", "/dev/mtdblock0"))
+        self.assertEqual(run.call_args_list[0].args, ("smartctl", "-H", "-i", "-A", "-l", "selftest", "/dev/mtdblock0"))
         self.assertIn("Unable to detect", r.get_json()["output"])
         with support.db.get_db() as conn:
             self.assertEqual(conn.execute("SELECT COUNT(*) FROM error_log").fetchone()[0], 0)
@@ -379,6 +379,55 @@ class Smart(unittest.TestCase):
             self.assertTrue(fs.smart_device("/dev/nvme0"))
             self.assertTrue(fs.smart_device("/dev/sg2"))
             self.assertFalse(fs.smart_device("/dev/mem"))
+
+    def test_selftest_status(self):
+        """The running test and a long test's length, from smartctl's JSON (ATA and NVMe)."""
+        ata = '{"ata_smart_data": {"self_test": {"status": {"remaining_percent": 70}, "polling_minutes": {"extended": 512}}}}'
+        nvme = '{"nvme_self_test_log": {"current_self_test_operation": {"value": 2}, "current_self_test_completion_percent": 40}}'
+        for out, want in ((ata, {"running": True, "remaining": 70, "long_minutes": 512}),
+                          (nvme, {"running": True, "remaining": 60}),
+                          ('{"ata_smart_data": {"self_test": {"status": {"value": 0}}}}', {}),
+                          ("not json", {})):
+            with mock.patch.object(fs, "_run", return_value={"ok": True, "rc": 0, "stdout": out, "stderr": ""}):
+                self.assertEqual(fs._selftest_status("/dev/sda"), want)
+
+    def test_last_selftest(self):
+        """The newest log entry, shown above the report whose end it would be at."""
+        ata = {"ata_smart_self_test_log": {"standard": {"table": [
+            {"type": {"string": "Short offline"}, "status": {"string": "Completed without error", "passed": True},
+             "lifetime_hours": 1200},
+            {"type": {"string": "Extended offline"}, "status": {"string": "Completed: read failure", "passed": False}}]}}}
+        self.assertEqual(fs._last_selftest(ata), {"type": "Short offline", "result": "Completed without error",
+                                                  "passed": True, "hours": 1200})
+        nvme = {"nvme_self_test_log": {"table": [{"self_test_code": {"string": "Extended"},
+                                                  "self_test_result": {"value": 7, "string": "Completed: failed segment"},
+                                                  "power_on_hours": 50}]}}
+        self.assertFalse(fs._last_selftest(nvme)["passed"])
+        self.assertEqual(fs._last_selftest({}), {})
+
+    def test_run_test(self):
+        """A short or long self-test started by hand, or one stopped; nothing else."""
+        c = support.client(support.make_app((fs.filesystems_bp, "/filesystems")))
+        ok = {"ok": True, "rc": 0, "stdout": "Testing has begun.", "stderr": ""}
+        with mock.patch.object(fs, "smart_device", return_value=True), \
+                mock.patch.object(fs.shutil, "which", return_value="/usr/sbin/smartctl"), \
+                mock.patch.object(fs, "_run", return_value=ok) as run:
+            for kind, args in (("short", ("-t", "short")), ("long", ("-t", "long")), ("stop", ("-X",))):
+                r = c.post("/filesystems/api/smart/test", json={"device": "/dev/sda", "kind": kind})
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(run.call_args.args, ("smartctl", *args, "/dev/sda"))
+            run.reset_mock()
+            for body in ({"device": "/dev/sda", "kind": "offline"}, {"device": "/dev/sda", "kind": "-d"}):
+                self.assertEqual(c.post("/filesystems/api/smart/test", json=body).status_code, 400)
+            run.assert_not_called()
+            run.return_value = {"ok": False, "rc": 4, "stdout": "", "stderr": "SMART command failed"}
+            r = c.post("/filesystems/api/smart/test", json={"device": "/dev/sda", "kind": "long"})
+            self.assertEqual(r.status_code, 500)
+            self.assertIn("command failed", r.get_json()["error"])
+        with mock.patch.object(fs, "_run") as run:
+            r = c.post("/filesystems/api/smart/test", json={"device": "/etc/shadow", "kind": "long"})
+        self.assertEqual(r.status_code, 400)
+        run.assert_not_called()
 
     def test_no_smartctl(self):
         """smartmontools isn't a dependency: say which feature brings it."""
