@@ -2037,7 +2037,36 @@ def pool_command(name):
     }
     if cmd not in valid:
         return jsonify({"error": _("Unknown command: %(name)s", name=cmd)}), 400
+    if cmd == "delete":
+        # Deleting what's already gone is done: libvirt fails on a missing folder,
+        # volume group or dataset, which would leave the pool impossible to remove.
+        xml, _e, rc = _virsh("pool-dumpxml", name)
+        if rc == 0 and _pool_storage_gone(xml):
+            return jsonify({"ok": True, "stdout": "", "stderr": ""})
     return _result(*_virsh(*valid[cmd]))
+
+
+def _pool_storage_gone(xml) -> bool:
+    """Whether a pool's own storage no longer exists. Only a definite no counts:
+    a check that can't run (no lvm or zfs tools, bad XML) says it's there."""
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return False
+    kind = root.get("type")
+    if kind in ("dir", "fs", "netfs"):
+        path = root.findtext("target/path")
+        return bool(path) and path.startswith("/") and not os.path.lexists(path)
+    source = root.findtext("source/name") or ""
+    if not source or source.startswith("-"):
+        return False
+    if kind == "logical" and shutil.which("vgs"):
+        _o, err, rc = _run(["vgs", "--noheadings", "-o", "vg_name", source])
+        return rc != 0 and "not found" in err.lower()
+    if kind == "zfs" and shutil.which("zfs"):
+        _o, err, rc = _run(["zfs", "list", "-H", "-o", "name", source])
+        return rc != 0 and "does not exist" in err.lower()
+    return False
 
 
 @kvm_bp.route("/api/pools/<name>/fixperms", methods=["POST"])
