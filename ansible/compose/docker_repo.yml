@@ -64,6 +64,26 @@
         mode: '0644'
         force: true
 
+    # Docker builds for a release only some time after it's out, and a suite
+    # it doesn't have breaks apt update for every later install; until then
+    # the newest release it supports does
+    - name: Check that Docker has packages for this release
+      uri:
+        url: "{{ docker_repo_url }}/dists/{{ ansible_facts.distribution_release }}/Release"
+        method: HEAD
+        status_code: [200, 404]
+      register: docker_release_check
+
+    - name: Choose the Docker suite
+      set_fact:
+        docker_suite: "{{ ansible_facts.distribution_release if docker_release_check.status == 200
+                          else ('resolute' if ansible_facts.distribution == 'Ubuntu' else 'trixie') }}"
+
+    - name: Report the Docker suite used instead
+      debug:
+        msg: "Docker has no packages for {{ ansible_facts.distribution_release }} yet; using {{ docker_suite }}'s"
+      when: docker_suite != ansible_facts.distribution_release
+
     # A docker.list from a manual install would conflict with the .sources file below
     - name: Remove legacy Docker repository file
       file:
@@ -77,7 +97,7 @@
         content: |
           Types: deb
           URIs: {{ docker_repo_url }}
-          Suites: {{ ansible_facts.distribution_release }}
+          Suites: {{ docker_suite }}
           Components: stable
           Architectures: {{ dpkg_arch.stdout }}
           Signed-By: {{ docker_keyring }}
