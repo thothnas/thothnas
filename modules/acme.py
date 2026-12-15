@@ -293,9 +293,10 @@ def state():
     s["has_dns_env"] = bool(_settings()["dns_env"])
     r = svc.tail(LOG_FILE, 200)
     c = load_config()
+    providers = _providers()
     return jsonify({"settings": s, "cert": _cert_info(), "cert_file": CERT, "key_file": KEY,
                     "web_uses_it": web_uses_it(), "use_https": c.use_https,
-                    "providers": _providers(), "common": COMMON_DNS, "log": r})
+                    "providers": providers, "common": [p for p in COMMON_DNS if p in providers], "log": r})
 
 
 def _providers() -> list:
@@ -303,8 +304,9 @@ def _providers() -> list:
         r = subprocess.run(["lego", "dnshelp"], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired):
         return list(COMMON_DNS)
-    m = re.search(r"All DNS codes:\s*\n\s*(.+)", r.stdout)
-    return [p.strip() for p in m.group(1).split(",")] if m else list(COMMON_DNS)
+    # "All DNS codes:" up to lego 4.9, "Supported DNS providers:" later
+    m = re.search(r"(?:All DNS codes|Supported DNS providers):\s*\n\s*(.+)", r.stdout)
+    return [p.strip() for p in m.group(1).split(",") if p.strip()] if m else list(COMMON_DNS)
 
 
 @acme_bp.route("/api/dnshelp/<provider>")
