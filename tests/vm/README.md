@@ -66,7 +66,7 @@ Everything before `--` is for `run.sh`; everything after it goes to
    This step takes a few minutes and prints
    `==> preparing image prepared-<hash>.qcow2 (one-off ...)`.
 5. **Boots a throwaway VM:** a copy-on-write overlay of the prepared image, plus
-   4 blank 8 GB spare disks with serials `tn-disk1`..`tn-disk4`, which show up as
+   8 blank 8 GB spare disks with serials `tn-disk1`..`tn-disk8`, which show up as
    `/dev/disk/by-id/virtio-tn-disk1`... Only SSH and the web UI are reachable,
    both on random ports on `127.0.0.1`. The VM gets internet through QEMU's
    user-mode NAT. A second network card (MAC `52:54:00:7e:57:01`) sits on an
@@ -178,7 +178,7 @@ remote runs test amd64, a different system from local runs.
 | `--backports-kernel` | Boot the newest kernel from the release's backports (`trixie-backports` on Debian 13) instead of Debian's stock one. bcachefs needs 6.16 or newer. Released Debian versions only, and cached separately. |
 | `--mem MB` | VM memory (default 4096). |
 | `--cpus N` | VM CPUs (default 2). |
-| `--disks N` | Number of spare disks (default 4). The RAID, LVM and SnapRAID tests need 2 or 3, most ZFS tests 1 to 4. The ZFS raidz test and the 8-disk bcachefs test (failure domains, erasure coding) need 8 and are skipped with fewer. |
+| `--disks N` | Number of spare disks (default 8). The RAID, LVM and SnapRAID tests need 2 or 3, most ZFS tests 1 to 4. The ZFS raidz test and the 8-disk bcachefs test (failure domains, erasure coding) need 8 and are skipped with fewer. |
 | `--disk-size SIZE` | Size of each spare disk, as `qemu-img` reads it (default `8G`). They are sparse, so only what's written takes space. |
 | `--tcg` | Software emulation instead of KVM, for checking the harness on a machine without KVM. Timeouts are multiplied by 6. |
 | `--arch amd64\|arm64` | The VM's architecture. The default is the host's, run with KVM; the other one is emulated (as `--tcg`). See [arm64 hosts](#arm64-hosts). |
@@ -354,13 +354,13 @@ sudo tests/vm/run.sh --mem 8192 --cpus 4 -- --tier disposable -k kvm -k microvm 
 # Bigger and more spare disks
 sudo tests/vm/run.sh --disks 6 --disk-size 20G -- --tier disposable -k storage --features auto
 
-# Every ZFS test, including the raidz one that needs 8 disks
-sudo tests/vm/run.sh --disks 8 -- --tier disposable -k zfs --features auto
+# Fewer spare disks: the tests that need more are skipped
+sudo tests/vm/run.sh --disks 4 -- --tier disposable -k zfs --features auto
 
 # bcachefs needs a newer kernel than Debian 13's own: the Bcachefs page's tests
 # (3 spare disks; 8 for the failure domain and erasure coding test), and the
 # filesystem test formats a spare disk with it too
-sudo tests/vm/run.sh --backports-kernel --disks 8 -- --tier disposable -k bcachefs,filesystems --features bcachefs
+sudo tests/vm/run.sh --backports-kernel -- --tier disposable -k bcachefs,filesystems --features bcachefs
 
 # A fresh cloud image and fresh packages in the prepared image
 sudo tests/vm/run.sh --reprepare
@@ -411,7 +411,7 @@ sudo du -sh tests/vm/.artifacts/* | sort -h
 
 ```
 ==> building the .deb
-==> booting a throwaway VM (4096MB, 2 vCPU, 4x8G spare disks)
+==> booting a throwaway VM (4096MB, 2 vCPU, 8x8G spare disks)
 ==> VM: Debian GNU/Linux 13 (trixie), kernel 6.12.113+deb13-amd64
 ==> installing the package
 ==> running tests: --tier disposable -k nfs --features auto
