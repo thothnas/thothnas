@@ -31,6 +31,13 @@ thothnas (1.0.1~rc6) stable; urgency=medium
     could be left out, and adding a SPICE console to a VM then failed with
     "spice graphics are not supported with this QEMU". Update KVM on the
     Features page to add it.
+  * Files: copying or moving onto a FAT or exFAT drive, such as most USB
+    sticks, works again. The files were copied, but the copy stopped with an
+    error at the first file whose permissions the drive couldn't keep, so a
+    folder was only partly copied and a move left the folder where it was.
+    Links can't be stored on these drives either: they are now left out,
+    and the copy lists them when it's done. A move leaves them where they
+    were.
 
  -- Aaron Murray <aaron@thothnas.org>  Sun, 13 Dec 2026 12:00:00 +0000
 
