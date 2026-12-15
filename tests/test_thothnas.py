@@ -1572,6 +1572,49 @@ def t_fb_crud(ctx):
     ctx.c.get(f"/filebrowser/api/list?path={sub}", expect=400)
 
 
+@test("filebrowser", "disposable")
+def t_d_fb_fat(ctx):
+    """copy, move and save onto FAT and exFAT drives, which refuse other modes and owners, and links"""
+    tried, untried = [], []
+    src = ctx.mkdir(ctx.scratch, "fat-src")
+    for fstype, mkfs in (("vfat", "mkfs.vfat"), ("exfat", "mkfs.exfat")):
+        img, mnt = f"{ctx.scratch}/{fstype}.img", f"{ctx.scratch}/{fstype}"
+        made = ctx.sh(f"command -v {mkfs} >/dev/null && truncate -s 32M {img} && {mkfs} {img} >/dev/null "
+                      f"&& mkdir -p {mnt} && mount -t {fstype} -o loop {img} {mnt} && echo mounted", check=False)
+        if "mounted" not in made:
+            untried.append(fstype)
+            continue
+        tried.append(fstype)
+        ctx.cleanup(ctx.sh, f"umount {mnt}; rm -rf {mnt} {img}", check=False)
+        ctx.step(f"{fstype}: copy")
+        tree = ctx.mkdir(src, "tree")
+        ctx.write_file(f"{tree}/f.txt", "on a usb drive\n")
+        # A mode and owner the drive can't hold, and a link
+        ctx.sh(f"chmod 0640 {tree}/f.txt && chown nobody: {tree}/f.txt && ln -s f.txt {tree}/link")
+        _, out = ctx.c.task(ctx.c.post("/filebrowser/api/copy", {"src": tree, "dest": mnt}))
+        assert ctx.read_file(f"{mnt}/tree/f.txt") == "on a usb drive\n"
+        assert f"  {tree}/link\n" in out, f"the link not copied isn't reported:\n{out}"
+        ctx.step(f"{fstype}: duplicate on the drive")
+        ctx.c.task(ctx.c.post("/filebrowser/api/copy", {"src": f"{mnt}/tree", "dest": ""}))
+        assert ctx.read_file(f"{mnt}/tree (copy)/f.txt") == "on a usb drive\n"
+        ctx.step(f"{fstype}: move from another filesystem")
+        r = ctx.c.ok("POST", "/filebrowser/api/move", {"src": tree, "dest": f"{mnt}/tree (copy)"})
+        assert r["skipped"] == [f"{tree}/link"], r
+        assert ctx.read_file(f"{mnt}/tree (copy)/tree/f.txt") == "on a usb drive\n"
+        left = [e["name"] for e in ctx.c.get(f"/filebrowser/api/list?path={tree}")["entries"]]
+        assert left == ["link"], f"only the link stays where it was: {left}"
+        ctx.c.post("/filebrowser/api/move", {"src": f"{tree}/link", "dest": mnt}, expect=400)
+        ctx.rm(tree)
+        ctx.step(f"{fstype}: save in the editor")
+        f = f"{mnt}/tree/f.txt"
+        mtime = ctx.c.get(f"/filebrowser/api/text?path={f}")["mtime"]
+        ctx.c.ok("PUT", "/filebrowser/api/text", {"path": f, "content": "edited\n", "mtime": mtime})
+        assert ctx.read_file(f) == "edited\n"
+    if not tried:
+        raise Skip("no mkfs.vfat (dosfstools) or mkfs.exfat (exfatprogs) on the server, or it can't mount them")
+    return f"tested on {', '.join(tried)}" + (f"; {', '.join(untried)} not there or can't be mounted" if untried else "")
+
+
 # --------------------------------------------------------------------------- scripts
 
 @test("scripts", "read")
@@ -8894,7 +8937,8 @@ def main():
             t0 = time.time()
             status, detail = "pass", ""
             try:
-                t["fn"](ctx)
+                # A test may return a note to show under its PASS line
+                detail = t["fn"](ctx) or ""
             except Skip as e:
                 status, detail = "skip", str(e)
             except AssertionError as e:
@@ -8916,7 +8960,7 @@ def main():
             mark = {"pass": "\033[32mPASS\033[0m", "fail": "\033[31mFAIL\033[0m",
                     "skip": "\033[33mSKIP\033[0m"}[status] if sys.stdout.isatty() else status.upper()
             print(f"  {mark} {t['tier']:6} {t['name']}  ({time.time() - t0:.1f}s)")
-            if status != "pass":
+            if detail:
                 where = f" [step: {ctx.current_step}]" if ctx.current_step and status == "fail" else ""
                 print("       " + (detail + where).replace("\n", "\n       "))
             if errors:

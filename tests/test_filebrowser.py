@@ -7,9 +7,13 @@ An administrator's file work runs as root, often in folders other people
 can write to. A symlink someone left there must be what is deleted, renamed,
 moved, copied or changed, never what it points to, and an upload must not be
 written through one. Also the path bar, whose folder names anyone with a
-share can choose. Runs without root on scratch folders:
+share can choose. Also copies onto drives that refuse modes, owners and
+links (FAT, exFAT). Runs without root on scratch folders:
 
     python3 tests/test_filebrowser.py
+
+As root it also mounts small FAT and exFAT images (dosfstools, exfatprogs)
+and copies onto them for real.
 """
 
 import errno
@@ -331,6 +335,104 @@ class FileWork(unittest.TestCase):
         self.assertTrue(os.path.isfile(dest + "/tree/a/b/f.txt"))
         self.assertTrue(os.path.islink(dest + "/tree/link"))
 
+    def test_setid_bits(self):
+        f = self.tree + "/a/b/f.txt"
+        os.chmod(f, 0o2750)
+        self.post("copy", src=self.tree, dest="")
+        self.assertEqual(stat.S_IMODE(os.stat(self.share + "/tree (copy)/a/b/f.txt").st_mode), 0o750,
+                         "a copy isn't set-group-ID")
+        dest = os.path.join(self.share, "dest")
+        os.mkdir(dest)
+        with mock.patch.object(filebrowser.os, "rename", side_effect=OSError(errno.EXDEV, "cross-device")):
+            self.post("move", src=self.tree, dest=dest)
+        self.assertEqual(stat.S_IMODE(os.stat(dest + "/tree/a/b/f.txt").st_mode), 0o2750, "a move keeps it")
+
+    def test_drive_without_modes(self):
+        """FAT and exFAT refuse a mode other than the one their mount options
+        give: the copy or move goes on with that one (as cp and mv do)."""
+        dest = os.path.join(self.share, "usb")
+        os.makedirs(dest + "/moved")
+        real = os.fchmod
+
+        def fchmod(fd, mode):
+            if os.readlink(f"/proc/self/fd/{fd}").startswith(dest + "/"):
+                raise OSError(errno.EPERM, "Operation not permitted")
+            return real(fd, mode)
+        with mock.patch.object(filebrowser.safefs.os, "fchmod", side_effect=fchmod):
+            self.post("copy", src=self.tree, dest=dest)
+            with mock.patch.object(filebrowser.os, "rename", side_effect=OSError(errno.EXDEV, "cross-device")):
+                self.post("move", src=self.tree, dest=dest + "/moved")
+        with open(dest + "/tree/a/b/f.txt") as f:
+            self.assertEqual(f.read(), "deep\n")
+        with open(dest + "/moved/tree/a/b/f.txt") as f:
+            self.assertEqual(f.read(), "deep\n")
+        self.assertFalse(os.path.exists(self.tree), "moved")
+
+    def test_other_mode_errors_still_fail(self):
+        with mock.patch.object(filebrowser.safefs.os, "fchmod", side_effect=OSError(errno.EIO, "I/O error")), \
+                support.InlineTasks(filebrowser):
+            r = self.c.post("/filebrowser/api/copy", json={"src": self.tree, "dest": ""})
+        self.assertEqual(r.status_code, 500)  # a task that raises (inline here)
+
+    def no_links_in(self, dest):
+        """os.symlink refusing in dest and below, as on FAT and exFAT."""
+        real = os.symlink
+
+        def symlink(target, name, dir_fd=None, **kw):
+            where = os.readlink(f"/proc/self/fd/{dir_fd}") if dir_fd is not None else os.path.dirname(name)
+            if where == dest or where.startswith(dest + "/"):
+                raise OSError(errno.EPERM, "Operation not permitted")
+            return real(target, name, dir_fd=dir_fd, **kw)
+        p = mock.patch.object(filebrowser.safefs.os, "symlink", side_effect=symlink)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_links_a_drive_cant_hold(self):
+        dest = os.path.join(self.share, "usb")
+        os.makedirs(dest + "/moved")
+        os.symlink("../f.txt", self.tree + "/a/b/deeper")
+        self.no_links_in(dest)
+        with support.InlineTasks(filebrowser) as tasks:
+            self.c.post("/filebrowser/api/copy", json={"src": self.tree, "dest": dest})
+        out = tasks.last.text()
+        self.assertEqual(tasks.last.rc, 0, out)
+        self.assertIn("2 link(s) not copied", out)
+        self.assertIn(f"  {self.tree}/link\n", out)
+        self.assertIn(f"  {self.tree}/a/b/deeper\n", out)
+        with open(dest + "/tree/a/b/f.txt") as f:
+            self.assertEqual(f.read(), "deep\n")
+        self.assertFalse(os.path.lexists(dest + "/tree/link"))
+
+        with mock.patch.object(filebrowser.os, "rename", side_effect=OSError(errno.EXDEV, "cross-device")):
+            r = self.post("move", src=self.tree, dest=dest + "/moved")
+        self.assertEqual(sorted(r.get_json()["skipped"]), [self.tree + "/a/b/deeper", self.tree + "/link"])
+        self.assertTrue(os.path.isfile(dest + "/moved/tree/a/b/f.txt"))
+        # What was moved is gone; the links stay, in their folders
+        self.assertEqual(os.readlink(self.tree + "/link"), "a/b/f.txt")
+        self.assertEqual(sorted(os.listdir(self.tree)), ["a", "link"])
+        self.assertEqual(os.listdir(self.tree + "/a/b"), ["deeper"])
+
+    def test_a_lone_link_a_drive_cant_hold(self):
+        dest = os.path.join(self.share, "usb")
+        os.mkdir(dest)
+        self.no_links_in(dest)
+        link = self.tree + "/link"
+        with support.InlineTasks(filebrowser) as tasks:
+            self.c.post("/filebrowser/api/copy", json={"src": link, "dest": dest})
+        self.assertEqual(tasks.last.rc, 1)
+        self.assertIn("can't hold links", tasks.last.text())
+        with mock.patch.object(filebrowser.os, "rename", side_effect=OSError(errno.EXDEV, "cross-device")):
+            r = self.c.post("/filebrowser/api/move", json={"src": link, "dest": dest})
+        self.assertEqual(r.status_code, 400)
+        self.assertTrue(os.path.islink(link), "not removed")
+        self.assertEqual(os.listdir(dest), [])
+
+    def test_links_refused_otherwise_still_fail(self):
+        with mock.patch.object(filebrowser.safefs.os, "symlink", side_effect=OSError(errno.ENOSPC, "No space")), \
+                support.InlineTasks(filebrowser):
+            r = self.c.post("/filebrowser/api/copy", json={"src": self.tree, "dest": ""})
+        self.assertEqual(r.status_code, 500)
+
     def test_move_wont_replace(self):
         dest = os.path.join(self.share, "dest")
         os.makedirs(dest + "/tree")
@@ -389,6 +491,86 @@ class FileWork(unittest.TestCase):
                             ("rename", {"path": "/", "name": "x"}), ("move", {"src": "/", "dest": self.share})):
             with self.subTest(route):
                 self.assertEqual(self.c.post(f"/filebrowser/api/{route}", json=body).status_code, 400)
+
+
+@unittest.skipUnless(os.geteuid() == 0, "needs root (to mount)")
+class FatDrive(unittest.TestCase):
+    """Copy, move and save onto a real FAT or exFAT filesystem, a small image
+    mounted on a loop device: there every file has the mode the mount options
+    give and the owner who mounted it, and changing either is refused."""
+
+    FS = (("vfat", "mkfs.vfat"), ("exfat", "mkfs.exfat"))
+
+    def setUp(self):
+        self.share = support.scratch("share-")
+        p = mock.patch.object(filebrowser, "is_admin", return_value=True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.app = support.make_app((filebrowser.filebrowser_bp, "/filebrowser"))
+        self.c = support.client(self.app)
+        self.tree = os.path.join(self.share, "tree")
+        os.makedirs(self.tree + "/a/b")
+        with open(self.tree + "/a/b/f.txt", "w") as f:
+            f.write("deep\n")
+        os.chmod(self.tree + "/a/b/f.txt", 0o640)  # not what the drive gives (0755)
+        os.chown(self.tree + "/a/b/f.txt", 65534, 65534)  # nor its owner
+        os.symlink("a/b/f.txt", self.tree + "/link")  # which it can't hold
+
+    def mount(self, fstype, mkfs):
+        img, mnt = os.path.join(self.share, f"{fstype}.img"), os.path.join(self.share, fstype)
+        with open(img, "wb") as f:
+            f.truncate(32 << 20)
+        subprocess.run([mkfs, img], check=True, capture_output=True)
+        os.mkdir(mnt)
+        r = subprocess.run(["mount", "-t", fstype, "-o", "loop", img, mnt], capture_output=True, text=True)
+        if r.returncode:
+            self.skipTest(f"can't mount {fstype}: {r.stderr.strip()}")
+        self.addCleanup(subprocess.run, ["umount", mnt], check=True)
+        return mnt
+
+    def post(self, route, **body):
+        with support.InlineTasks(filebrowser) as tasks:
+            r = self.c.post(f"/filebrowser/api/{route}", json=body)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        if tasks.ran:
+            self.task = tasks.last
+            self.assertEqual(tasks.last.rc, 0, tasks.last.text())
+        return r
+
+    def test_copy_move_save(self):
+        tried = False
+        for fstype, mkfs in self.FS:
+            if not WHICH(mkfs):
+                continue
+            tried = True
+            with self.subTest(fstype):
+                mnt = self.mount(fstype, mkfs)
+                self.post("copy", src=self.tree, dest=mnt)
+                self.assertIn(f"  {self.tree}/link\n", self.task.text())
+                self.post("copy", src=mnt + "/tree", dest="")  # duplicate on the drive
+                os.mkdir(mnt + "/a")
+                r = self.post("move", src=self.tree, dest=mnt + "/a")  # another filesystem
+                self.assertEqual(r.get_json()["skipped"], [self.tree + "/link"])
+                for copy in ("tree", "tree (copy)", "a/tree"):
+                    with open(f"{mnt}/{copy}/a/b/f.txt") as f:
+                        self.assertEqual(f.read(), "deep\n", copy)
+                    self.assertFalse(os.path.lexists(f"{mnt}/{copy}/link"))
+                self.assertEqual(os.listdir(self.tree), ["link"], "only the link stays")
+                os.unlink(self.tree + "/link")
+                os.rmdir(self.tree)
+                f = mnt + "/tree/a/b/f.txt"
+                r = self.c.put("/filebrowser/api/text",
+                               json={"path": f, "content": "new\n", "mtime": os.stat(f).st_mtime_ns})
+                self.assertEqual(r.status_code, 200, r.get_json())
+                with open(f) as fh:
+                    self.assertEqual(fh.read(), "new\n")
+                os.makedirs(self.tree + "/a/b")  # again for the next filesystem
+                with open(self.tree + "/a/b/f.txt", "w") as fh:
+                    fh.write("deep\n")
+                os.chmod(self.tree + "/a/b/f.txt", 0o640)
+                os.symlink("a/b/f.txt", self.tree + "/link")
+        if not tried:
+            self.skipTest("needs mkfs.vfat (dosfstools) or mkfs.exfat (exfatprogs)")
 
 
 class UserSymlinks(unittest.TestCase):
