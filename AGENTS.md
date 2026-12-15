@@ -278,7 +278,7 @@ and the compose examples URL.
   wrong-password throttling), `test_filebrowser.py` (an administrator's work on a
   symlink touches the link, never what it points to; uploads not written through
   one; a folder swapped for a link mid-work stops the work; folder names in the path
-  bar can't run script),
+  bar can't run script; copies onto FAT and exFAT, which refuse modes and links, as root on real images),
   `test_filetools.py` (Files › Search: which results can be deleted, never a folder, a
   system file or a link's target),
   `test_nfs.py` (clients, paths and options, ThothNAS's block of `/etc/exports`,
