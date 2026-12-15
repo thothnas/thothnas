@@ -365,10 +365,16 @@ def api_move():
             except OSError as e:
                 if e.errno != errno.EXDEV:
                     raise
-                # Another filesystem: copied exactly (owners, modes), then removed
-                safefs.copy(sfd, name, dfd, name, exact=True)
-                safefs.remove(sfd, name)
-        return jsonify({"ok": True, "path": str(dest)})
+                # Another filesystem: copied exactly (owners, modes), then removed.
+                # Links a FAT drive can't hold stay where they were.
+                skipped = []
+                safefs.copy(sfd, name, dfd, name, exact=True, skipped=skipped)
+                if skipped == [name]:
+                    return jsonify({"error": _("This drive can't hold links")}), 400
+                safefs.remove(sfd, name, keep=skipped)
+                return jsonify({"ok": True, "path": str(dest),
+                                "skipped": [str(src.parent / k) for k in skipped]})
+        return jsonify({"ok": True, "path": str(dest), "skipped": []})
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
@@ -477,8 +483,17 @@ def api_copy():
         with safefs.item(src) as (sfd, name), safefs.folder(dest_dir) as dfd:
             new = _free_name(dfd, name)
             task.write(f"Copying {src} to {dest_dir / new}\n")
-            safefs.copy(sfd, name, dfd, new)
+            skipped = []
+            safefs.copy(sfd, name, dfd, new, skipped=skipped)
+            if skipped == [name]:
+                task.write(f"{dest_dir} is on a filesystem that can't hold links (FAT or exFAT).\n")
+                return 1
             _inherit(dfd, new, tree=True)
+        if skipped:
+            task.write(f"{len(skipped)} link(s) not copied, as {dest_dir} is on a filesystem "
+                       "that can't hold links (FAT or exFAT):\n")
+            for k in skipped:
+                task.write(f"  {src.parent / k}\n")
         task.write("Done.\n")
         return 0
     return _task(f"Copy {src.name}", work)

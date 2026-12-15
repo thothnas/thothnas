@@ -1293,7 +1293,12 @@ async function doCopy() {
   const dest = document.getElementById('copy-dest').value;
   closeModal('copy-modal');
   if (copyMode === 'copy') return runTask('/filebrowser/api/copy', { src: copyItem.path, dest }, _('Copy {name}', { name: copyItem.name }), refresh);
-  try { await post('/filebrowser/api/move', { src: copyItem.path, dest }); showToast(_('Moved'), 'success'); refresh(); }
+  try {
+    const r = await post('/filebrowser/api/move', { src: copyItem.path, dest });
+    if (r.skipped?.length) showToast(_("Moved. This drive can't hold links, so they were left where they were."), 'warning', 10000);
+    else showToast(_('Moved'), 'success');
+    refresh();
+  }
   catch (e) { showToast(e.message, 'error'); }
 }
 

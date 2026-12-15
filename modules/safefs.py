@@ -108,8 +108,20 @@ def chmod(dfd, name, mode) -> bool:
         os.close(fd)
 
 
-def remove(dfd, name):
-    """A folder with all in it (rmtree doesn't follow links), or a file or link."""
+def remove(dfd, name, keep=()):
+    """A folder with all in it (rmtree doesn't follow links), or a file or link.
+    keep: paths in it (name/a/link) left there, with the folders they're in."""
+    if name in keep:
+        return
+    inside = [k[len(name) + 1:] for k in keep if k.startswith(name + "/")]
+    if inside:
+        fd = os.open(name, DIR, dir_fd=dfd)
+        try:
+            for n in os.listdir(fd):
+                remove(fd, n, inside)
+        finally:
+            os.close(fd)
+        return
     if stat.S_ISDIR(lstat(dfd, name).st_mode):
         shutil.rmtree(name, dir_fd=dfd)
     else:
@@ -127,10 +139,10 @@ def open_read(dfd, name, st=None):
     return fd
 
 
-def copy_meta(sfd, dfd, st, times=True):
+def copy_meta(sfd, dfd, st, times=True, mode=None):
     """What shutil.copystat copies (extended attributes, ACLs among them,
     the mode, the times), and the owner where allowed, from one open item
-    to another."""
+    to another. mode: another mode to give it than the source's."""
     try:
         for attr in os.listxattr(sfd):
             try:
@@ -143,7 +155,13 @@ def copy_meta(sfd, dfd, st, times=True):
         os.fchown(dfd, st.st_uid, st.st_gid)
     except OSError:
         pass  # a regular user can't give things away
-    os.fchmod(dfd, stat.S_IMODE(st.st_mode))  # after chown, which clears set-ID bits
+    try:
+        os.fchmod(dfd, stat.S_IMODE(st.st_mode) if mode is None else mode)  # after chown, which clears set-ID bits
+    except OSError as e:
+        # FAT and exFAT drives have no modes of their own (the mount options
+        # give every file one) and refuse any other, so the copy keeps theirs
+        if e.errno not in (errno.EPERM, errno.EOPNOTSUPP):
+            raise
     if times:
         os.utime(dfd, ns=(st.st_atime_ns, st.st_mtime_ns))
 
@@ -164,20 +182,29 @@ def _data(sfd, dfd):
             view = view[os.write(dfd, view):]
 
 
-def copy(sdir, sname, ddir, dname, exact=False) -> int:
+def copy(sdir, sname, ddir, dname, exact=False, skipped=None) -> int:
     """Copy an item (a folder with all in it) to dname in ddir, which must not
     exist: links as links, never followed; devices, pipes and sockets left
     out. Owners are kept where allowed; set-user/group-ID bits on files only
-    when exact (a move). Returns the number of items copied."""
+    when exact (a move). Returns the number of items copied.
+
+    skipped: a list to put the links a filesystem can't hold (FAT, exFAT) in,
+    as paths from the source's folder (sname/a/link), instead of stopping."""
     made = set()  # folders this copy created, so copying a folder into itself stops there
     count = 0
 
-    def one(sd, sn, dd, dn):
+    def one(sd, sn, dd, dn, rel):
         """Copy one item; a folder's (source fd, new fd, stat) to fill in."""
         nonlocal count
         st = lstat(sd, sn)
         if stat.S_ISLNK(st.st_mode):
-            os.symlink(os.readlink(sn, dir_fd=sd), dn, dir_fd=dd)
+            try:
+                os.symlink(os.readlink(sn, dir_fd=sd), dn, dir_fd=dd)
+            except OSError as e:
+                if skipped is None or e.errno not in (errno.EPERM, errno.EOPNOTSUPP):
+                    raise
+                skipped.append(rel)
+                return None
             try:
                 chown(dd, dn, st.st_uid, st.st_gid)
             except OSError:
@@ -208,9 +235,8 @@ def copy(sdir, sname, ddir, dname, exact=False) -> int:
                 dfd = os.open(dn, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC, NEW, dir_fd=dd)
                 try:
                     _data(sfd, dfd)
-                    copy_meta(sfd, dfd, st)
-                    if not exact and st.st_mode & (stat.S_ISUID | stat.S_ISGID):
-                        os.fchmod(dfd, stat.S_IMODE(st.st_mode) & ~(stat.S_ISUID | stat.S_ISGID))
+                    mode = stat.S_IMODE(st.st_mode)
+                    copy_meta(sfd, dfd, st, mode=mode if exact else mode & ~(stat.S_ISUID | stat.S_ISGID))
                 finally:
                     os.close(dfd)
             finally:
@@ -218,14 +244,14 @@ def copy(sdir, sname, ddir, dname, exact=False) -> int:
             count += 1
         return None
 
-    top = one(sdir, sname, ddir, dname)
+    top = one(sdir, sname, ddir, dname, sname)
     if not top:
         return count
     # A stack, not recursion: a deep tree mustn't hit Python's limit
-    stack = [(*top, iter(sorted(os.listdir(top[0]))))]
+    stack = [(*top, iter(sorted(os.listdir(top[0]))), sname)]
     try:
         while stack:
-            sfd, dfd, st, names = stack[-1]
+            sfd, dfd, st, names, rel = stack[-1]
             name = next(names, None)
             if name is None:
                 stack.pop()
@@ -236,13 +262,13 @@ def copy(sdir, sname, ddir, dname, exact=False) -> int:
                     os.close(dfd)
                 continue
             try:
-                sub = one(sfd, name, dfd, name)
+                sub = one(sfd, name, dfd, name, f"{rel}/{name}")
             except FileNotFoundError:
                 continue  # gone since the folder was listed
             if sub:
-                stack.append((*sub, iter(sorted(os.listdir(sub[0])))))
+                stack.append((*sub, iter(sorted(os.listdir(sub[0]))), f"{rel}/{name}"))
     finally:
-        for sfd, dfd, _, _ in stack:
+        for sfd, dfd, *_ in stack:
             os.close(sfd)
             os.close(dfd)
     return count

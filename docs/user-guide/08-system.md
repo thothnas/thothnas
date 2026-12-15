@@ -22,6 +22,10 @@ you back up. You can also type a path and click **Go**.
   [share link](#share-links), **…** for more (rename, move, copy, permissions,
   and so on), and **delete**.
 - **Sizes** works out how much space each folder takes.
+- Files copied or moved onto a FAT or exFAT drive (most USB sticks) get the
+  drive's own permissions and owner, since it can't keep theirs. It can't hold
+  symlinks either: a copy leaves them out and lists them when it's done, and a
+  move leaves them where they were.
 
 > **Careful:** The file browser works as the administrator and can change any
 > file on the NAS, including Linux's own. Stay inside your data folders (under
