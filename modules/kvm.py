@@ -81,6 +81,9 @@ FEATURE = register(Feature(
               # UEFI firmware: every arm64 VM boots it, x86 VMs when asked
               "qemu-efi-aarch64" if platform.machine() == "aarch64" else "ovmf",
               "swtpm", "novnc", "spice-html5",
+              # QEMU's SPICE support is a module, only recommended (and on
+              # Ubuntu not always installed): without it SPICE consoles fail
+              "qemu-system-modules-spice",
               "xmlstarlet", "xz-utils", "jq", "usbutils", "pciutils",
               # osinfo-query, for the list of OS variants (virtinst only brings the database)
               "libosinfo-bin",
