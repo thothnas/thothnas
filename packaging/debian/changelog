@@ -13,6 +13,20 @@ thothnas (1.0.1~rc6) stable; urgency=medium
   * bcachefs: commands no longer wait forever for a passphrase on an
     encrypted filesystem whose key isn't loaded (bcachefs 1.40 asks for one
     when run in the background), and unlocking at boot logs why it failed.
+  * Docker: on a Linux release Docker doesn't make packages for yet, the
+    Docker feature now uses those of the newest release it does. Before, it
+    added a repository that didn't exist, and every feature installed after
+    it failed until that repository was removed.
+  * SSH: the page and the firewall read the SSH server's settings correctly
+    with newer OpenSSH versions, which print them differently. Before, they
+    could show the default settings, and port 22, instead of the ones in use.
+  * BorgBackup: backups keep working after the folder a repository is in is
+    moved to a new mount point (Storage › Filesystems). With borg 1.4.6 and
+    later, they failed because borg refused the repository at its new place.
+  * HTTPS certificate: the list of DNS providers works with newer lego
+    versions, and the common providers at the top of the list are only those
+    this system's lego can use (some Linux releases build it without a few,
+    such as Cloudflare).
 
  -- Aaron Murray <aaron@thothnas.org>  Sun, 13 Dec 2026 12:00:00 +0000
 
