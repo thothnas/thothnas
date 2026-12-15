@@ -72,6 +72,43 @@ class Environment(Base):
         self.assertEqual(borg._env(repo(), relocated=True, user_env={})["BORG_RELOCATED_REPO_ACCESS_IS_OK"], "yes")
         self.assertNotIn("BORG_RSH", borg._env(repo(), user_env={}))
 
+    def test_moved_repository_accepted_once_the_old_path_is_gone(self):
+        """borg 1.4.6 takes no notice of a move while the old path still leads
+        to the repository (a mount move has both mounted), so ThothNAS lets the
+        first run after that accept the new place, then never again."""
+        d = support.scratch("borg-moved-")
+        old, new = os.path.join(d, "old"), os.path.join(d, "new")
+        os.makedirs(os.path.join(new, "repo"))
+        os.symlink(new, old)
+        with support.db.get_db() as conn:
+            rid = conn.execute("INSERT INTO borg_repos (name, path, initialized) VALUES ('r', ?, 1)",
+                               (os.path.join(new, "repo"),)).lastrowid
+        envs = []
+        run = lambda cmd, env, **kw: envs.append(env["BORG_RELOCATED_REPO_ACCESS_IS_OK"]) or SimpleNamespace(
+            returncode=0, stdout="", stderr="")
+        get = lambda: dict(support.db.get_row("borg_repos", rid))
+        with mock.patch.object(borg.shutil, "which", return_value="/usr/bin/borg"), \
+                mock.patch.object(borg.subprocess, "run", side_effect=run):
+            self.assertEqual(borg.relocate_moved(old, new, lambda s: None), 0)
+            self.assertEqual(get()["moved_from"], os.path.join(old, "repo"), "the old path still leads there")
+            borg._capture(get(), ["info"])
+            self.assertEqual(get()["moved_from"], os.path.join(old, "repo"), "kept while the old path leads there")
+            os.unlink(old)
+            borg._capture(get(), ["info"])
+            self.assertIsNone(get()["moved_from"])
+            borg._capture(get(), ["info"])
+        self.assertEqual(envs, ["yes", "no", "yes", "no"])
+
+    def test_moved_repository_kept_after_a_failed_run(self):
+        with support.db.get_db() as conn:
+            rid = conn.execute("INSERT INTO borg_repos (name, path, moved_from) VALUES ('r', '/srv/new', '/gone')"
+                               ).lastrowid
+        r = dict(support.db.get_row("borg_repos", rid))
+        with mock.patch.object(borg.subprocess, "run",
+                               return_value=SimpleNamespace(returncode=2, stdout="", stderr="locked")):
+            borg._capture(r, ["info"])
+        self.assertEqual(support.db.get_row("borg_repos", rid)["moved_from"], "/gone")
+
     def test_exit_codes(self):
         for rc, cls in ((0, "ok"), (1, "warning"), (100, "warning"), (127, "warning"), (2, "error"), (128, "error"),
                         (3, "error"), (99, "error")):

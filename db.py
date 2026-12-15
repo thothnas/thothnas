@@ -1334,6 +1334,8 @@ def init_db():
         _add_column(conn, "borg_repos", "compact_cron", "TEXT")
         _add_column(conn, "borg_repos", "compact_threshold", "INTEGER DEFAULT 10")
         _add_column(conn, "borg_repos", "compact_email", "TEXT")
+        # Where a mount move left a repository that borg hasn't taken in yet
+        _add_column(conn, "borg_repos", "moved_from", "TEXT")
         # Compacting a client's repositories on this side (append-only clients can't)
         _add_column(conn, "borg_serves", "compact_cron", "TEXT")
         _add_column(conn, "borg_serves", "compact_threshold", "INTEGER DEFAULT 10")

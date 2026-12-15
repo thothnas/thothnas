@@ -132,6 +132,28 @@ def _user_env(repo_id) -> dict:
     return {r["name"]: r["value"] or "" for r in rows}
 
 
+def _same_dir(a, b) -> bool:
+    try:
+        return os.path.samestat(os.stat(a), os.stat(b))
+    except OSError:
+        return False
+
+
+def _relocating(repo) -> bool:
+    """Whether borg is still to accept the repository's new place after a
+    mount move. borg 1.4.6 and later neither ask nor remember the new place
+    while the old path still leads to the same folder (as during the move,
+    with both mounted, or through a symlink left at the old place), so it's
+    accepted at the first run after the old path stops leading there."""
+    old = repo.get("moved_from")
+    return bool(old) and not _remote(repo) and not _same_dir(old, repo["path"])
+
+
+def _relocated(repo):
+    with get_db() as conn:
+        conn.execute("UPDATE borg_repos SET moved_from = NULL WHERE id = ?", (repo["id"],))
+
+
 def _env(repo, relocated=False, user_env=None) -> dict:
     # The repository's own variables first, so they can't replace the repository or passphrase
     env = {**os.environ, "LC_ALL": "C.UTF-8", **(_user_env(repo["id"]) if user_env is None else user_env)}
@@ -199,7 +221,11 @@ def _borg(repo, args, run, keep=None, cwd=None, relocated=False, extra_env=None)
     """Run borg for a repository, streaming its output."""
     cmd = ["borg", *args]
     run.write(f"$ {shlex.join(cmd)}\n")
-    return _stream(cmd, {**_env(repo, relocated), **(extra_env or {})}, run, keep, cwd)
+    moving = not relocated and _relocating(repo)
+    rc = _stream(cmd, {**_env(repo, relocated or moving), **(extra_env or {})}, run, keep, cwd)
+    if moving and rc == 0:
+        _relocated(repo)
+    return rc
 
 
 def _stream(cmd, env, run, keep=None, cwd=None) -> int:
@@ -241,13 +267,16 @@ def _stream(cmd, env, run, keep=None, cwd=None) -> int:
 
 def _capture(repo, args, timeout=300, relocated=False):
     """(rc, output) of a short borg run."""
+    moving = not relocated and _relocating(repo)
     try:
-        r = subprocess.run(["borg", *args], env=_env(repo, relocated), capture_output=True, text=True,
+        r = subprocess.run(["borg", *args], env=_env(repo, relocated or moving), capture_output=True, text=True,
                            errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return 124, "borg did not answer in time"
     except OSError as e:
         return 127, str(e)
+    if moving and r.returncode == 0:
+        _relocated(repo)
     return r.returncode, r.stdout if r.returncode == 0 else (r.stderr or r.stdout)
 
 
@@ -711,6 +740,7 @@ def update_repo(repo_id):
             rc, out = _capture({**new, "id": repo_id}, ["info"], timeout=180, relocated=True)
             if rc:
                 return _err(_("no borg repository opens at %(location)s; move its files there first. %(output)s", location=_location(new), output=out.strip()[-400:]))
+            v["moved_from"] = None
         if v["quota"] != (existing.get("quota") or "") and not _remote(new):
             rc, out = _capture({**new, "id": repo_id}, ["config", new["path"], "storage_quota", v["quota"] or "0"])
             if rc:
@@ -1445,8 +1475,13 @@ def relocate_moved(old, new, write) -> int:
         if r:
             write(f"Borg repository {repo['name']} doesn't open at {repo['path']}: {out.strip()[-400:]}\n")
             rc = rc or r
-        else:
-            write(f"Borg repository {repo['name']} is now known at {repo['path']}\n")
+            continue
+        write(f"Borg repository {repo['name']} is now known at {repo['path']}\n")
+        was = os.path.join(old, os.path.relpath(repo["path"], new))
+        if _same_dir(was, repo["path"]):
+            # Still mounted at both places: newer borg takes no notice yet
+            with get_db() as conn:
+                conn.execute("UPDATE borg_repos SET moved_from = ? WHERE id = ?", (was, repo["id"]))
     return rc
 
 
