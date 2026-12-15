@@ -88,6 +88,14 @@ class SshApply(unittest.TestCase):
             self.assertTrue(f.read().startswith(ssh.MARK))
         self.assertTrue(ssh.managed(), "settings are ThothNAS's from now on")
 
+    def test_effective_either_case(self):
+        """Older sshd -T prints options lowercased, newer as written in sshd_config."""
+        for out in ("port 2222\npermitrootlogin no\nallowgroups admins\n",
+                    "Port 2222\nPermitRootLogin no\nAllowGroups admins\n"):
+            with mock.patch.object(ssh, "_sshd", return_value=SimpleNamespace(returncode=0, stdout=out, stderr="")):
+                e = ssh.effective()
+            self.assertEqual((e["port"], e["permitrootlogin"], e["allowgroups"]), (["2222"], ["no"], ["admins"]))
+
 
 class SshForm(unittest.TestCase):
     def setUp(self):

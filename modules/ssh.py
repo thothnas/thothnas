@@ -95,11 +95,12 @@ def _sshd(*args):
 
 
 def effective() -> dict:
-    """{option: [values]} as sshd reads its configuration now."""
+    """{option: [values]} as sshd reads its configuration now. Options are
+    lowercased: newer OpenSSH prints them as written in sshd_config."""
     out = {}
     for line in _sshd("-T").stdout.splitlines():
         k, _x, v = line.partition(" ")
-        out.setdefault(k, []).append(v)
+        out.setdefault(k.lower(), []).append(v)
     return out
 
 
