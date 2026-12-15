@@ -2698,7 +2698,7 @@ def t_autoupdate_read(ctx):
     assert st["now"]["mode"] in ("install", "download", "off"), st["now"]
     # The sources come on their own, so the page needn't wait for apt-cache
     srcs = c.get("/autoupdate/api/sources")["sources"]
-    assert any(s["security"] for s in srcs), srcs
+    assert any(s["security"] for s in srcs) or _no_security_yet(srcs), srcs
     assert isinstance(c.get("/autoupdate/api/history"), list)
     for bad in ({"mode": "sometimes"}, {"mode": "install", "time": "25:00"},
                 {"mode": "install", "frequency": "weekly", "day": "Someday"},
@@ -2709,11 +2709,20 @@ def t_autoupdate_read(ctx):
     assert c.get("/autoupdate/api/status")["settings"] == st["settings"]
 
 
+def _no_security_yet(srcs):
+    """Debian testing's and unstable's security suites have no packages, so
+    apt lists none for them."""
+    return any(s["origin"] == "Debian" and s["archive"] in ("testing", "unstable") for s in srcs)
+
+
 @test("autoupdate", "disposable")
 def t_autoupdate_disposable(ctx):
     """automatic updates: settings reach apt and the timer; preview and a real run"""
     need_feature(ctx, "unattended-upgrades")
     c = ctx.c
+    srcs = c.get("/autoupdate/api/sources")["sources"]
+    if not any(s["security"] for s in srcs) and _no_security_yet(srcs):
+        raise Skip("this release has no security updates yet (Debian testing or unstable), so there's none to choose")
     ctx.step("save: weekly, security only, a package left alone")
     c.task(c.put("/autoupdate/api/settings", {
         "mode": "install", "frequency": "weekly", "day": "Wed", "time": "03:15", "sources": "security",
@@ -3609,7 +3618,7 @@ def t_d_ssh(ctx):
     c.task(c.put("/ssh/api/settings", dict(orig, enabled=True, pubkey=True, root_login="no", groups="")))
     st = c.get("/ssh/api/state")
     assert st["managed"] and st["active"], st
-    t = ctx.sh("sshd -T")
+    t = ctx.sh("sshd -T").lower()  # newer OpenSSH prints options as in sshd_config
     assert "permitrootlogin no" in t and "pubkeyauthentication yes" in t, t
     assert ctx.sh("head -n 2 /etc/ssh/sshd_config").splitlines()[1] == "Include /etc/ssh/thothnas_sshd_config"
     login = (f"ssh -i {key} -p {orig['port']} -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null "
@@ -4701,7 +4710,11 @@ def t_kvm_ksm(ctx):
     assert not off["enabled"] and not off["active"] and not off["running"]
     c.task(c.put("/kvm/api/ksm", {"enabled": True}))
     on = c.get("/kvm/api/ksm")
-    assert on["enabled"] and on["active"]
+    if on["enabled"] and not on["active"] and ctx.sh("systemd-detect-virt || true").strip() not in ("", "none") \
+            and "no" in ctx.sh("systemctl show -p ConditionResult --value ksm ksmtuned 2>/dev/null || true").split():
+        # Newer ksmtuned (Debian 14) has ConditionVirtualization=no: no KSM inside a VM
+        raise Skip("ksmtuned's units don't run inside a virtual machine")
+    assert on["enabled"] and on["active"], on
 
 
 @test("kvm", "system")
@@ -5034,6 +5047,10 @@ def spare_disks(ctx, n):
 def _wipe(ctx, dev):
     ctx.sh(f"command -v zpool >/dev/null && zpool labelclear -f {dev} 2>/dev/null; "
            f"wipefs -a -f {dev} >/dev/null; dd if=/dev/zero of={dev} bs=1M count=16 status=none; "
+           # The kernel keeps a wiped disk's partitions until it rereads the table, which
+           # fails while one is still held (bcachefs lets go a little after unmounting)
+           f"for i in 1 2 3 4 5 6 7 8 9 10; do blockdev --rereadpt {dev} 2>/dev/null && break; sleep 1; done; "
+           f"partx -d {dev} 2>/dev/null; "
            # udev's record of what is on the disk (lsblk's FSTYPE) can lag behind the wipe
            f"udevadm trigger --action=change --settle {dev}", check=False)
 
@@ -8494,10 +8511,14 @@ def t_acme_read(ctx):
     """HTTPS certificate: state, DNS providers and the checks on names"""
     c = ctx.c
     st = _sharing_state(ctx, "/acme/api/state", "HTTPS certificate")
-    assert {"settings", "cert", "providers", "web_uses_it"} <= set(st) and "cloudflare" in st["providers"], st.keys()
+    # Debian builds lego without some providers (Cloudflare on Debian 14), so one it always has
+    assert {"settings", "cert", "providers", "web_uses_it"} <= set(st) and "rfc2136" in st["providers"], st.keys()
+    assert len(st["providers"]) > len(st["common"]) and set(st["common"]) <= set(st["providers"]), st["common"]
     assert "".join(l.split("=", 1)[1] for l in st["settings"]["dns_env"].splitlines() if "=" in l) == "", \
         "the DNS provider's secrets were sent to the page"
-    assert "CF_DNS_API_TOKEN" in c.get("/acme/api/dnshelp/cloudflare")["help"]
+    h = c.get("/acme/api/dnshelp/rfc2136")["help"]
+    # Newer lego names them DNSUPDATE_ (and still reads RFC2136_)
+    assert "RFC2136_NAMESERVER" in h or "DNSUPDATE_NAMESERVER" in h, h
     c.get("/acme/api/dnshelp/no-such-provider", expect=404)
     for body in ({"domains": "nas.local", "email": "a@example.com"}, {"domains": "192.168.1.5", "email": "a@example.com"},
                  {"domains": "nas.example.com", "email": "nobody"},
@@ -8509,7 +8530,7 @@ def t_acme_read(ctx):
 def t_acme_crud(ctx):
     """HTTPS certificate: settings saved, secrets kept when left empty, the renewal in cron and port 80 in the
     firewall's list for the HTTP check"""
-    need_feature(ctx, "acme")
+    need_feature(ctx, "acme", "firewall")
     c = ctx.c
     orig = c.get("/acme/api/state")["settings"]
     keep = {k: orig[k] for k in ("domains", "email", "challenge", "dns_provider", "server", "renew_days", "cron", "enabled")}
