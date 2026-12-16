@@ -29,7 +29,7 @@ from urllib.parse import quote
 from flask import Blueprint, jsonify, request, session
 
 from appearance import short_hostname
-from auth import for_users, is_admin, login_required
+from auth import TOKEN_KEY, for_users, is_admin, login_required
 from db import get_db
 from i18n import gettext as _
 
@@ -243,6 +243,15 @@ def _status(username) -> dict:
             "others": [u for u in users() if u != username] if is_admin() else []}
 
 
+@twofactor_bp.before_request
+def _not_from_token():
+    """A token can't set up, turn off or renew a second factor: one that
+    leaked mustn't be turned into a way past it (or lock its owner out)."""
+    if request.method != "GET" and request.environ.get(TOKEN_KEY):
+        return jsonify({"error": _("two-factor login is managed on the Settings page, not with a token")}), 403
+    return None
+
+
 @twofactor_bp.route("/api/status")
 @login_required
 def status():
@@ -293,10 +302,14 @@ def confirm():
 @twofactor_bp.route("/api/recovery", methods=["POST"])
 @login_required
 def new_recovery():
-    """Ten new recovery codes in place of the old ones."""
+    """Ten new recovery codes in place of the old ones, for a current code
+    (or a recovery code), as turning it off asks: a session alone mustn't
+    be enough to make a way in."""
     username = session["username"]
     if not required(username):
         return jsonify({"error": _("two-factor login is off")}), 409
+    if not verify(username, str((request.get_json(silent=True) or {}).get("code", ""))):
+        return jsonify({"error": _("enter a current code from the app, or a recovery code")}), 400
     codes = _new_recovery()
     with get_db() as conn:
         conn.execute("UPDATE twofactor_users SET recovery = ? WHERE username = ?",

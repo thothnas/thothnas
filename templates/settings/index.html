@@ -1003,7 +1003,9 @@ async function tfConfirm() {
 
 async function tfRecovery() {
   if (!confirmAction(_('Make ten new recovery codes? The old ones stop working.'))) return;
-  try { const r = await post('/twofactor/api/recovery', {}); await tfLoad(); tfShowCodes(r.recovery); }
+  const code = prompt(_('To make new recovery codes, enter a code from the app (or a recovery code):'));
+  if (!code) return;
+  try { const r = await post('/twofactor/api/recovery', { code }); await tfLoad(); tfShowCodes(r.recovery); }
   catch (e) { showToast(e.message, 'error'); }
 }
 
