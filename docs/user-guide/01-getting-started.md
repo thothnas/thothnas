@@ -307,9 +307,11 @@ person turns it on for their own account:
 3. Type the code the app shows into **Code from the app** and press **Turn on**.
 4. ThothNAS shows ten **recovery codes**. Print them or save them somewhere
    other than your phone: each one lets you sign in once if the phone is lost.
-   They are shown only this once (**New recovery codes** makes a fresh set).
+   They are shown only this once (**New recovery codes** makes a fresh set,
+   and asks for a current code or one of the old recovery codes).
 
-To turn it off you need a current code. If someone lost their phone *and* their
+To turn it off you need a current code. Neither can be done with an
+[API token](#api-tokens). If someone lost their phone *and* their
 recovery codes, an administrator can turn it off for them under **Other users with
 two-factor login**, or on the NAS itself with `sudo tn-firstaid twofactor-off`.
 

@@ -231,15 +231,6 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   `SPDX-License-Identifier: GPL-3.0-only`) as `bin/`. Code from third parties keeps
   its own license and needs a license check first.
 
-### No OMV references
-
-Many sections are ports of openmediavault plugins (sources in
-`/srv/plugins/openmediavault-*`), but ThothNAS is its own product. Do not use `omv`
-in names, paths, logs or UI text, and do not mention openmediavault. When you port
-code, rename everything to ThothNAS or `tn-` equivalents. Two exceptions, which
-refer to OMV the product: the OpenMediaVault 8 VM installer (`bin/tn-install-omv8`)
-and the compose examples URL.
-
 ## Testing
 
 - `tests/run-all.sh` runs everything in stages: `code` (every file compiles or parses,
