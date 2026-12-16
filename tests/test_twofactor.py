@@ -195,6 +195,36 @@ class Login(LoginBase):
             left = json.loads(conn.execute("SELECT recovery FROM twofactor_users").fetchone()[0])
         self.assertEqual(len(left), 9)
 
+    def test_new_recovery_codes_need_a_code(self):
+        secret, codes = self.enable()
+        c = self.app.test_client()
+        self.login(c)
+        c.post("/login", data={"code": current_code(secret)})
+        for body in ({}, {"code": "000000"}):
+            self.assertEqual(c.post("/twofactor/api/recovery", json=body).status_code, 400, body)
+        twofactor._failures.clear()
+        # A recovery code will do, for someone who lost their phone
+        r = c.post("/twofactor/api/recovery", json={"code": codes[1]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        new = r.get_json()["recovery"]
+        self.assertEqual(len(new), 10)
+        self.assertEqual(twofactor.verify("alice", codes[2]), "", "the old codes stop working")
+        self.assertEqual(twofactor.verify("alice", new[0]), "recovery")
+
+    def test_not_with_a_token(self):
+        secret, codes = self.enable()
+        c = self.app.test_client()
+        self.login(c)
+        c.post("/login", data={"code": current_code(secret)})
+        token = {auth.TOKEN_KEY: {"id": 1, "username": "alice", "scope": "full"}}
+        for path, body in (("recovery", {"code": codes[0]}), ("disable", {"code": codes[0]}),
+                           ("disable", {"username": "bob"}), ("setup", {}), ("confirm", {"code": "123456"})):
+            r = c.post(f"/twofactor/api/{path}", json=body, environ_overrides=token)
+            self.assertEqual(r.status_code, 403, path)
+        self.assertEqual(c.get("/twofactor/api/status", environ_overrides=token).status_code, 200)
+        self.assertTrue(twofactor.required("alice"))
+        self.assertEqual(twofactor.verify("alice", codes[0]), "recovery", "not used up by a refused request")
+
     def test_turn_off(self):
         secret, _ = self.enable("alice")
         self.enable("bob")

@@ -8540,7 +8540,8 @@ def t_twofactor_crud(ctx):
     assert st["enabled"] and st["recovery_left"] == 10, st
     c.post("/twofactor/api/setup", expect=409)
     ctx.step("new recovery codes replace the old")
-    new = c.post("/twofactor/api/recovery")["recovery"]
+    c.post("/twofactor/api/recovery", {}, expect=400)
+    new = c.post("/twofactor/api/recovery", {"code": codes[1]})["recovery"]
     c.post("/twofactor/api/disable", {"code": codes[0]}, expect=400)
     codes = new
     ctx.step("turn off")
