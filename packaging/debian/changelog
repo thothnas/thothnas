@@ -1,3 +1,16 @@
+thothnas (1.0.1~rc7) stable; urgency=medium
+
+  * Two-factor login: making new recovery codes now asks for a current code
+    from the app, or one of your recovery codes, as turning it off does.
+    Before, being signed in was enough, so someone using a browser you'd
+    left signed in could make codes of their own and later get past your
+    second factor with your password.
+  * Two-factor login can no longer be set up, turned off or given new
+    recovery codes with an API token, only on the Settings page, so a token
+    that leaks can't be used to get past it or to lock you out.
+
+ -- Aaron Murray <aaron@thothnas.org>  Wed, 16 Dec 2026 12:00:00 +0000
+
 thothnas (1.0.1~rc6) stable; urgency=medium
 
   * bcachefs: bcachefs 1.40's kernel module is written in Rust, newer than
