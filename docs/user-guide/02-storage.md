@@ -290,9 +290,23 @@ compression and **encryption** with a passphrase.
 ![ZFS datasets](images/zfs-datasets.png)
 
 - An encrypted dataset shows a lock. **Encryption** (the key button) **locks** and
-  **unlocks** it, sets it to **unlock at boot** (the passphrase is kept on the
-  NAS) or to fetch its key from a web server at boot, and changes the
-  passphrase. Without the passphrase nobody can read the data, you included.
+  **unlocks** it, and changes the passphrase. Without the passphrase nobody can
+  read the data, you included. It can also **unlock at boot** in one of these ways:
+  - with the passphrase kept on the NAS;
+  - with its key fetched from a web server;
+  - by a **Tang server** on your network (the dataset then opens only at home);
+  - by the machine's **TPM2** security chip (the disks can't be read in another
+    machine);
+  - by both a Tang server and the TPM2.
+
+  For Tang and TPM2 the passphrase is sealed with Clevis, which is installed the
+  first time, and only the sealed form is kept on the NAS. Enter the passphrase
+  at the top of the dialog first. The optional thumbprint (`tang-show-keys` on
+  the Tang server) makes sure it's really your Tang server. If you change the
+  passphrase later, it's sealed again for you.
+
+  ![Unlocking a ZFS dataset at boot with a Tang server](images/dlg-zfs-encryption.png)
+
 - *More* **renames** it, makes a **clone** (a writable copy that shares the
   space until it changes), **mounts** or unmounts it, and **deletes** it. A
   dataset that a share or job uses can't be renamed or deleted.

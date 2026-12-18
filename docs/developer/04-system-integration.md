@@ -70,6 +70,25 @@ could be lost at a power cut without anyone noticing, so backups never go there:
   `svc.register_backup_dests(section, url, source)`, so the Write cache page
   refuses to cache a folder that holds them.
 
+## Disks shared over the network
+
+iSCSI Targets and NVMe over TCP give another machine a disk to put its own
+filesystem on. Formatting it here, mounting the client's filesystem, building
+a RAID, pool or volume group on it, or sharing it a second time corrupts it.
+So a section that shares block devices registers them:
+
+```python
+blockdev.register_exports(N_("iSCSI Targets"), "/tgt/", source)  # source() -> [(what, path)]
+```
+
+and a page that uses disks leaves out what `blockdev.exported()` lists
+(`{kernel name: reason}`, covering the disks and partitions each shared device
+is made of or made into) or refuses with `blockdev.exported_by(path)`.
+`blockdev.free_devices()`, `blockdev.in_use()` and the Filesystems page's busy
+check already do. A device saved in a configuration is saved as
+`blockdev.stable_path(path)` (its by-id, /dev/zvol or /dev/mapper link), since
+`/dev/sdb` can be another disk after a reboot.
+
 ## Network services: interfaces
 
 The Network page chooses which interfaces each service listens on, stored as

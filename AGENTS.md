@@ -219,6 +219,11 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   the work makes it fail instead of landing where the link points.
 - When ThothNAS writes a shared system file (such as `/etc/fstab` or exports), it
   only changes the lines it marked as its own.
+- A disk shared over the network (iSCSI Targets, NVMe over TCP) belongs to the client.
+  A section that shares block devices registers them with `blockdev.register_exports`, and
+  every page that picks, formats or mounts disks leaves out what `blockdev.exported()`
+  lists (see `docs/developer/04-system-integration.md`). Devices kept in a configuration
+  are saved as `blockdev.stable_path(...)`, never a kernel name like `/dev/sdb`.
 - Backups never go into a folder the write cache (`modules/writecache.py`) keeps in
   memory. A section that writes backups to a local folder checks it with
   `svc.backup_dest_error(path)` when saving, and registers its destinations with

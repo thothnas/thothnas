@@ -20,6 +20,9 @@ checked.
 - Never install packages up front: a section's packages are a `Feature`.
 - Backups never go into a folder the write cache keeps in memory
   (`svc.backup_dest_error`, `svc.register_backup_dests`).
+- A disk shared over the network is the client's: register it with
+  `blockdev.register_exports`, and leave out what `blockdev.exported()` lists
+  wherever disks are picked, formatted or mounted.
 
 ## Code
 

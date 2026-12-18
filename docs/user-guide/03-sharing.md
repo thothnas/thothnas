@@ -291,12 +291,23 @@ Connect*, connect, then format the new disk in *Disk Management*.
 **Grow…** makes an image bigger later; the computer using it must then extend
 its partition.
 
+A disk or volume given to a target belongs to the other computer from then on.
+ThothNAS keeps it off its other pages: it can't be formatted, mounted, put in
+a RAID array, pool or volume group, or shared again over NVMe, until the
+target is deleted. Disks are saved by their serial number, so the target still
+gets the right disk if the disks are found in another order at the next start.
+
+Turning off, deleting or changing a target while a computer is connected
+disconnects that computer. After a change it connects again by itself within a
+few seconds and sees the change; after turning off or deleting, it can't.
+
 ## NVMe over TCP
 
 *Sharing › NVMe over TCP* does the same job as iSCSI with the newer NVMe
 protocol: it's faster, but needs a Linux client (or Windows Server). It's hidden
 from the sidebar until you show it (see
 [Edit sidebar](01-getting-started.md#choosing-which-pages-the-sidebar-shows)).
+Like iSCSI, it keeps a disk it shares off ThothNAS's other pages.
 
 ![NVMe over TCP](images/nvmet.png)
 

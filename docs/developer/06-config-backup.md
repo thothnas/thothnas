@@ -40,7 +40,7 @@ only exist outside it:
 | Samba passwords | Samba's password database (`passdb.tdb`) | importing the entries with `pdbedit` |
 | LUKS key files | `/etc/luks-keys/` | copied back (see open question 2) |
 | bcachefs keys | `/etc/bcachefs/keys` | copied back |
-| ZFS keys for datasets unlocked at boot, and where remote keys are fetched from | `/etc/zfs/keys/`, `/etc/zfs/remote-keys/` | copied back; the ZFS restore step sets them up again |
+| ZFS keys for datasets unlocked at boot, where remote keys are fetched from, and passphrases sealed for Tang or the TPM2 (a TPM2 seal opens only on the same machine) | `/etc/zfs/keys/`, `/etc/zfs/remote-keys/` | copied back; the ZFS restore step sets them up again |
 | The SSH key and known hosts ZFS replication and Btrfs send jobs use | `/etc/thothnas/replication-keys/` | copied back, so other machines keep accepting the key |
 | SFTP users' SSH keys | `/etc/thothnas/sftp-keys/` | copied back |
 | The SSH key and known hosts rsync jobs use | `/etc/thothnas/rsync-keys/` | copied back, so other machines keep accepting the key |

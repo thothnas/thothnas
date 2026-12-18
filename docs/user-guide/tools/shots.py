@@ -131,6 +131,11 @@ SHOTS = [
                                                 "previewMove()"),
                                          ("wait", 2), ("shot", DIALOG)]),
     ("dlg-zfs-pool", "/zfs/", [("js", "openCreatePool()"), ("wait", 1), ("shot", DIALOG)]),
+    ("dlg-zfs-encryption", "/zfs/", [("click", ".tab:has-text('Datasets')"), ("wait", 2),
+                                     ("js", "openEnc(datasets.find(d => d.name === 'tank/private'));"
+                                            "document.getElementById('e-cmethod').closest('details').open = true;"
+                                            "document.getElementById('e-tangurl').value = 'http://192.168.1.20:7500'"),
+                                     ("wait", 1), ("shot", DIALOG)]),
     ("dlg-btrfs-job", "/btrfs/", [("js", "loadFs().then(() => editJob('btrfs-snapshot', null))"), ("wait", 2), ("shot", DIALOG)]),
     ("dlg-raid-create", "/mdadm/", [("js", "openCreate()"), ("shot", DIALOG)]),
     # Every spare disk is in use by then, so the dialog gets two example ones

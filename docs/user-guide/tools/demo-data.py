@@ -106,7 +106,7 @@ def raid():
 
 @step
 def zfs():
-    """A mirrored pool with media and photos, hourly snapshots of the photos and a monthly scrub."""
+    """A mirrored pool with media, photos and an encrypted private dataset, hourly snapshots of the photos and a monthly scrub."""
     d = spares()
     if not any(p.get("name") == "tank" for p in c.get("/zfs/api/pools")):
         try_ok("POST", "/zfs/api/pools", {"name": "tank", "devices": [d[3], d[4]], "topology": "mirror",
@@ -115,6 +115,9 @@ def zfs():
     for name, rs in (("media", "1M"), ("photos", "")):
         if f"tank/{name}" not in have:
             try_ok("POST", "/zfs/api/datasets", {"parent": "tank", "name": name, "recordsize": rs})
+    if "tank/private" not in have:
+        try_ok("POST", "/zfs/api/datasets", {"parent": "tank", "name": "private", "encrypt": True,
+                                             "passphrase": PASSWORD})
     if not c.get("/zfs/api/snapshots?dataset=tank/photos"):
         try_ok("POST", "/zfs/api/snapshots", {"dataset": "tank/photos", "name": "before-cleanup"})
     if not c.get("/zfs/api/jobs/zfs-snapshot"):
