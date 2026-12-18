@@ -5667,9 +5667,78 @@ def t_d_zfs_encryption(ctx):
     d = need(c.get("/zfs/api/datasets"), name=ds)
     assert not d["autounlock"] and d["keylocation"] == "prompt", d
     assert ctx.sh("systemctl is-enabled tn-zfs-remote-unlock.service", check=False).strip() != "enabled"
+    _zfs_clevis(ctx, ds, pw + "!")
     c.task(c.post("/zfs/api/datasets/delete", {"name": f"{ds}/child"}))
     c.task(c.post("/zfs/api/datasets/delete", {"name": ds}))
     c.task(c.delete(f"/zfs/api/pools/{pool}"))
+
+
+def _has_tpm(ctx) -> bool:
+    """Whether the server has a TPM (run.sh gives the VM a software one when
+    swtpm is installed)."""
+    return ctx.sh("test -e /dev/tpmrm0 -o -e /dev/tpm0 && echo yes", check=False).strip() == "yes"
+
+
+def _zfs_clevis(ctx, ds, pw):
+    """Unlocking ds at boot with Clevis: what's refused, a Tang server that
+    can't be reached, then the TPM2 and a Tang server on the NAS's own
+    loopback opening it the way the boot does, also after the passphrase
+    changes."""
+    c = ctx.c
+    tpm = _has_tpm(ctx)
+    ctx.step("unlock at boot with Clevis: refusals")
+    c.post("/zfs/api/encryption/autounlock", {"name": ds, "method": "tang", "passphrase": pw, "url": "ftp://x"}, expect=400)
+    c.post("/zfs/api/encryption/autounlock", {"name": ds, "method": "tang", "passphrase": "wrong passphrase",
+                                              "url": "http://127.0.0.1:7500"}, expect=400)
+    if not tpm:
+        c.post("/zfs/api/encryption/autounlock", {"name": ds, "method": "tpm2", "passphrase": pw}, expect=400)
+    ctx.step("a Tang server that can't be reached keeps nothing (installs Clevis)")
+    c.task(c.post("/zfs/api/encryption/autounlock", {"name": ds, "method": "tang", "passphrase": pw,
+                                                     "url": "http://127.0.0.1:9"}), timeout=1200, expect_rc=1)
+    assert not need(c.get("/zfs/api/datasets"), name=ds)["autounlock"]
+
+    def boot_unlocks(why):
+        c.ok("POST", "/zfs/api/encryption/unload", {"name": ds})
+        ctx.sh("/opt/thothnas/bin/tn-zfs-remote-unlock")
+        assert need(c.get("/zfs/api/datasets"), name=ds)["keystatus"] == "available", why
+
+    def seal(method, **body):
+        c.task(c.post("/zfs/api/encryption/autounlock", {"name": ds, "method": method, "passphrase": pw, **body}))
+        d = need(c.get("/zfs/api/datasets"), name=ds)
+        assert d["autounlock"] and d["unlock"] == method and d["keylocation"] == "prompt", d
+        meta = ctx.sh(f"cat /etc/zfs/remote-keys/{ds.replace('/', '_')}.json")
+        assert pw not in meta and '"jwe"' in meta, "the passphrase itself was kept"
+        assert ctx.sh("systemctl is-enabled tn-zfs-remote-unlock.service", check=False).strip() == "enabled"
+        boot_unlocks(f"the boot script didn't open the key with {method}")
+
+    if tpm:
+        ctx.step("the TPM2")
+        seal("tpm2")
+    else:
+        ctx.step("no TPM here (run.sh without swtpm); skipping the TPM2")
+    ctx.step("a Tang server on loopback")
+    ctx.cleanup(ctx.sh, "systemctl stop tangd.socket; rm -rf /etc/systemd/system/tangd.socket.d; "
+                "DEBIAN_FRONTEND=noninteractive apt-get purge -y -q tang >/dev/null 2>&1; systemctl daemon-reload",
+                check=False)
+    up = ctx.sh("DEBIAN_FRONTEND=noninteractive apt-get install -y -q -o DPkg::Lock::Timeout=600 tang >/dev/null 2>&1; "
+                "mkdir -p /etc/systemd/system/tangd.socket.d && "
+                "printf '[Socket]\\nListenStream=\\nListenStream=127.0.0.1:7500\\n' > /etc/systemd/system/tangd.socket.d/port.conf; "
+                "systemctl daemon-reload; systemctl restart tangd.socket; "
+                "ls /var/lib/tang/*.jwk >/dev/null 2>&1 || /usr/libexec/tangd-keygen /var/lib/tang; "
+                "curl -sf http://127.0.0.1:7500/adv >/dev/null && echo up", check=False).strip()
+    if up != "up":
+        ctx.step("no Tang server could be started here; skipping the Tang round trip")
+    else:
+        seal("tang", url="http://127.0.0.1:7500")
+        if tpm:
+            ctx.step("a Tang server and the TPM2, both needed")
+            seal("tangtpm2", url="http://127.0.0.1:7500")
+    if tpm or up == "up":
+        ctx.step("a new passphrase is sealed again")
+        c.ok("POST", "/zfs/api/encryption/change", {"name": ds, "passphrase": pw, "new_passphrase": pw + "?"})
+        boot_unlocks("the sealed passphrase is the old one")
+    c.ok("POST", "/zfs/api/encryption/noautounlock", {"name": ds})
+    assert not need(c.get("/zfs/api/datasets"), name=ds)["autounlock"]
 
 
 @test("zfs", "disposable")
@@ -6776,6 +6845,23 @@ def t_d_luks(ctx):
     c.ok("POST", "/luks/api/autounlock/disable", {"uuid": cont["uuid"]})
     assert cont["uuid"] not in ctx.read_file("/etc/crypttab")
 
+    if _has_tpm(ctx):
+        ctx.step("auto-unlock with the TPM2 (installs Clevis)")
+        c.task(form("/luks/api/autounlock", {"method": "tpm2", "passphrase": LUKS_PW}), timeout=1200)
+        cont = need(c.get("/luks/api/containers")["containers"], device=dev)
+        assert cont["autounlock"] and cont["autounlock_method"] == "clevis" and len(cont["slots"]) == 2, cont
+        assert cont["uuid"] in ctx.read_file("/etc/crypttab")
+        # What the boot does: Clevis opens it with the TPM2, no passphrase
+        name = f"{SHORT}-tpm"
+        ctx.cleanup(ctx.sh, f"cryptsetup close {name}", check=False)
+        ctx.sh(f"clevis luks unlock -d {dev} -n {name} && test -b /dev/mapper/{name} && cryptsetup close {name}")
+        c.ok("POST", "/luks/api/autounlock/disable", {"uuid": cont["uuid"]})
+        cont = need(c.get("/luks/api/containers")["containers"], device=dev)
+        assert not cont["autounlock"] and cont["slots"] == [0], cont
+    else:
+        ctx.step("no TPM here (run.sh without swtpm); TPM2 refused")
+        form("/luks/api/autounlock", {"method": "tpm2", "passphrase": LUKS_PW}, expect=400)
+
     ctx.step("delete")
     c.task(c.post("/luks/api/delete", {"device": dev}))
     assert not find(c.get("/luks/api/containers")["containers"], device=dev)
@@ -7152,8 +7238,60 @@ def t_d_iscsi(ctx):
     assert ctx.sh(f"head -c 14 {img}") == "thothnas-iscsi", "write did not reach the image file"
     assert need(c.get("/tgt/api/state")["targets"], iqn=iqn)["sessions"], "session not shown"
     c.get("/features/api/features/tgt/removal-plan", expect=409)            # in use
-    ctx.sh(f"iscsiadm -m node -T {iqn} -p 127.0.0.1 --logout")
-    assert not need(c.get("/tgt/api/state")["targets"], iqn=iqn)["sessions"]
+
+    def sessions(want, seconds=60):
+        """The target's initiators once they are (or aren't) connected."""
+        for _i in range(seconds):
+            found = need(c.get("/tgt/api/state")["targets"], iqn=iqn)["sessions"]
+            if bool(found) == want:
+                return found
+            time.sleep(1)
+        raise AssertionError(f"sessions still {found}")
+
+    ctx.step("change a target in use")
+    # tgt-admin's reload skips a target with initiators; ThothNAS disconnects them and they log back in
+    c.task(c.put(f"/tgt/api/targets/{t['id']}", dict(body, initiators="127.0.0.1")))
+    assert re.search(r"ACL information:\s+127\.0\.0\.1", ctx.sh("tgtadm --lld iscsi --mode target --op show")), \
+        "the change was not applied"
+    sessions(True)
+
+    ctx.step("turn off a target in use")
+    c.task(c.put(f"/tgt/api/targets/{t['id']}", dict(body, enabled=False)))
+    assert iqn not in ctx.sh("tgtadm --lld iscsi --mode target --op show"), "still served"
+    sessions(False, 10)
+    ctx.sh(f"iscsiadm -m node -T {iqn} -p 127.0.0.1 --logout", check=False)
+    c.task(c.put(f"/tgt/api/targets/{t['id']}", body))
+
+
+@test("sharing", "disposable")
+def t_d_shared_disk(ctx):
+    """A disk shared over iSCSI is the client's: off the other pages' lists, refused by NVMe over TCP, Filesystems
+    and LVM, and saved by its by-id name"""
+    need_feature(ctx, "tgt")
+    c = ctx.c
+    disk, = spare_disks(ctx, 1)
+    st = c.get("/tgt/api/state")
+    blk = next((b for b in st["blocks"] if b["path"] == disk), None)
+    assert blk, f"{disk} not offered: {st['blocks']}"
+    assert blk["device"].startswith("/dev/disk/by-id/"), f"not saved by a stable name: {blk}"
+    iqn = f"{st['iqn_prefix']}:{SHORT}s"
+    c.task(c.post("/tgt/api/targets", {"name": SHORT + "s", "iqn": iqn, "backing": blk["device"]}))
+    t = need(c.get("/tgt/api/state")["targets"], iqn=iqn)
+    ctx.cleanup(lambda: c.task(c.delete(f"/tgt/api/targets/{t['id']}")))
+    assert t["backing"] == blk["device"], t
+    assert disk not in [b["path"] for b in c.get("/tgt/api/state")["blocks"]], "offered twice"
+    assert disk not in [b["path"] for b in c.get("/nvmet/api/state")["blocks"]], "offered to NVMe over TCP"
+    r = c.post("/nvmet/api/subsystems", {"nqn": f"nqn.2026-01.lan.test:{SHORT}s", "namespaces": [{"path": disk}],
+                                         "allow_any": True}, expect=400)
+    assert "iSCSI Targets" in r["error"], r
+    dev = need(c.get("/filesystems/api/devices"), name=disk.split("/")[-1])
+    assert "shared over the network" in dev["busy"], dev
+    assert "shared over the network" in c.post("/filesystems/api/format", {"device": disk, "fstype": "ext4"},
+                                               expect=400)["error"]
+    for url in ("/mdadm/api/state", "/lvm/api/state"):
+        r = c.request("GET", url, expect=None)
+        if r.status_code == 200:
+            assert disk not in [x["device"] for x in r.json()["candidates"]], f"offered by {url}"
 
 
 @test("sharing", "disposable")

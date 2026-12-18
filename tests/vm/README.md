@@ -71,7 +71,9 @@ Everything before `--` is for `run.sh`; everything after it goes to
    both on random ports on `127.0.0.1`. The VM gets internet through QEMU's
    user-mode NAT. A second network card (MAC `52:54:00:7e:57:01`) sits on an
    isolated network of its own: the Network tests build bridges, bonds and
-   VLANs on it without touching the card the tests talk over.
+   VLANs on it without touching the card the tests talk over. When `swtpm` is
+   installed, the VM also has a software TPM 2.0 (`/dev/tpmrm0`), its state in
+   the run's folder (`tpm/`, with `swtpm.log`).
 6. **With `--upgrade`, upgrades the VM** (`apt-get update` and
    `apt-get dist-upgrade`), then reboots it if that installed a newer kernel or
    Ubuntu asks for a reboot.
@@ -96,8 +98,12 @@ The exit status is the test script's: 0 when nothing failed.
   `qemu-efi-aarch64` for an arm64 VM), `qemu-img`, `ssh`, `ssh-keygen`, `scp`,
   `dpkg-deb`, `python3` with `python3-requests`, `wget` or `curl`, and one of
   `cloud-localds` (cloud-image-utils), `genisoimage` or `xorriso`.
+- **swtpm** (optional) gives the VM a software TPM 2.0, so the tests of
+  unlocking at boot with the TPM2 (ZFS datasets, encrypted disks) run. Without
+  it the VM has no TPM, and those tests check only that TPM2 is refused.
 - **Disk space:** about 25 GB free where the artifacts live (see below).
-- **Memory:** the VM takes 4 GB by default (`--mem`).
+- **Memory:** the VM takes 8 GB by default, which building the bcachefs kernel
+  module needs; `--mem` gives it less (or more).
 - **Internet:** the VM installs packages, and some tests download Docker images,
   a microVM image and the compose example list.
 
@@ -158,7 +164,7 @@ above, except `dpkg-deb`. A ThothNAS server with the KVM feature already has
 QEMU. On Debian, the rest is usually:
 
 ```sh
-sudo apt install rsync python3-requests cloud-image-utils
+sudo apt install rsync python3-requests cloud-image-utils swtpm
 ```
 
 The VM has the remote's architecture. From an arm64 board to an x86 machine,
@@ -176,10 +182,11 @@ remote runs test amd64, a different system from local runs.
 | `--reprepare` | Download the cloud image again and rebuild the prepared image, for a newer cloud image and fresher packages. Other prepared images built on the old download (such as the `--backports-kernel` one) are deleted, and rebuilt when next used. |
 | `--upgrade` | Bring the VM up to date (`apt-get update`, `apt-get dist-upgrade`) before installing the package, and reboot it into a newer kernel if that installed one. Every run, so it adds a minute or more (more on sid); the prepared image isn't changed. |
 | `--backports-kernel` | Boot the newest kernel from the release's backports (`trixie-backports` on Debian 13) instead of Debian's stock one. bcachefs needs 6.16 or newer. Released Debian versions only, and cached separately. |
-| `--mem MB` | VM memory (default 4096). |
+| `--mem MB` | VM memory (default 8192). |
 | `--cpus N` | VM CPUs (default 2). |
 | `--disks N` | Number of spare disks (default 8). The RAID, LVM and SnapRAID tests need 2 or 3, most ZFS tests 1 to 4. The ZFS raidz test and the 8-disk bcachefs test (failure domains, erasure coding) need 8 and are skipped with fewer. |
 | `--disk-size SIZE` | Size of each spare disk, as `qemu-img` reads it (default `8G`). They are sparse, so only what's written takes space. |
+| `--no-tpm` | No software TPM in the VM, even when swtpm is installed, as on most NAS boxes. |
 | `--tcg` | Software emulation instead of KVM, for checking the harness on a machine without KVM. Timeouts are multiplied by 6. |
 | `--arch amd64\|arm64` | The VM's architecture. The default is the host's, run with KVM; the other one is emulated (as `--tcg`). See [arm64 hosts](#arm64-hosts). |
 | `--remote [USER@]HOST` | Run everything on another machine over SSH. See [Running on another machine](#running-on-another-machine). |
@@ -349,7 +356,7 @@ sudo tests/vm/run.sh -- --tier disposable -k microvm --features auto -v
 
 ```sh
 # More room for the KVM and microVM tests
-sudo tests/vm/run.sh --mem 8192 --cpus 4 -- --tier disposable -k kvm -k microvm --features auto
+sudo tests/vm/run.sh --mem 12288 --cpus 4 -- --tier disposable -k kvm -k microvm --features auto
 
 # Bigger and more spare disks
 sudo tests/vm/run.sh --disks 6 --disk-size 20G -- --tier disposable -k storage --features auto
@@ -411,7 +418,7 @@ sudo du -sh tests/vm/.artifacts/* | sort -h
 
 ```
 ==> building the .deb
-==> booting a throwaway VM (4096MB, 2 vCPU, 8x8G spare disks)
+==> booting a throwaway VM (8192MB, 2 vCPU, 8x8G spare disks)
 ==> VM: Debian GNU/Linux 13 (trixie), kernel 6.12.113+deb13-amd64
 ==> installing the package
 ==> running tests: --tier disposable -k nfs --features auto

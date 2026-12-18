@@ -29,6 +29,8 @@
 # Needs: qemu-system-x86_64 or qemu-system-aarch64 (+ qemu-efi-aarch64), qemu-img, KVM access (root or the 'kvm' group;
 # --tcg works without it, very slowly), xorriso/genisoimage/cloud-localds, ssh,
 # dpkg-deb, python3-requests; for DietPi, debugfs (e2fsprogs) and sfdisk.
+# swtpm gives the VM a software TPM 2.0 (the TPM2 unlocking tests); without
+# it the VM has none and those tests are skipped.
 # THOTHNAS_VM_ARTIFACTS moves the cache folder.
 #
 # --remote [USER@]HOST (or THOTHNAS_VM_REMOTE) runs all of this on another
@@ -42,7 +44,7 @@
 # Usage: tests/vm/run.sh [--keep] [--reprepare] [--upgrade] [--os OS | --ubuntu | --dietpi] [--reinstall-test]
 #                        [--backports-kernel] [--tcg] [--arch amd64|arm64]
 #                        [--mem MB] [--cpus N] [--disks N] [--disk-size SIZE]
-#                        [--remote [USER@]HOST | --local] [--deb FILE]
+#                        [--no-tpm] [--remote [USER@]HOST | --local] [--deb FILE]
 #                        [-- test args...]
 #   --keep       leave the VM running after the tests (Ctrl-C to stop it) and
 #                keep its disks in the run folder
@@ -67,6 +69,7 @@
 #                trixie-backports) instead of the stock one (bcachefs needs 6.16
 #                or newer); Debian only, cached separately
 #   --tcg        software emulation instead of KVM (for checking the harness)
+#   --no-tpm     no software TPM (swtpm) in the VM, as on most real NAS boxes
 #   --arch A     amd64 or arm64 (default: the host's); another than the
 #                host's is emulated, very slowly
 #   --remote H   run on [USER@]H instead (see above); --local undoes
@@ -102,7 +105,7 @@ UPGRADE=0
 BACKPORTS_KERNEL=0
 OS_SPEC=debian-13
 REINSTALL=0
-MEM=4096
+MEM=8192       # bcachefs builds its Rust kernel module in the VM; --mem goes lower
 CPUS=2
 DISKS=8         # the ZFS raidz and 8-disk bcachefs tests need 8
 DISK_SIZE=8G
@@ -110,6 +113,8 @@ ACCEL=(-enable-kvm -cpu host)
 SLOW=1          # timeout multiplier
 TEST_ARGS=()
 QEMU_PID=""
+TPM=1
+SWTPM_PID=""
 case "$(uname -m)" in
   x86_64) HOST_ARCH=amd64 ;; aarch64) HOST_ARCH=arm64 ;; *) HOST_ARCH="" ;;
 esac
@@ -145,6 +150,7 @@ while [ $# -gt 0 ]; do
     --disks) DISKS="$2"; shift ;;
     --disk-size) DISK_SIZE="$2"; shift ;;
     --tcg) ACCEL=(-accel tcg -cpu max); SLOW=6 ;;
+    --no-tpm) TPM=0 ;;
     --arch) ARCH="$2"; shift ;;
     -h|--help) usage; exit 0 ;;
     --) shift; TEST_ARGS=("$@"); break ;;
@@ -443,6 +449,7 @@ SERIAL="${WORK}/serial.log"
 cleanup() {
   local rc=$?
   [ -n "${QEMU_PID}" ] && kill "${QEMU_PID}" 2>/dev/null || true
+  [ -n "${SWTPM_PID}" ] && kill "${SWTPM_PID}" 2>/dev/null || true
   if [ "${KEEP}" -eq 1 ]; then
     echo "==> run files kept in ${WORK}"
   elif [ "${STAY}" -eq 1 ] || [ "${rc}" -ne 0 ]; then
@@ -709,11 +716,16 @@ for i in $(seq 1 "${DISKS}"); do
           -device "virtio-blk-pci,drive=spare${i},serial=tn-disk${i}")
 done
 
+# A fresh VM catches up on its missed apt-daily runs at boot, and
+# unattended-upgrades can hold apt's lock for a while: wait for it (up to 10
+# minutes) instead of failing at once
+APT_WAIT="-o DPkg::Lock::Timeout=600"
+
 # --upgrade: everything up to date, and a reboot when that brought a newer
 # kernel (or Ubuntu asks for one), so the tests run on what a user would have
 upgrade_vm() {
   log "upgrading the VM's packages (log: ${WORK}/upgrade.log)"
-  vm_ssh 'sudo apt-get update -q && sudo DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold' \
+  vm_ssh "sudo apt-get update -q ${APT_WAIT} && sudo DEBIAN_FRONTEND=noninteractive apt-get dist-upgrade -y -q ${APT_WAIT} -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold" \
     >> "${WORK}/upgrade.log" 2>&1 || { tail -n 30 "${WORK}/upgrade.log"; die "upgrade failed"; }
   if vm_ssh '[ -e /run/reboot-required ] || [ "$(ls /boot/vmlinuz-* | sed "s|^/boot/vmlinuz-||" | sort -V | tail -n 1)" != "$(uname -r)" ]'; then
     log "rebooting into the new kernel"
@@ -724,12 +736,48 @@ upgrade_vm() {
   fi
 }
 
+# A software TPM 2.0 for the test VM (swtpm), so Clevis's TPM2 pin can be
+# tested; QEMU's arguments for it go to tpm_args. Without swtpm, or if it
+# doesn't start (an AppArmor profile, say), the VM has no TPM and the tests
+# that need one are skipped. The same TPM serves a --reinstall-test's second
+# boot, like the chip of a machine whose system disk was replaced.
+tpm_args=()
+start_tpm() {
+  tpm_args=()
+  [ "${TPM}" -eq 1 ] || return 0
+  if ! command -v swtpm >/dev/null; then
+    log "swtpm not installed: the VM has no TPM, so the TPM2 tests are skipped"
+    return 0
+  fi
+  local dir="${WORK}/tpm"
+  if [ -z "${SWTPM_PID}" ] || ! kill -0 "${SWTPM_PID}" 2>/dev/null; then
+    mkdir -p "${dir}"
+    rm -f "${dir}/sock"
+    swtpm socket --tpm2 --tpmstate "dir=${dir}" --ctrl "type=unixio,path=${dir}/sock" \
+      --log "file=${dir}/swtpm.log" > /dev/null 2>&1 &
+    SWTPM_PID=$!
+    for _ in $(seq 50); do [ -S "${dir}/sock" ] && break; sleep 0.1; done
+    if [ ! -S "${dir}/sock" ]; then
+      kill "${SWTPM_PID}" 2>/dev/null || true
+      SWTPM_PID=""
+      log "swtpm did not start (log: ${dir}/swtpm.log): the VM has no TPM, so the TPM2 tests are skipped"
+      return 0
+    fi
+    log "the VM has a software TPM 2.0 (swtpm; --no-tpm leaves it out)"
+  fi
+  local dev=tpm-tis
+  [ "${ARCH}" = arm64 ] && dev=tpm-tis-device
+  tpm_args=(-chardev "socket,id=chrtpm,path=${dir}/sock" -tpmdev "emulator,id=tpm0,chardev=chrtpm"
+            -device "${dev},tpmdev=tpm0")
+}
+
 # A fresh system disk from the prepared image, booted with the spare disks;
 # then the package is installed and the web UI waited for
 start_server() {
   rm -f "${WORK}/disk.qcow2"
   qemu-img create -q -f qcow2 -F qcow2 -b "${PREPARED}" "${WORK}/disk.qcow2"
-  boot_vm "${WORK}/disk.qcow2" "" "${extra[@]}"
+  start_tpm
+  boot_vm "${WORK}/disk.qcow2" "" "${extra[@]}" "${tpm_args[@]}"
   wait_ssh $(( 300 * SLOW ))
   [ "${UPGRADE}" -eq 0 ] || upgrade_vm
   # DietPi's os-release is Debian's; its version is in a file of its own
@@ -737,7 +785,7 @@ start_server() {
 
   log "installing the package"
   scp "${SSH_OPTS[@]}" -P "${SSH_PORT}" -q "${DEB}" "${TESTER}@127.0.0.1:/tmp/thothnas.deb"
-  vm_ssh 'sudo DEBIAN_FRONTEND=noninteractive THOTHNAS_NO_DEFAULT_FEATURES=1 apt-get install -y -q /tmp/thothnas.deb' > "${WORK}/install.log" 2>&1 \
+  vm_ssh "sudo DEBIAN_FRONTEND=noninteractive THOTHNAS_NO_DEFAULT_FEATURES=1 apt-get install -y -q ${APT_WAIT} /tmp/thothnas.deb" > "${WORK}/install.log" 2>&1 \
     || { tail -n 30 "${WORK}/install.log"; die "package install failed"; }
 
   URL="http://127.0.0.1:${WEB_PORT}"
