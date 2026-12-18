@@ -331,6 +331,8 @@ def candidates():
     except ValueError:
         return jsonify([])
     result = []
+    from modules import blockdev
+    shared = blockdev.exported()
 
     def walk(dev, parent_busy=False):
         children = dev.get("children") or []
@@ -339,7 +341,7 @@ def candidates():
         holders = os.listdir(f"/sys/class/block/{name}/holders") if os.path.isdir(f"/sys/class/block/{name}/holders") else []
         usable = (dev.get("type") in ("disk", "part", "raid1", "raid5", "raid6", "raid10", "lvm")
                   and not busy and not holders and not children and not str(dev.get("ro")) in ("1", "True", "true")
-                  and not name.startswith(("zram", "loop", "zd", "sr")))
+                  and not name.startswith(("zram", "loop", "zd", "sr")) and name not in shared)
         if usable:
             desc = f"{dev['path']} · {int(dev.get('size') or 0) / 1e9:.1f} GB"
             if dev.get("model"):

@@ -326,6 +326,21 @@
           <button class="needs-manage btn btn-secondary" onclick="encMakeFile()">{{ _("Make an encrypted key file") }}</button></div>
         <textarea class="form-control font-mono hidden" id="e-blob" rows="3" readonly></textarea>
       </details>
+      <details class="mt-2"><summary class="text-sm" style="cursor:pointer">{{ _("Unlock at boot with a Tang server or the TPM2") }}</summary>
+        <p class="text-muted text-sm mt-2">{% trans %}The passphrase above is sealed with <span translate="no">Clevis</span>, and only the sealed form is kept on this NAS. A Tang server on your network opens it at boot, so the data can't be read if the NAS is taken away from that network. The TPM2 chip opens it only on this machine, so the disks alone can't be read elsewhere. With both, both are needed. <span translate="no">Clevis</span> is installed if it isn't yet.{% endtrans %}</p>
+        <div class="form-group"><label class="form-label">{{ _("Unlocked by") }}</label>
+          <select class="form-control" id="e-cmethod" onchange="encClevisFields()">
+            <option value="tang">{{ _("A Tang server") }}</option>
+            <option value="tpm2">{{ _("This machine's TPM2") }}</option>
+            <option value="tangtpm2">{{ _("A Tang server and this machine's TPM2") }}</option></select></div>
+        <div id="e-tang">
+          <div class="form-group"><label class="form-label">{{ _("Tang server URL") }}</label><input class="form-control font-mono" id="e-tangurl" placeholder="http://tang.example:7500" translate="no"></div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">{{ _("Thumbprint (optional)") }}</label><input class="form-control font-mono" id="e-thp" autocomplete="off" translate="no">
+              <div class="text-muted text-sm mt-1">{% trans %}Shown by <code translate="no">tang-show-keys</code> on the Tang server. Without it, the keys the server offers are trusted.{% endtrans %}</div></div>
+            <div class="form-group"><label class="form-label">{{ _("Wait for the network (seconds)") }}</label><input class="form-control" type="number" id="e-ctimeout" value="60" min="10" max="600"></div></div></div>
+        <button class="needs-manage btn btn-secondary" onclick="encClevis()">{{ _("Unlock at boot this way") }}</button>
+      </details>
     </div>
   </div>
 </div>
@@ -718,9 +733,10 @@ function openEnc(d) {
   document.getElementById('enc-state').innerHTML = `${d.keystatus === 'available'
       ? esc(_('{cipher}, unlocked.', { cipher: d.encryption }))
       : _('{cipher}, {locked}.', { cipher: esc(d.encryption), locked: `<b>${esc(_('locked'))}</b>` })}
-    ${own ? esc(d.autounlock ? (d.remote ? _('Unlocked at boot with a key from a web server.') : _('Unlocked at boot.')) : _('Asks for the passphrase after every boot.'))
+    ${own ? esc(d.autounlock ? (UNLOCK_STATE[d.unlock] || _('Unlocked at boot.')) : _('Asks for the passphrase after every boot.'))
       : _('Uses the key of {name}: unlock that one.', { name: `<span class="font-mono" translate="no">${esc(d.encryptionroot)}</span>` })}`;
-  ['e-pass', 'e-new', 'e-new2', 'e-url', 'e-secret'].forEach(id => document.getElementById(id).value = '');
+  ['e-pass', 'e-new', 'e-new2', 'e-url', 'e-secret', 'e-tangurl', 'e-thp'].forEach(id => document.getElementById(id).value = '');
+  encClevisFields();
   document.getElementById('e-blob').classList.add('hidden');
   document.getElementById('e-unlock').disabled = !own || d.keystatus === 'available';
   document.getElementById('e-lock').disabled = !own || d.keystatus !== 'available';
@@ -740,6 +756,25 @@ async function encRemote() {
   const body = { name: encDs.name, remote: true, url: document.getElementById('e-url').value, passphrase: document.getElementById('e-secret').value,
                  insecure: document.getElementById('e-insecure').checked, timeout: document.getElementById('e-timeout').value };
   try { await post('/zfs/api/encryption/autounlock', body); closeModal('enc-modal'); showToast(_('Saved'), 'success'); loadDatasets(); } catch (e) { fail(e); }
+}
+const UNLOCK_STATE = {
+  https: _('Unlocked at boot with a key from a web server.'),
+  tang: _('Unlocked at boot by a Tang server.'),
+  tpm2: _("Unlocked at boot by this machine's TPM2."),
+  tangtpm2: _("Unlocked at boot by a Tang server and this machine's TPM2."),
+};
+function encClevisFields() {
+  document.getElementById('e-tang').classList.toggle('hidden', document.getElementById('e-cmethod').value === 'tpm2');
+}
+async function encClevis() {
+  const body = { name: encDs.name, method: document.getElementById('e-cmethod').value, passphrase: document.getElementById('e-pass').value,
+                 url: document.getElementById('e-tangurl').value, thp: document.getElementById('e-thp').value,
+                 timeout: document.getElementById('e-ctimeout').value };
+  try {
+    const r = await post('/zfs/api/encryption/autounlock', body);
+    closeModal('enc-modal');
+    followTask(r.task, _('Unlock {name} at boot', { name: encDs.name }), loadDatasets);
+  } catch (e) { fail(e); }
 }
 async function encMakeFile() {
   try {

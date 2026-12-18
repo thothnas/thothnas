@@ -319,4 +319,7 @@ def delete_lv(vg, lv):
         return jsonify({"error": _("no such volume")}), 404
     if vol["open"] or vol["mountpoint"]:
         return jsonify({"error": _("the volume is in use; unmount it first")}), 409
+    shared = blockdev.exported_by(f"/dev/{vg}/{lv}")
+    if shared:
+        return jsonify({"error": shared}), 409
     return _result(_run("lvremove", "-y", f"{vg}/{lv}"))

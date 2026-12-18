@@ -8,11 +8,14 @@
 # the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
 # LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
 #
-# tn-zfs-remote-unlock — load ZFS encryption keys from HTTPS addresses at boot.
-# Each /etc/zfs/remote-keys/*.json (written by Storage › ZFS) holds
+# tn-zfs-remote-unlock — load ZFS encryption keys at boot, from HTTPS addresses
+# or sealed by Clevis to a Tang server or the TPM2.
+# Each /etc/zfs/remote-keys/*.json (written by Storage › ZFS) holds either
 # {"dataset": "pool/name", "url": "https://...", "insecure": false,
-#  "decrypt_passphrase": "...", "network_timeout": 60}; the key fetched is
-# decrypted with decrypt_passphrase first when there is one. Run by
+#  "decrypt_passphrase": "...", "network_timeout": 60}, where the key fetched
+# is decrypted with decrypt_passphrase first when there is one, or
+# {"dataset": "pool/name", "method": "tang", "jwe": "...", "network_timeout": 60}
+# (method tang, tpm2 or tangtpm2), whose JWE `clevis decrypt` opens. Run by
 # tn-zfs-remote-unlock.service after the pools are imported.
 
 import glob
@@ -29,6 +32,7 @@ import urllib.request
 META_DIR = "/etc/zfs/remote-keys"
 LOG_FILE = "/var/log/tn-zfs-remote-unlock.log"
 RETRY_DELAY = 3
+CLEVIS_METHODS = ("tang", "tpm2", "tangtpm2")
 
 handlers = [logging.StreamHandler(sys.stdout)]
 try:
@@ -45,8 +49,14 @@ log = logging.getLogger()
 def load_config(path):
     with open(path) as f:
         data = json.load(f)
-    timeout = max(10, min(600, int(data.get("network_timeout", 60))))
-    return data["dataset"], data["url"], bool(data.get("insecure")), data.get("decrypt_passphrase") or "", timeout
+    method = data.get("method", "https")
+    if method != "https" and method not in CLEVIS_METHODS:
+        raise ValueError(f"unknown method {method!r}")
+    return {"dataset": data["dataset"], "method": method,
+            "url": data["url"] if method == "https" else "",
+            "jwe": data["jwe"] if method != "https" else "",
+            "insecure": bool(data.get("insecure")), "passphrase": data.get("decrypt_passphrase") or "",
+            "timeout": max(10, min(600, int(data.get("network_timeout", 60))))}
 
 
 def decrypt(blob, passphrase):
@@ -82,6 +92,22 @@ def fetch(url, insecure, timeout):
     raise last
 
 
+def clevis_decrypt(jwe, timeout):
+    """The passphrase sealed in jwe, retrying while the Tang server can't be
+    reached yet (the network comes up after the pools are imported)."""
+    tries = max(1, timeout // RETRY_DELAY)
+    last = ""
+    for attempt in range(1, tries + 1):
+        r = subprocess.run(["clevis", "decrypt"], input=jwe.encode(), capture_output=True)
+        if r.returncode == 0 and r.stdout:
+            return r.stdout
+        last = r.stderr.decode(errors="replace").strip() or f"exit code {r.returncode}"
+        if attempt < tries:
+            log.warning("clevis decrypt failed (try %d of %d): %s", attempt, tries, last)
+            time.sleep(RETRY_DELAY)
+    raise RuntimeError(f"clevis decrypt failed: {last}")
+
+
 def main():
     files = sorted(glob.glob(os.path.join(META_DIR, "*.json")))
     if not files:
@@ -89,16 +115,21 @@ def main():
     errors = 0
     for path in files:
         try:
-            dataset, url, insecure, passphrase, timeout = load_config(path)
+            cfg = load_config(path)
         except Exception as e:
             log.error("Can't read %s: %s", path, e)
             errors += 1
             continue
-        log.info("Fetching the key of %s from %s", dataset, url)
+        dataset = cfg["dataset"]
         try:
-            key = fetch(url, insecure, timeout)
-            if passphrase:
-                key = decrypt(key, passphrase)
+            if cfg["method"] in CLEVIS_METHODS:
+                log.info("Opening the key of %s with Clevis (%s)", dataset, cfg["method"])
+                key = clevis_decrypt(cfg["jwe"], cfg["timeout"])
+            else:
+                log.info("Fetching the key of %s from %s", dataset, cfg["url"])
+                key = fetch(cfg["url"], cfg["insecure"], cfg["timeout"])
+                if cfg["passphrase"]:
+                    key = decrypt(key, cfg["passphrase"])
         except urllib.error.HTTPError as e:
             log.error("%s: the server answered %s %s", dataset, e.code, e.reason)
             errors += 1

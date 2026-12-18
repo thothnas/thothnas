@@ -9,8 +9,9 @@ ZFS keeps its own state: pools, datasets and snapshots are read from zpool
 and zfs every time, never stored. ThothNAS keeps only its jobs (database),
 the ARC limits (/etc/modprobe.d/thothnas-zfs.conf), a marked block in ZED's
 zed.rc so pool events reach Notifications, an event log hook for ZED, and
-for encrypted datasets unlocked at boot their key files (KEYS_DIR) or where
-to fetch them (REMOTE_DIR, read by bin/tn-zfs-remote-unlock), the
+for encrypted datasets unlocked at boot their key files (KEYS_DIR), or where
+to fetch them or their passphrase sealed by Clevis to a Tang server or the
+TPM2 (REMOTE_DIR, read by bin/tn-zfs-remote-unlock), the
 zfs-list.cache of their pools and a no-prompt drop-in for each
 zfs-load-key@ unit of a dataset unlocked by passphrase.
 """
@@ -67,6 +68,10 @@ DEV_RE = re.compile(r"^/dev/[A-Za-z0-9_./:+-]+$")
 VDEV_RE = re.compile(r"^[A-Za-z0-9_./:+-]+$")
 PROP_RE = re.compile(r"^[a-z][a-z0-9_:.@-]*$")
 SIZE_RE = re.compile(r"^\d+(\.\d+)?[KMGTP]?$", re.I)
+TANG_URL_RE = re.compile(r"^https?://[^\s'\"]+$")
+THP_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
+# Unlocking at boot with Clevis: the Clevis pins each method seals the passphrase to
+CLEVIS_METHODS = {"tang": ("tang",), "tpm2": ("tpm2",), "tangtpm2": ("tang", "tpm2")}
 TOPOLOGIES = {"basic": 1, "mirror": 2, "raidz1": 3, "raidz2": 4, "raidz3": 5}
 CLASSES = ("log", "cache", "spare", "special")
 CIPHERS = ("aes-256-gcm", "aes-192-gcm", "aes-128-gcm", "aes-256-ccm", "aes-192-ccm", "aes-128-ccm")
@@ -303,6 +308,23 @@ def _remote_meta(name) -> str:
     return os.path.join(REMOTE_DIR, name.replace("/", "_") + ".json")
 
 
+def _read_meta(name) -> dict:
+    try:
+        with open(_remote_meta(name)) as f:
+            meta = json.load(f)
+        return meta if isinstance(meta, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _unlock_method(name, keyloc) -> str:
+    """How name is unlocked at boot: keyfile, https, tang, tpm2, tangtpm2 or ''."""
+    if os.path.exists(_remote_meta(name)):
+        method = _read_meta(name).get("method", "https")
+        return method if method in CLEVIS_METHODS else "https"
+    return "keyfile" if keyloc.startswith("file://") and os.path.exists(_keyfile(name)) else ""
+
+
 def _proc_mounted() -> set:
     return {src for src, _x, fstype in snap._mounts() if fstype == "zfs"}
 
@@ -325,6 +347,7 @@ def datasets() -> list:
         (name, typ, used, avail, refer, mp, mtd, origin, volsize, refres, quota, comp, ratio, enc, encroot,
          keystatus, keyloc, canmount) = f[:18]
         encrypted = enc not in ("off", "-")
+        method = _unlock_method(name, keyloc) if encrypted and encroot == name else ""
         rows.append({
             "name": name, "type": typ, "pool": name.split("/")[0], "root": "/" not in name,
             "used": _int(used), "avail": _int(avail), "refer": _int(refer),
@@ -336,9 +359,7 @@ def datasets() -> list:
             "encryption": enc if encrypted else "", "encryptionroot": encroot if encrypted else "",
             "isencroot": encrypted and encroot == name, "keystatus": keystatus if encrypted else "",
             "keylocation": keyloc if encrypted else "",
-            "autounlock": encrypted and ((keyloc.startswith("file://") and os.path.exists(_keyfile(name)))
-                                         or os.path.exists(_remote_meta(name))),
-            "remote": os.path.exists(_remote_meta(name)),
+            "autounlock": bool(method), "unlock": method, "remote": method == "https",
             "device": f"/dev/zvol/{name}" if typ == "volume" else "",
         })
     for r in rows:
@@ -1118,6 +1139,9 @@ def delete_dataset():
         return _bad(_("%(name)s has child datasets; delete them first", name=name))
     if ds["users"]:
         return _bad("in use: " + "; ".join(f"{u['section']}: {u['what']}" for u in ds["users"][:5]))
+    shared = ds["type"] == "volume" and blockdev.exported_by(f"/dev/zvol/{name}")
+    if shared:
+        return _bad(shared)
     clones = [c for s in snapshots_list(name) for c in s["clones"]]
     if clones:
         return _bad(_("its snapshots have clones (%(clones)s); delete or promote them first", clones=', '.join(clones[:5])))
@@ -1251,6 +1275,72 @@ def _local_autounlock(name, key) -> str:
     return ""
 
 
+def _write_meta(name, meta):
+    """Where tn-zfs-remote-unlock finds name's key at boot, root's alone (it
+    can hold a passphrase); the key file of another method goes."""
+    try:
+        os.unlink(_keyfile(name))
+    except OSError:
+        pass
+    os.makedirs(REMOTE_DIR, mode=0o700, exist_ok=True)
+    fd = os.open(_remote_meta(name), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
+        json.dump(meta, f, indent=2)
+
+
+def _clevis_pin(method, url="", thp="") -> tuple:
+    """(pin, config) for clevis encrypt: one pin, or sss needing both."""
+    pins = {}
+    if "tang" in CLEVIS_METHODS[method]:
+        pins["tang"] = {"url": url, **({"thp": thp} if thp else {})}
+    if "tpm2" in CLEVIS_METHODS[method]:
+        pins["tpm2"] = {}
+    return next(iter(pins.items())) if len(pins) == 1 else ("sss", {"t": 2, "pins": pins})
+
+
+def _clevis_seal(pin, config, key) -> tuple:
+    """(jwe, error): key sealed by Clevis, and opened again straight away so
+    a wrong Tang address or a TPM2 that won't do it shows now, not at boot."""
+    # -y trusts the keys the Tang server advertises, unless a thumbprint is given
+    rc, out, err = _run("clevis", "encrypt", pin, json.dumps(config), "-y", stdin=key, timeout=120)
+    jwe = out.strip()
+    if rc or not jwe:
+        return "", (err or out).strip() or f"clevis encrypt failed ({rc})"
+    rc, out, err = _run("clevis", "decrypt", stdin=jwe, timeout=120)
+    if rc:
+        return "", (err or out).strip() or f"clevis decrypt failed ({rc})"
+    if out != key:
+        return "", "what Clevis gave back isn't the passphrase"
+    return jwe, ""
+
+
+def _clevis_autounlock(task, name, method, key, url, thp, timeout) -> int:
+    """Seal name's passphrase with Clevis for tn-zfs-remote-unlock to open
+    at boot. Only the sealed form (a JWE) is kept."""
+    write = task.write
+    from features import is_installed, update_in_task
+    if not is_installed("clevis"):
+        from modules.luks import CLEVIS
+        rc = update_in_task(CLEVIS, task, "Installing Clevis first")
+        if rc:
+            return rc
+    pin, config = _clevis_pin(method, url, thp)
+    write(f"$ clevis encrypt {pin} {json.dumps(config)}\n")
+    jwe, err = _clevis_seal(pin, config, key)
+    if err:
+        write(err + "\n")
+        return 1
+    _write_meta(name, {"dataset": name, "method": method, "pin": pin, "config": config, "jwe": jwe,
+                       "network_timeout": timeout})
+    rc, out, err = _run("zfs", "set", "keylocation=prompt", name)
+    if rc:
+        write((err or out).strip() + "\n")
+        return rc
+    _after_autounlock(name)
+    write(f"{name} unlocks at boot with Clevis ({pin}).\n")
+    return 0
+
+
 def _after_autounlock(name):
     """Update the generator's cache: a file:// key location gets a unit that
     loads the key at boot, a prompt one (remote unlock, or none) the
@@ -1285,7 +1375,7 @@ def _manage_remote_unlock():
 
 def _write_unit():
     text = ("# Written by ThothNAS (Storage > ZFS)\n[Unit]\n"
-            "Description=Load ZFS encryption keys from remote HTTPS sources\n"
+            "Description=Load ZFS encryption keys from a web server, a Tang server or the TPM2\n"
             "DefaultDependencies=no\nAfter=zfs-import.target\nBefore=shutdown.target\nConflicts=shutdown.target\n"
             f"ConditionDirectoryNotEmpty={REMOTE_DIR}\n\n[Service]\nType=oneshot\nRemainAfterExit=yes\n"
             f"ExecStart={BIN_DIR}/tn-zfs-remote-unlock\n\n[Install]\nWantedBy=multi-user.target\n")
@@ -1395,9 +1485,34 @@ def encryption(action):
             err = _local_autounlock(root, new)
             if err:
                 return _bad(_("changed, but unlocking at boot failed: %(reason)s", reason=err))
+        meta = _read_meta(root)
+        if meta.get("method") in CLEVIS_METHODS and meta.get("pin") and isinstance(meta.get("config"), dict):
+            # The sealed passphrase is the old one: seal the new one the same way
+            jwe, err = _clevis_seal(meta["pin"], meta["config"], new)
+            if err:
+                return _bad(_("changed, but unlocking at boot failed: %(reason)s", reason=err))
+            _write_meta(root, {**meta, "jwe": jwe})
         return jsonify({"ok": True})
 
     if action == "autounlock":
+        method = str(d.get("method", ""))
+        if method in CLEVIS_METHODS:
+            url, thp = str(d.get("url", "")).strip(), str(d.get("thp", "")).strip()
+            if "tang" in method and not TANG_URL_RE.match(url):
+                return _bad(_("enter the Tang server URL, e.g. http://tang.example:7500"))
+            if thp and not THP_RE.match(thp):
+                return _bad(_("a thumbprint has only letters, digits, - and _"))
+            if "tpm2" in method and not (os.path.exists("/dev/tpmrm0") or os.path.exists("/dev/tpm0")):
+                return _bad(_("this system has no TPM2"))
+            if not key:
+                return _bad(_("enter the passphrase"))
+            err = _check_key(root, key)
+            if err:
+                return _bad(err)
+            timeout = max(10, min(600, _int(d.get("timeout"), 60)))
+            return task_response(start_task(
+                f"Unlock {root} at boot with Clevis",
+                lambda task: _clevis_autounlock(task, root, method, key, url, thp, timeout)))
         if d.get("remote"):
             url = str(d.get("url", "")).strip()
             if not re.match(r"^https://[^\s]+$", url):
@@ -1406,14 +1521,7 @@ def encryption(action):
             meta = {"dataset": root, "url": url, "insecure": bool(d.get("insecure")), "network_timeout": timeout}
             if key:
                 meta["decrypt_passphrase"] = key
-            try:
-                os.unlink(_keyfile(root))
-            except OSError:
-                pass
-            os.makedirs(REMOTE_DIR, mode=0o700, exist_ok=True)
-            fd = os.open(_remote_meta(root), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-            with os.fdopen(fd, "w") as f:
-                json.dump(meta, f, indent=2)
+            _write_meta(root, meta)
             rc, out, err = _run("zfs", "set", "keylocation=prompt", root)
             if rc:
                 return _bad((err or out).strip())

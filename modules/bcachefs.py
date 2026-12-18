@@ -351,10 +351,13 @@ def candidates() -> list:
     """Whole disks with nothing on them: no partition table, filesystem or
     other signature, nothing built on top (LVM, device-mapper, md), not
     mounted, writable, not USB. Never partitions, zvols or virtual devices."""
-    out = []
+    from modules import blockdev
+    out, shared = [], blockdev.exported()
     for n in _lsblk():
         name = n["name"]
         if n.get("type") != "disk" or n.get("ro") or n.get("fstype") or n.get("pttype") or n.get("children"):
+            continue
+        if os.path.basename(os.path.realpath(n["path"])) in shared:
             continue
         if name.startswith(("zram", "loop", "sr", "fd", "zd", "nbd", "rbd", "ram", "md", "dm-")) or n.get("tran") == "usb":
             continue

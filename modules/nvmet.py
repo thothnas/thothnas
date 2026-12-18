@@ -7,6 +7,7 @@ all of them while auto-associate is on and it has no links. Everything is
 written to /etc/nvmet/config.json, which thothnas-nvmet.service restores
 with bin/tn-nvmet (the nvmet library from nvmetcli is bundled in vendor/),
 so nothing needs installing: the kernel modules come with the kernel.
+Disks are kept by their by-id names.
 """
 
 import ipaddress
@@ -24,9 +25,9 @@ from flask import Blueprint, jsonify, render_template, request
 from auth import login_required
 from db import get_db, insert_row, update_row
 from features import BIN_DIR
-from i18n import gettext as _
+from i18n import N_, gettext as _
 from restore import WriteTask, register_apply
-from modules import svc
+from modules import blockdev, svc
 from tasks import start_task, task_response
 
 nvmet_bp = Blueprint("nvmet", __name__)
@@ -121,9 +122,25 @@ def build_config() -> dict:
     return {"hosts": [{"nqn": h} for h in hosts], "subsystems": out_subs, "ports": out_ports}
 
 
+def _stable_namespaces(write=None):
+    """Namespaces saved with kernel names (/dev/sdb) get the disk's by-id
+    name, while the kernel name is still the disk they were made with."""
+    with get_db() as conn:
+        for r in conn.execute("SELECT id, nqn, namespaces FROM nvmet_subsystems").fetchall():
+            ns = json.loads(r["namespaces"] or "[]")
+            for n in ns:
+                stable = blockdev.stable_path(n["path"])
+                if stable != n["path"] and write:
+                    write(f"{r['nqn']} now uses {stable} (was {n['path']}).\n")
+                n["path"] = stable
+            if json.dumps(ns) != r["namespaces"]:
+                conn.execute("UPDATE nvmet_subsystems SET namespaces = ? WHERE id = ?", (json.dumps(ns), r["id"]))
+
+
 def apply(task) -> int:
     s = _settings()
     enabled = s["enabled"] == "1"
+    _stable_namespaces(task.write)
     if enabled:
         with open(MODULES_LOAD, "w") as f:
             f.write("# Written by ThothNAS: NVMe over TCP target\nnvmet\nnvmet_tcp\n")
@@ -156,10 +173,14 @@ def index():
 @nvmet_bp.route("/api/state")
 @login_required
 def state():
-    from modules.tgt import _block_candidates
     host = socket.getfqdn().split(".")
-    return jsonify({"settings": _settings(), "subsystems": _subsystems(), "ports": _rows("SELECT * FROM nvmet_ports ORDER BY id"),
-                    "active": svc.active(SERVICE), "blocks": _block_candidates(), "interfaces": svc.interfaces(),
+    subs = _subsystems()
+    for sub in subs:
+        # Shown and saved again by the name apply gives it
+        for n in sub["namespaces"]:
+            n["path"] = blockdev.stable_path(n["path"])
+    return jsonify({"settings": _settings(), "subsystems": subs, "ports": _rows("SELECT * FROM nvmet_ports ORDER BY id"),
+                    "active": svc.active(SERVICE), "blocks": blockdev.share_candidates(), "interfaces": svc.interfaces(),
                     "nqn_prefix": f"nqn.{date.today():%Y-%m}.{'.'.join(reversed(host)) if len(host) > 1 else host[0]}"})
 
 
@@ -181,13 +202,14 @@ def _namespace_error(path, keep=()) -> str:
     not one of the system's files."""
     if not path.startswith("/") or not os.path.exists(path):
         return f"{path or 'a namespace'} does not exist"
-    if path in keep:
-        return ""
     real = os.path.realpath(path)
+    if real in {os.path.realpath(k) for k in keep}:
+        return ""
     if stat.S_ISBLK(os.stat(real).st_mode):
-        from modules.tgt import _block_candidates
-        free = {os.path.realpath(b["device"]) for b in _block_candidates()}
-        return "" if real in free else f"{path} is in use (mounted, formatted or the system's disk)"
+        free = {os.path.realpath(b["device"]) for b in blockdev.share_candidates()}
+        if real in free:
+            return ""
+        return blockdev.exported_by(path) or f"{path} is in use (mounted, formatted or the system's disk)"
     if not os.path.isfile(real) or any(real == d or real.startswith(d + "/") for d in SYSTEM_DIRS):
         return f"{path} isn't a free disk or a disk image file"
     return ""
@@ -210,7 +232,7 @@ def _subsystem_values(d, sub_id=None) -> dict:
         nsid = int(n.get("nsid") or 0)
         if nsid < 0:
             raise ValueError(_("namespace IDs are positive"))
-        namespaces.append({"path": path, "nsid": nsid or None, "enabled": bool(n.get("enabled", True))})
+        namespaces.append({"path": blockdev.stable_path(path), "nsid": nsid or None, "enabled": bool(n.get("enabled", True))})
     if not namespaces:
         raise ValueError(_("add at least one namespace (a device or file)"))
     ids = [n["nsid"] for n in namespaces if n["nsid"]]
@@ -308,6 +330,15 @@ def restore_apply(write) -> int:
 
 
 register_apply("nvmet", restore_apply, "sharing", feature=None)
+
+EXPORTS_NAME = N_("NVMe over TCP")
+
+
+def _exports() -> list:
+    return [(_("subsystem %(nqn)s", nqn=s["nqn"]), n["path"]) for s in _subsystems() for n in s["namespaces"]]
+
+
+blockdev.register_exports(EXPORTS_NAME, "/nvmet/", _exports)
 
 # Folders this section uses (svc.path_users)
 svc.register_paths("NVMe over TCP", "/nvmet/", svc.paths_query("SELECT 'subsystem ' || nqn, namespaces FROM nvmet_subsystems", json_key="path"))

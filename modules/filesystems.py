@@ -87,6 +87,8 @@ def _mark_busy(devices: list):
             mounted.setdefault(uuid, target.replace("\\x20", " "))
     r = _run("zpool", "list", "-H", "-o", "name")
     pools = set(r["stdout"].split()) if r["ok"] else set()
+    from modules import blockdev
+    shared = blockdev.exported()
 
     def own(d, top) -> tuple:
         """(reason, the mount points to unmount for it, or None if that won't do)"""
@@ -97,6 +99,10 @@ def _mark_busy(devices: list):
             return _("%(name)s holds the running system (%(mount)s)", name=name, mount=system[0]), None
         if "[SWAP]" in mps:
             return _("%(name)s is in use as swap", name=name), None
+        # Another machine's disk: formatting it, or mounting what's on it, corrupts it
+        kname = os.path.basename(os.path.realpath(name if name.startswith("/") else f"/dev/{name}"))
+        if kname in shared:
+            return shared[kname], None
         # LVM, LUKS and RAID devices stay in the way after unmounting
         held = not top and d.get("type") != "part"
         if mps or d.get("uuid") in mounted:
@@ -765,18 +771,9 @@ _NOT_MOUNTABLE = {"swap", "LVM2_member", "crypto_LUKS", "bcache", "zfs_member"}
 
 
 def _by_id_names() -> dict:
-    """{kernel device: its preferred /dev/disk/by-id link}. Model_serial names
-    are easier to recognize than wwn-/eui. ones, and dm-name-/md-name- than
-    their uuid forms."""
-    best = {}
-    for link in glob.glob("/dev/disk/by-id/*"):
-        name = os.path.basename(link)
-        rank = (name.startswith(("wwn-", "nvme-eui.", "nvme-nvme.", "dm-uuid-", "md-uuid-", "lvm-pv-uuid-")),
-                len(name), name)
-        dev = os.path.realpath(link)
-        if dev not in best or rank < best[dev][0]:
-            best[dev] = (rank, link)
-    return {dev: link for dev, (_, link) in best.items()}
+    """{kernel device: its preferred /dev/disk/by-id link}."""
+    from modules import blockdev
+    return blockdev.by_id_names()
 
 
 def _stable_device(device: str, by_id: dict = None, uuid: str = "") -> str:
@@ -801,16 +798,18 @@ def _stable_device(device: str, by_id: dict = None, uuid: str = "") -> str:
 @login_required
 def list_mountable():
     """Devices holding a filesystem, for the mount dialog's device finder."""
-    by_id, out, seen = _by_id_names(), [], set()
+    from modules import blockdev
+    by_id, out, seen, shared = _by_id_names(), [], set(), blockdev.exported()
 
     def walk(devices, disk):
         for d in devices:
             top = disk or d
             fs = d.get("fstype") or ""
             path = d.get("path") or f"/dev/{d['name']}"
-            # A RAID or LVM device is listed under each of its disks; zram is memory
+            # A RAID or LVM device is listed under each of its disks; zram is
+            # memory; a filesystem on a disk shared over the network is the client's
             if fs and fs not in _NOT_MOUNTABLE and not fs.endswith("_member") and path not in seen \
-                    and not path.startswith("/dev/zram"):
+                    and not path.startswith("/dev/zram") and os.path.basename(os.path.realpath(path)) not in shared:
                 seen.add(path)
                 out.append({"path": path, "stable": _stable_device(path, by_id, d.get("uuid") or ""), "size": d.get("size") or "",
                             "fstype": fs, "label": d.get("label") or "", "type": d.get("type") or "",
@@ -871,9 +870,23 @@ def mount_device():
         return _mount(d, e)
 
 
+def _device_node(spec) -> str:
+    """The /dev path an fstab device (UUID=..., LABEL=..., a path) names."""
+    key, _sep, value = spec.partition("=")
+    if key in ("UUID", "LABEL", "PARTUUID", "PARTLABEL") and value:
+        return f"/dev/disk/by-{key.lower()}/{value}"
+    return spec
+
+
 def _mount(d, e):
     if os.path.normpath(e["mountpoint"]) in _mounted_targets():
         return jsonify({"ok": False, "error": f"Something is already mounted at {e['mountpoint']}."}), 409
+    from modules import blockdev
+    # The client's filesystem on a disk shared over iSCSI or NVMe: mounting it
+    # here as well, while the client writes it, corrupts it
+    shared = blockdev.exported_by(_device_node(e["device"]))
+    if shared:
+        return jsonify({"ok": False, "error": shared}), 409
     os.makedirs(e["mountpoint"], exist_ok=True)
     cmd = ["mount"]
     if e["fstype"] != "auto":

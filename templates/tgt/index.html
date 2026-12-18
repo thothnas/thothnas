@@ -167,6 +167,10 @@ async function saveTarget() {
                  initiators: document.getElementById('t-initiators').value, extra: document.getElementById('t-extra').value,
                  enabled: document.getElementById('t-enabled').checked,
                  backing: [...document.querySelectorAll('#t-backing input:checked')].map(c => c.value).join(',') };
+  // tgt applies a change to a target in use only by disconnecting its initiators
+  if (editing && editing.sessions.length && !confirmAction(body.enabled
+      ? _('Initiators are connected to {name}. Saving disconnects them for a moment to apply the change; they connect again by themselves.', { name: editing.name })
+      : _('Initiators are connected to {name}. Turning it off disconnects them.', { name: editing.name }))) return;
   try {
     const r = editing ? await put(`/tgt/api/targets/${editing.id}`, body) : await post('/tgt/api/targets', body);
     closeModal('target-modal'); followTask(r.task, _('iSCSI targets'), load);
