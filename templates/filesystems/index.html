@@ -254,6 +254,42 @@
   </div>
 </div>
 
+<!-- ext2/3/4 settings -->
+<div class="modal-backdrop" id="ext-modal">
+  <div class="modal" style="max-width:560px">
+    <div class="modal-header">
+      <span class="modal-title" id="ext-title">{{ _("Filesystem settings") }}</span>
+      <button class="modal-close" onclick="closeModal('ext-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form onsubmit="saveExt(event)">
+        <div class="form-group"><label class="form-label">{{ _("Space kept for root (%%)") }}</label>
+          <input class="form-control" id="ext-reserved" type="number" min="0" max="50" step="0.1" required oninput="extReservedHint()">
+          <div class="text-sm text-muted mt-1" id="ext-reserved-hint"></div></div>
+        <div class="form-group"><label class="form-label">{{ _("Label") }}</label>
+          <input class="form-control" id="ext-label" maxlength="16" translate="no"></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">{{ _("Check at boot every … mounts") }}</label>
+            <input class="form-control" id="ext-mounts" type="number" min="0" max="16000"></div>
+          <div class="form-group"><label class="form-label">{{ _("… or every … days") }}</label>
+            <input class="form-control" id="ext-days" type="number" min="0" max="3650"></div>
+        </div>
+        <div class="text-sm text-muted mb-3" id="ext-check-hint"></div>
+        <div class="form-group"><label class="form-label">{{ _("On an error") }}</label>
+          <select class="form-control" id="ext-errors">
+            <option value="continue">{{ _("Carry on") }}</option>
+            <option value="remount-ro">{{ _("Make it read-only") }}</option>
+            <option value="panic">{{ _("Stop the system (panic)") }}</option>
+          </select></div>
+        <div class="flex gap-2" style="justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" onclick="closeModal('ext-modal')">{{ _("Cancel") }}</button>
+          <button type="submit" class="needs-manage btn btn-primary">{{ _("Save") }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <!-- Output Modal -->
 <div class="modal-backdrop" id="output-modal">
   <div class="modal" style="max-width:720px">
@@ -300,6 +336,7 @@ function renderDeviceTree(devices, depth=0) {
       </button>` : `<button class="needs-manage btn btn-sm btn-secondary" disabled style="opacity:.5" title="${esc(d.fstype ? _('No check for {fstype}', { fstype: d.fstype }) : _('No filesystem to check'))}">
         <i class="fa fa-stethoscope"></i>
       </button>`}
+      ${EXT_TYPES.includes(d.fstype) ? extButton(d.path || `/dev/${d.name}`) : ''}
       ${d.type === 'disk' ? `<button class="btn btn-sm btn-secondary" onclick="showSmart('/dev/${d.name}')" title="SMART">
         <i class="fa fa-heart-pulse"></i>
       </button>` : ''}` : '';
@@ -452,6 +489,45 @@ async function checkFS(device, fstype) {
   }
 }
 
+// ---- ext2/3/4 settings ----
+const EXT_TYPES = ['ext2', 'ext3', 'ext4'];
+let ext = null;
+
+function extButton(device) {
+  return `<button class="btn btn-sm btn-secondary" onclick="openExt(${jsq(device)})" title="${esc(_('Settings: space kept for root, label, checks'))}"><i class="fa fa-sliders"></i></button>`;
+}
+
+async function openExt(device) {
+  try { ext = await get(`/filesystems/api/ext?device=${encodeURIComponent(device)}`); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('ext-title').textContent = _('Settings: {device}', { device });
+  document.getElementById('ext-reserved').value = ext.reserved_pct;
+  document.getElementById('ext-label').value = ext.label;
+  document.getElementById('ext-mounts').value = ext.max_mounts;
+  document.getElementById('ext-days').value = ext.interval_days;
+  document.getElementById('ext-errors').value = ext.errors || 'continue';
+  document.getElementById('ext-check-hint').textContent = _('0 is never. Mounted {n} times since the last check ({date}).', { n: ext.mounts, date: ext.last_checked || '—' });
+  extReservedHint();
+  openModal('ext-modal');
+}
+
+function extReservedHint() {
+  const pct = Number(document.getElementById('ext-reserved').value) || 0;
+  document.getElementById('ext-reserved-hint').textContent = _('{size} that only root can fill, so the system keeps working when the disk is full. A disk only for data can use 0 or 1%; keep 5% on the system disk.',
+    { size: fmtBytes(ext.size * pct / 100) });
+}
+
+async function saveExt(e) {
+  e.preventDefault();
+  try {
+    ext = await post('/filesystems/api/ext', { device: ext.device, reserved_pct: document.getElementById('ext-reserved').value,
+      label: document.getElementById('ext-label').value, max_mounts: document.getElementById('ext-mounts').value,
+      interval_days: document.getElementById('ext-days').value, errors: document.getElementById('ext-errors').value });
+    closeModal('ext-modal');
+    showToast(_('Saved'), 'success');
+    loadDevices(); loadMounts();
+  } catch (err) { showToast(err.message, 'error'); }
+}
+
 async function showSmart(device, refresh) {
   if (!refresh) {
     document.getElementById('output-title').textContent = `SMART: ${device}`;
@@ -527,6 +603,7 @@ async function loadMounts() {
       <td>${mountUsage(m)}</td>
       <td class="text-sm">${mountManager(m)}</td>
       <td>
+        ${EXT_TYPES.includes(m.fstype) && m.source.startsWith('/dev/') ? extButton(m.source) : ''}
         ${m.system ? `<span class="text-muted text-sm" title="${esc(_('Needed by the running system'))}">${esc(_('system'))}</span>` : `
         ${canAdopt(m.origin, m) ? adoptButton(m.mountpoint, m.origin.kind) : ''}
         <button class="needs-manage btn btn-sm btn-danger" onclick="unmount(${jsq(m.mountpoint)})" title="${esc(_('Unmount'))}">

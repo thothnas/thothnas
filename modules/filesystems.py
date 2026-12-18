@@ -1004,6 +1004,95 @@ def resize_fs():
     return jsonify(r)
 
 
+# --- ext2/3/4 settings (tune2fs) ---
+# They live in the filesystem's own superblock, so they move with the disk
+# and need no restore step.
+
+EXT_TYPES = ("ext2", "ext3", "ext4")
+EXT_ERRORS = ("continue", "remount-ro", "panic")
+
+
+def _ext_device(device):
+    """The device if it holds an ext filesystem, or raises ValueError."""
+    if not _block_device(device):
+        raise ValueError(_("choose a disk or partition"))
+    fstype = _run("blkid", "-o", "value", "-s", "TYPE", device)["stdout"]
+    if fstype not in EXT_TYPES:
+        raise ValueError(_("%(device)s doesn't hold an ext2, ext3 or ext4 filesystem", device=device))
+    return device
+
+
+def _ext_settings(device) -> dict:
+    r = _run("tune2fs", "-l", device)
+    if not r["ok"]:
+        raise ValueError(r["stderr"] or _("tune2fs can't read %(device)s", device=device))
+    info = {k.strip(): v.strip() for k, v in
+            (l.split(":", 1) for l in r["stdout"].splitlines() if ":" in l)}
+
+    def num(key):
+        try:
+            return int(info.get(key, "").split()[0])
+        except (IndexError, ValueError):
+            return 0
+    blocks, reserved, bsize = num("Block count"), num("Reserved block count"), num("Block size")
+    label = info.get("Filesystem volume name", "")
+    return {"device": device, "label": "" if label == "<none>" else label,
+            "reserved_pct": round(reserved * 100 / blocks, 2) if blocks else 0,
+            "reserved_bytes": reserved * bsize, "size": blocks * bsize,
+            # tune2fs shows -1 for "never" (0 before e2fsprogs 1.42)
+            "max_mounts": max(num("Maximum mount count"), 0), "mounts": num("Mount count"),
+            "interval_days": num("Check interval") // 86400,
+            # tune2fs -l words it as "Remount read-only", tune2fs -e takes remount-ro
+            "errors": {"remount read-only": "remount-ro"}.get(info.get("Errors behavior", "").lower(),
+                                                              info.get("Errors behavior", "").lower()),
+            "last_checked": info.get("Last checked", "")}
+
+
+@filesystems_bp.route("/api/ext")
+@login_required
+def ext_settings():
+    try:
+        return jsonify(_ext_settings(_ext_device(str(request.args.get("device", "")).strip())))
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+@filesystems_bp.route("/api/ext", methods=["POST"])
+@login_required
+def ext_save():
+    """Space kept for root (5% by default: on a big data disk that's a lot of
+    space no share can use), the label, the periodic check and what happens on
+    an error. All can change while the filesystem is mounted."""
+    d = request.json or {}
+    try:
+        device = _ext_device(str(d.get("device", "")).strip())
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    try:
+        pct = float(d.get("reserved_pct"))
+        mounts, days = int(d.get("max_mounts") or 0), int(d.get("interval_days") or 0)
+    except (TypeError, ValueError):
+        return jsonify({"error": _("the space kept for root, mounts and days are numbers")}), 400
+    label, errors = str(d.get("label", "")).strip(), str(d.get("errors", "")).strip()
+    if not 0 <= pct <= 50:
+        return jsonify({"error": _("the space kept for root is 0 to 50 percent")}), 400
+    if not 0 <= mounts <= 16000 or not 0 <= days <= 3650:
+        return jsonify({"error": _("check every 0 to 16000 mounts and 0 to 3650 days (0 is never)")}), 400
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{0,16}", label) or label.startswith("-"):
+        return jsonify({"error": _("label: up to 16 letters, numbers, dots, dashes and underscores")}), 400
+    if errors not in EXT_ERRORS:
+        return jsonify({"error": _("choose what happens on an error")}), 400
+    r = _run("tune2fs", "-m", f"{pct:g}", "-c", str(mounts or -1), "-i", f"{days}d", "-e", errors, device,
+             timeout=60)
+    # Its own call: on a mounted filesystem tune2fs sets a label through the
+    # kernel (FS_IOC_SETFSLABEL) and then stops, skipping any other option
+    if r["ok"] and label != _ext_settings(device)["label"]:
+        r = _run("tune2fs", "-L", label, device, timeout=60)
+    if not r["ok"]:
+        return jsonify({"error": r["stderr"] or r["stdout"] or _("tune2fs failed")}), 500
+    return jsonify(_ext_settings(device))
+
+
 # --- fstab Management ---
 # ThothNAS owns only the marked block below in /etc/fstab (written with
 # Ansible's blockinfile); every other line is left as it is.

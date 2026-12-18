@@ -79,7 +79,8 @@ let timer = null;
 
 const HEALTH = { clean: 'badge-success', degraded: 'badge-danger', rebuilding: 'badge-warning', inactive: 'badge-muted' };
 const HEALTH_TEXT = { clean: _('clean'), degraded: _('degraded'), rebuilding: _('rebuilding'), inactive: _('inactive') };
-const ROLE_TEXT = { active: _('active'), spare: _('spare'), faulty: _('faulty') };
+const ROLE_TEXT = { active: _('active'), spare: _('spare'), faulty: _('faulty'), journal: _('journal') };
+const JOURNAL_LEVELS = ['5', '6'];
 // What the kernel says it's doing (/proc/mdstat)
 const ACTION_TEXT = { resync: _('resyncing'), recovery: _('rebuilding'), reshape: _('reshaping'), check: _('checking'), repair: _('repairing') };
 
@@ -95,18 +96,20 @@ async function load() {
           ? _('{action} {percent}%, {time} left', { action: doing, percent: a.progress.percent, time: a.progress.finish })
           : _('{action} {percent}%', { action: doing, percent: a.progress.percent }))}</div>${progressBar(a.progress.percent)}` : '';
       const mism = a.mismatches && a.mismatches !== '0' ? `<div class="text-sm text-muted">${esc(_n('{n} mismatch at the last check', '{n} mismatches at the last check', +a.mismatches))}</div>` : '';
-      const disks = a.members.map(m => `<div class="font-mono text-sm"><span translate="no">${esc(m.device)}</span>${m.role !== 'active' ? ` <span class="badge ${m.role === 'faulty' ? 'badge-danger' : 'badge-muted'}">${esc(ROLE_TEXT[m.role] || m.role)}</span>` : ''}</div>`).join('');
+      const disks = a.members.map(m => `<div class="font-mono text-sm"><span translate="no">${esc(m.device)}</span>${m.role !== 'active' ? ` <span class="badge ${m.role === 'faulty' ? 'badge-danger' : m.role === 'journal' ? 'badge-info' : 'badge-muted'}">${esc(ROLE_TEXT[m.role] || m.role)}</span>` : ''}</div>`).join('');
+      const nojournal = a.journal_missing ? `<div class="text-sm" style="color:var(--danger)">${esc(_('Write journal missing: the array is read-only until you add one.'))}</div>` : '';
       const busy = a.progress || a.sync_action !== 'idle';
       return `<tr>
         <td translate="no"><b>${esc(a.name || a.md)}</b><div class="font-mono text-sm text-muted">${esc(a.device)}</div></td>
         <td>${esc(a.level === 'linear' ? _('linear') : 'RAID ' + a.level)}</td>
         <td>${fmtBytes(a.size)}</td>
-        <td><span class="badge badge-dot ${HEALTH[a.health] || 'badge-muted'}">${esc(HEALTH_TEXT[a.health] || a.health)}</span>${prog}${mism}</td>
+        <td><span class="badge badge-dot ${HEALTH[a.health] || 'badge-muted'}">${esc(HEALTH_TEXT[a.health] || a.health)}</span>${nojournal}${prog}${mism}</td>
         <td>${disks}</td>
         <td><div class="row-actions">
           <button class="btn btn-sm btn-secondary" title="${esc(_('Details'))}" onclick="details(${jsq(a.md)})"><i class="fa fa-circle-info"></i></button>
           <button class="needs-manage btn btn-sm btn-secondary" onclick="openAdd(${jsq(a.md)})"><i class="fa fa-plus"></i> ${esc(_('Add disks'))}</button>
           <button class="needs-manage btn btn-sm btn-secondary" onclick="openRemove(${jsq(a.md)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
+          ${a.can_journal && JOURNAL_LEVELS.includes(a.level) ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="openJournal(${jsq(a.md)})"><i class="fa fa-book"></i> ${esc(_('Add journal'))}</button>` : ''}
           ${a.level !== '0' && a.level !== 'linear' ? (busy
             ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'idle')"><i class="fa fa-stop"></i> ${esc(_('Stop check'))}</button>`
             : `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'check')"><i class="fa fa-stethoscope"></i> ${esc(_('Check'))}</button>`) : ''}
@@ -125,6 +128,14 @@ function diskChoices() {
   return '<div class="disk-list">' + st.candidates.map(c =>
     `<label><input type="checkbox" name="devices" value="${esc(c.device)}"> <span class="font-mono text-sm" translate="no">${esc(c.description)}</span></label>`).join('') + '</div>' + usb;
 }
+
+// The free disks as a select, for the write journal
+function journalChoice(id, blank) {
+  return `<select class="form-control" id="${id}">${blank ? `<option value="">${esc(blank)}</option>` : ''}
+    ${st.candidates.map(c => `<option value="${esc(c.device)}" translate="no">${esc(c.description)}</option>`).join('')}</select>`;
+}
+
+const JOURNAL_HELP = _('Every write goes to the journal first, so a power cut in the middle of a write can\'t leave the parity wrong. Use a fast, reliable SSD (it can be small; a RAID 1 of two SSDs is safest): if the journal fails, the array becomes read-only until you add another.');
 
 function openAct(title, html, submit, onSubmit, danger = false) {
   act = onSubmit;
@@ -153,14 +164,22 @@ function openCreate() {
         ${Object.entries(LEVELS).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join('')}</select></div>
     </div>
     <div class="form-group"><label class="form-label">${esc(_('Disks'))} <span class="text-muted" id="c-min"></span></label>${diskChoices()}</div>
+    <div class="form-group" id="c-journal-group"><label class="form-label">${esc(_('Write journal (optional)'))}</label>
+      ${journalChoice('c-journal', _('None'))}<p class="text-sm text-muted mt-1">${esc(JOURNAL_HELP)}</p></div>
     <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Create'), async () => {
       const devices = checked(), level = document.getElementById('c-level').value;
+      const journal = JOURNAL_LEVELS.includes(level) ? document.getElementById('c-journal').value : '';
       if (devices.length < MINIMUM[level]) { showToast(_('{level} needs at least {n} disks', { level: LEVELS[level], n: MINIMUM[level] }), 'error'); return false; }
-      if (!confirmAction(_('Erase {disks} and create the array?', { disks: devices.join(', ') }))) return false;
-      runTask('/mdadm/api/arrays', { name: document.getElementById('c-name').value, level, devices }, _('Create RAID array'), load);
+      if (journal && devices.includes(journal)) { showToast(_("the journal must be a disk of its own, not one of the array's"), 'error'); return false; }
+      const erase = journal ? [...devices, journal] : devices;
+      if (!confirmAction(_('Erase {disks} and create the array?', { disks: erase.join(', ') }))) return false;
+      runTask('/mdadm/api/arrays', { name: document.getElementById('c-name').value, level, devices, journal }, _('Create RAID array'), load);
     });
   const lvl = document.getElementById('c-level');
-  const hint = () => { document.getElementById('c-min').textContent = _('(at least {n})', { n: MINIMUM[lvl.value] }); };
+  const hint = () => {
+    document.getElementById('c-min').textContent = _('(at least {n})', { n: MINIMUM[lvl.value] });
+    document.getElementById('c-journal-group').style.display = JOURNAL_LEVELS.includes(lvl.value) ? '' : 'none';
+  };
   lvl.onchange = hint; hint();
 }
 
@@ -190,6 +209,20 @@ function openRemove(md) {
       if (!confirmAction(_('Remove {disk} from {name}?', { disk: device, name: a.name || md }))) return false;
       runTask(`/mdadm/api/arrays/${md}/remove`, { device }, _('Remove {name}', { name: device }), load);
     }, true);
+}
+
+function openJournal(md) {
+  const a = st.arrays.find(x => x.md === md);
+  if (!st.candidates.length) { showToast(_('No unused disks or partitions found.'), 'error'); return; }
+  openAct(_('Add a write journal to {name}', { name: a.name || md }), `
+    <div class="form-group"><label class="form-label">${esc(_('Journal disk'))}</label>${journalChoice('j-dev')}</div>
+    <p class="text-sm text-muted">${esc(JOURNAL_HELP)}</p>
+    <p class="text-sm text-muted">${esc(_('The array must not be in use: unmount its filesystem first. Its write-intent bitmap, if it has one, is removed, as the journal takes its place. An array with a journal can no longer grow.'))}
+      ${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Add'), async () => {
+      const device = document.getElementById('j-dev').value;
+      if (!confirmAction(_('Erase {disk} and use it as the write journal of {name}?', { disk: device, name: a.name || md }))) return false;
+      runTask(`/mdadm/api/arrays/${md}/journal`, { device }, _('Add a write journal to {name}', { name: md }), load);
+    });
 }
 
 async function syncAction(md, action) {

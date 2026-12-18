@@ -108,6 +108,18 @@ Everything mounted right now: how big it is, how full, and which page set it up
 If you mounted something yourself outside ThothNAS, it shows as *Not managed by
 ThothNAS*, with a button to take it over.
 
+On an ext4 (or ext2, ext3) filesystem, here or under *Block Devices*, the
+**sliders** button opens its settings, which can change while it's mounted:
+
+- **Space kept for root**: ext4 keeps 5% of the disk that only the system
+  can fill, so it keeps working when the disk is full. On a 4 TB data disk
+  that's 200 GB no share can use; 0 or 1% is fine for a disk that holds only
+  data. Keep 5% on the system disk.
+- **Label**, the name the disk shows under.
+- **Check at boot** every so many mounts or days (0 is never).
+- **On an error**: carry on, make it read-only (the safest for your data), or
+  stop the system.
+
 ### fstab
 
 `/etc/fstab` is the list of filesystems Linux mounts when it starts. This tab
@@ -181,9 +193,14 @@ btrfs on the [Filesystems](#filesystems) page and mount it; it shows up here.
 
 - **Filesystems** lists each one with where it's mounted, how many disks it
   has, how it keeps data (*single*, or *raid1* for two copies on different
-  disks) and how full it is. The buttons show the **Usage**, start a
-  **Scrub** (it reads everything and repairs bad data from the other copy),
-  **Balance** it and change its **Label**. *Balance* hands back space held by
+  disks) and how full it is. The buttons show the **Usage**, open the
+  **Scrub** window, **Balance** it and change its **Label**. A scrub reads
+  everything and repairs bad data from the other copy; the window shows how far
+  a running one is (the list says *scrubbing* meanwhile), and starts, stops or
+  resumes one. On a one-disk filesystem, **Metadata twice (dup)** keeps two
+  copies of the metadata (the filesystem's own records of where everything
+  is), so a scrub can repair a bad spot in them; it's on by default, and
+  turning it off saves a little space. *Balance* hands back space held by
   half-empty chunks, which stops a btrfs disk saying it's full while it isn't;
   it also changes how data is kept, for example to **raid1** after adding a
   second disk.
@@ -341,6 +358,8 @@ On each array:
   grows the array.
 - **Remove disk** takes a failing disk out, so you can replace it. The array
   rebuilds onto a spare, or onto the new disk once you add it.
+- **Add journal** (RAID 5 and 6) gives the array a **write journal**: see
+  below.
 - **Check** reads every disk and compares them. Linux also runs a check once a
   month by itself. **Stop check** stops one that's running.
 - The **i** button shows the full details.
@@ -348,6 +367,23 @@ On each array:
 When a disk fails, the status changes from **clean** to **degraded** and, if
 [notifications](08-system.md#notifications) are on, you get a message. Replace
 the disk soon: until then, one more failure loses the array.
+
+### Write journal
+
+RAID 5 and 6 can have a **write journal**: an extra disk, ideally a fast SSD,
+that every write goes to first. If the power goes in the middle of a write, the
+array finishes it from the journal instead of being left with wrong parity (the
+"write hole"), and it doesn't need a long resync after a crash. Small writes can
+also get faster.
+
+- Choose one under **Write journal** when you create the array, or add one
+  later with **Add journal**. Adding one later only works while nothing uses
+  the array: unmount its filesystem first. It takes a moment.
+- The journal needs little space; a small SSD is enough.
+- Every write depends on the journal. If the journal disk fails, the array
+  becomes **read-only** until you add another, so use a reliable SSD (or a
+  RAID 1 of two SSDs as the journal). It can't be taken out of a working array.
+- An array with a journal can't grow onto more disks; you can still add spares.
 
 ## LVM
 

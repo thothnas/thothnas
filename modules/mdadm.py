@@ -3,7 +3,8 @@
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """Software RAID (mdadm): create arrays from whole disks or partitions, add
-and remove disks, grow, check and delete them.
+and remove disks, grow, check and delete them. RAID 5 and 6 can have a write
+journal: a fast disk every write goes to first, which closes the write hole.
 
 Arrays are listed in a marked block of /etc/mdadm/mdadm.conf (arrays the
 user listed there by hand are left alone), and the initramfs is updated
@@ -37,6 +38,9 @@ LEVELS = {"1": (N_("RAID 1 (mirror)"), 2, True), "5": (N_("RAID 5 (one disk of p
           "6": (N_("RAID 6 (two disks of parity)"), 4, True), "10": (N_("RAID 10 (striped mirrors)"), 4, True),
           "0": (N_("RAID 0 (stripe, no redundancy)"), 2, False), "linear": (N_("Linear (one after another)"), 2, False)}
 
+
+# Levels that can have a write journal (raid5-cache); only 5 and 6 are offered
+JOURNAL_LEVELS = ("4", "5", "6")
 
 SYS_BLOCK = "/sys/block"
 
@@ -80,7 +84,7 @@ def _run(*cmd, timeout=120, write=None):
 
 def _sysfs(md, name, default=""):
     try:
-        with open(f"/sys/block/{md}/md/{name}") as f:
+        with open(f"{SYS_BLOCK}/{md}/md/{name}") as f:
             return f.read().strip()
     except OSError:
         return default
@@ -107,17 +111,19 @@ def _array(md, mdstat) -> dict:
     r = _run("mdadm", "--detail", "--export", f"/dev/{md}")
     info = dict(l.split("=", 1) for l in r.stdout.splitlines() if "=" in l)
     members = []
-    for d in sorted(glob.glob(f"/sys/block/{md}/md/dev-*")):
+    for d in sorted(glob.glob(f"{SYS_BLOCK}/{md}/md/dev-*")):
         dev = "/dev/" + os.path.basename(d)[4:]
         try:
             state = open(f"{d}/state").read().strip()
             slot = open(f"{d}/slot").read().strip()
         except OSError:
             state, slot = "", ""
-        role = "faulty" if "faulty" in state else "spare" if slot == "none" else "active"
-        members.append({"device": dev, "state": state, "role": role, "slot": slot})
+        journal = slot == "journal" or "journal" in state.split(",")
+        role = ("faulty" if "faulty" in state else "journal" if journal else
+                "spare" if slot == "none" else "active")
+        members.append({"device": dev, "state": state, "role": role, "slot": slot, "journal": journal})
     try:
-        size = int(open(f"/sys/block/{md}/size").read()) * 512
+        size = int(open(f"{SYS_BLOCK}/{md}/size").read()) * 512
     except (OSError, ValueError):
         size = 0
     level = _sysfs(md, "level").replace("raid", "")
@@ -125,16 +131,24 @@ def _array(md, mdstat) -> dict:
     prog = _progress(md, mdstat)
     name = info.get("MD_DEVNAME") or info.get("MD_NAME", "").split(":")[-1]
     state = _sysfs(md, "array_state")
+    policy = _sysfs(md, "consistency_policy")
+    # An array made with a journal keeps the "journal" policy when the disk
+    # fails, and stays read-only until another is added
+    has_journal = any(m["journal"] and m["role"] != "faulty" for m in members)
+    journal_missing = policy == "journal" and not has_journal
     health = ("rebuilding" if prog and prog[0] in ("recovery", "reshape") else
-              "degraded" if degraded not in ("", "0") else
+              "degraded" if degraded not in ("", "0") or journal_missing else
               "inactive" if state in ("inactive", "clear", "") else "clean")
     return {"md": md, "device": f"/dev/{md}", "name": name, "level": level, "size": size,
             "raid_disks": int(_sysfs(md, "raid_disks", "0") or 0), "state": state, "health": health,
+            "policy": policy, "journal": has_journal, "journal_missing": journal_missing,
+            "can_journal": level in JOURNAL_LEVELS and not has_journal,
             "degraded": degraded, "uuid": info.get("MD_UUID", ""), "metadata": info.get("MD_METADATA", ""),
             "members": members, "sync_action": _sysfs(md, "sync_action"),
             "progress": {"action": prog[0], "percent": prog[1], "finish": prog[2]} if prog else None,
             "mismatches": _sysfs(md, "mismatch_cnt"), "in_use": blockdev.in_use(f"/dev/{md}"),
-            "can_grow": LEVELS.get(level, ("", 0, False))[2]}
+            # mdadm refuses to reshape an array with a journal
+            "can_grow": LEVELS.get(level, ("", 0, False))[2] and policy != "journal"}
 
 
 def _arrays() -> list:
@@ -212,6 +226,16 @@ def _devices(d, allowed=None):
     return devs
 
 
+def _journal_device(d, devs=(), allowed=None):
+    """The free disk chosen as a write journal, or "" for none."""
+    dev = d.get("journal") or ""
+    if not dev:
+        return ""
+    if not isinstance(dev, str) or dev in devs:
+        raise ValueError(_("the journal must be a disk of its own, not one of the array's"))
+    return _devices({"devices": [dev]}, allowed)[0]
+
+
 def _losable(arr) -> int:
     """How many more active disks the array can lose and keep its data:
     RAID 0 and linear none, RAID 5 and 10 one (10 can lose more, but only
@@ -269,20 +293,26 @@ def create():
         return jsonify({"error": _("name: up to 32 letters, numbers, dots, dashes and underscores")}), 400
     try:
         devs = _devices(d)
+        journal = _journal_device(d, devs)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    if journal and level not in JOURNAL_LEVELS:
+        return jsonify({"error": _("only RAID 5 and RAID 6 can have a write journal")}), 400
     if len(devs) < LEVELS[level][1]:
         return jsonify({"error": _("%(level)s needs at least %(n)s disks", level=_(LEVELS[level][0]), n=LEVELS[level][1])}), 400
     present = set(_arrays_present())
     md = next(f"md{n}" for n in range(1000) if f"md{n}" not in present)
 
     def job(task):
-        for dev in devs:
+        for dev in devs + ([journal] if journal else []):
             _run("wipefs", "-a", dev, write=task.write)
         cmd = ["mdadm", "--create", f"/dev/{md}", f"--level={level}", f"--raid-devices={len(devs)}",
                "--metadata=1.2", "--run", "--verbose"]
         if name:
             cmd.append(f"--name={name}")
+        if journal:
+            # A journal and a write-intent bitmap can't be used together
+            cmd += ["--write-journal", journal, "--bitmap=none"]
         r = _run(*cmd, *devs, timeout=300, write=task.write)
         if r.returncode == 0:
             task.write(f"\n/dev/{md} is ready to use while it syncs. Format it on the Filesystems page.\n")
@@ -321,6 +351,46 @@ def add(md):
     return task_response(start_task(f"Add disks to {md}", job))
 
 
+@mdadm_bp.route("/api/arrays/<md>/journal", methods=["POST"])
+@login_required
+def add_journal(md):
+    """Give a RAID 5/6 array a write journal, or a new one after its journal
+    disk failed. mdadm adds one only while the array is read-only, so nothing
+    may be using it, and a write-intent bitmap goes (they can't be combined)."""
+    arr = _get(md)
+    if not arr:
+        return jsonify({"error": _("no such array")}), 404
+    if arr["level"] not in JOURNAL_LEVELS:
+        return jsonify({"error": _("only RAID 5 and RAID 6 can have a write journal")}), 400
+    if arr["journal"]:
+        return jsonify({"error": _("this array has a write journal already")}), 409
+    if arr["in_use"]:
+        return jsonify({"error": _("%(use)s. A journal can only be added while nothing uses the array: "
+                                   "unmount it first", use=arr["in_use"])}), 409
+    try:
+        d = request.get_json(silent=True) or {}
+        dev = _journal_device({"journal": d.get("device")}, [m["device"] for m in arr["members"]])
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+    if not dev:
+        return jsonify({"error": _("choose the journal disk")}), 400
+
+    def job(task):
+        if arr.get("policy") == "bitmap":
+            r = _run("mdadm", "--grow", f"/dev/{md}", "--bitmap=none", write=task.write)
+            if r.returncode:
+                return r.returncode
+        _run("wipefs", "-a", dev, write=task.write)
+        r = _run("mdadm", "--readonly", f"/dev/{md}", write=task.write)
+        if r.returncode == 0:
+            r = _run("mdadm", f"/dev/{md}", "--add-journal", dev, write=task.write)
+        # Writable again whatever happened (an array missing its journal
+        # stays read-only until one is added)
+        _run("mdadm", "--readwrite", f"/dev/{md}", write=task.write)
+        return _finish(task.write, r.returncode)
+    return task_response(start_task(f"Add a write journal to {md}", job))
+
+
 @mdadm_bp.route("/api/arrays/<md>/remove", methods=["POST"])
 @login_required
 def remove(md):
@@ -332,6 +402,10 @@ def remove(md):
     member = next((m for m in arr["members"] if m["device"] == dev), None)
     if not member:
         return jsonify({"error": _("that disk is not in the array")}), 400
+    if member["role"] == "journal":
+        return jsonify({"error": _("an array can't do without its write journal: taking it out makes the "
+                                   "array read-only. If the journal disk fails, remove it then and add "
+                                   "another.")}), 409
     # A spare or a failed disk holds nothing the array needs
     if member["role"] == "active" and _losable(arr) < 1:
         why = (_("it has no second copy of anything") if arr["level"] in ("0", "linear")

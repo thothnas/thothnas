@@ -223,6 +223,8 @@ def api_filesystems():
             f.update({k: u[k] for k in ("size", "used", "free", "profiles", "data_ratio")})
             errs = device_stats(f)
             f["errors"] = sum(sum(v.values()) for v in errs.values())
+            sc = _scrub_state(_run("btrfs", "scrub", "status", f["mountpoint"])[1])
+            f["scrub"] = {"percent": sc["percent"]} if sc["status"] == "running" else None
     return jsonify(rows)
 
 
@@ -347,7 +349,24 @@ def op_status(uuid, op):
     if err:
         return err
     rc, out, e = _run("btrfs", op, "status", f["mountpoint"])
-    return jsonify({"text": (out or e).strip(), "running": "running" in (out + e).lower() or "is paused" in (out + e).lower()})
+    text = (out or e).strip()
+    r = {"text": text, "running": "running" in text.lower() or "is paused" in text.lower()}
+    if op == "scrub":
+        r.update(_scrub_state(text))
+    return jsonify(r)
+
+
+def _scrub_state(text) -> dict:
+    """What btrfs scrub status says: running, finished, aborted (canceled)
+    or interrupted (by a reboot), which resume carries on from, and how far."""
+    m = re.search(r"^Status:\s*(\S+)", text, re.M)
+    status = m.group(1).lower() if m else ""
+    pct = re.search(r"^Bytes scrubbed:.*\(([\d.]+)%\)", text, re.M)
+    left = re.search(r"^Time left:\s*(\S+)", text, re.M)
+    errors = re.search(r"^Error summary:\s*(.+)$", text, re.M)
+    return {"status": status, "percent": float(pct.group(1)) if pct else None,
+            "time_left": left.group(1) if left else "", "errors": errors.group(1).strip() if errors else "",
+            "resumable": status in ("aborted", "interrupted")}
 
 
 @btrfs_bp.route("/api/fs/<uuid>/<op>/<action>", methods=["POST"])

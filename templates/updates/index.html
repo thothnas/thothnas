@@ -430,8 +430,29 @@ let busy = false;
 
 const BTN_IDS = ['btn-check','btn-upgrade','btn-dist','btn-autoremove'];
 
+// After Check for Updates, the Available Updates tab opens by itself a moment
+// later (the output stays on Live Output), unless another tab is picked or a command starts.
+let showUpdatesTimer = null;
+
+function cancelShowUpdates() {
+  clearTimeout(showUpdatesTimer);
+  showUpdatesTimer = null;
+}
+
+function showUpdatesSoon() {
+  cancelShowUpdates();
+  showUpdatesTimer = setTimeout(() => {
+    showUpdatesTimer = null;
+    if (!busy && document.getElementById('tab-output').classList.contains('active'))
+      document.querySelector('[data-tab="tab-upgradable"]').click();
+  }, 1000);
+}
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', cancelShowUpdates));
+
 function setBusy(state) {
   busy = state;
+  if (state) cancelShowUpdates();
   BTN_IDS.forEach(id => { const el = document.getElementById(id); if (el) el.disabled = state; });
   document.getElementById('live-spinner').style.display = state ? '' : 'none';
 }
@@ -554,6 +575,7 @@ async function checkUpdates() {
     showToast(_n('Found {n} update', 'Found {n} updates', allPackages.length), allPackages.length ? 'info' : 'success');
   }
   setBusy(false);
+  if (rc === 0) showUpdatesSoon();
 }
 
 function showPackages(pkgs) {

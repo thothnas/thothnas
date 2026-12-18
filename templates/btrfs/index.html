@@ -124,6 +124,25 @@
   </div>
 </div>
 
+<!-- Scrub -->
+<div class="modal-backdrop" id="scrub-modal">
+  <div class="modal" style="max-width:620px">
+    <div class="modal-header"><span class="modal-title" id="scrub-title">{{ _("Scrub") }}</span>
+      <button class="modal-close" onclick="closeModal('scrub-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div id="scrub-progress" class="mb-2"></div>
+      <div class="output-box mb-3 report" id="scrub-status"></div>
+      <p class="text-muted text-sm mb-3">{{ _("A scrub reads everything on the filesystem and checks it, repairing bad data from the other copy where there is one. It runs in the background and slows the disks while it does; you can close this window.") }}</p>
+      <div class="flex gap-2" style="justify-content:flex-end;flex-wrap:wrap">
+        <button class="btn btn-secondary" onclick="scrubStatus()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+        <button class="needs-manage btn btn-secondary hidden" id="scrub-resume" onclick="scrubAction('resume')"><i class="fa fa-play"></i> {{ _("Resume") }}</button>
+        <button class="needs-manage btn btn-danger hidden" id="scrub-stop" onclick="scrubAction('cancel')"><i class="fa fa-stop"></i> {{ _("Stop scrub") }}</button>
+        <button class="needs-manage btn btn-primary" id="scrub-start" onclick="scrubAction('start')"><i class="fa fa-play"></i> {{ _("Start scrub") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Add disk / replace -->
 <div class="modal-backdrop" id="disk-modal">
   <div class="modal" style="max-width:560px">
@@ -260,10 +279,10 @@ async function loadFs() {
   fss.forEach(f => {
     const pct = f.size ? Math.round(f.used / f.size * 100) : 0;
     const prof = f.profiles ? [...new Set([f.profiles.data, f.profiles.metadata].filter(Boolean))].join(' / ') : '';
-    const tr = el(`<tr><td><b class="nm" translate="no"></b>${f.system ? ` <span class="badge badge-muted">${esc(_('system'))}</span>` : ''}${f.missing ? ` <span class="badge badge-danger">${esc(_('a disk is missing'))}</span>` : ''}
+    const tr = el(`<tr><td><b class="nm" translate="no"></b>${f.system ? ` <span class="badge badge-muted">${esc(_('system'))}</span>` : ''}${f.missing ? ` <span class="badge badge-danger">${esc(_('a disk is missing'))}</span>` : ''}${f.scrub ? ` <span class="badge badge-warning">${esc(f.scrub.percent != null ? _('scrubbing {percent}%', { percent: f.scrub.percent }) : _('scrubbing'))}</span>` : ''}
         ${f.errors ? ` <span class="badge badge-danger" title="${esc(_('Read, write or checksum errors counted; see Disks'))}">${esc(_n('{n} error', '{n} errors', f.errors))}</span>` : ''}
         <div class="text-muted text-sm font-mono" translate="no">${esc(f.uuid)}</div></td>
-      <td class="font-mono text-sm mp" translate="no"></td><td>${f.devices.length}</td><td class="text-sm" title="${esc(_('data / metadata'))}" translate="no">${esc(prof)}</td>
+      <td class="font-mono text-sm mp" translate="no"></td><td>${f.devices.length}</td><td class="text-sm"><span title="${esc(_('data / metadata'))}" translate="no">${esc(prof)}</span>${dupToggle(f)}</td>
       <td>${f.mountpoint ? `${progressBar(pct)}<div class="text-sm text-muted">${esc(_('{used} of {size}, ~{free} free', { used: fmtBytes(f.used), size: fmtBytes(f.size), free: fmtBytes(f.free) }))}</div>` : ''}</td>
       <td><div class="row-actions">${f.mountpoint ? `
         <button class="btn btn-sm btn-secondary" title="${esc(_('Usage'))}" data-a="usage"><i class="fa fa-chart-simple"></i></button>
@@ -277,18 +296,62 @@ async function loadFs() {
     tb.appendChild(tr);
   });
 }
+// On one disk, metadata kept twice (dup) survives a bad spot on the disk;
+// single saves a little space. Converting only metadata is quick.
+function dupToggle(f) {
+  if (!f.mountpoint || f.devices.length !== 1 || !f.profiles?.metadata) return '';
+  const on = f.profiles.metadata === 'dup';
+  return `<label class="needs-manage flex items-center gap-2 text-sm mt-1" style="cursor:pointer" title="${esc(_('Two copies of the metadata on the disk, so a bad spot on the disk can be repaired by a scrub'))}">
+    <input type="checkbox" ${on ? 'checked' : ''} onchange="setDup(${jsq(f.uuid)}, this)"> ${esc(_('Metadata twice (dup)'))}</label>`;
+}
+async function setDup(uuid, box) {
+  const f = fss.find(x => x.uuid === uuid), metadata = box.checked ? 'dup' : 'single';
+  const msg = box.checked ? _('Keep two copies of the metadata of {name}? It is rewritten in the background, which is usually quick.', { name: fsName(f) })
+                          : _('Keep only one copy of the metadata of {name}? A bad spot on the disk could then not be repaired.', { name: fsName(f) });
+  if (!confirmAction(msg)) { box.checked = !box.checked; return; }
+  box.disabled = true;
+  try { await post(`/btrfs/api/fs/${uuid}/balance/convert`, { metadata }); showToast(_('Started in the background'), 'success'); }
+  catch (e) { fail(e); box.checked = !box.checked; }
+  box.disabled = false;
+  setTimeout(loadFs, 3000);
+}
+
 async function usage(f) {
   try { showText(_('Usage of {name}', { name: fsName(f) }), (await get(`/btrfs/api/fs/${f.uuid}/usage`)).text); } catch (e) { fail(e); }
 }
+// The scrub dialog follows a running scrub until it's closed
+let scrubFs = null, scrubTimer = null;
+const SCRUB_STATUS = { running: _('running'), finished: _('finished'), aborted: _('stopped'), interrupted: _('interrupted') };
 async function scrub(f) {
+  scrubFs = f;
+  document.getElementById('scrub-title').textContent = _('Scrub {name}', { name: fsName(f) });
+  document.getElementById('scrub-status').textContent = _('Loading…');
+  document.getElementById('scrub-progress').innerHTML = '';
+  openModal('scrub-modal');
+  await scrubStatus();
+}
+async function scrubStatus() {
+  clearTimeout(scrubTimer);
+  if (!scrubFs || !document.getElementById('scrub-modal').classList.contains('open')) return;
   let st;
-  try { st = await get(`/btrfs/api/fs/${f.uuid}/scrub`); } catch (e) { return fail(e); }
-  if (st.running) {
-    if (confirmAction(`${st.text}\n\n${_('A scrub is running. Cancel it?')}`)) await act(post(`/btrfs/api/fs/${f.uuid}/scrub/cancel`, {}), _('Canceled'));
-    return;
-  }
-  if (!confirmAction(`${st.text}\n\n${_('Start a scrub of {name}? It runs in the background and slows the disks while it does.', { name: fsName(f) })}`)) return;
-  await act(post(`/btrfs/api/fs/${f.uuid}/scrub/start`, {}), _('Scrub started'));
+  try { st = await get(`/btrfs/api/fs/${scrubFs.uuid}/scrub`); } catch (e) { return fail(e); }
+  document.getElementById('scrub-status').textContent = st.text;
+  const label = SCRUB_STATUS[st.status] || st.status;
+  const parts = [label && `<span class="badge ${st.running ? 'badge-warning' : st.status === 'finished' ? 'badge-success' : 'badge-muted'}">${esc(label)}</span>`,
+    st.percent != null && st.running ? esc(st.time_left ? _('{percent}%, {time} left', { percent: st.percent, time: st.time_left }) : _('{percent}%', { percent: st.percent })) : '',
+    st.errors ? `<span class="text-sm" translate="no">${esc(st.errors)}</span>` : ''].filter(Boolean);
+  document.getElementById('scrub-progress').innerHTML = `<div class="flex gap-2 items-center mb-1" style="flex-wrap:wrap">${parts.join(' ')}</div>` +
+    (st.running && st.percent != null ? progressBar(st.percent) : '');
+  document.getElementById('scrub-stop').classList.toggle('hidden', !st.running);
+  document.getElementById('scrub-start').classList.toggle('hidden', st.running);
+  document.getElementById('scrub-resume').classList.toggle('hidden', st.running || !st.resumable);
+  if (st.running) scrubTimer = setTimeout(scrubStatus, 5000);
+}
+async function scrubAction(action) {
+  if (action === 'cancel' && !confirmAction(_('Stop the scrub of {name}? Resume carries on from where it stopped.', { name: fsName(scrubFs) }))) return;
+  await act(post(`/btrfs/api/fs/${scrubFs.uuid}/scrub/${action}`, {}),
+            { start: _('Scrub started'), cancel: _('Stopped'), resume: _('Scrub resumed') }[action], loadFs);
+  setTimeout(scrubStatus, 1000);
 }
 async function openBalance(f) {
   balFs = f;
