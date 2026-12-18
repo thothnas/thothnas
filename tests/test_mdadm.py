@@ -5,7 +5,8 @@
 """Unit tests for Storage › RAID (modules/mdadm.py): progress read from
 /proc/mdstat, how many disks an array can still lose (a disk is never taken
 out when that would lose the array's data), creating and growing arrays
-only from free disks, ThothNAS's block of mdadm.conf (other ARRAY lines
+only from free disks, write journals (at creation, added to an array nothing
+uses, never taken out while working), ThothNAS's block of mdadm.conf (other ARRAY lines
 kept), and the routes. mdadm.conf is a scratch file; mdadm, wipefs and
 blkid are faked. Runs without root:
 
@@ -41,7 +42,8 @@ def array(level="1", disks=2, degraded="0", members=None, **over):
     a = {"md": "md0", "device": "/dev/md0", "name": "data", "level": level, "raid_disks": disks, "degraded": degraded,
          "members": members or [{"device": "/dev/sdb", "role": "active"}, {"device": "/dev/sdc", "role": "active"},
                                 {"device": "/dev/sdd", "role": "spare"}, {"device": "/dev/sde", "role": "faulty"}],
-         "in_use": "", "can_grow": mdadm.LEVELS.get(level, ("", 0, False))[2]}
+         "in_use": "", "can_grow": mdadm.LEVELS.get(level, ("", 0, False))[2], "policy": "resync",
+         "journal": False, "can_journal": level in mdadm.JOURNAL_LEVELS}
     a.update(over)
     return a
 
@@ -94,7 +96,7 @@ class Routes(unittest.TestCase):
         support.installed(self)
         support.usb_disks(self, "sdw")
         self.arr = array()
-        self.free = [{"device": d} for d in ("/dev/sdx", "/dev/sdy", "/dev/sdz", "/dev/sdw")]
+        self.free = [{"device": d} for d in ("/dev/sdx", "/dev/sdy", "/dev/sdz", "/dev/sdv", "/dev/sdw")]
         self.runs = []
 
         def run(*cmd, timeout=120, write=None):
@@ -159,6 +161,71 @@ class Routes(unittest.TestCase):
                 r = self.c.post("/mdadm/api/arrays", json=d)
                 self.assertEqual(r.status_code, 400)
                 self.assertIn(why, r.get_json()["error"])
+
+    def test_create_with_journal(self):
+        r = self.c.post("/mdadm/api/arrays", json={"level": "5", "devices": ["/dev/sdx", "/dev/sdy", "/dev/sdz"],
+                                                   "journal": "/dev/sdv"})
+        self.assertEqual(r.status_code, 200)
+        create = next(c for c in self.runs if "--create" in c)
+        self.assertEqual(create[-6:], ["--write-journal", "/dev/sdv", "--bitmap=none", "/dev/sdx", "/dev/sdy", "/dev/sdz"])
+        self.assertIn(["wipefs", "-a", "/dev/sdv"], self.runs)
+        self.runs.clear()
+        cases = {
+            "mirror": ({"level": "1", "devices": ["/dev/sdx", "/dev/sdy"], "journal": "/dev/sdz"}, "only RAID 5"),
+            "member": ({"level": "5", "devices": ["/dev/sdx", "/dev/sdy", "/dev/sdz"], "journal": "/dev/sdx"},
+                       "a disk of its own"),
+            "in use": ({"level": "5", "devices": ["/dev/sdx", "/dev/sdy", "/dev/sdz"], "journal": "/dev/sda"},
+                       "in use or not a disk"),
+            "not a name": ({"level": "5", "devices": ["/dev/sdx", "/dev/sdy", "/dev/sdz"], "journal": ["/dev/sdv"]},
+                           "a disk of its own"),
+        }
+        for what, (d, why) in cases.items():
+            with self.subTest(what):
+                r = self.c.post("/mdadm/api/arrays", json=d)
+                self.assertEqual(r.status_code, 400)
+                self.assertIn(why, r.get_json()["error"])
+        self.assertEqual(self.runs, [])
+
+    def journal(self, dev="/dev/sdx"):
+        return self.c.post("/mdadm/api/arrays/md0/journal", json={"device": dev})
+
+    def test_add_journal(self):
+        self.arr = array("5", 3, policy="bitmap")
+        self.assertEqual(self.journal().status_code, 200)
+        self.assertEqual(self.runs, [["mdadm", "--grow", "/dev/md0", "--bitmap=none"], ["wipefs", "-a", "/dev/sdx"],
+                                     ["mdadm", "--readonly", "/dev/md0"], ["mdadm", "/dev/md0", "--add-journal", "/dev/sdx"],
+                                     ["mdadm", "--readwrite", "/dev/md0"]], "the bitmap goes, read-only while added")
+        self.runs.clear()
+        for arr, dev, code, why in ((array("1"), "/dev/sdx", 400, "only RAID 5"),
+                                    (array("5", 3, journal=True), "/dev/sdx", 409, "already"),
+                                    (array("5", 3, in_use="/dev/md0 is mounted at /srv/x"), "/dev/sdx", 409, "unmount"),
+                                    (array("5", 3), "/dev/sdb", 400, "a disk of its own"),
+                                    (array("5", 3), "", 400, "choose the journal disk")):
+            with self.subTest(why):
+                self.arr = arr
+                r = self.journal(dev)
+                self.assertEqual(r.status_code, code)
+                self.assertIn(why, r.get_json()["error"])
+        self.assertEqual(self.runs, [])
+
+    def test_readwrite_after_a_failed_add(self):
+        self.arr = array("6", 4)
+
+        def run(*cmd, timeout=120, write=None):
+            self.runs.append(list(cmd))
+            return mock.Mock(returncode=1 if "--add-journal" in cmd else 0, stdout="", stderr="")
+        with mock.patch.object(mdadm, "_run", side_effect=run):
+            self.journal()
+        self.assertEqual(self.runs[-1], ["mdadm", "--readwrite", "/dev/md0"])
+        mdadm._sync_conf.assert_not_called()
+
+    def test_journal_stays(self):
+        self.arr = array("5", 3, members=[{"device": "/dev/sdb", "role": "active"}, {"device": "/dev/sdj", "role": "journal"},
+                                          {"device": "/dev/sdk", "role": "faulty"}])
+        r = self.remove("/dev/sdj")
+        self.assertEqual(r.status_code, 409)
+        self.assertIn("read-only", r.get_json()["error"])
+        self.assertEqual(self.remove("/dev/sdk").status_code, 200, "a failed journal can go")
 
     def test_no_usb_disks(self):
         self.free[-1]["usb"] = True
@@ -249,6 +316,37 @@ class Present(unittest.TestCase):
         with mock.patch.object(mdadm, "SYS_BLOCK", sys):
             self.assertEqual(mdadm._arrays_present(), ["md0", "md1"])
             self.assertIsNone(mdadm._get("md127"), "deleting it again finds nothing")
+
+    def sysfs(self, policy, journal_state):
+        sys = support.scratch("sysblock-")
+        files = {"md0/size": "100", "md0/md/level": "raid5", "md0/md/degraded": "0", "md0/md/raid_disks": "3",
+                 "md0/md/array_state": "clean", "md0/md/consistency_policy": policy}
+        for i, dev in enumerate(("vdb", "vdc", "vdd")):
+            files[f"md0/md/dev-{dev}/state"], files[f"md0/md/dev-{dev}/slot"] = "in_sync", str(i)
+        if journal_state:
+            files["md0/md/dev-vde/state"], files["md0/md/dev-vde/slot"] = journal_state, "journal"
+        for path, text in files.items():
+            os.makedirs(os.path.join(sys, os.path.dirname(path)), exist_ok=True)
+            with open(os.path.join(sys, path), "w") as f:
+                f.write(text + "\n")
+        with mock.patch.object(mdadm, "SYS_BLOCK", sys), \
+                mock.patch.object(mdadm, "_run", return_value=mock.Mock(returncode=0, stdout="", stderr="")), \
+                mock.patch.object(mdadm.blockdev, "in_use", return_value=""):
+            return mdadm._array("md0", "")
+
+    def test_journal(self):
+        a = self.sysfs("journal", "journal")
+        self.assertEqual(a["members"][-1]["role"], "journal")
+        self.assertTrue(a["journal"])
+        self.assertFalse(a["can_journal"] or a["can_grow"] or a["journal_missing"])
+        self.assertEqual(a["health"], "clean")
+        a = self.sysfs("journal", "faulty,journal")
+        self.assertEqual(a["members"][-1]["role"], "faulty")
+        self.assertTrue(a["journal_missing"] and a["can_journal"])
+        self.assertEqual(a["health"], "degraded")
+        a = self.sysfs("bitmap", "")
+        self.assertTrue(a["can_journal"] and a["can_grow"])
+        self.assertFalse(a["journal"] or a["journal_missing"])
 
 
 if __name__ == "__main__":

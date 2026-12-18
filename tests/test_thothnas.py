@@ -106,6 +106,7 @@ EXCLUDED = {
     ("POST", "/btrfs/api/subvolumes/restore"): "needs a btrfs filesystem; tested in the disposable tier",
     ("POST", "/filesystems/api/check"): "fsck on real devices; tested in the disposable tier",
     ("POST", "/filesystems/api/resize"): "resizes real filesystems; tested in the disposable tier",
+    ("POST", "/filesystems/api/ext"): "tunes a real filesystem; tested in the disposable tier",
     ("POST", "/filesystems/api/fstab/apply"): "writes /etc/fstab and mounts filesystems; tested in the disposable tier",
     ("POST", "/filesystems/api/fstab/entries/<int:entry_id>/move"):
         "moves a real mount and rewrites what uses it; tested in the disposable tier",
@@ -206,6 +207,7 @@ EXCLUDED = {
     ("POST", "/mdadm/api/arrays"): "needs spare disks; tested in the disposable tier",
     ("POST", "/mdadm/api/arrays/<md>/add"): "needs a real array; tested in the disposable tier",
     ("POST", "/mdadm/api/arrays/<md>/remove"): "needs a real array; tested in the disposable tier",
+    ("POST", "/mdadm/api/arrays/<md>/journal"): "needs a real array; tested in the disposable tier",
     ("POST", "/mdadm/api/arrays/<md>/sync"): "needs a real array; tested in the disposable tier",
     ("GET", "/mdadm/api/arrays/<md>/detail"): "needs a real array; tested in the disposable tier",
     ("DELETE", "/mdadm/api/arrays/<md>"): "destroys an array; tested in the disposable tier",
@@ -3301,6 +3303,13 @@ def t_fs_read(ctx):
         ctx.step(f"smart {disk.get('name')}")
         res = c.get(f"/filesystems/api/smart/dev/{disk['name']}")
         assert "output" in res or "error" in res
+    ext = next((m for m in mounts if m["fstype"] in ("ext2", "ext3", "ext4") and m["source"].startswith("/dev/")), None)
+    if ext:
+        ctx.step(f"ext settings of {ext['source']}")
+        st = c.get(f"/filesystems/api/ext?device={ext['source']}")
+        assert 0 <= st["reserved_pct"] <= 50 and st["size"] > 0, st
+    c.get("/filesystems/api/ext?device=/dev/null", expect=400)
+    c.post("/filesystems/api/ext", {"device": "/dev/null"}, expect=400)
     c.post("/filesystems/api/format", {"device": "/dev/null"}, expect=400)       # validation only
     c.post("/filesystems/api/format", {"device": "sda", "fstype": "ext4"}, expect=400)
     c.post("/filesystems/api/format", {"device": "/dev/null", "fstype": "fat99"}, expect=400)
@@ -5416,6 +5425,15 @@ def _fs_cycle(ctx, dev, fs):
     if fs != "bcachefs":
         ctx.step(f"{fs}: grow to fill the disk")
         c.ok("POST", "/filesystems/api/resize", {"device": dev, "fstype": fs, "mountpoint": mp})
+    if fs == "ext4":
+        ctx.step("ext4: settings while mounted")
+        st = c.get(f"/filesystems/api/ext?device={dev}")
+        assert st["reserved_pct"] == 5 and st["errors"] == "continue", st
+        st = c.post("/filesystems/api/ext", dict(st, reserved_pct=1, label="tnext", max_mounts=20, interval_days=30,
+                                                 errors="remount-ro"))
+        assert (round(st["reserved_pct"]), st["label"], st["max_mounts"], st["interval_days"], st["errors"]) == \
+            (1, "tnext", 20, 30, "remount-ro"), st
+        c.post("/filesystems/api/ext", dict(st, reserved_pct=60), expect=400)
     if fs == "btrfs":
         ctx.step("btrfs: snapshot")
         c.task(c.post("/btrfs/api/subvolumes/snapshot", {"path": mp, "readonly": True}))
@@ -6225,6 +6243,32 @@ def t_d_btrfs(ctx):
     uuid = ctx.sh(f"findmnt -no UUID {shlex.quote(mp)}").strip()
     f = need(c.get("/btrfs/api/filesystems"), uuid=uuid)
     assert f["mountpoint"] == mp and len(f["devices"]) == 1, f
+    assert f["scrub"] is None, f
+
+    ctx.step("metadata dup off and on again (the page's toggle)")
+    wait = f"while btrfs balance status {shlex.quote(mp)} | grep -q running; do sleep 1; done"
+    for meta in ("single", "dup"):
+        c.ok("POST", f"/btrfs/api/fs/{uuid}/balance/convert", {"metadata": meta})
+        ctx.sh(wait)
+        assert need(c.get("/btrfs/api/filesystems"), uuid=uuid)["profiles"]["metadata"] == meta
+
+    ctx.step("scrub: start, status, stop, resume")
+    ctx.sh(f"dd if=/dev/urandom of={shlex.quote(mp)}/scrubme bs=1M count=256 status=none")
+    c.ok("POST", f"/btrfs/api/fs/{uuid}/scrub/start")
+    st = c.get(f"/btrfs/api/fs/{uuid}/scrub")
+    assert st["status"] in ("running", "finished"), st
+    if st["running"]:
+        # It may finish first, and then there's nothing to stop
+        c.request("POST", f"/btrfs/api/fs/{uuid}/scrub/cancel", json={}, expect=None)
+        st = c.get(f"/btrfs/api/fs/{uuid}/scrub")
+        if st["status"] == "aborted":
+            assert st["resumable"], st
+            c.ok("POST", f"/btrfs/api/fs/{uuid}/scrub/resume")
+    ctx.sh(f"btrfs scrub status {shlex.quote(mp)} | grep -q running && sleep 2; "
+           f"while btrfs scrub status {shlex.quote(mp)} | grep -q running; do sleep 1; done", check=False)
+    st = c.get(f"/btrfs/api/fs/{uuid}/scrub")
+    assert st["status"] == "finished" and "no errors" in st["errors"], st
+    ctx.sh(f"rm {shlex.quote(mp)}/scrubme")
 
     ctx.step("add a disk, convert to raid1")
     c.task(c.post(f"/btrfs/api/fs/{uuid}/devices", {"device": b, "balance": False}))
@@ -7809,6 +7853,39 @@ def t_d_raid(ctx):
     c.task(c.delete(f"/mdadm/api/arrays/{md}"), timeout=900)
     assert not find(c.get("/mdadm/api/state")["arrays"], md=md)
     assert "ThothNAS arrays: begin" not in ctx.sh("cat /etc/mdadm/mdadm.conf")
+
+
+@test("storage", "disposable")
+def t_d_raid_journal(ctx):
+    """RAID 5 write journal: chosen at creation, then added to an array made without one; never removed"""
+    need_feature(ctx, "mdadm")
+    c = ctx.c
+    a, b, d, j = spare_disks(ctx, 4)
+    c.post("/mdadm/api/arrays", {"level": "1", "devices": [a, b], "journal": j}, expect=400)
+    c.post("/mdadm/api/arrays", {"level": "5", "devices": [a, b, d], "journal": a}, expect=400)
+    for step in ("at creation", "added later"):
+        ctx.step(step)
+        body = {"level": "5", "devices": [a, b, d], "name": SHORT}
+        if step == "at creation":
+            body["journal"] = j
+        c.task(c.post("/mdadm/api/arrays", body), timeout=900)
+        arr = need(c.get("/mdadm/api/state")["arrays"], name=SHORT)
+        md = arr["md"]
+        ctx.cleanup(lambda md=md: find(c.get("/mdadm/api/state")["arrays"], md=md)
+                    and c.task(c.delete(f"/mdadm/api/arrays/{md}"), timeout=900))
+        if step == "added later":
+            assert not arr["journal"] and arr["can_journal"], arr
+            c.task(c.post(f"/mdadm/api/arrays/{md}/journal", {"device": j}), timeout=900)
+            arr = need(c.get("/mdadm/api/state")["arrays"], md=md)
+        assert arr["journal"] and arr["policy"] == "journal" and not arr["can_grow"], arr
+        assert need(arr["members"], device=j)["role"] == "journal", arr["members"]
+        assert arr["state"] not in ("readonly", "read-auto") or arr["progress"], f"left read-only: {arr['state']}"
+        assert "journal" in c.get(f"/mdadm/api/arrays/{md}/detail")["detail"]
+        c.post(f"/mdadm/api/arrays/{md}/journal", {"device": j}, expect=409)
+        c.post(f"/mdadm/api/arrays/{md}/remove", {"device": j}, expect=409)
+        c.task(c.delete(f"/mdadm/api/arrays/{md}"), timeout=900)
+        assert not find(c.get("/mdadm/api/state")["arrays"], md=md)
+        assert j in {x["device"] for x in c.get("/mdadm/api/state")["candidates"]}, "the journal disk is free again"
 
 
 @test("storage", "disposable")

@@ -5,7 +5,8 @@
 """Unit tests for Filesystems (modules/filesystems.py): which fstab entries
 are taken, how they're escaped, ThothNAS's block of /etc/fstab and the lines
 outside it, taking over a line written by hand, the block as the Ansible
-playbook writes it, and the checks before a disk is formatted or wiped.
+playbook writes it, the checks before a disk is formatted or wiped, and the
+ext2/3/4 settings (tune2fs).
 /etc/fstab is a scratch file; the playbook, lsblk and mount are faked.
 Runs without root:
 
@@ -335,6 +336,83 @@ class Routes(Fstab):
         rows = self.c.get("/filesystems/api/fstab/entries").get_json()
         self.assertEqual([(r["mountpoint"], r["device"], r["options"]) for r in rows],
                          [("/srv/usb", "UUID=usb", "defaults,nofail,ro")], "mounted read-only: kept read-only")
+
+
+TUNE2FS_L = """tune2fs 1.47.2 (1-Jan-2025)
+Filesystem volume name:   data
+Block count:              244190208
+Reserved block count:     12209510
+Block size:               4096
+Mount count:              7
+Maximum mount count:      -1
+Last checked:             Mon Dec  1 10:00:00 2026
+Check interval:           15552000 (6 months)
+Errors behavior:          Continue
+"""
+
+
+class Ext(unittest.TestCase):
+    """The ext settings: read from tune2fs -l, written with one tune2fs, only
+    for a block device that holds an ext filesystem."""
+
+    def setUp(self):
+        self.calls, self.fstype = [], "ext4"
+
+        def run(*args, timeout=30, input=None):
+            self.calls.append(list(args))
+            if args[0] == "blkid":
+                return {"ok": True, "stdout": self.fstype, "stderr": "", "rc": 0}
+            out = TUNE2FS_L if args[:2] == ("tune2fs", "-l") else ""
+            return {"ok": True, "stdout": out.strip(), "stderr": "", "rc": 0}
+        for p in (mock.patch.object(fs, "_run", side_effect=run),
+                  mock.patch.object(fs, "_block_device", side_effect=lambda d: d.startswith("/dev/sd"))):
+            p.start()
+            self.addCleanup(p.stop)
+        self.c = support.client(support.make_app((fs.filesystems_bp, "/filesystems")))
+
+    def save(self, **over):
+        d = {"device": "/dev/sdb1", "reserved_pct": "1", "label": "data", "max_mounts": "0", "interval_days": "0",
+             "errors": "remount-ro"}
+        d.update(over)
+        return self.c.post("/filesystems/api/ext", json=d)
+
+    def test_read(self):
+        r = self.c.get("/filesystems/api/ext?device=/dev/sdb1").get_json()
+        self.assertEqual((r["label"], r["reserved_pct"], r["max_mounts"], r["interval_days"], r["errors"], r["mounts"]),
+                         ("data", 5.0, 0, 180, "continue", 7))
+        self.assertEqual(r["reserved_bytes"], 12209510 * 4096)
+        with mock.patch.dict(globals(), TUNE2FS_L=TUNE2FS_L.replace("Continue", "Remount read-only")):
+            self.assertEqual(self.c.get("/filesystems/api/ext?device=/dev/sdb1").get_json()["errors"], "remount-ro",
+                             "as the page's choice and tune2fs -e name it")
+
+    def tunes(self):
+        return [c for c in self.calls if c[0] == "tune2fs" and c[1] != "-l"]
+
+    def test_write(self):
+        self.assertEqual(self.save(reserved_pct="0.5").status_code, 200)
+        self.assertEqual(self.tunes(), [["tune2fs", "-m", "0.5", "-c", "-1", "-i", "0d", "-e", "remount-ro", "/dev/sdb1"]],
+                         "0 mounts is never: -1; the label is unchanged, so not set")
+        self.calls.clear()
+        self.save(reserved_pct=0, max_mounts=30, interval_days=90, label="")
+        self.assertEqual(self.tunes(), [["tune2fs", "-m", "0", "-c", "30", "-i", "90d", "-e", "remount-ro", "/dev/sdb1"],
+                                        ["tune2fs", "-L", "", "/dev/sdb1"]],
+                         "a label in a call of its own: mounted, tune2fs sets it and skips the rest")
+
+    def test_refused(self):
+        cases = {"over 50": {"reserved_pct": "51"}, "negative": {"reserved_pct": "-1"}, "nan": {"reserved_pct": "nan"},
+                 "not a number": {"reserved_pct": "lots"}, "mounts": {"max_mounts": "99999"},
+                 "days": {"interval_days": "-2"}, "label": {"label": "-L x"}, "long label": {"label": "a" * 17},
+                 "errors": {"errors": "explode"}, "not a device": {"device": "/etc/shadow"}}
+        for what, over in cases.items():
+            with self.subTest(what):
+                self.calls.clear()
+                self.assertEqual(self.save(**over).status_code, 400)
+                self.assertFalse([c for c in self.calls if c[0] == "tune2fs"], "nothing written")
+        self.fstype = "xfs"
+        r = self.save()
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("ext2, ext3 or ext4", r.get_json()["error"])
+        self.assertEqual(self.c.get("/filesystems/api/ext?device=/dev/sdb1").status_code, 400)
 
 
 class Smart(unittest.TestCase):

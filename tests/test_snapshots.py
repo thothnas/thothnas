@@ -221,6 +221,20 @@ class Parsing(unittest.TestCase):
         self.assertEqual(zfs._scan(self.STATUS)["scrubstate"], "running")
         self.assertEqual(zfs._scan({})["scrubstate"], "none")
 
+    def test_btrfs_scrub_status(self):
+        running = ("UUID:             0f6c1f2e-0000-4000-8000-000000000000\nScrub started:    Wed Dec 16 10:00:00 2026\n"
+                   "Status:           running\nDuration:         0:01:02\nTime left:        0:10:31\n"
+                   "Total to scrub:   100.00GiB\nBytes scrubbed:   12.50GiB  (12.50%)\nRate:             200.00MiB/s\n"
+                   "Error summary:    no errors found\n")
+        self.assertEqual(btrfs._scrub_state(running), {"status": "running", "percent": 12.5, "time_left": "0:10:31",
+                                                       "errors": "no errors found", "resumable": False})
+        stopped = btrfs._scrub_state(running.replace("running", "aborted"))
+        self.assertTrue(stopped["resumable"], "a canceled scrub can carry on")
+        self.assertTrue(btrfs._scrub_state(running.replace("running", "interrupted"))["resumable"])
+        self.assertFalse(btrfs._scrub_state(running.replace("running", "finished"))["resumable"])
+        self.assertEqual(btrfs._scrub_state("UUID: x\n\tno stats available\n")["status"], "", "never scrubbed")
+        self.assertIsNone(btrfs._scrub_state("")["percent"])
+
     def test_btrfs_snapshot_origin(self):
         self.assertEqual(btrfs._origin("/mnt/d/.snapshots/photos/auto-20261030-120000"), "/mnt/d/photos")
         self.assertEqual(btrfs._origin("/mnt/d/.snapshots/root/auto-20261030-120000"), "/mnt/d")
