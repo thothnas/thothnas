@@ -11,6 +11,23 @@ thothnas (1.0.1~rc9) stable; urgency=medium
   * Filesystems: ext4 settings, from the sliders button: the space kept for
     root (5% unless changed, which is a lot on a big data disk), the label,
     the check at boot and what happens on an error.
+  * ZFS: an encrypted dataset can unlock at boot with a Tang server on your
+    network, the machine's TPM2 chip, or both, like encrypted disks can.
+    The passphrase is sealed with Clevis and only the sealed form is kept
+    on the NAS. Changing the passphrase seals the new one.
+  * iSCSI Targets and NVMe over TCP: a disk shared over the network is kept
+    off every other page. It can't be formatted, mounted, put in a RAID
+    array, pool or volume group, or shared over the other protocol, until
+    its target is deleted. Before, a disk no client had written to yet
+    looked free everywhere, and one disk could be shared over both at once.
+  * iSCSI Targets and NVMe over TCP: disks are saved by their by-id name
+    (model and serial number) instead of /dev/sdb, which can be another
+    disk after a restart. Targets saved before change over the next time
+    the page applies its settings.
+  * iSCSI Targets: turning off, deleting or changing a target while a
+    computer is connected now takes effect. Before, tgt kept the old target
+    until every computer had disconnected. Connected computers are
+    disconnected, and reconnect by themselves to a changed target.
 
  -- Aaron Murray <aaron@thothnas.org>  Thu, 17 Dec 2026 18:00:00 +0000
 
