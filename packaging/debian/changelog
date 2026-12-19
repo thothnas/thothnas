@@ -28,6 +28,20 @@ thothnas (1.0.1~rc9) stable; urgency=medium
     computer is connected now takes effect. Before, tgt kept the old target
     until every computer had disconnected. Connected computers are
     disconnected, and reconnect by themselves to a changed target.
+  * iSCSI Targets: the targets can also be served by LIO, the iSCSI target
+    built into the Linux kernel, which is faster than tgt. It's new: choose
+    it under Global options › Served by. tgt stays the default, and
+    Automatic uses LIO only where tgt can't run, because in testing
+    changing a target while a computer was connected to it crashed
+    Debian 13's kernel. With LIO, a target can't be edited, grown, turned
+    off or deleted while a computer is connected to it: disconnect it
+    first. Changing one target leaves the computers on the others
+    connected, and a disk keeps the same serial number at every start.
+  * iSCSI Targets: CHAP user names and passwords, and mutual CHAP, have
+    fields of their own. incominguser and outgoinguser lines in a target's
+    extra options become those fields by themselves.
+  * iSCSI Targets: the feature now also installs python3-rtslib-fb (for
+    LIO). The Features page offers the update.
 
  -- Aaron Murray <aaron@thothnas.org>  Thu, 17 Dec 2026 18:00:00 +0000
 
