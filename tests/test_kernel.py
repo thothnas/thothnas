@@ -138,6 +138,27 @@ class Removal(unittest.TestCase):
                          "what was orphaned already isn't put down to this")
         self.assertIn("zfs feature", r["error"])
 
+    def test_plan_kernel_already_autoremovable(self):
+        """An old kernel a newer one replaced in its metapackage is
+        autoremovable itself: it's still what gets purged, not taken out
+        with the orphans, which stay."""
+        old, orphan = "proxmox-kernel-6.8.12-4-pve-signed", "proxmox-headers-6.8.12-1-pve"
+        with self.sim([old, orphan]), mock.patch.object(kernel, "_autoremove_set", return_value={old, orphan}), \
+                support.InlineTasks(kernel), mock.patch.object(kernel, "run_command", return_value=0) as run, \
+                mock.patch.object(kernel, "_update_grub", return_value=0):
+            r = self.c.get("/kernel/api/kernels/6.8.12-4-pve/removal-plan").get_json()
+            self.assertEqual(r["packages"], [old])
+            self.assertIsNone(r["error"])
+            self.assertEqual(self.c.post("/kernel/api/kernels/6.8.12-4-pve/delete").status_code, 200)
+        cmd = run.call_args.args[1]
+        self.assertEqual(cmd[-2:], ["purge", old])
+
+    def test_plan_nothing_to_remove(self):
+        with self.sim([]), mock.patch.object(kernel, "_autoremove_set", return_value=set()):
+            r = self.c.get("/kernel/api/kernels/6.12.43-amd64/removal-plan").get_json()
+        self.assertEqual(r["packages"], [])
+        self.assertTrue(r["error"], "an empty plan can't be confirmed")
+
     def test_family(self):
         with support.InlineTasks(kernel), mock.patch.object(kernel, "run_command", return_value=0) as run, \
                 mock.patch.object(kernel, "_ensure_no_submenu", return_value=0), \
