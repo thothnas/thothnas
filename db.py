@@ -1380,6 +1380,9 @@ def init_db():
         _add_column(conn, "api_tokens", "uid", "INTEGER")
         # Network: a Wi-Fi card's networks and country, as JSON (modules/network.py)
         _add_column(conn, "network_ifaces", "wifi", "TEXT DEFAULT ''")
+        # iSCSI targets: CHAP logins as fields, for LIO as well as tgt
+        for col in ("chap_user", "chap_password", "mutual_user", "mutual_password"):
+            _add_column(conn, "tgt_targets", col, "TEXT DEFAULT ''")
         # Running other systems became something to turn on; where some were
         # added already, it's on, so they keep working
         conn.execute("INSERT OR IGNORE INTO settings (key, value) SELECT 'systems_run_others', '1' "

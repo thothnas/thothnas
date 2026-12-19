@@ -39,7 +39,7 @@ SERVICES = {
     "samba": ("Samba", ("smbd",)),
     "ssh": ("SSH", ("ssh.service", "ssh.socket")),
     "sftp": ("SFTP", ("thothnas-sftp",)),
-    "iscsi": ("iSCSI", ("tgt",)),
+    "iscsi": ("iSCSI", ("tgt", "thothnas-lio")),
     "nvme": (N_("NVMe over TCP"), ("thothnas-nvmet",)),
 }
 TRANSLATED = {"nvme"}
@@ -303,7 +303,12 @@ def ssh_end(pid: str) -> str:
 # --- iSCSI targets ---
 
 def iscsi() -> list:
-    """One row per connection, from tgtadm's target listing."""
+    """One row per connection, from tgtadm's target listing, or per initiator
+    logged in to LIO (modules/lio.py). LIO has no way to end one session:
+    only taking its whole target down, which the iSCSI Targets page does."""
+    from modules import lio
+    if svc.active(lio.SERVICE):
+        return [_row("iscsi", user=s["initiator"], address=s["address"], what=[s["iqn"]]) for s in lio.sessions()]
     rc, out, _err = svc.capture(["tgtadm", "--lld", "iscsi", "--mode", "target", "--op", "show"], timeout=15)
     rows = []
     tid = iqn = sid = initiator = cid = None

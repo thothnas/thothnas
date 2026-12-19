@@ -9,6 +9,7 @@ import re
 import socket
 import ssl
 import subprocess
+import time
 
 import psutil
 from flask import Response
@@ -119,9 +120,20 @@ def capture(cmd, timeout=60, env=None, input=None, errors="replace"):
         return 1, "", str(e)
 
 
-def systemctl(*args, timeout=60, write=None) -> int:
-    """systemctl args; its output goes to write when given. The return code."""
-    rc, out, err = capture(["systemctl", *args], timeout=timeout)
+# systemd re-executes itself when unattended-upgrades updates it, and turns
+# connections away meanwhile ("Failed to connect to system scope bus via
+# local transport: Connection refused")
+BUS_DOWN = re.compile(r"Failed to connect to .*bus")
+
+
+def systemctl(*args, timeout=60, write=None, retries=3, wait=2) -> int:
+    """systemctl args; its output goes to write when given. The return code.
+    Tried again a few seconds later while systemd can't be reached."""
+    for attempt in range(retries + 1):
+        rc, out, err = capture(["systemctl", *args], timeout=timeout)
+        if not rc or not BUS_DOWN.search(err) or attempt == retries:
+            break
+        time.sleep(wait)
     if write and (out or err):
         write(out + err)
     return rc

@@ -1,0 +1,24 @@
+---
+# iSCSI Targets feature post-uninstall tasks: rtslib is gone, so remove the
+# LIO unit that loads the targets with it (uninstalling waits until it's
+# off). The targets and their settings stay in the database.
+- name: Stop the LIO unit
+  systemd:
+    name: thothnas-lio
+    state: stopped
+    enabled: false
+  failed_when: false
+
+- name: Remove its unit and modules list
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/thothnas-lio.service
+    - /etc/modules-load.d/thothnas-lio.conf
+  register: lio_removed
+
+- name: Reload systemd
+  systemd:
+    daemon_reload: true
+  when: lio_removed is changed

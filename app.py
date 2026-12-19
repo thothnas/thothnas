@@ -94,7 +94,7 @@ from modules.sharelinks import sharelinks_bp, start_refresher as start_sharelink
 from modules.minidlna import minidlna_bp
 from modules.sftp import sftp_bp
 from modules.ssh import ssh_bp
-from modules.tgt import tgt_bp
+from modules.tgt import tgt_bp, migrate as migrate_tgt
 from modules.nvmet import nvmet_bp
 from modules.connections import connections_bp
 from modules.samba import samba_bp
@@ -523,6 +523,10 @@ if __name__ == "__main__":
         migrate_zfs_masks()
     except Exception:
         logger.exception("converting ZFS key unit masks")
+    try:
+        migrate_tgt()
+    except Exception:
+        logger.exception("choosing the iSCSI backend and converting CHAP lines")
     notify.start()
     ssl_ctx = None
     if config.use_https and config.ssl_cert and config.ssl_key:

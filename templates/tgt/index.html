@@ -6,6 +6,7 @@
 <div class="flex items-center gap-3 mb-3" style="flex-wrap:wrap">
   <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-enabled" onchange="saveSettings()"> {{ _("Serve iSCSI targets") }}</label>
   <span id="status"></span>
+  <span id="backend" class="text-muted text-sm"></span>
   <span style="flex:1"></span>
   <button class="btn btn-sm btn-secondary" onclick="openSettings()"><i class="fa fa-gear"></i> {{ _("Global options") }}</button>
   <button class="btn btn-sm btn-primary" onclick="editTarget(null)"><i class="fa fa-plus"></i> {{ _("Add target") }}</button>
@@ -34,11 +35,23 @@
       <div class="form-group"><label class="form-label">{{ _("Backing (images and devices; several make several LUNs)") }}</label>
         <div id="t-backing" style="max-height:180px;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:6px 10px"></div></div>
       <div class="form-group"><label class="form-label">{{ _("Allowed initiators") }}</label>
-        <input class="form-control font-mono" id="t-initiators" placeholder="192.168.1.0/24 iqn.1993-08.org.debian:01:abc" translate="no">
-        <div class="text-muted text-sm mt-1">{{ _("IP addresses, networks or initiator names, space separated; empty allows anyone") }}</div></div>
-      <div class="form-group"><label class="form-label">{{ _("Extra target options (one per line)") }}</label>
-        <textarea class="form-control font-mono" id="t-extra" rows="2" placeholder="incominguser user secret" translate="no"></textarea>
-        <div class="text-muted text-sm mt-1">{% trans %}e.g. <span class="font-mono">incominguser name password</span> for CHAP{% endtrans %}</div></div>
+        <input class="form-control font-mono" id="t-initiators" translate="no">
+        <div class="text-muted text-sm mt-1" id="t-initiators-help"></div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("CHAP user (optional)") }}</label>
+          <input class="form-control font-mono" id="t-chap_user" autocomplete="off" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("CHAP password") }}</label>
+          <input class="form-control font-mono" id="t-chap_password" type="password" autocomplete="new-password" data-genpass></div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label">{{ _("Mutual CHAP user (optional)") }}</label>
+          <input class="form-control font-mono" id="t-mutual_user" autocomplete="off" translate="no"></div>
+        <div class="form-group"><label class="form-label">{{ _("Mutual CHAP password") }}</label>
+          <input class="form-control font-mono" id="t-mutual_password" type="password" autocomplete="new-password" data-genpass></div>
+      </div>
+      <div class="text-muted text-sm mb-3" id="t-chap-help"></div>
+      <div class="form-group" id="t-extra-group"><label class="form-label">{{ _("Extra target options for tgt (one per line)") }}</label>
+        <textarea class="form-control font-mono" id="t-extra" rows="2" translate="no"></textarea></div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="t-enabled"> {{ _("Enabled") }}</label>
       <div class="flex gap-2" style="justify-content:flex-end">
         <button class="btn btn-secondary" onclick="closeModal('target-modal')">{{ _("Cancel") }}</button>
@@ -72,7 +85,15 @@
     <div class="modal-header"><span class="modal-title">{{ _("Global options") }}</span>
       <button class="modal-close" onclick="closeModal('settings-modal')">&times;</button></div>
     <div class="modal-body">
-      <div class="form-group"><label class="form-label">{{ _("Extra targets.conf lines") }}</label>
+      <div class="form-group"><label class="form-label">{{ _("Served by") }}</label>
+        <select class="form-control" id="s-backend" onchange="showBackend()">
+          <option value="tgt" translate="no">tgt</option>
+          <option value="lio">{{ _("LIO, the kernel's own target (new)") }}</option>
+          <option value="auto">{{ _("Automatic: tgt, or LIO where tgt can't run") }}</option>
+        </select>
+        <div class="text-muted text-sm mt-1">{% trans %}tgt is a program of its own: it works in a container too, and can allow computers by address. LIO is part of the kernel and faster, but new here: it changes a target only while no computer is connected to it, because doing so with one connected crashed older kernels in testing. Switching disconnects every computer; they connect again by themselves.{% endtrans %}</div>
+        <div class="text-sm mt-1" id="s-backend-note"></div></div>
+      <div class="form-group" id="s-extra-group"><label class="form-label">{{ _("Extra targets.conf lines (tgt)") }}</label>
         <textarea class="form-control font-mono" id="s-extra" rows="4" placeholder="default-driver iscsi" translate="no"></textarea></div>
       <div class="flex gap-2" style="justify-content:flex-end">
         <button class="btn btn-secondary" onclick="closeModal('settings-modal')">{{ _("Cancel") }}</button>
@@ -99,6 +120,8 @@ async function load() {
   try { st = await get('/tgt/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
   document.getElementById('s-enabled').checked = st.settings.enabled === '1';
   document.getElementById('s-extra').value = st.settings.extra;
+  document.getElementById('s-backend').value = st.settings.backend;
+  document.getElementById('backend').textContent = st.backend === 'lio' ? _('served by LIO') : _('served by tgt');
   document.getElementById('status').innerHTML = st.active ? `<span class="badge badge-dot badge-success">${esc(_('running'))}</span>` : `<span class="badge badge-muted">${esc(_('stopped'))}</span>`;
   const tb = document.getElementById('targets');
   tb.innerHTML = st.targets.length ? '' : `<tr><td colspan="6" class="text-muted">${esc(_('No targets yet.'))}</td></tr>`;
@@ -141,7 +164,18 @@ function editTarget(id) {
   editing = id ? st.targets.find(t => t.id === id) : null;
   const t = editing || { name: '', iqn: '', backing: '', initiators: '', extra: '', enabled: 1 };
   document.getElementById('target-title').textContent = editing ? _('Edit {name}', { name: t.name }) : _('Add target');
-  ['name', 'iqn', 'initiators', 'extra'].forEach(k => { document.getElementById(`t-${k}`).value = t[k] || ''; });
+  ['name', 'iqn', 'initiators', 'extra', 'chap_user', 'chap_password', 'mutual_user', 'mutual_password']
+    .forEach(k => { document.getElementById(`t-${k}`).value = t[k] || ''; });
+  const lio = st.backend === 'lio';
+  document.getElementById('t-initiators').placeholder = lio ? 'iqn.1993-08.org.debian:01:abc' : '192.168.1.0/24 iqn.1993-08.org.debian:01:abc';
+  document.getElementById('t-initiators-help').textContent = lio
+    ? _('Initiator names, space separated; empty allows anyone. LIO allows computers by name only: to limit them by address, use the Firewall page.')
+    : _('IP addresses, networks or initiator names, space separated; empty allows anyone');
+  document.getElementById('t-chap-help').textContent = [
+    editing && editing.chap_user ? _('Passwords left empty stay as they are.') : '',
+    _('Windows accepts CHAP passwords of 12 to 16 characters. With mutual CHAP the computer checks the NAS too.')].join(' ');
+  // tgt's own lines; still shown under LIO while a target has some, so they can be removed
+  document.getElementById('t-extra-group').style.display = !lio || t.extra ? '' : 'none';
   document.getElementById('t-enabled').checked = !!t.enabled;
   const chosen = t.backing ? t.backing.split(',') : [];
   const opts = [...st.images.map(i => ({ value: i.path, label: i.size ? _('{path} (image, {size})', { path: i.path, size: fmtBytes(i.size) }) : _('{path} (image)', { path: i.path }) })),
@@ -166,9 +200,12 @@ async function saveTarget() {
   const body = { name: document.getElementById('t-name').value, iqn: document.getElementById('t-iqn').value,
                  initiators: document.getElementById('t-initiators').value, extra: document.getElementById('t-extra').value,
                  enabled: document.getElementById('t-enabled').checked,
+                 ...Object.fromEntries(['chap_user', 'chap_password', 'mutual_user', 'mutual_password']
+                   .map(k => [k, document.getElementById(`t-${k}`).value])),
                  backing: [...document.querySelectorAll('#t-backing input:checked')].map(c => c.value).join(',') };
-  // tgt applies a change to a target in use only by disconnecting its initiators
-  if (editing && editing.sessions.length && !confirmAction(body.enabled
+  // tgt applies a change to a target in use by disconnecting its initiators;
+  // LIO refuses it (the server says why)
+  if (editing && editing.sessions.length && st.backend !== 'lio' && !confirmAction(body.enabled
       ? _('Initiators are connected to {name}. Saving disconnects them for a moment to apply the change; they connect again by themselves.', { name: editing.name })
       : _('Initiators are connected to {name}. Turning it off disconnects them.', { name: editing.name }))) return;
   try {
@@ -178,19 +215,46 @@ async function saveTarget() {
 }
 
 async function delTarget(t) {
-  if (!confirmAction(t.sessions.length ? _('Delete target {name}? Connected initiators lose it. Its images and devices are not touched.', { name: t.name })
+  if (!confirmAction(t.sessions.length && st.backend !== 'lio' ? _('Delete target {name}? Connected initiators lose it. Its images and devices are not touched.', { name: t.name })
                                        : _('Delete target {name}? Its images and devices are not touched.', { name: t.name }))) return;
   try { const r = await del(`/tgt/api/targets/${t.id}`); followTask(r.task, _('iSCSI targets'), load); }
   catch (e) { showToast(e.message, 'error'); }
 }
 
-function openSettings() { openModal('settings-modal'); }
+function openSettings() {
+  document.getElementById('s-backend').value = st.settings.backend;
+  showBackend();
+  openModal('settings-modal');
+}
+
+/* What the choice in the settings dialog would serve with, and why */
+function showBackend() {
+  const choice = document.getElementById('s-backend').value;
+  const lio = choice === 'lio' || (choice === 'auto' && st.tgt_problem && !st.lio_problem);
+  const note = document.getElementById('s-backend-note');
+  const bad = (lio && st.lio_problem) || (!lio && st.tgt_problem);
+  note.className = 'text-sm mt-1' + (bad ? '' : ' text-muted');
+  note.style.color = bad ? 'var(--danger)' : '';
+  note.textContent = choice === 'lio' && st.lio_problem ? st.lio_problem
+    : choice === 'auto' && lio ? _('Uses LIO here: {why}', { why: st.tgt_problem })
+    : !lio && st.tgt_problem ? st.tgt_problem : '';
+  document.getElementById('s-extra-group').style.display = lio && !st.settings.extra ? 'none' : '';
+}
 
 async function saveSettings() {
+  const choice = document.getElementById('s-backend').value;
+  const lio = choice === 'lio' || (choice === 'auto' && st.tgt_problem && !st.lio_problem);
+  const switching = (lio ? 'lio' : 'tgt') !== st.backend;
+  if (switching && st.active && st.backend !== 'lio' && st.targets.some(t => t.sessions.length)
+      && !confirmAction(_('Computers are connected. Switching disconnects them for a moment; they connect again by themselves.'))) {
+    document.getElementById('s-backend').value = st.settings.backend;
+    return;
+  }
   try {
-    const r = await put('/tgt/api/settings', { enabled: document.getElementById('s-enabled').checked, extra: document.getElementById('s-extra').value });
+    const r = await put('/tgt/api/settings', { enabled: document.getElementById('s-enabled').checked,
+                                                extra: document.getElementById('s-extra').value, backend: choice });
     followTask(r.task, _('iSCSI targets'), load);
-  } catch (e) { showToast(e.message, 'error'); }
+  } catch (e) { showToast(e.message, 'error'); load(); }
 }
 
 function openImage() { openModal('image-modal'); }
@@ -206,7 +270,12 @@ async function createImage() {
 async function growImage(im) {
   const add = prompt(_('Grow {path} by how many GB?', { path: im.path }), '10');
   if (!add) return;
-  try { const r = await post(`/tgt/api/images/${im.id}/grow`, { add_gb: add }); showToast(r.note, 'success'); load(); }
+  try {
+    const r = await post(`/tgt/api/images/${im.id}/grow`, { add_gb: add });
+    showToast(r.note, 'success');
+    // LIO makes the image's target again to see the new size
+    if (r.task) followTask(r.task, _('iSCSI targets'), load); else load();
+  }
   catch (e) { showToast(e.message, 'error'); }
 }
 
