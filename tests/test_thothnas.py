@@ -4250,10 +4250,24 @@ def _chosen(ctx, ids):
     return [i for i in ids if only is None or i in only]
 
 
+APT_TIMERS = "apt-daily.timer apt-daily-upgrade.timer"
+
+
+def _hold_apt_timers(ctx):
+    """Automatic updates that start mid-run hold apt's lock, and an update of
+    systemd makes it turn connections away for a moment, under whatever test
+    is running. Their timers stop until the uninstall test (or the next boot)
+    starts them again; an update already running is waited for."""
+    ctx.sh(f"systemctl stop {APT_TIMERS} 2>/dev/null; for i in $(seq 280); do "
+           "systemctl is-active -q apt-daily.service apt-daily-upgrade.service || exit 0; sleep 2; done",
+           check=False)
+
+
 @test("features", "disposable", phase=-1)
 def t_features_install_all(ctx):
     """install every feature (or those from --features)"""
     c = ctx.c
+    _hold_apt_timers(ctx)
     failed = []
     states = _feature_states(c)
     for fid in _chosen(ctx, [fid for fid, f in states.items() if f.get("unavailable")]):
@@ -4286,6 +4300,9 @@ NEVER_UNINSTALL = {"ssh"}
 @test("features", "disposable", phase=1)
 def t_features_uninstall_all(ctx):
     """uninstall every feature (or those from --features)"""
+    # Started again last: they catch up on missed runs at once, and the
+    # update that starts would hold apt's lock under the uninstalls
+    ctx.cleanup(ctx.sh, f"systemctl start {APT_TIMERS} 2>/dev/null", check=False)
     if ctx.args.no_uninstall:
         raise Skip("--no-uninstall")
     c = ctx.c
@@ -7015,7 +7032,7 @@ def t_d_snapraid(ctx):
 SERVICES = (  # (feature, state url, settings changes, port to check or None)
     ("minidlna", "/minidlna/api", {}, "port"),
     ("sftp", "/sftp/api", {"port": 2222, "password": True}, "port"),
-    ("tgt", "/tgt/api", {}, 3260),
+    ("tgt", "/tgt/api", {"backend": "tgt"}, 3260),  # LIO on and off: t_d_iscsi_lio
     ("nvmet", "/nvmet/api", {}, None),
 )
 
@@ -7199,7 +7216,7 @@ def t_d_dlna(ctx):
 
 @test("sharing", "disposable")
 def t_d_iscsi(ctx):
-    """iSCSI: an image file served as a target, connected with open-iscsi and written through"""
+    """iSCSI with tgt: an image file served as a target, connected with open-iscsi and written through"""
     need_feature(ctx, "tgt")
     c = ctx.c
     d, = _share_dirs(ctx, "iscsi")
@@ -7214,7 +7231,7 @@ def t_d_iscsi(ctx):
     ctx.step("target")
     st = c.get("/tgt/api/state")
     iqn = f"{st['iqn_prefix']}:{SHORT}"
-    _service_on(ctx, "/tgt/api")
+    _service_on(ctx, "/tgt/api", backend="tgt")
     body = {"name": SHORT, "iqn": iqn, "backing": img}
     root = ctx.sh("findmnt -no SOURCE /").strip()
     for other in ("/etc/hostname", root):
@@ -7261,6 +7278,158 @@ def t_d_iscsi(ctx):
     sessions(False, 10)
     ctx.sh(f"iscsiadm -m node -T {iqn} -p 127.0.0.1 --logout", check=False)
     c.task(c.put(f"/tgt/api/targets/{t['id']}", body))
+
+
+@test("sharing", "disposable")
+def t_d_iscsi_lio(ctx):
+    """iSCSI with LIO: an image served with CHAP, written through; a change to another target leaves the
+    session alone, one to its own (or growing its image) is refused until the client disconnects; loaded
+    again at start; switching back to tgt; the kernel never complains"""
+    need_feature(ctx, "tgt")
+    c = ctx.c
+    st = c.get("/tgt/api/state")
+    if st["lio_problem"]:
+        raise Skip(f"LIO can't run here: {st['lio_problem']}")
+    since = ctx.sh("date +%s").strip()
+
+    def kernel_ok():
+        """A target taken down under an initiator has corrupted the kernel's memory
+        before; everything still answers for a while after that."""
+        bad = ctx.sh(f"journalctl -k --since @{since} --no-pager -o cat | "
+                     "grep -E 'refcount_t|use-after-free|BUG|Oops|WARNING|Call Trace' || true").strip()
+        assert not bad, "the kernel complained:\n" + bad[:1500]
+
+    d, = _share_dirs(ctx, "iscsi-lio")
+    img, img2 = f"{d}/lio.img", f"{d}/other.img"
+    for path in (img, img2):
+        c.ok("POST", "/tgt/api/images", {"path": path, "size_gb": 1})
+        im = need(c.get("/tgt/api/state")["images"], path=path)
+        ctx.cleanup(c.request, "DELETE", f"/tgt/api/images/{im['id']}?file=1", expect=None)
+    im = need(c.get("/tgt/api/state")["images"], path=img)
+    iqn, iqn2 = f"{st['iqn_prefix']}:{SHORT}l", f"{st['iqn_prefix']}:{SHORT}m"
+    _service_on(ctx, "/tgt/api", backend="lio")
+    st = c.get("/tgt/api/state")
+    assert st["backend"] == "lio" and st["active"], st
+    assert ctx.sh("systemctl is-active tgt", check=False).strip() != "active", "tgt still running"
+
+    ctx.step("target with CHAP")
+    c.post("/tgt/api/targets", {"name": SHORT + "l", "iqn": iqn, "backing": img, "initiators": "10.0.0.0/8"},
+           expect=400)                                                    # LIO allows by name only
+    body = {"name": SHORT + "l", "iqn": iqn, "backing": img, "chap_user": "tn-test", "chap_password": "thothnas-chap1"}
+
+    def gone(name):
+        """Registered before the target is made, so a failed apply doesn't leave it for later tests."""
+        t = find(c.get("/tgt/api/state")["targets"], iqn=name)
+        if t:
+            c.task(c.delete(f"/tgt/api/targets/{t['id']}"), expect_rc=None)
+    ctx.cleanup(gone, iqn)
+    c.task(c.post("/tgt/api/targets", body))
+    t = need(c.get("/tgt/api/state")["targets"], iqn=iqn)
+    assert t["chap_user"] == "tn-test" and not t["chap_password"], t
+    assert ctx.sh(f"test -d /sys/kernel/config/target/iscsi/{iqn} && stat -c %a /etc/thothnas/lio.json").strip() == "600"
+
+    ctx.step("connect with open-iscsi")
+    _vm_apt(ctx, "open-iscsi")
+    ctx.cleanup(ctx.sh, f"iscsiadm -m node -T {iqn} -p 127.0.0.1 --logout; "
+                        f"iscsiadm -m node -o delete -T {iqn}", check=False)
+    assert iqn in ctx.sh("iscsiadm -m discovery -t st -p 127.0.0.1")
+    node = f"iscsiadm -m node -T {iqn} -p 127.0.0.1"
+    ctx.sh(f"{node} --login 2>&1", check=False)                           # no CHAP: refused
+    assert iqn not in ctx.sh("iscsiadm -m session 2>/dev/null || true"), "logged in without CHAP"
+    for k, v in (("authmethod", "CHAP"), ("username", "tn-test"), ("password", "thothnas-chap1")):
+        ctx.sh(f"{node} -o update -n node.session.auth.{k} -v {v}")
+    ctx.sh(f"{node} --login && udevadm settle")
+
+    def disk():
+        out = ctx.sh("lsblk -dnbo NAME,SIZE,TRAN | awk '$3 == \"iscsi\" {print $1, $2}'").split()
+        assert len(out) == 2, f"no iSCSI disk: {out}"
+        return out[0], int(out[1])
+
+    name, size = disk()
+    assert size == 1024 ** 3, size
+    ctx.sh(f"printf thothnas-lio | dd of=/dev/{name} bs=512 count=1 conv=sync,fsync status=none")
+    assert ctx.sh(f"head -c 12 {img}") == "thothnas-lio", "write did not reach the image file"
+
+    def sessions(want, seconds=60):
+        for _i in range(seconds):
+            found = need(c.get("/tgt/api/state")["targets"], iqn=iqn)["sessions"]
+            if bool(found) == want:
+                return found
+            time.sleep(1)
+        raise AssertionError(f"sessions still {found}")
+
+    sessions(True)
+    rows = c.get("/connections/api/list?service=iscsi", expect=None)
+    assert any(iqn in r["what"] and not r["can_disconnect"] for r in rows["connections"]), rows
+
+    ctx.step("another target added: this session left alone")
+    # A target made again is a new configfs directory, with a new inode
+    inode = f"stat -c %i /sys/kernel/config/target/iscsi/{iqn}"
+    before = ctx.sh(inode)
+    ctx.cleanup(gone, iqn2)
+    c.task(c.post("/tgt/api/targets", {"name": SHORT + "m", "iqn": iqn2, "backing": img2}))
+    assert ctx.sh(inode) == before, "the target was made again"
+
+    def refused(r, what):
+        """Made again under a computer that had reconnected, a target crashed Debian 13's kernel."""
+        assert r.status_code == 409 and "Disconnect" in r.json().get("error", ""), \
+            f"{what} with a computer connected: HTTP {r.status_code} {_short(r.text)}"
+
+    def logout():
+        ctx.sh(f"{node} --logout")
+        sessions(False, 15)
+
+    def login():
+        ctx.sh(f"{node} --login && udevadm settle")
+        sessions(True)
+
+    ctx.step("grown: refused while connected, then seen by the client")
+    grow = f"/tgt/api/images/{im['id']}/grow"
+    refused(c.request("POST", grow, json={"add_gb": 1}, expect=None), "growing its image")
+    assert disk()[1] == 1024 ** 3, "the image was grown anyway"
+    logout()
+    c.task(c.post(grow, {"add_gb": 1}))
+    login()
+    assert disk()[1] == 2 * 1024 ** 3, f"still {disk()[1]} bytes"
+
+    kernel_ok()
+    ctx.step("change a target in use: refused, then made after a disconnect")
+    me = ctx.sh("sed -n 's/^InitiatorName=//p' /etc/iscsi/initiatorname.iscsi").strip()
+    changed = dict(body, chap_password="", initiators=me)
+    url = f"/tgt/api/targets/{t['id']}"
+    refused(c.request("PUT", url, json=changed, expect=None), "an edit")
+    c.task(c.put(url, dict(changed, initiators="", name=SHORT + "r")))     # a new name changes nothing served
+    logout()
+    c.task(c.put(url, changed))
+    assert me in ctx.sh(f"ls /sys/kernel/config/target/iscsi/{iqn}/tpgt_1/acls/"), "no ACL for this initiator"
+    login()
+
+    kernel_ok()
+    ctx.step("loaded again at start; the client connects again by itself")
+    ctx.sh("systemctl restart thothnas-lio")
+    assert ctx.sh(f"ls /sys/kernel/config/target/iscsi/{iqn}/tpgt_1/lun/").strip() == "lun_0"
+    sessions(True)
+
+    kernel_ok()
+    ctx.step("turn off a target in use: refused, as is switching to tgt, until the client disconnects")
+    off = dict(changed, enabled=False)
+    refused(c.request("PUT", url, json=off, expect=None), "turning it off")
+    settings = c.get("/tgt/api/state")["settings"]
+    refused(c.request("PUT", "/tgt/api/settings", json=dict(settings, backend="tgt"), expect=None), "switching to tgt")
+    refused(c.request("PUT", "/tgt/api/settings", json=dict(settings, enabled=False), expect=None),
+            "turning iSCSI off")
+    logout()          # the session the client made again after the restart: its end is checked next
+    c.task(c.put(url, off))
+    assert ctx.sh(f"test -e /sys/kernel/config/target/iscsi/{iqn} && echo yes || echo no").strip() == "no"
+
+    kernel_ok()
+    ctx.step("back to tgt")
+    c.task(c.put("/tgt/api/settings", dict(c.get("/tgt/api/state")["settings"], backend="tgt")))
+    assert ctx.sh("systemctl is-active thothnas-lio", check=False).strip() != "active"
+    assert ctx.sh("systemctl is-active tgt").strip() == "active"
+    assert iqn2 in ctx.sh("tgtadm --lld iscsi --mode target --op show")
+    assert ctx.sh("ls /sys/kernel/config/target/iscsi/ 2>/dev/null | grep '^iqn' || true") == "", "LIO kept targets"
+    kernel_ok()
 
 
 @test("sharing", "disposable")

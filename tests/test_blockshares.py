@@ -53,7 +53,10 @@ class Base(unittest.TestCase):
                   # The machine's own disks and their by-id names stay out of it
                   mock.patch.object(blockdev, "SYS_BLOCK", self.sys),
                   mock.patch.object(blockdev, "stable_path", side_effect=lambda p: p),
-                  mock.patch.object(tgt, "is_installed", return_value=True)):
+                  mock.patch.object(tgt, "is_installed", return_value=True),
+                  # tgt serves them here (tests/test_lio.py has LIO)
+                  mock.patch.object(tgt, "lio_problem", return_value="not in these tests"),
+                  mock.patch.object(tgt, "tgt_problem", return_value="")):
             p.start()
             self.addCleanup(p.stop)
         self.c = support.client(support.make_app((tgt.tgt_bp, "/tgt"), (nvmet.nvmet_bp, "/nvmet")))
@@ -210,7 +213,10 @@ class Disconnect(unittest.TestCase):
                   mock.patch.object(tgt.svc, "active", return_value=True),
                   mock.patch.object(tgt.svc, "apply", return_value=0),
                   mock.patch.object(blockdev, "stable_path", side_effect=lambda p: p),
-                  mock.patch.object(tgt, "_sessions", return_value={f"{IQN}{n}": ["10.0.0.5"] for n in (1, 2, 3)})):
+                  mock.patch.object(tgt, "_sessions", return_value={f"{IQN}{n}": ["10.0.0.5"] for n in (1, 2, 3)}),
+                  mock.patch.object(tgt, "lio_problem", return_value="not in these tests"),
+                  mock.patch.object(tgt, "tgt_problem", return_value=""),
+                  mock.patch.object(tgt.lio, "apply", return_value=0)):
             p.start()
             self.addCleanup(p.stop)
         tgt.svc.save_settings(tgt.PREFIX, {"enabled": "1"})

@@ -25,6 +25,7 @@ NOT_REGISTERED = {
     "configbackup": "the restore itself",
     "svc": "shared helpers; the drop-ins it writes are rewritten by each service's own restore step",
     "listen": "the console login message is rewritten at every start, and a restore restarts ThothNAS",
+    "lio": "the LIO backend of iSCSI Targets, written by its restore step (modules/tgt.py)",
 }
 
 

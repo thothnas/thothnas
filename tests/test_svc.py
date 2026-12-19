@@ -94,6 +94,19 @@ class Capture(unittest.TestCase):
         self.assertEqual(svc.capture(["tn-no-such-command"])[0], 127)
         self.assertEqual(svc.capture(["sleep", "5"], timeout=0.2)[0], 124)
 
+    def test_systemctl_waits_for_systemd(self):
+        """An update of systemd makes it re-execute and turn connections away for a moment."""
+        down = (1, "", "Failed to connect to system scope bus via local transport: Connection refused\n")
+        with mock.patch.object(svc, "capture", side_effect=[down, down, (0, "", "")]) as cap:
+            self.assertEqual(svc.systemctl("enable", "x.service", wait=0), 0)
+        self.assertEqual(cap.call_count, 3)
+        with mock.patch.object(svc, "capture", side_effect=[down] * 4) as cap:
+            self.assertEqual(svc.systemctl("enable", "x.service", wait=0), 1, "not for ever")
+        self.assertEqual(cap.call_count, 4)
+        with mock.patch.object(svc, "capture", return_value=(5, "", "Unit x.service not found.\n")) as cap:
+            self.assertEqual(svc.systemctl("restart", "x.service", wait=0), 5)
+        self.assertEqual(cap.call_count, 1, "a real failure isn't tried again")
+
     def test_systemctl_writes_output(self):
         out = []
         with mock.patch.object(svc.subprocess, "run", support.FakeRun({"systemctl": (1, "", "failed\n")})) as run:
