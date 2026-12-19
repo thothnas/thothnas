@@ -269,7 +269,7 @@ NAS with the command the plug button shows.
 
 ## iSCSI targets
 
-*Sharing › iSCSI Targets* (the **tgt** feature) offers a **virtual disk** over the
+*Sharing › iSCSI Targets* (the **iSCSI Targets** feature) offers a **virtual disk** over the
 network. The other computer sees it as a disk of its own, which it formats and
 uses as it likes. It's useful for a game library on a PC, or for virtual
 machine hosts. Only one computer should use a target at a time.
@@ -279,10 +279,12 @@ machine hosts. Only one computer should use a target at a time.
 1. **Create image** makes a disk image file of a size you choose, such as
    `/srv/data/iscsi/games.img`. (A whole disk or LVM volume works too.)
 2. **Add target**: give it a name and pick the image as its **backing**.
-   **Allowed initiators** limits which computers may connect (addresses or
-   networks such as `192.168.1.0/24`; empty allows anyone). To require a user
-   name and password as well, add the line `incominguser name password` under
-   the extra options.
+   **Allowed initiators** limits which computers may connect, by their
+   initiator name (Windows shows it on the *Configuration* tab of iSCSI
+   Initiator); empty allows anyone. To require a user name and password, fill
+   in **CHAP user** and **CHAP password** (Windows wants a password of 12 to 16
+   characters). With **mutual CHAP** the computer checks the NAS's own name
+   and password too.
 3. Tick **Serve iSCSI targets** at the top.
 
 On Windows, open **iSCSI Initiator**, type the NAS's address under *Quick
@@ -300,6 +302,30 @@ gets the right disk if the disks are found in another order at the next start.
 Turning off, deleting or changing a target while a computer is connected
 disconnects that computer. After a change it connects again by itself within a
 few seconds and sees the change; after turning off or deleting, it can't.
+Changing one target leaves the computers on the others connected.
+
+### Which program serves the targets
+
+**Global options › Served by** chooses between two:
+
+- **tgt**, a program of its own, and the one used unless you choose
+  otherwise. It runs inside a container too (where the kernel belongs to the
+  host), and it can allow computers by **address** (`192.168.1.0/24`) as well
+  as by name, and take extra options of its own.
+- **LIO**, the iSCSI target built into the Linux kernel. It's faster, but new
+  in ThothNAS. In testing, changing a target while a computer was connected
+  to it crashed Debian 13's kernel, which stops the whole NAS, so with LIO
+  ThothNAS refuses to edit, grow, turn off or delete a target while a
+  computer is connected to it, and says which. Disconnect that computer first
+  (in Windows' iSCSI Initiator, select the target and click **Disconnect**),
+  make the change, then connect again. Turning iSCSI off or switching to tgt
+  waits the same way.
+
+**Automatic** uses tgt, and LIO only where tgt can't run. With LIO, limit
+which computers can reach iSCSI by address on the
+[Firewall](07-network.md#firewall) page instead. Switching disconnects every
+computer for a moment; ThothNAS refuses to switch to LIO while a target
+uses something only tgt can do, and says which.
 
 ## NVMe over TCP
 

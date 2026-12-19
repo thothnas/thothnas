@@ -122,6 +122,13 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   `is_admin()` is false, `roles.level` gives view capped at `grantable`, app-level GETs
   stay open), so it reads what a role could and no more.
   Only a SHA-256 of a token is stored.
+- `modules/tgt.py` + `modules/lio.py`: Sharing › iSCSI Targets, served by tgt or by LIO,
+  the kernel's own target (the `backend` setting: tgt, the default, lio, or auto, which is
+  tgt unless only LIO can run; the feature installs both). LIO stays opt-in until it stops
+  crashing Debian 13's kernel when a target is made again under a reconnected initiator. LIO's targets are rtslib's JSON (`/etc/thothnas/lio.json`), loaded at boot by
+  `thothnas-lio.service` with targetctl and changed in place with rtslib, so only targets
+  that changed are made again. CHAP logins are columns both write; LIO allows initiators
+  by name only.
 - `modules/s3.py`: Sharing › S3 storage, Versity Gateway's Docker image run by
   `thothnas-s3.service` with host networking (so the firewall applies), guarded by
   the `docker` feature. Its admin API is on loopback and reached with `docker exec`,
