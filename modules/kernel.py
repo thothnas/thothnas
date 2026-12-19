@@ -280,8 +280,11 @@ def _purge_plan(packages) -> dict:
     removal. Updated features' metapackages stay, so they're left out of the
     list shown.
     """
+    # An old kernel is often already autoremovable itself (a newer one took
+    # over linux-image-amd64), so what was asked for is never subtracted.
     before = _autoremove_set()
-    plan = sorted(_sim_set("--autoremove", "purge", *packages) - before)
+    sim = _sim_set("--autoremove", "purge", *packages)
+    plan = sorted((sim - before) | (sim & set(packages)))
     update_first, blocked = [], []
     for fid in (p.removeprefix(META_PREFIX) for p in plan if p.startswith(META_PREFIX)):
         feature = FEATURES.get(fid)
@@ -297,6 +300,8 @@ def _plan_error(plan):
         names = ", ".join(plan["blocked_features"])
         return _("this would also remove the %(names)s feature, which depends on these packages. Update or "
                  "uninstall it on the Features page first.", names=names)
+    if not plan["packages"]:
+        return _("apt would not remove any packages.")
     return None
 
 
