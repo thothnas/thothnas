@@ -78,10 +78,15 @@
       <button class="btn btn-sm btn-secondary" onclick="allCmd('pull')"><i class="fa fa-download"></i> {{ _("Pull all") }}</button>
       <button class="btn btn-sm btn-danger" onclick="allCmd('down')"><i class="fa fa-stop"></i> {{ _("Down all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="loadAllServices()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button>
+      {% if files %}
+      <input type="search" class="form-control" id="stack-filter" placeholder="{{ _('Filter stacks…') }}"
+        aria-label="{{ _('Filter stacks') }}" style="max-width:240px;margin-left:auto" oninput="filterStacks()">
+      {% endif %}
     </div>
+    <div class="card hidden" id="stacks-nomatch"><div class="card-body empty">{{ _("No stacks match the filter.") }}</div></div>
     <div class="grid-2" style="gap:16px" id="stacks-grid">
       {% for f in files %}
-      <div class="card" id="stack-{{ f.id }}">
+      <div class="card" id="stack-{{ f.id }}" data-stack-text="{{ [f.name, f.path, f.description or '']|join(' ') }}">
         <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <div>
             <div class="card-title">{{ f.name }}</div>
@@ -1195,7 +1200,25 @@ async function loadServices(id) {
     }).join('');
   } catch (e) {
     el.innerHTML = `<div class="text-sm text-muted">${esc(e.message)}</div>`;
+  } finally {
+    filterStacks();  // the services' text counts for the filter
   }
+}
+
+// Matches a stack's name, path and description, and once loaded its services' names,
+// images and states.
+function filterStacks() {
+  const box = document.getElementById('stack-filter');
+  const q = box ? box.value.trim().toLowerCase() : '';
+  let shown = 0;
+  document.querySelectorAll('#stacks-grid > [data-stack-text]').forEach(card => {
+    const svcs = card.querySelector('[id^="services-"]');
+    const text = `${card.dataset.stackText} ${svcs ? svcs.textContent : ''}`.toLowerCase();
+    const ok = !q || text.includes(q);
+    card.classList.toggle('hidden', !ok);
+    if (ok) shown++;
+  });
+  document.getElementById('stacks-nomatch').classList.toggle('hidden', !q || shown > 0);
 }
 
 // A few stacks at a time: each one runs docker compose twice on the server.
@@ -1216,9 +1239,45 @@ async function svcCmd(id, svc, cmd) {
 
 // ---- Stack editor ----
 
+// .env files aren't shell: the shell mode reads 12.432.324.3 as the number 12. and plain
+// text. Here a line is KEY=value, the value a string with ${VAR} picked out.
+CodeMirror.defineMode('dotenv', () => ({
+  startState: () => ({ value: false, quote: null }),
+  token(stream, state) {
+    if (stream.sol()) { state.value = false; state.quote = null; }
+    if (state.quote) {
+      if (state.quote === '"' && stream.match(/^\$\{[^}]*\}?|^\$\w+/)) return 'variable-2';
+      while (!stream.eol()) {
+        const ch = stream.next();
+        if (ch === '\\' && state.quote === '"') { stream.next(); continue; }
+        if (ch === state.quote) { state.quote = null; break; }
+        if (state.quote === '"' && stream.peek() === '$') break;
+      }
+      return 'string';
+    }
+    if (!state.value) {
+      if (stream.eatSpace()) return null;
+      if (stream.peek() === '#') { stream.skipToEnd(); return 'comment'; }
+      if (stream.match(/^export(?=\s)/)) return 'keyword';
+      if (stream.match(/^[^=\s#]+/)) return 'def';
+      if (stream.eat('=')) { state.value = true; return 'operator'; }
+      stream.next();
+      return null;
+    }
+    if (stream.match(/^\s+#.*/)) return 'comment';
+    if (stream.eatSpace()) return null;
+    const q = stream.peek();
+    if (q === '"' || q === "'") { stream.next(); state.quote = q; return 'string'; }
+    if (stream.match(/^\$\{[^}]*\}?|^\$\w+/)) return 'variable-2';
+    stream.match(/^[^$\s"']+/) || stream.next();
+    return 'string';
+  },
+}));
+
 function cmMode(name) {
   if (/\.ya?ml$/i.test(name)) return 'yaml';
-  if (/(^|\.)env$|\.sh$|^Dockerfile/i.test(name)) return 'shell';
+  if (/(^|\.)env$/i.test(name)) return 'dotenv';
+  if (/\.sh$|^Dockerfile/i.test(name)) return 'shell';
   return null;
 }
 
