@@ -339,6 +339,29 @@ document.addEventListener('click', e => {
   }
 });
 
+// ---- Search box clear button ----
+// A search box with text shows an × at its right end (main.css). A click there, or
+// Escape, empties it and sends an input event, so the page's filter follows. Escape is
+// caught first so it clears the box instead of closing the dialog it is in.
+(() => {
+  const isSearch = el => el instanceof HTMLInputElement && el.type === 'search';
+  const onX = (el, e) => el.value && e.clientX >= el.getBoundingClientRect().right - 28;
+  const clear = el => {
+    el.value = '';
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.focus();
+  };
+  document.addEventListener('mousedown', e => {
+    if (isSearch(e.target) && onX(e.target, e)) { e.preventDefault(); clear(e.target); }
+  });
+  document.addEventListener('mousemove', e => {
+    if (isSearch(e.target)) e.target.style.cursor = onX(e.target, e) ? 'pointer' : '';
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isSearch(e.target) && e.target.value) { e.stopPropagation(); clear(e.target); }
+  }, true);
+})();
+
 // Close on Escape
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
@@ -1904,7 +1927,7 @@ const colCfg = (function () {
       total++;
       if (match) shown++;
     }));
-    const count = terms.length ? `${shown} of ${total}` : '';
+    const count = terms.length ? _('{shown} of {total}', { shown, total }) : '';
     const el = table._filter.querySelector('.table-filter-count');
     if (el.textContent !== count) el.textContent = count;
   }

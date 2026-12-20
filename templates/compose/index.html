@@ -78,11 +78,14 @@
       <button class="btn btn-sm btn-secondary" onclick="allCmd('pull')"><i class="fa fa-download"></i> {{ _("Pull all") }}</button>
       <button class="btn btn-sm btn-danger" onclick="allCmd('down')"><i class="fa fa-stop"></i> {{ _("Down all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="loadAllServices()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button>
-      {% if files %}
-      <input type="search" class="form-control" id="stack-filter" placeholder="{{ _('Filter stacks…') }}"
-        aria-label="{{ _('Filter stacks') }}" style="max-width:240px;margin-left:auto" oninput="filterStacks()">
-      {% endif %}
     </div>
+    {% if files %}
+    <div class="table-filter" style="padding:0 0 12px">
+      <i class="fa fa-magnifying-glass"></i>
+      <input type="search" id="stack-filter" placeholder="{{ _('Filter') }}" aria-label="{{ _('Filter stacks') }}" oninput="filterStacks()">
+      <span class="table-filter-count" id="stack-filter-count"></span>
+    </div>
+    {% endif %}
     <div class="card hidden" id="stacks-nomatch"><div class="card-body empty">{{ _("No stacks match the filter.") }}</div></div>
     <div class="grid-2" style="gap:16px" id="stacks-grid">
       {% for f in files %}
@@ -1209,16 +1212,20 @@ async function loadServices(id) {
 // images and states.
 function filterStacks() {
   const box = document.getElementById('stack-filter');
-  const q = box ? box.value.trim().toLowerCase() : '';
+  if (!box) return;
+  const terms = box.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const cards = document.querySelectorAll('#stacks-grid > [data-stack-text]');
   let shown = 0;
-  document.querySelectorAll('#stacks-grid > [data-stack-text]').forEach(card => {
+  cards.forEach(card => {
     const svcs = card.querySelector('[id^="services-"]');
     const text = `${card.dataset.stackText} ${svcs ? svcs.textContent : ''}`.toLowerCase();
-    const ok = !q || text.includes(q);
+    const ok = terms.every(t => text.includes(t));
     card.classList.toggle('hidden', !ok);
     if (ok) shown++;
   });
-  document.getElementById('stacks-nomatch').classList.toggle('hidden', !q || shown > 0);
+  document.getElementById('stack-filter-count').textContent =
+    terms.length ? _('{shown} of {total}', { shown, total: cards.length }) : '';
+  document.getElementById('stacks-nomatch').classList.toggle('hidden', !terms.length || shown > 0);
 }
 
 // A few stacks at a time: each one runs docker compose twice on the server.
