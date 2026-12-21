@@ -478,20 +478,39 @@ def token_still_valid(token_id) -> bool:
 SHADOW = "/etc/shadow"
 
 
-def account_locked(username) -> bool:
-    """Whether the account's password is locked (usermod -L, passwd -l) or
-    the account has expired: a token must stop with the password. False when
-    shadow can't be read (not root)."""
+def _shadow_entry(username) -> Optional[list]:
+    """The account's fields in shadow, or None (no line, or not root)."""
     try:
         with open(SHADOW) as f:
             for line in f:
                 parts = line.rstrip("\n").split(":")
                 if parts[0] == username and len(parts) > 1:
-                    expire = parts[7] if len(parts) > 7 else ""
-                    return parts[1].startswith("!") or (expire.isdigit() and int(expire) <= time.time() // 86400)
+                    return parts
     except OSError:
         pass
-    return False
+    return None
+
+
+def account_locked(username) -> bool:
+    """Whether the account's password is locked (usermod -L, passwd -l) or
+    the account has expired: a token must stop with the password. False when
+    shadow can't be read (not root)."""
+    parts = _shadow_entry(username)
+    if not parts:
+        return False
+    expire = parts[7] if len(parts) > 7 else ""
+    return parts[1].startswith("!") or (expire.isdigit() and int(expire) <= time.time() // 86400)
+
+
+def password_stamp(username, key: str) -> str:
+    """Changes when the account's password does, or it's locked or unlocked,
+    however that's done (ThothNAS, passwd, usermod): what a login that lasts
+    days keeps, so it ends with the password. Keyed, so it says nothing of the
+    hash; "" when shadow can't be read."""
+    parts = _shadow_entry(username)
+    if not parts:
+        return ""
+    return hmac.new(key.encode(), parts[1].encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def token_owner_error(row) -> Optional[str]:

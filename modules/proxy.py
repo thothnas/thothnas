@@ -42,8 +42,8 @@ import time
 
 from flask import Blueprint, jsonify, make_response, redirect, render_template, request
 
-from auth import LOGIN_THROTTLED, PROXIED_KEY, USERNAME_PATTERN, check_password, is_admin, is_user_in_group, \
-    login_required, safe_next
+from auth import LOGIN_THROTTLED, PROXIED_KEY, USERNAME_PATTERN, account_locked, check_password, is_admin, \
+    is_user_in_group, login_required, password_stamp, safe_next
 from config import load_config
 from db import get_db, save_row
 from features import Feature, guard_blueprint, is_installed, register
@@ -376,8 +376,8 @@ def _cache_seconds(s) -> int:
 def _auth_cache(s) -> list:
     """With login_cache, nginx keeps a yes from the login check for that long
     per host and cookie, instead of asking ThothNAS on every request. A no is
-    never kept, so signing in works at once; signing everyone out, or taking
-    someone off a host, takes up to that long."""
+    never kept, so signing in works at once; signing everyone out, taking
+    someone off a host, or their new password takes up to that long."""
     sec = _cache_seconds(s)
     if not sec:
         return []
@@ -676,7 +676,15 @@ def _cookie_user(h):
     user = data.get("u")
     if not isinstance(user, str) or not USERNAME_PATTERN.fullmatch(user) or not allowed(h, user):
         return None
+    # A new password, a lock or an expired account ends it, as it does the
+    # web interface's logins (cookies from before the stamp sign in again)
+    if data.get("p") != _stamp(user) or account_locked(user):
+        return None
     return user
+
+
+def _stamp(user) -> str:
+    return password_stamp(user, proxy_key() + _settings()["gate_key"])
 
 
 def _next(value) -> str:
@@ -699,7 +707,7 @@ def _set(resp, name, value, max_age):
 def _signed_in(h, user, next_url):
     auth_log.info(f"Login: {user} to {h['name']} (reverse proxy)")
     resp = redirect(next_url, 303)
-    _set(resp, COOKIE, _signer().dumps({"u": user, "h": h["name"]}), _days() * 86400)
+    _set(resp, COOKIE, _signer().dumps({"u": user, "h": h["name"], "p": _stamp(user)}), _days() * 86400)
     resp.delete_cookie(CODE_COOKIE, path="/")
     return resp
 

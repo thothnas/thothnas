@@ -176,7 +176,8 @@ def verify(environ) -> dict:
         skew = abs(time.time() - float(ts))
     except ValueError:
         skew = WINDOW + 1
-    if skew > WINDOW:
+    # "nan" parses, and compares false with everything: it would never expire
+    if not skew <= WINDOW:
         raise Refused("the two systems' clocks differ by more than two minutes; check their time settings")
     expected = sign(peer["key"], _fields(peer_id, ts, nonce, environ.get("REQUEST_METHOD", ""),
                                          _raw_path(environ), user, prefix, via, node, body,
