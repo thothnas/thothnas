@@ -205,6 +205,9 @@ class Checking(Base):
         cases = {
             "wrong key": dict(sig="0" * 64),
             "old": dict(ts=old),
+            # Signed with the right key, but would never go stale
+            "nan": dict(ts="nan"),
+            "inf": dict(ts="inf"),
             "not allowed": dict(user="mallory"),
             "root": dict(user="root"),
             "bad prefix": dict(prefix="/evil"),

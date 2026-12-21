@@ -483,6 +483,20 @@ class Gate(unittest.TestCase):
         self.addCleanup(self.tf.stop)
         auth._login_failures.clear()
         self.addCleanup(auth._login_failures.clear)
+        # A shadow of the test's own, so the cookie's password stamp is known
+        shadow_dir = tempfile.mkdtemp(prefix="tn-proxy-shadow-")
+        self.addCleanup(shutil.rmtree, shadow_dir, True)
+        p = mock.patch.object(auth, "SHADOW", os.path.join(shadow_dir, "shadow"))
+        p.start()
+        self.addCleanup(p.stop)
+        self.shadow(alice="$y$j9T$salt$hash1")
+
+    def shadow(self, **hashes):
+        """Write the scratch shadow: user=hash, or user=(hash, expire day)."""
+        with open(auth.SHADOW, "w") as f:
+            for user, h in hashes.items():
+                h, expire = h if isinstance(h, tuple) else (h, "")
+                f.write(f"{user}:{h}:20000:0:99999:7::{expire}:\n")
 
     def req(self, method, path, host="app.example.com", key=KEY, original=None, **kw):
         headers = {"X-Real-IP": "203.0.113.9", "X-Forwarded-Proto": "https"}
@@ -539,6 +553,29 @@ class Gate(unittest.TestCase):
         self.assertEqual(self.check("family.example.com"), 401)
         # Sign everyone out
         svc.save_settings(proxy.PREFIX, {"gate_key": "new"})
+        self.assertEqual(self.check(), 401)
+
+    def test_password_change_or_lock_ends_it(self):
+        """The gate's cookie lasts days: a new password (here or with passwd),
+        a lock or an expired account ends it, like the web interface's logins."""
+        self.login()
+        self.assertEqual(self.check(), 200)
+        self.shadow(alice="$y$j9T$salt$hash2")
+        self.assertEqual(self.check(), 401)
+        self.login()
+        self.assertEqual(self.check(), 200)
+        self.shadow(alice="!$y$j9T$salt$hash2")
+        self.assertEqual(self.check(), 401)
+        self.shadow(alice="$y$j9T$salt$hash3")
+        self.login()
+        self.assertEqual(self.check(), 200)
+        self.shadow(alice=("$y$j9T$salt$hash3", "1"))
+        self.assertEqual(self.check(), 401)
+
+    def test_cookie_without_stamp_refused(self):
+        """A cookie from before the stamp (or one made without it) isn't enough."""
+        old = proxy._signer().dumps({"u": "alice", "h": "app.example.com"})
+        self.c.set_cookie(proxy.COOKIE, old, domain="app.example.com")
         self.assertEqual(self.check(), 401)
 
     def test_who_may(self):
