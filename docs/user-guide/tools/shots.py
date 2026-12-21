@@ -13,6 +13,7 @@ its tabs as <name>-<tab>.png.
 
 import argparse
 import re
+import shlex
 import subprocess
 import sys
 import time
@@ -28,8 +29,9 @@ MAX_HEIGHT = 1600     # a full-width shot this tall still fits on a PDF page
 #   ("js", code)          run the page's own JavaScript, such as opening a dialog
 #   ("shot", selector)    capture only that element instead of the page
 #   ("scroll", selector)  scroll the element into view first
-#   ("around", up, down)  shell commands run before the page opens and after its
-#                         shot, such as demo-data.py steps that only that shot wants
+#   ("around", up, down)  commands run before the page opens and after its shot
+#                         (split like a shell, run without one), such as
+#                         demo-data.py steps that only that shot wants
 # Shots with steps don't get a shot of each tab.
 DIALOG = ".modal-backdrop.open .modal"
 SHOTS = [
@@ -234,17 +236,17 @@ def main():
             around = [s for s in steps if s[0] == "around"]
             try:
                 for s in around:
-                    subprocess.run(s[1], shell=True, check=True)
+                    subprocess.run(shlex.split(s[1]), check=True)
             except subprocess.CalledProcessError as e:
                 print(f"FAIL {name}: {e}", flush=True)
                 for s in around:
-                    subprocess.run(s[2], shell=True)
+                    subprocess.run(shlex.split(s[2]))
                 continue
             try:
                 take(page, a, out, name, path, steps)
             finally:
                 for s in around:
-                    subprocess.run(s[2], shell=True)
+                    subprocess.run(shlex.split(s[2]))
         browser.close()
 
 
