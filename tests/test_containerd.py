@@ -36,6 +36,7 @@ class Base(unittest.TestCase):
                   mock.patch.object(containerd, "CONFIG", self.config),
                   mock.patch.object(containerd, "SYSTEM_DIRS", ("/etc", "/usr")),
                   mock.patch.object(compose, "DAEMON_JSON", os.path.join(self.root, "docker/daemon.json")),
+                  mock.patch.object(compose, "DOCKER_DROPIN", os.path.join(self.root, "docker.service.d/x.conf")),
                   mock.patch.object(containerd.svc, "capture", self.capture),
                   mock.patch.object(containerd, "run_command", self.run_command),
                   mock.patch.object(compose, "run_command", self.run_command)):
@@ -179,6 +180,22 @@ class Routes(Base):
         self.assertEqual(self.calls[-1], ["docker", "start", "c1", "c2"])
         self.assertEqual([x[1] for x in self.calls if x[0] == "systemctl"][-2:], ["reset-failed", "restart"],
                          "Docker's start limit doesn't count these")
+
+    def test_docker_waits(self):
+        support.installed(self)
+        c = support.client(support.make_app((compose.compose_bp, "/compose")))
+        url = "/compose/api/settings"
+        for bad in ("srv/docker", "/srv/docker\nExecStart=/bin/sh"):
+            self.assertEqual(c.put(url, json={"docker_storage": bad}).status_code, 400, bad)
+        root = os.path.join(self.root, "my 100% disk")
+        self.assertEqual(c.put(url, json={"docker_storage": root}).status_code, 200)
+        self.assertEqual(compose.write_docker_settings(self.task), 0)
+        with open(compose.DOCKER_DROPIN) as f:
+            self.assertIn('\nRequiresMountsFor="' + root.replace("%", "%%") + '"\n', f.read())
+        steps = [x[1] for x in self.calls if x[0] == "systemctl"]
+        self.assertEqual(steps[-3:], ["daemon-reload", "reset-failed", "restart"])
+        compose._write_docker_dropin("/var/lib/docker")
+        self.assertFalse(os.path.exists(compose.DOCKER_DROPIN), "the system disk needs no wait")
 
 
 if __name__ == "__main__":

@@ -123,6 +123,7 @@ guard_blueprint(compose_bp, "docker")
 
 GLOBAL_ENV_FILE = "/etc/thothnas/compose-global.env"
 DAEMON_JSON = "/etc/docker/daemon.json"
+DOCKER_DROPIN = "/etc/systemd/system/docker.service.d/thothnas-root.conf"
 EXAMPLES_URL = "https://github.com/OpenMediaVault-Plugin-Developers/packages/raw/master/compose-files"
 IMPORT_SCAN_DEPTH = 4
 COMPOSE_NAMES = ("compose.yaml", "compose.yml", "docker-compose.yaml", "docker-compose.yml")
@@ -435,6 +436,9 @@ def save_compose_settings():
     d = request.json or {}
     if "pull_parallel" in d and not re.fullmatch(r"[1-9]|1[0-9]|20", str(d["pull_parallel"]).strip()):
         return jsonify({"error": _("Images pulled at a time must be a number from 1 to 20")}), 400
+    docker_storage = str(d.get("docker_storage") or "").strip()
+    if docker_storage and (not docker_storage.startswith("/") or not docker_storage.isprintable()):
+        return jsonify({"error": _("Absolute path required")}), 400
     if str(d.get("containerd_storage") or "").strip():
         path = str(d["containerd_storage"]).strip()
         err = containerd.path_error(path)
@@ -483,6 +487,22 @@ def _daemon_config() -> dict:
     return cfg
 
 
+def _write_docker_dropin(root):
+    """Have Docker wait for the disk its data-root is on, so it never starts
+    without its data and fills the system disk underneath instead."""
+    if os.path.normpath(root) == SETTINGS_DEFAULTS["docker_storage"]:
+        if not os.path.exists(DOCKER_DROPIN):
+            return
+        os.unlink(DOCKER_DROPIN)
+    elif not svc.write_file(DOCKER_DROPIN, f"""# Written by ThothNAS (Compose, Settings tab)
+[Unit]
+After=zfs-mount.service
+RequiresMountsFor={svc.sd_quote(root, exec_line=False)}
+""", makedirs=True):
+        return
+    svc.systemctl("daemon-reload")
+
+
 def _restart_docker(task) -> int:
     containerd.allow_docker_start()
     return run_command(task, ["systemctl", "restart", "docker"])
@@ -502,6 +522,7 @@ def write_docker_settings(task) -> int:
         os.makedirs(cfg["data-root"], exist_ok=True)
     with open(DAEMON_JSON, "w") as f:
         json.dump(cfg, f, indent=2)
+    _write_docker_dropin(cfg.get("data-root") or SETTINGS_DEFAULTS["docker_storage"])
     task.write(f"Wrote {DAEMON_JSON}:\n{json.dumps(cfg, indent=2)}\n\n")
     rc = _restart_docker(task)
     return rc or containerd.start_containers(task, stopped)

@@ -104,7 +104,8 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
 - `modules/containerd.py`: containerd's data folder (Compose › Settings), set with
   `--root` in a drop-in that also waits for its disk (`RequiresMountsFor`). A change
   stops Docker, copies the data and goes back if that fails; `.thothnas-stale` marks
-  a folder whose data is an unfinished copy or was left behind.
+  a folder whose data is an unfinished copy or was left behind. `modules/compose.py`
+  writes `docker.service` a drop-in that waits for data-root's disk.
 - `modules/metrics.py`: a thread in the server samples CPU, memory, load, network
   and disk once a minute into `metrics_samples` for the dashboard graphs
   (`static/js/charts.js`).

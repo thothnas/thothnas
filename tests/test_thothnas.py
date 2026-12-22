@@ -8417,6 +8417,21 @@ def t_d_docker(ctx):
     assert folder not in ctx.sh("systemctl cat containerd")
     assert ctx.sh("docker image ls -q | sort") == images, "images lost moving back"
 
+    ctx.step("Docker waits for its data-root's disk")
+    root, docker = c.get("/compose/api/settings")["docker_storage"], f"/opt/{PREFIX}-docker"
+
+    def data_root(path):
+        c.ok("PUT", "/compose/api/settings", {"docker_storage": path})
+        c.task(c.post("/compose/api/docker/apply"), timeout=300)
+
+    ctx.cleanup(ctx.sh, f"rm -rf {shlex.quote(docker)}", check=False)
+    ctx.cleanup(data_root, root)
+    data_root(docker)
+    assert docker in ctx.sh("systemctl show -p RequiresMountsFor docker")
+    assert c.get("/compose/api/docker/info")["root"] == docker
+    data_root(root)
+    assert docker not in ctx.sh("systemctl cat docker")
+
     c.post("/compose/api/prune", {"target": "everything"}, expect=400)
     for target in ("containers", "networks", "volumes", "images", "builder", "images_all", "system"):
         ctx.step(f"prune {target}")

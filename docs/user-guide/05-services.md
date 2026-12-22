@@ -121,8 +121,8 @@ port in use.
   ext4, XFS, Btrfs or ZFS for containerd, not on a MergerFS pool or a network
   share. **Save & apply** stops the containers, copies containerd's data to the
   new folder and starts them again. The old folder is left for you to delete
-  once everything works. From then on containerd, and Docker with it, starts
-  only when that disk is mounted.
+  once everything works. When either folder is on a data disk, Docker starts
+  only once that disk is mounted.
 
 ## KVM / virtual machines
 
