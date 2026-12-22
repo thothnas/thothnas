@@ -361,6 +361,11 @@
               <input class="form-control" type="number" min="0" step="0.5" id="set-backup_max_gb">
             </div>
           </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("Images a scheduled job pulls at a time") }}</label>
+            <input class="form-control" type="number" min="1" max="20" id="set-pull_parallel">
+            <div class="text-muted text-sm">{{ _("A registry is less likely to refuse requests for a while when fewer images are pulled at once.") }}</div>
+          </div>
           <label class="flex items-center gap-2 mb-2" title="{{ _("Images built from a Dockerfile here aren't in any registry, so pulling them fails. Scheduled jobs have their own setting.") }}"><input type="checkbox" id="set-skip_local"> {{ _("Pull and Update buttons skip images built on this NAS") }}</label>
           <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         </div>
@@ -1577,10 +1582,28 @@ async function loadRegistries() {
   const el = document.getElementById('registries-content');
   try {
     const regs = await get('/compose/api/registries');
-    el.innerHTML = regs.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(_('Server'))}</th><th></th></tr></thead><tbody>` +
-      regs.map(r => `<tr><td class="mono">${esc(r)}</td><td><button class="btn btn-sm btn-secondary" onclick="registryLogout(${jsq(r)})"><i class="fa fa-right-from-bracket"></i> ${esc(_('Log out'))}</button></td></tr>`).join('') +
+    el.innerHTML = regs.length ? `<div class="table-wrap"><table><thead><tr><th>${esc(_('Server'))}</th><th>${esc(_('Status'))}</th><th>${esc(_('Last checked'))}</th><th></th></tr></thead><tbody>` +
+      regs.map(r => `<tr><td class="mono">${esc(r.server)}</td><td>${registryBadge(r.status)}</td>
+        <td class="text-sm">${r.checked ? esc(new Date(r.checked * 1000).toLocaleString()) : '—'}</td>
+        <td><button class="btn btn-sm btn-secondary" onclick="registryTest(${jsq(r.server)}, this)"><i class="fa fa-plug"></i> ${esc(_('Test login'))}</button>
+          <button class="btn btn-sm btn-secondary" onclick="registryLogout(${jsq(r.server)})"><i class="fa fa-right-from-bracket"></i> ${esc(_('Log out'))}</button></td></tr>`).join('') +
       `</tbody></table></div>` : `<div class="empty">${esc(_('Not logged in to any registry'))}</div>`;
   } catch (e) { el.innerHTML = errBox(e); }
+}
+
+function registryBadge(status) {
+  return status === 'ok' ? `<span class="badge badge-success">${esc(_('OK'))}</span>`
+    : status === 'failed' ? `<span class="badge badge-danger">${esc(_('failed'))}</span>`
+    : `<span class="badge badge-muted">${esc(_('not tested'))}</span>`;
+}
+
+async function registryTest(server, btn) {
+  btn.disabled = true;
+  try {
+    const r = await post('/compose/api/registries/test', { server });
+    showToast(r.ok ? _('The saved login works') : _('The login test failed: {error}', { error: r.stderr || r.stdout }), r.ok ? 'success' : 'error');
+  } catch (e) { showToast(e.message, 'error'); }
+  loadRegistries();
 }
 
 async function registryLogin() {
@@ -1993,7 +2016,7 @@ async function deleteEnv(id) {
 
 // ---- Settings ----
 
-const SETTING_KEYS = ['compose_dir', 'data_dir', 'backup_dir', 'backup_max_gb', 'docker_storage', 'log_max_mb'];
+const SETTING_KEYS = ['compose_dir', 'data_dir', 'backup_dir', 'backup_max_gb', 'docker_storage', 'log_max_mb', 'pull_parallel'];
 
 async function loadSettings() {
   try {

@@ -4344,6 +4344,7 @@ def t_compose_read(ctx):
     free = c.get("/compose/api/ports/free?start=20000")
     assert len(free) == 20 and free[0] >= 20000
     c.post("/compose/api/prune", {"target": "everything"}, expect=400)
+    c.post("/compose/api/registries/test", {"server": "127.0.0.1:1"}, expect=404)   # no saved login
 
 
 @test("compose", "read")

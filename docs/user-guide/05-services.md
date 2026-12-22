@@ -92,6 +92,10 @@ port in use.
   stacks that use it. **Refresh** asks again. Images built here show a dash.
   To hear about updates without looking, turn on **Container image updates** on
   the [Notifications](08-system.md) page, as a daily or weekly summary.
+- **Registries**, below the images, lists the registries this NAS is logged in
+  to, whether each login worked and when that was last checked. **Test login**
+  checks a saved login again, for example after changing a password or when a
+  token has run out.
 - **Dockerfiles** builds your own images. **Import** picks up folders that
   already have a Dockerfile, along with the files it uses, the same way stacks
   are imported.
@@ -101,7 +105,10 @@ port in use.
   you built here (from **Dockerfiles**) aren't on any registry, so pulling them
   fails; tick **Pull and Update skip images built on this NAS** and the job
   pulls only the rest of the stack. The same switch on the **Settings** tab does
-  this for the stacks' **Pull** and **Update** buttons. Restore also reads stack
+  this for the stacks' **Pull** and **Update** buttons. When a pull fails, the
+  job tries again a few times, sooner when the registry is only briefly
+  refusing requests because it's busy. It pulls two images at a time, which
+  **Settings** can change. Restore also reads stack
   backups copied in from another NAS that keeps them the same way (a folder per
   stack with a `vol.list` file and numbered folders), and adds the stack to
   **Stacks**. Backups made with borg have to be extracted by hand.

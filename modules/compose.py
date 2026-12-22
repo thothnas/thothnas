@@ -7,6 +7,7 @@ import json
 import time
 import fnmatch
 import logging
+import random
 import subprocess
 import shutil
 import urllib.request
@@ -16,7 +17,7 @@ import yaml
 from flask import Blueprint, render_template, request, jsonify
 
 from auth import login_required
-from db import get_db, get_settings, set_setting
+from db import get_db, get_setting, get_settings, set_setting
 from scheduler import sync_cron, valid_cron
 from tasks import start_task, run_command, task_response
 from features import Feature, container, container_name, guard_blueprint, not_on_arm32, register
@@ -139,6 +140,8 @@ SETTINGS_DEFAULTS = {
     "docker_storage": "/var/lib/docker",
     "log_max_mb": "50",
     "live_restore": "0",
+    # images a scheduled job pulls at a time: fewer are less likely to be throttled
+    "pull_parallel": "2",
     # the stacks' Pull and Update buttons skip images built here (jobs have their own)
     "skip_local": "0",
 }
@@ -426,6 +429,8 @@ def get_compose_settings():
 @login_required
 def save_compose_settings():
     d = request.json or {}
+    if "pull_parallel" in d and not re.fullmatch(r"[1-9]|1[0-9]|20", str(d["pull_parallel"]).strip()):
+        return jsonify({"error": _("Images pulled at a time must be a number from 1 to 20")}), 400
     for k in SETTINGS_DEFAULTS:
         if k in d:
             v = d[k]
@@ -1446,6 +1451,13 @@ JOB_ACTIONS = ("backup", "stop", "pull", "update", "build", "start", "prune")
 # timeouts are usually gone a little later
 PULL_ATTEMPTS = 3
 PULL_RETRY_DELAY = 30
+# Seconds before each retry when the registry is throttling requests, which is
+# over much sooner; these retries don't count as failed attempts
+THROTTLE_DELAYS = (5, 10, 20, 40, 60)
+# Registries such as ghcr.io put it as "toomanyrequests: retry-after: 799.119µs,
+# allowed: 44000/minute". Only a wait of under a second counts: a used up pull
+# quota (Docker Hub's) takes hours to come back.
+THROTTLED_RE = re.compile(r"toomanyrequests.*retry-after: *(?:0s|[0-9.]+(?:n|u|µ|μ|m)s)\b", re.I)
 
 
 def _job_stacks(job):
@@ -1497,15 +1509,35 @@ def _pull_retrying(writer, path, write, skip_local=False) -> int:
     if services is None:
         return 0
     cmd = _compose_base(path) + ["pull"] + services
-    rc = 0
-    for attempt in range(1, PULL_ATTEMPTS + 1):
-        rc = run_command(writer, cmd, cwd=path)
-        if rc == 0 or attempt == PULL_ATTEMPTS:
-            break
-        write(f"*** pull failed ({rc}); trying again in {PULL_RETRY_DELAY} seconds "
-              f"(attempt {attempt + 1} of {PULL_ATTEMPTS}) ***\n")
-        time.sleep(PULL_RETRY_DELAY)
-    return rc
+    env = dict(os.environ, COMPOSE_PARALLEL_LIMIT=_settings()["pull_parallel"])
+    failed = throttled = 0
+    while True:
+        hits = []
+
+        def watch(line):
+            if THROTTLED_RE.search(line):
+                hits.append(line)
+            return line
+        rc = run_command(writer, cmd, cwd=path, env=env, lines=watch)
+        if rc == 0:
+            return 0
+        if hits:
+            if throttled == len(THROTTLE_DELAYS):
+                write(f"*** pull failed ({rc}): the registry is still throttling requests ***\n")
+                return rc
+            # A few random seconds, so systems on the same schedule don't all retry together
+            delay = THROTTLE_DELAYS[throttled] + random.randrange(10)
+            throttled += 1
+            write(f"*** the registry is throttling requests; trying again in {delay} seconds "
+                  f"(retry {throttled} of {len(THROTTLE_DELAYS)}) ***\n")
+        else:
+            failed += 1
+            if failed == PULL_ATTEMPTS:
+                return rc
+            delay = PULL_RETRY_DELAY
+            write(f"*** pull failed ({rc}); trying again in {delay} seconds "
+                  f"(attempt {failed + 1} of {PULL_ATTEMPTS}) ***\n")
+        time.sleep(delay)
 
 
 def run_job(job, write):
@@ -2120,10 +2152,41 @@ def _docker_config():
         return {}
 
 
+# How each saved login did when last checked. Not under "compose.", whose keys
+# are the settings the page edits.
+REGISTRY_STATUS_KEY = "compose_registry_status"
+
+
+def _registry_key(server):
+    """One name for a registry however it was entered: ghcr.io and
+    https://ghcr.io/ are the same, and blank is Docker Hub."""
+    host = re.sub(r"^https?://", "", server.strip(), flags=re.I).split("/")[0].lower()
+    return "docker.io" if host in ("", "index.docker.io") else host
+
+
+def _registry_status():
+    try:
+        status = json.loads(get_setting(REGISTRY_STATUS_KEY) or "{}")
+    except ValueError:
+        return {}
+    return status if isinstance(status, dict) else {}
+
+
+def _set_registry_status(server, ok):
+    """Keep the result of a login check; None forgets the registry."""
+    status = _registry_status()
+    status.pop(_registry_key(server), None)
+    if ok is not None:
+        status[_registry_key(server)] = {"status": "ok" if ok else "failed", "checked": int(time.time())}
+    set_setting(REGISTRY_STATUS_KEY, json.dumps(status))
+
+
 @compose_bp.route("/api/registries")
 @login_required
 def list_registries():
-    return jsonify(sorted((_docker_config().get("auths") or {}).keys()))
+    status = _registry_status()
+    return jsonify([{"server": s, "status": "untested", "checked": None, **status.get(_registry_key(s), {})}
+                    for s in sorted(_docker_config().get("auths") or {})])
 
 
 @compose_bp.route("/api/registries/login", methods=["POST"])
@@ -2135,14 +2198,35 @@ def registry_login():
     args = ["login", "--username", d["username"], "--password-stdin"]
     if (d.get("server") or "").strip():
         args.append(d["server"].strip())
-    return _result(*_docker(args, input=d["password"]))
+    out, err, rc = _docker(args, input=d["password"])
+    if rc == 0:
+        # A refused login leaves the one saved before as it was
+        _set_registry_status(d.get("server") or "", True)
+    return _result(out, err, rc)
+
+
+@compose_bp.route("/api/registries/test", methods=["POST"])
+@login_required
+def registry_test():
+    server = (request.json or {}).get("server")
+    if server not in (_docker_config().get("auths") or {}):
+        return jsonify({"error": _("Not logged in to this registry")}), 404
+    # Without a username docker login checks the saved login. If that's refused
+    # it asks for a new one, which fails without a terminal, or waits for a
+    # browser until the timeout.
+    out, err, rc = _docker(["login", server], input="")
+    _set_registry_status(server, rc == 0)
+    return _result(out, err, rc)
 
 
 @compose_bp.route("/api/registries/logout", methods=["POST"])
 @login_required
 def registry_logout():
     server = ((request.json or {}).get("server") or "").strip()
-    return _result(*_docker(["logout"] + ([server] if server else [])))
+    out, err, rc = _docker(["logout"] + ([server] if server else []))
+    if rc == 0:
+        _set_registry_status(server, None)
+    return _result(out, err, rc)
 
 
 # --- Ports ---

@@ -252,6 +252,60 @@ class Import(Base):
             self.assertRaises(ValueError, compose._check_name, bad)
 
 
+class Registries(Base):
+    HUB = "https://index.docker.io/v1/"
+
+    def setUp(self):
+        super().setUp()
+        support.installed(self)
+        compose.set_setting(compose.REGISTRY_STATUS_KEY, None)
+        self.c = support.client(support.make_app((compose.compose_bp, "/compose")))
+        self.reply, self.calls = ("", "", 0), []
+
+        def docker(args, timeout=30, input=None):
+            self.calls.append((args, input))
+            return self.reply
+        for p in (mock.patch.object(compose, "_docker", side_effect=docker),
+                  mock.patch.object(compose, "_docker_config",
+                                    return_value={"auths": {self.HUB: {}, "ghcr.io": {}}})):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def post(self, what, **body):
+        return self.c.post(f"/compose/api/registries/{what}", json=body)
+
+    def status(self):
+        return {r["server"]: r["status"] for r in self.c.get("/compose/api/registries").get_json()}
+
+    def test_login_and_logout(self):
+        self.assertEqual(self.status(), {self.HUB: "untested", "ghcr.io": "untested"})
+        self.post("login", server="", username="u", password="p")
+        self.post("login", server="https://GHCR.io/", username="u", password="p")
+        self.assertEqual(self.status(), {self.HUB: "ok", "ghcr.io": "ok"})
+        self.assertGreater(self.c.get("/compose/api/registries").get_json()[0]["checked"], 0)
+        self.reply = ("", "unauthorized", 1)
+        self.post("login", server="ghcr.io", username="u", password="typo")
+        self.assertEqual(self.status()["ghcr.io"], "ok", "the login saved before is still there")
+        self.reply = ("", "", 0)
+        self.post("logout", server="ghcr.io")
+        self.assertEqual(self.status(), {self.HUB: "ok", "ghcr.io": "untested"})
+
+    def test_test(self):
+        self.reply = ("", "unauthorized", 1)
+        r = self.post("test", server="ghcr.io").get_json()
+        self.assertEqual((r["ok"], r["stderr"]), (False, "unauthorized"))
+        self.assertEqual(self.calls, [(["login", "ghcr.io"], "")], "no terminal to ask for a new login on")
+        self.assertEqual(self.status(), {self.HUB: "untested", "ghcr.io": "failed"})
+        self.reply = ("Login Succeeded", "", 0)
+        self.assertTrue(self.post("test", server="ghcr.io").get_json()["ok"])
+        self.assertEqual(self.status()["ghcr.io"], "ok")
+
+    def test_test_only_saved_logins(self):
+        for bad in ("quay.io", "--help", "", None):
+            self.assertEqual(self.post("test", server=bad).status_code, 404)
+        self.assertEqual(self.calls, [])
+
+
 class Jobs(Base):
     def setUp(self):
         super().setUp()
@@ -284,6 +338,56 @@ class Jobs(Base):
         self.calls, self.rcs = [], [1] * compose.PULL_ATTEMPTS
         self.assertEqual(compose.run_job({"name": "j", "action": "pull", "file_id": self.fid}, [].append), 1)
         self.assertEqual(len(self.calls), compose.PULL_ATTEMPTS)
+
+    THROTTLED = "Error response from daemon: toomanyrequests: retry-after: 799.119µs, allowed: 44000/minute\n"
+
+    def _outputs(self, *outputs):
+        """Fake pulls: each prints its output and fails, None works."""
+        outputs, envs = list(outputs), []
+
+        def fake(writer, cmd, cwd=None, env=None, lines=None, **kw):
+            envs.append(env)
+            out = outputs.pop(0) if outputs else None
+            if out is None:
+                return 0
+            lines(out)
+            return 1
+        compose.run_command.side_effect = fake
+        return envs
+
+    def _pull(self):
+        return compose.run_job({"name": "j", "action": "pull", "file_id": self.fid}, [].append)
+
+    def test_throttled_retried_sooner(self):
+        # Throttled pulls don't use up the attempts for other failures
+        self._outputs(self.THROTTLED, self.THROTTLED, "timeout\n", "timeout\n", self.THROTTLED)
+        with mock.patch.object(compose.random, "randrange", return_value=3):
+            self.assertEqual(self._pull(), 0)
+        self.assertEqual([c.args[0] for c in compose.time.sleep.call_args_list], [8, 13, 30, 30, 23])
+
+    def test_throttled_gives_up(self):
+        envs = self._outputs(*[self.THROTTLED] * 20)
+        self.assertEqual(self._pull(), 1)
+        self.assertEqual(len(envs), len(compose.THROTTLE_DELAYS) + 1)
+
+    def test_throttled_only_short_waits(self):
+        for wait in ("0s", "12ms", "799.119µs", "799.119μs", "5us", "10ns"):
+            self.assertTrue(compose.THROTTLED_RE.search(f"toomanyrequests: retry-after: {wait}, allowed"), wait)
+        for text in ("toomanyrequests: You have reached your pull rate limit", "toomanyrequests: retry-after: 30s",
+                     "toomanyrequests: retry-after: 1m0s", "toomanyrequests: retry-after: 1.5s", "timeout"):
+            self.assertFalse(compose.THROTTLED_RE.search(text), text)
+
+    def test_pull_parallel(self):
+        c = support.client(support.make_app((compose.compose_bp, "/compose")))
+        support.installed(self)
+        envs = self._outputs()
+        self._pull()
+        for bad in ("0", "", "-1", "21", "x", "2\n3"):
+            self.assertEqual(c.put("/compose/api/settings", json={"pull_parallel": bad}).status_code, 400, bad)
+        self.assertEqual(c.put("/compose/api/settings", json={"pull_parallel": "5"}).status_code, 200)
+        self._pull()
+        self.assertEqual([e["COMPOSE_PARALLEL_LIMIT"] for e in envs], ["2", "5"])
+        self.assertIn("PATH", envs[0], "the rest of the environment is kept")
 
     def test_exclude(self):
         with support.db.get_db() as conn:
