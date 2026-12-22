@@ -179,7 +179,7 @@ function card(s) {
     <div class="tm-actions">
       ${s.chart ? `<button class="t-toggle" title="${esc(_('Show the readings as a table'))}"><i class="fa fa-table"></i> ${esc(_('Table'))}</button>` : ''}
       <button class="needs-manage" onclick="editSensor(${s.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
-      <button class="needs-manage" title="${esc(_('Delete'))}" onclick="deleteSensor(${s.id})"><i class="fa fa-trash"></i></button>
+      <button class="needs-manage" onclick="deleteSensor(${s.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
     </div>`;
   el.querySelector('.tm-name').textContent = s.name;   // names are user data
   if (s.chart) {
@@ -293,7 +293,7 @@ async function saveSensor() {
 }
 
 async function deleteSensor(id) {
-  if (!confirmAction(_('Delete this sensor and its history?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this sensor and its history?'), confirm: _('Delete'), danger: true })) return;
   try { await del(`/tempmon/api/sensors/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 

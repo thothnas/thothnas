@@ -18,7 +18,7 @@
         <div class="text-sm text-muted mt-1" id="cache-used">{{ _("Shared by all the mirrors that are caches; the packages used least long ago go first.") }}</div></div>
     </div>
     <p class="text-sm text-muted mb-3" id="s-listen"></p>
-    <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
   </div>
 </section>
 
@@ -148,11 +148,11 @@ async function load() {
       <td class="font-mono text-sm">${cache ? '' : m.cron ? esc(m.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${m.cron && !m.enabled ? ` <span class="badge badge-muted">${esc(_('off'))}</span>` : ''}</td>
       <td class="text-sm"></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        ${cache ? '' : `<button class="btn btn-sm btn-secondary r" title="${esc(_('Update now'))}"${m.running ? ' disabled' : ''}><i class="fa fa-play"></i></button>`}
-        <button class="btn btn-sm btn-secondary u" title="${esc(_('How other machines use it'))}"><i class="fa fa-plug"></i></button>
-        ${cache ? '' : `<button class="btn btn-sm btn-secondary l" title="${esc(_('Log of the last update'))}"><i class="fa fa-file-lines"></i></button>`}
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        ${cache ? '' : `<button class="btn btn-sm btn-secondary r"${m.running ? ' disabled' : ''}><i class="fa fa-play"></i> ${esc(_('Update now'))}</button>`}
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        ${rowMore(`<button class="btn btn-sm btn-secondary u" title="${esc(_('How other machines use it'))}"><i class="fa fa-plug"></i></button>
+          ${cache ? '' : `<button class="btn btn-sm btn-secondary l" title="${esc(_('Log of the last update'))}"><i class="fa fa-file-lines"></i></button>`}
+          <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`)}</div></td>`;
     tr.children[0].textContent = m.name;
     if (m.comment) tr.children[0].title = m.comment;
     tr.children[1].textContent = `${m.method}://${m.host}/${m.root}`;
@@ -245,7 +245,10 @@ async function saveMirror() {
     if (editing) await put(`/aptmirror/api/mirrors/${editing.id}`, body); else await post('/aptmirror/api/mirrors', body);
     closeModal('mirror-modal');
     load();
-    if (!editing && body.mode === 'copy' && confirmAction(_('Start the first update now? It downloads the whole mirror and can take hours.'))) {
+    if (!editing && body.mode === 'copy' && await confirmDialog({
+      ask: _('Start the first update now? It downloads the whole mirror and can take hours.'),
+      confirm: _('Start'),
+    })) {
       const m = (await get('/aptmirror/api/state')).mirrors.find(x => x.name === body.name.trim().toLowerCase());
       if (m) runTask(`/aptmirror/api/mirrors/${m.id}/run`, {}, _('Update mirror {name}', { name: m.name }), load);
     }
@@ -253,11 +256,16 @@ async function saveMirror() {
 }
 
 async function deleteMirror(m) {
-  if (!confirmAction(_('Remove the mirror {name}? Machines using it stop getting updates from it.', { name: m.name }))) return;
-  const files = m.mode !== 'cache' && confirmAction(m.size ? _('Also delete its files ({size})? Cancel keeps them.', { size: fmtBytes(m.size) })
-                                                           : _('Also delete its files (its folder)? Cancel keeps them.'));
+  const files = { value: 'files', label: _('Remove and delete the files'), danger: true };
+  const what = await confirmDialog({
+    ask: _('Remove the mirror {name}? Machines using it stop getting updates from it.', { name: m.name }),
+    message: m.mode !== 'cache' && m.size ? _('Its files take {size}.', { size: fmtBytes(m.size) }) : '',
+    buttons: m.mode === 'cache' ? [{ value: 'keep', label: _('Remove'), danger: true }]
+      : [{ value: 'keep', label: _('Remove, keep the files') }, files],
+  });
+  if (!what) return;
   try {
-    const r = await del(`/aptmirror/api/mirrors/${m.id}${files ? '?files=1' : ''}`);
+    const r = await del(`/aptmirror/api/mirrors/${m.id}${what === 'files' ? '?files=1' : ''}`);
     if (r.task) followTask(r.task, _('Delete mirror {name}', { name: m.name }), load); else load();
   } catch (e) { showToast(e.message, 'error'); }
 }

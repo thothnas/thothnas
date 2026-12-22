@@ -26,7 +26,7 @@
       <div class="form-group"><label class="form-label">{{ _("Extra minidlna.conf lines") }}</label>
         <textarea class="form-control font-mono" id="s-extra" rows="2"></textarea></div>
       <div class="flex gap-2">
-        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         <button class="btn btn-secondary" onclick="runTask('/minidlna/api/rescan', {}, _('Rescan media'))"><i class="fa fa-arrows-rotate"></i> {{ _("Rescan media") }}</button>
       </div>
     </div>
@@ -74,7 +74,7 @@ async function load() {
     const row = document.createElement('div');
     row.className = 'flex items-center gap-2 mb-2';
     row.innerHTML = `<span class="font-mono text-sm" style="flex:1" translate="no"></span><span class="badge badge-info">${esc(MTYPES[sh.mtype])}</span>
-      <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`;
+      <button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`;
     row.querySelector('span').textContent = sh.path;
     row.querySelector('button').onclick = () => delShare(sh.id);
     box.appendChild(row);

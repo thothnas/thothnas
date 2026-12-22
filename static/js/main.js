@@ -234,6 +234,7 @@ function setThemeIcons(theme) {
 // away while the pointer is over them: they are what people paste into a
 // question or bug report.
 function showToast(msg, type = 'info', duration) {
+  if (type === 'error' && showErrorInPlace(msg)) return;
   let container = document.getElementById('toast-container');
   if (!container) {
     container = document.createElement('div');
@@ -325,6 +326,8 @@ function openModal(id) {
   if (id === 'output-modal') { outputTaskId = null; outputFollow++; }
   // a password shown last time is hidden again
   el.querySelectorAll('input[data-genpass-ready]').forEach(i => setPasswordShown(i, false));
+  fieldsSaved(el);
+  el.querySelectorAll('.form-error').forEach(d => d.remove());
   el.classList.add('open');
 }
 function closeModal(id) {
@@ -332,12 +335,188 @@ function closeModal(id) {
   if (el) el.classList.remove('open');
 }
 
-// Close modals on backdrop click
-document.addEventListener('click', e => {
-  if (e.target.classList.contains('modal-backdrop')) {
-    e.target.classList.remove('open');
+// ---- Unsaved changes in dialogs ----
+// A click outside a dialog or Escape closes it, and asks first only when
+// something typed or chosen in it would be lost: a field that differs from
+// what it held when the user first got to it. Closing with a button never asks.
+// Fields that apply at once or only filter go in an element with data-no-guard.
+// A dialog that saves and stays open calls fieldsSaved().
+const fieldStart = new Map();    // field -> its value when first focused
+const fieldEdited = new Set();   // fields the user changed
+
+// A CodeMirror types into a hidden textarea; what counts is its text
+const guardedField = t => t.closest?.('.CodeMirror') || t;
+const fieldValue = f => f.CodeMirror ? f.CodeMirror.getValue()
+  : f.type === 'checkbox' || f.type === 'radio' ? f.checked : f.value;
+
+// The settings form on a page that a field outside a dialog belongs to: the
+// card (or the element with data-guard, for a form of several cards) around
+// the field and its Save button, which has data-save
+function guardBox(el) {
+  if (el.closest?.('.modal-backdrop, dialog')) return null;
+  const box = el.closest?.('[data-guard]') || el.closest?.('.card-body');
+  return box?.querySelector('[data-save]') ? box : null;
+}
+
+function noteEdited(target) {
+  if (target.type === 'search' || target.closest?.('[data-no-guard]')) return;
+  if (!target.closest?.('.modal-backdrop') && !guardBox(target)) return;
+  fieldEdited.add(guardedField(target));
+  showUnsaved();
+}
+
+function fieldsSaved(box) {
+  for (const f of [...fieldStart.keys()]) if (!f.isConnected || box?.contains(f)) fieldStart.delete(f);
+  for (const f of [...fieldEdited]) if (!f.isConnected || box?.contains(f)) fieldEdited.delete(f);
+  // still in the field: what it holds now is what's saved
+  const now = document.activeElement;
+  if (now?.matches?.('input, select, textarea') && box?.contains(now)) {
+    fieldStart.set(guardedField(now), fieldValue(guardedField(now)));
   }
+  showUnsaved();
+}
+
+function hasUnsaved(modal) {
+  return [...fieldEdited].some(f => modal.contains(f)
+    && !(fieldStart.has(f) && fieldStart.get(f) === fieldValue(f)));
+}
+
+document.addEventListener('focusin', e => {
+  if (!e.target.matches?.('input, select, textarea') || !(e.target.closest('.modal-backdrop') || guardBox(e.target))) return;
+  const f = guardedField(e.target);
+  if (!fieldStart.has(f)) fieldStart.set(f, fieldValue(f));
 });
+// Events a page's own code sends aren't the user's changes
+['input', 'change'].forEach(type => document.addEventListener(type, e => { if (e.isTrusted) noteEdited(e.target); }, true));
+
+// ---- Unsaved settings on a page ----
+// Such a form says "Unsaved changes" beside its Save button, and leaving the
+// page asks first. A change request sent by that button counts as saving it.
+const unsavedBoxes = () => [...document.querySelectorAll('[data-save]')]
+  .map(b => guardBox(b)).filter((b, i, all) => b && all.indexOf(b) === i && hasUnsaved(b));
+
+function showUnsaved() {
+  const boxes = unsavedBoxes();
+  document.querySelectorAll('[data-save]').forEach(btn => {
+    let note = btn.nextElementSibling;
+    const on = boxes.includes(guardBox(btn));
+    if (!note?.classList.contains('unsaved-note')) {
+      if (!on) return;
+      note = document.createElement('span');
+      note.className = 'unsaved-note';
+      note.setAttribute('role', 'status');
+      btn.after(note);
+    }
+    note.textContent = on ? _('Unsaved changes') : '';
+  });
+}
+
+let savingBox = null;    // the form whose Save was clicked last
+document.addEventListener('click', e => {
+  // A question asked before saving is part of it
+  if (e.target.closest?.('.confirm-dialog')) return;
+  const btn = e.target.closest?.('[data-save]');
+  savingBox = btn && guardBox(btn);
+}, true);
+
+// Called when a change request starts; what it returns gets whether it worked.
+// What was changed while it ran is still unsaved.
+function savingStarted() {
+  const box = savingBox;
+  if (!box) return null;
+  const sent = [...fieldEdited].filter(f => box.contains(f)).map(f => [f, fieldValue(f), fieldStart.get(f)]);
+  return ok => {
+    sent.forEach(([f, value, before]) => {
+      if (ok) {
+        fieldStart.set(f, value);
+        if (fieldValue(f) === value) fieldEdited.delete(f);
+      } else if (before !== undefined) {   // an earlier part was saved, this one wasn't
+        fieldStart.set(f, before);
+        fieldEdited.add(f);
+      }
+    });
+    showUnsaved();
+  };
+}
+
+document.addEventListener('click', async e => {
+  const a = e.target.closest?.('a[href]');
+  if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey
+      || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+  const to = new URL(a.href, location.href);
+  if (!/^https?:$/.test(to.protocol) || to.href.split('#')[0] === location.href.split('#')[0]) return;
+  if (!unsavedBoxes().length) return;
+  e.preventDefault();
+  if (!await confirmDiscard()) return;
+  fieldsSaved(document);
+  location.href = a.href;
+});
+// Closing the tab or reloading: only the browser can ask then
+window.addEventListener('beforeunload', e => { if (unsavedBoxes().length) e.preventDefault(); });
+
+// The open dialog that is drawn on top
+function topModal() {
+  const z = el => parseInt(getComputedStyle(el).zIndex, 10) || 0;
+  return [...document.querySelectorAll('.modal-backdrop.open')].reduce((top, m) => !top || z(m) >= z(top) ? m : top, null);
+}
+
+async function dismissModal(modal) {
+  // The choosers hand an answer back to whoever opened them
+  if (modal.classList.contains('path-picker')) {
+    modal.querySelector('[data-pp="cancel"], [data-ap="cancel"]')?.click();
+    return;
+  }
+  if (hasUnsaved(modal) && !await confirmDiscard()) return;
+  modal.classList.remove('open');
+}
+
+// Close on a click outside. The press has to start there too: selecting text
+// and letting go outside the dialog isn't a click on the backdrop
+let pressedOn = null;
+document.addEventListener('mousedown', e => { pressedOn = e.target; }, true);
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-backdrop') && !e.target.classList.contains('path-picker')
+      && pressedOn === e.target) dismissModal(e.target);
+});
+
+// ---- Errors where they happened ----
+// An error after a click in a dialog is shown in that dialog, and one after a
+// page's Save button beside it, and stays until something is changed or clicked
+// there: a toast in the corner is gone before the mistake is put right.
+let errorPlace = null;    // the button clicked last, if errors after it have a place
+document.addEventListener('click', e => {
+  if (e.target.closest?.('.confirm-dialog, .toast, .action-menu, .form-error')) return;
+  const btn = e.target.closest?.('button');
+  errorPlace = btn?.closest('.modal-backdrop.open') || btn?.matches('[data-save]') ? btn : null;
+  clearError(btn);
+}, true);
+['input', 'change'].forEach(type => document.addEventListener(type, e => { if (e.isTrusted) clearError(e.target); }, true));
+
+function clearError(el) {
+  (el?.closest?.('.modal-backdrop') || (el && guardBox(el)))?.querySelectorAll('.form-error').forEach(d => d.remove());
+}
+
+function showErrorInPlace(msg) {
+  const btn = errorPlace;
+  if (!btn?.isConnected) return false;
+  const modal = btn.closest('.modal-backdrop');
+  // Closed since, or another dialog is in front of it
+  if (modal ? topModal() !== modal : topModal() || !btn.offsetParent) return false;
+  clearError(btn);
+  const box = document.createElement('div');
+  box.className = 'form-error';
+  box.setAttribute('role', 'alert');
+  box.innerHTML = `<i class="fa fa-circle-exclamation" aria-hidden="true"></i><span></span>
+    <button type="button" class="toast-btn" title="${esc(_('Copy message'))}" aria-label="${esc(_('Copy message'))}"><i class="fa fa-copy"></i></button>`;
+  box.querySelector('span').textContent = String(msg ?? '');
+  box.querySelector('button').onclick = () => copyText(String(msg ?? '')).then(() => showToast(_('Copied'), 'success'), () => {});
+  const foot = modal?.querySelector('.modal-footer');
+  if (foot) foot.before(box);
+  else if (modal) (modal.querySelector('.modal-body') || modal.firstElementChild).append(box);
+  else (btn.closest('.flex') || (btn.nextElementSibling?.matches('.unsaved-note') ? btn.nextElementSibling : btn)).after(box);
+  box.scrollIntoView({ block: 'nearest' });
+  return true;
+}
 
 // ---- Search box clear button ----
 // A search box with text shows an × at its right end (main.css). A click there, or
@@ -362,11 +541,14 @@ document.addEventListener('click', e => {
   }, true);
 })();
 
-// Close on Escape
+// Escape closes the dialog on top, not the ones under it
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
-  }
+  if (e.key !== 'Escape' || e.repeat) return;
+  const modal = topModal();
+  if (!modal) return;
+  // or the same press would also close the question dismissModal may open
+  e.preventDefault();
+  dismissModal(modal);
 });
 
 // ---- Console dialog ----
@@ -551,13 +733,17 @@ const rootFetch = window.fetch.bind(window);
   const inner = window.fetch;
   window.fetch = (input, init = {}) => {
     const method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    if (method === 'GET' || method === 'HEAD') return inner(input, init);
+    const saved = savingStarted();
+    const send = () => !saved ? inner(input, init)
+      : inner(input, init).then(res => { saved(res.ok); return res; }, err => { saved(false); throw err; });
     const btn = clicked;
-    if (!btn || method === 'GET' || method === 'HEAD') return inner(input, init);
+    if (!btn) return send();
     const n = pending.get(btn) || 0;
-    if (!n && btn.disabled) return inner(input, init);   // disabled by the page itself
+    if (!n && btn.disabled) return send();   // disabled by the page itself
     pending.set(btn, n + 1);
     btn.disabled = true;
-    return inner(input, init).finally(() => {
+    return send().finally(() => {
       const left = pending.get(btn) - 1;
       pending.set(btn, left);
       if (!left) btn.disabled = false;
@@ -613,8 +799,253 @@ function progressBar(pct) {
 }
 
 // ---- Confirm dialog ----
-function confirmAction(msg) {
-  return confirm(msg);
+// "Delete x? Its files stay." as a title and what follows it, so one text (and
+// its translations) does for both. Text that doesn't start with its question is
+// all message, under the button's label.
+function splitQuestion(ask, label) {
+  // Greek asks with ; and Chinese and Japanese put no space after theirs
+  const end = document.documentElement.lang === 'el' ? /[?;\u037e](?=\s|$)/ : /[?\u061f](?=\s|$)|\uff1f/;
+  const at = ask.search(end);
+  const head = ask.slice(0, at + 1), rest = ask.slice(at + 1).trim();
+  if (at > 0 && !/\n|[.!] /.test(head)) return [head, rest];
+  if (at < 0 && ask.length <= 80 && !ask.includes('\n')) return [ask.replace(/\s*[:\uff1a]$/, ''), ''];
+  return [label, ask];
+}
+
+// Asks with buttons that say what they do, and resolves to the choice: true (or
+// the value of the button clicked), or null when canceled. Texts are plain text.
+//   ask               the question and what happens, in one text (splitQuestion), or
+//   title, message    each by itself; \n starts a new line
+//   confirm           the button's text, e.g. _('Delete')
+//   danger            the button destroys something: it is red, and Cancel has the focus
+//   type              text to type before the button works, for what can't be undone
+//   buttons           [{ value, label, danger }] instead of confirm, for more than one way
+//   cancel            the text of the button that does nothing
+//   fields            things to fill in; it then resolves to { name: value }:
+//                     { name, label, type: 'text' | 'number' | 'password' | 'select' | 'checkbox',
+//                       value, choices: [value or [value, label]], suggest: [value],
+//                       min, max, placeholder, optional }
+//   check             gets those values, returns what's wrong with them, or ''
+// A <dialog>, so it is above every other dialog and keeps the keyboard to itself.
+function confirmDialog({ ask, title, message = '', confirm: label, danger = false, type = '', buttons, cancel, fields = [], check }) {
+  label ||= _('OK');
+  if (ask) {
+    const [head, rest] = title ? [title, ask] : splitQuestion(ask, label);
+    title = head;
+    message = [rest, message].filter(Boolean).join('\n\n');
+  }
+  buttons ??= [{ value: true, label, danger }];
+  const el = document.createElement('dialog');
+  el.className = 'modal confirm-dialog';
+  el.setAttribute('aria-labelledby', 'confirm-title');
+  el.setAttribute('aria-describedby', 'confirm-message');
+  el.innerHTML = `<form method="dialog">
+    <div class="modal-header"><span class="modal-title" id="confirm-title"></span></div>
+    <div class="modal-body">
+      <div class="confirm-message" id="confirm-message"></div>
+      <div class="confirm-fields"></div>
+      <div class="confirm-error" role="alert"></div>
+    </div>
+    <div class="modal-footer"></div></form>`;
+  el.querySelector('#confirm-title').textContent = title;
+  el.querySelector('#confirm-message').textContent = message;
+  el.querySelector('#confirm-message').hidden = !message;
+  const error = el.querySelector('.confirm-error');
+  if (type) fields = [...fields, { name: ' typed', label: _('Type {name} to confirm', { name: type }), mono: true }];
+  const inputs = fields.map((f, i) => {
+    const input = document.createElement(f.type === 'select' ? 'select' : 'input');
+    const box = f.type === 'checkbox';
+    if (f.type !== 'select') input.type = f.type || 'text';
+    input.id = `confirm-field-${i}`;
+    if (!box) input.className = f.mono ? 'form-control font-mono' : 'form-control';
+    (f.choices || []).forEach(c => {
+      const [value, text] = Array.isArray(c) ? c : [c, c];
+      input.add(new Option(text, value));
+    });
+    if (box) input.checked = !!f.value;
+    else if (f.value != null) input.value = f.value;
+    ['min', 'max', 'placeholder'].forEach(k => { if (f[k] != null) input[k] = f[k]; });
+    if (f.type === 'number') input.step = 'any';
+    input.autocomplete = f.type === 'password' ? 'new-password' : 'off';
+    if (!box) { input.spellcheck = false; input.setAttribute('autocapitalize', 'off'); }
+    const row = document.createElement('div');
+    row.className = 'mt-3';
+    const text = document.createElement('label');
+    text.htmlFor = input.id;
+    if (box) {
+      text.className = 'flex items-center gap-2';
+      text.append(input, f.label);
+      row.append(text);
+    } else {
+      text.className = 'form-label';
+      text.textContent = f.label || '';
+      if (f.label) row.append(text); else input.setAttribute('aria-labelledby', 'confirm-title');
+      row.append(input);
+    }
+    if (f.suggest?.length) {
+      const list = document.createElement('datalist');
+      list.id = `confirm-list-${i}`;
+      f.suggest.forEach(v => list.append(new Option('', v)));
+      row.append(list);
+      input.setAttribute('list', list.id);
+    }
+    el.querySelector('.confirm-fields').append(row);
+    return input;
+  });
+  const valueOf = i => fields[i].type === 'checkbox' ? inputs[i].checked : inputs[i].value;
+  const start = inputs.map((_input, i) => valueOf(i));
+  return new Promise(resolve => {
+    let answer = null;
+    const foot = el.querySelector('.modal-footer');
+    const add = (text, cls, onclick) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `btn ${cls}`;
+      b.textContent = text;
+      b.onclick = onclick;
+      foot.appendChild(b);
+      return b;
+    };
+    const no = add(cancel || _('Cancel'), 'btn-secondary', () => el.close());
+    const go = buttons.map(o => add(o.label, o.danger ? 'btn-danger' : buttons.length > 1 ? 'btn-secondary' : 'btn-primary', () => {
+      const values = Object.fromEntries(fields.map((f, i) => [f.name, valueOf(i)]));
+      delete values[' typed'];
+      const wrong = check?.(values);
+      if (wrong) { error.textContent = wrong; return; }
+      answer = Object.keys(values).length ? values : o.value;
+      el.close();
+    }));
+    const ready = () => fields.every((f, i) => f.name === ' typed' ? inputs[i].value.trim() === type
+      : f.optional || ['checkbox', 'select'].includes(f.type)
+        || (inputs[i].value.trim() !== '' && (f.type !== 'number' || inputs[i].validity.valid)));
+    const sync = () => { error.textContent = ''; go.forEach(b => { b.disabled = !ready(); }); };
+    sync();
+    inputs.forEach(i => { i.oninput = sync; });
+    // Closed by accident, it asks before throwing away what was filled in
+    const leave = async () => {
+      const changed = fields.some((f, i) => f.name !== ' typed' && valueOf(i) !== start[i]);
+      if (!changed || await confirmDiscard()) el.close();
+    };
+    el.addEventListener('keydown', e => {
+      e.stopPropagation();   // the page's own Escape and Enter handlers stay out of it
+      if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) leave(); }
+      // Enter in a field does it once everything is filled in
+      else if (e.key === 'Enter' && inputs.includes(e.target)) { e.preventDefault(); if (go.length === 1 && !go[0].disabled) go[0].click(); }
+    });
+    // A phone's back gesture asks to close it without a key
+    el.addEventListener('cancel', e => { e.preventDefault(); leave(); });
+    let pressed = null;
+    el.addEventListener('mousedown', e => { pressed = e.target; });
+    el.addEventListener('click', e => { if (e.target === el && pressed === el) leave(); });
+    el.addEventListener('close', () => { el.remove(); resolve(answer); });
+    document.body.appendChild(el);
+    el.showModal();
+    const first = inputs.find((_input, i) => fields[i].type !== 'checkbox');
+    (first || (buttons.some(o => o.danger) || go.length > 1 ? no : go[0])).focus();
+    if (first?.select && first.type !== 'number') first.select();
+  });
+}
+
+function confirmDiscard() {
+  return confirmDialog({
+    title: _('Discard your changes?'), message: _("What you changed here hasn't been saved."),
+    confirm: _('Discard'), cancel: _('Keep editing'), danger: true,
+  });
+}
+
+// Asks for one thing: takes confirmDialog's options and those of a field, and
+// resolves to what was filled in, or null when canceled.
+async function promptDialog({ ask, title, message, confirm: label, danger, check, ...field }) {
+  const r = await confirmDialog({ ask, title, message, confirm: label, danger,
+    fields: [{ ...field, name: 'value' }], check: check && (v => check(v.value)) });
+  return r && r.value;
+}
+
+// ---- Menu under a button ----
+// For a row's rarer or riskier actions, named in words: items are
+// { icon, label, danger, disabled, title, run }. A second click on the button closes it.
+let closeActionMenu = null;
+function actionMenu(btn, items) {
+  const again = closeActionMenu?.btn === btn;
+  closeActionMenu?.();
+  if (again) return;
+  const menu = document.createElement('div');
+  menu.className = 'systems-menu action-menu';
+  menu.setAttribute('role', 'menu');
+  items.forEach(item => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'menuitem');
+    if (item.danger) b.className = 'danger';
+    b.innerHTML = `<i class="fa ${item.icon}" aria-hidden="true"></i><span></span>`;
+    b.lastChild.textContent = item.label;
+    b.disabled = !!item.disabled;
+    if (item.title) b.title = item.title;
+    b.onclick = () => { close(); btn.focus(); item.run(); };
+    menu.appendChild(b);
+  });
+  const close = () => {
+    menu.remove();
+    btn.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('pointerdown', outside, true);
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('scroll', moved, true);
+    window.removeEventListener('resize', close);
+    closeActionMenu = null;
+  };
+  const outside = e => { if (!menu.contains(e.target) && !btn.contains(e.target)) close(); };
+  const moved = e => { if (!menu.contains(e.target)) close(); };   // not its own scrolling
+  const onKey = e => {
+    const all = [...menu.querySelectorAll('button:enabled')], at = all.indexOf(document.activeElement);
+    if (e.key === 'Escape') { e.stopPropagation(); close(); btn.focus(); }
+    else if (e.key === 'Tab') close();
+    else if (e.key === 'ArrowDown') { e.preventDefault(); all[(at + 1) % all.length].focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); all[(at - 1 + all.length) % all.length].focus(); }
+  };
+  close.btn = btn;
+  closeActionMenu = close;
+  document.body.appendChild(menu);
+  // Under the button, or above it when there's no room
+  const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth;
+  const top = r.bottom + 4 + h > window.innerHeight && r.top > h + 4 ? r.top - h - 4 : r.bottom + 4;
+  menu.style.top = `${Math.max(8, Math.min(top, window.innerHeight - h - 8))}px`;
+  menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+  btn.setAttribute('aria-expanded', 'true');
+  menu.querySelector('button:enabled')?.focus({ preventScroll: true });
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', onKey, true);
+  window.addEventListener('scroll', moved, true);
+  window.addEventListener('resize', close);
+}
+
+// The "⋯" at the end of a row: the row's one or two everyday actions are
+// buttons with words, and the rest are in the html given here, which stays
+// hidden: buttons and links, listed by that menu under their text or title, and
+// a select, whose options are listed. Red ones (options with class "danger") go
+// last. A page's own template can write the same markup.
+function rowMore(html) {
+  // Nothing in it, or nothing for this user's role: no button either
+  const tags = [...html.matchAll(/<(?:button|a|select) [^>]*/g)].map(m => m[0]);
+  if (!tags.length) return '';
+  const level = tags.every(t => t.includes('needs-manage')) ? ' needs-manage' : tags.every(t => t.includes('needs-')) ? ' needs-operate' : '';
+  return `<button type="button" class="btn btn-sm btn-secondary${level}" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false"
+    title="${esc(_('More'))}" aria-label="${esc(_('More'))}"><i class="fa fa-ellipsis"></i></button><span hidden>${html}</span>`;
+}
+
+function rowMenu(btn) {
+  const shown = el => getComputedStyle(el).display !== 'none';   // not for this user's role
+  const items = [...btn.nextElementSibling.querySelectorAll('button, a, option')].filter(shown).flatMap(b => {
+    if (b.tagName === 'OPTION') {
+      const sel = b.closest('select');
+      if (!b.value || !shown(sel)) return [];
+      return { icon: b.dataset.icon || '', label: b.textContent.trim(), danger: b.classList.contains('danger'), disabled: b.disabled,
+        run: () => { sel.value = b.value; sel.dispatchEvent(new Event('change', { bubbles: true })); } };
+    }
+    const label = b.textContent.trim() || b.title;
+    return { icon: [...(b.querySelector('i')?.classList || [])].filter(c => c !== 'fa').join(' '), label,
+      danger: b.classList.contains('btn-danger'), disabled: b.disabled, title: b.title === label ? '' : b.title, run: () => b.click() };
+  });
+  actionMenu(btn, items.sort((a, b) => a.danger - b.danger));
 }
 
 // ---- HTML escaping ----
@@ -870,7 +1301,7 @@ function ensureAiModal() {
           <button class="modal-close" onclick="closeModal('ai-modal')">&times;</button></div>
         <div class="modal-body">
           <div class="form-group"><label class="form-label" for="ai-chat">${esc(_('Ask'))}</label>
-            <select class="form-control" id="ai-chat" style="width:auto">${Object.entries(AI_CHATS)
+            <select class="form-control" id="ai-chat" data-no-guard style="width:auto">${Object.entries(AI_CHATS)
               .map(([k, c]) => `<option value="${k}" translate="no">${esc(c.name)}</option>`).join('')}</select></div>
           <div class="form-group"><label class="form-label" for="ai-text">${esc(_("What it's sent (you can change it)"))}</label>
             <textarea class="form-control font-mono" id="ai-text" rows="14" spellcheck="false" style="font-size:.8rem"></textarea>
@@ -956,8 +1387,11 @@ async function openAiChat() {
 }
 
 async function stopTask(taskId) {
-  if (!taskId || !confirmAction(_('Stop this task?') + '\n\n' + _('Stopping partway can leave a change half done ' +
-      '(for example a package half installed or a config file half written). It is usually safer to let it finish.'))) return;
+  if (!taskId || !await confirmDialog({
+    ask: _('Stop this task?') + '\n\n' + _('Stopping partway can leave a change half done ' +
+      '(for example a package half installed or a config file half written). It is usually safer to let it finish.'),
+    confirm: _('Stop'), danger: true,
+  })) return;
   try {
     await post(`/tasks/api/${taskId}/cancel`);
     showToast(_('Stopping…'), 'info');
@@ -1107,8 +1541,11 @@ async function followTask(taskId, title, onDone) {
 
 // POSTs to an endpoint that answers {task: id} and follows the task's output.
 async function runTask(url, body, title, onDone) {
+  // Started from a dialog that stays open: what was filled in there is submitted
+  const from = topModal();
   try {
     const r = await post(url, body);
+    if (r.task) fieldsSaved(from?.querySelector('.tab-panel.active') || from);
     if (r.task) return followTask(r.task, title, onDone);
     showToast(r.ok ? _('Done') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
     return r.ok;
@@ -1450,6 +1887,7 @@ function attachPathPicker(input) {
     });
     if (picked == null) return;
     input.value = join ? [...parts.filter(p => p !== picked), picked].join(join) : picked;
+    noteEdited(input);
     // let page code that watches the field react as if it had been typed
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1517,6 +1955,7 @@ function attachPasswordTools(input) {
     if (again) fields.push(again);
     fields.forEach(f => {
       f.value = pw;
+      noteEdited(f);
       f.dispatchEvent(new Event('input', { bubbles: true }));
     });
     setPasswordShown(input, true);
@@ -1758,6 +2197,7 @@ function attachAccountPicker(input) {
     const picked = await pickAccount({ kinds, multi, value: parse(), title: input.dataset.accountTitle });
     if (picked == null) return;
     input.value = picked.map(format).join(sep);
+    noteEdited(input);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
     input.focus();
@@ -1907,6 +2347,14 @@ const colCfg = (function () {
     return bar;
   }
 
+  // What a cell says, without the words on its buttons
+  function filterText(cell) {
+    if (!cell.querySelector('.btn')) return cell.textContent;
+    const copy = cell.cloneNode(true);
+    copy.querySelectorAll('.btn, [hidden]').forEach(el => el.remove());
+    return copy.textContent;
+  }
+
   function applyFilter(table) {
     if (table.hasAttribute('data-no-filter') || !table.tHead || !table.tBodies.length) return;
     if (!table._filter || !table._filter.isConnected) {
@@ -1921,7 +2369,7 @@ const colCfg = (function () {
         (row._ci === undefined && row.cells.length === 1 && row.cells[0].colSpan > 1);
       if (placeholder) { row.classList.remove('filter-hidden'); return; }
       const text = Array.from(row.cells).filter(c => !c.classList.contains('col-hidden'))
-        .map(c => c.textContent).join(' ').toLowerCase();
+        .map(filterText).join(' ').toLowerCase();
       const match = terms.every(t => text.includes(t));
       row.classList.toggle('filter-hidden', !match);
       total++;

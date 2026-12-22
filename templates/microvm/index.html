@@ -102,7 +102,7 @@
         <div class="form-group"><label class="form-label">{{ _("Storage folder") }}</label>
           <input class="form-control font-mono" id="s-storage" data-pick="dir" data-pick-title="{{ _('Storage folder for microVMs') }}">
           <div class="hint">{{ _("VM folders (their disks, snapshots and console logs) go in vms/, images in images/. Can only be changed while no VM runs.") }}</div></div>
-        <button class="btn btn-primary" onclick="saveSettings()">{{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="saveSettings()">{{ _("Save") }}</button>
         <p class="text-sm mt-4" id="fc-info"></p>
       </div>
     </section>
@@ -380,7 +380,7 @@ async function load() {
 }
 
 function actionsSelect(options) {
-  return `<select class="form-control more"><option value="">${esc(_('More…'))}</option>${options.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`;
+  return `<select class="form-control more"><option value="">${esc(_('More…'))}</option>${options.map(([v, l]) => `<option value="${v}"${v === 'delete' || v === 'forcestop' ? ' class="danger"' : ''}>${l}</option>`).join('')}</select>`;
 }
 
 function renderVms() {
@@ -403,13 +403,13 @@ function renderVms() {
         ${vm.data_disks ? `<div class="text-muted">${esc(_n('+{n} data disk', '+{n} data disks', vm.data_disks))}</div>` : ''}</td>
       <td><input type="checkbox" class="auto" ${vm.autostart ? 'checked' : ''} title="${esc(_('Start at boot'))}"></td>
       <td><div class="row-actions">
-        ${stopped(vm) ? `<button class="btn btn-sm btn-success start" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`
-                      : `<button class="btn btn-sm btn-secondary stop" title="${esc(_('Shut down'))}"><i class="fa fa-stop"></i></button>`}
-        ${running ? `<button class="btn btn-sm btn-secondary console" title="${esc(_('Console'))}"><i class="fa fa-terminal"></i></button>` : ''}
-        <button class="btn btn-sm btn-secondary snaps" title="${esc(_('Snapshots'))}${vm.snapshots ? ` (${vm.snapshots})` : ''}"><i class="fa fa-camera"></i>${vm.snapshots ? ` ${vm.snapshots}` : ''}</button>
-        <button class="btn btn-sm btn-secondary edit" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        ${actionsSelect([['details', _('Details and console log')], ['restart', _('Restart')], ['forcestop', _('Force stop')],
-                         ['backup', _('Back up now')], ['resize', _('Grow disk')], ['delete', _('Delete')]])}
+        ${stopped(vm) ? `<button class="btn btn-sm btn-success start"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`
+                      : `<button class="btn btn-sm btn-secondary stop"><i class="fa fa-stop"></i> ${esc(_('Shut down'))}</button>`}
+        <button class="btn btn-sm btn-secondary edit"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        ${rowMore(`${running ? `<button class="btn btn-sm btn-secondary console" title="${esc(_('Console'))}"><i class="fa fa-terminal"></i></button>` : ''}
+          <button class="btn btn-sm btn-secondary snaps" title="${esc(_('Snapshots'))}${vm.snapshots ? ` (${vm.snapshots})` : ''}"><i class="fa fa-camera"></i>${vm.snapshots ? ` ${vm.snapshots}` : ''}</button>
+          ${actionsSelect([['details', _('Details and console log')], ['restart', _('Restart')], ['forcestop', _('Force stop')],
+                         ['backup', _('Back up now')], ['resize', _('Grow disk')], ['delete', _('Delete')]])}`)}
       </div></td>`;
     const q = s => tr.querySelector(s);
     q('.start')?.addEventListener('click', () => vmAction(vm, 'start'));
@@ -425,7 +425,10 @@ function renderVms() {
 }
 
 async function vmAction(vm, action) {
-  if (action === 'forcestop' && !confirmAction(_('Stop {name} immediately, without letting it shut down? Unsaved data in the VM is lost.', { name: vm.name }))) return;
+  if (action === 'forcestop' && !await confirmDialog({
+    title: _('Force {name} to stop?', { name: vm.name }), message: _("It isn't given time to shut down. Unsaved data in the VM is lost."),
+    confirm: _('Force stop'), danger: true,
+  })) return;
   try {
     await post(`/microvm/api/vms/${vm.id}/${action}`);
     showToast(`${vm.name}: ${action === 'start' ? 'started' : action === 'forcestop' ? 'stopped' : action + ' requested'}`, 'success');
@@ -433,7 +436,7 @@ async function vmAction(vm, action) {
   load();
 }
 
-function vmMore(vm, what) {
+async function vmMore(vm, what) {
   if (what === 'details') return showDetails(vm);
   if (what === 'restart' || what === 'forcestop') return vmAction(vm, what);
   if (what === 'backup') return openBackup(vm);
@@ -443,7 +446,10 @@ function vmMore(vm, what) {
                       _('The VM must be stopped. Its disk is {size}; disks can only grow.', { size: mib(vm.disk_size_mib) }));
   }
   if (what === 'delete') {
-    if (!confirmAction(_('Delete VM {name}? Its disk, snapshots, data disks and backup schedules are deleted too. Backups elsewhere are kept.', { name: vm.name }))) return;
+    if (!await confirmDialog({
+      title: _('Delete VM {name}?', { name: vm.name }), message: _('Its disk, snapshots, data disks and backup schedules are deleted too. Backups elsewhere are kept.'),
+      confirm: _('Delete VM'), danger: true,
+    })) return;
     call(() => del(`/microvm/api/vms/${vm.id}`));
   }
 }
@@ -527,15 +533,21 @@ async function loadSnapshots() {
       <td>${esc(s.name || '')}${s.notes ? `<div class="text-muted text-sm">${esc(s.notes)}</div>` : ''}</td>
       <td>${s.warm ? `<span class="badge badge-info" title="${esc(_("Includes the VM's memory"))}">${esc(_('live'))}</span>` : esc(_('disk only'))}</td>
       <td class="text-sm">${fmtBytes(s.size_bytes || 0)}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
-    tr.querySelector('.r').onclick = () => {
-      if (!confirmAction(_('Restore {name} to this snapshot? The VM is stopped and its current disks are replaced.', { name: snapVm.name }))) return;
+      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
+    tr.querySelector('.r').onclick = async () => {
+      if (!await confirmDialog({
+        title: _('Restore {name} to this snapshot?', { name: snapVm.name }), message: _('The VM is stopped and its current disks are replaced.'),
+        confirm: _('Restore snapshot'), danger: true,
+      })) return;
       closeModal('snap-modal');
       runTask(`/microvm/api/vms/${snapVm.id}/snapshots/${s.id}/restore`, {}, `Restore ${snapVm.name}`, load);
     };
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete this snapshot?'))) return;
+      if (!await confirmDialog({
+        title: _('Delete this snapshot?'), message: [(s.created || '').replace('T', ' '), s.name].filter(Boolean).join(' · '),
+        confirm: _('Delete snapshot'), danger: true,
+      })) return;
       try { await del(`/microvm/api/vms/${snapVm.id}/snapshots/${s.id}`); loadSnapshots(); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -551,7 +563,9 @@ function createSnapshot() {
 }
 
 async function deleteAllSnapshots() {
-  if (!confirmAction(_('Delete all snapshots of {name}?', { name: snapVm.name }))) return;
+  if (!await confirmDialog({
+    title: _('Delete all snapshots of {name}?', { name: snapVm.name }), confirm: _('Delete all snapshots'), danger: true,
+  })) return;
   try { await del(`/microvm/api/vms/${snapVm.id}/snapshots`); loadSnapshots(); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -582,11 +596,14 @@ async function loadBackups() {
       <td>${b.warm ? `<span class="badge badge-info" title="${esc(_("Includes the VM's memory"))}">${esc(_('live'))}</span>` : esc(_('disk only'))}</td>
       <td class="text-sm">${fmtBytes(b.size)}${b.present ? '' : ` <span class="badge badge-danger">${esc(_('files missing'))}</span>`}</td>
       <td class="text-sm font-mono">${esc(b.path)}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('.r').onclick = () => openRestore(b);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the backup of {vm_name} from {date}? Its files are deleted.', { vm_name: b.vm_name, date: b.date }))) return;
+      if (!await confirmDialog({
+        title: _('Delete the backup of {vm_name} from {date}?', { vm_name: b.vm_name, date: b.date }), message: _('Its files are deleted.'),
+        confirm: _('Delete backup'), danger: true,
+      })) return;
       try { await del(`/microvm/api/backups/${b.uuid}`); loadBackups(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -618,17 +635,21 @@ function renderDisks() {
       <td>${d.fstype === 'ext4' ? 'ext4' : 'none'}</td>
       <td class="text-sm font-mono" title="${esc(d.path)}">${d.folder ? esc(d.folder) : esc(_('VM folder'))}</td>
       <td class="text-sm">${esc(d.backup ? (d.readonly ? _('read-only') : _('read/write')) : (d.readonly ? _('read-only, not backed up') : _('read/write, not backed up')))}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-secondary g" title="${esc(_('Grow'))}"><i class="fa fa-up-right-and-down-left-from-center"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></div></td>`;
+      <td><div class="row-actions"><button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-secondary g"><i class="fa fa-up-right-and-down-left-from-center"></i> ${esc(_('Grow'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button></div></td>`;
     tr.querySelector('.e').onclick = () => editDisk(d);
     tr.querySelector('.g').onclick = () => openResize(_('Grow disk {name} of {vm_name}', { name: d.name, vm_name: d.vm_name }), d.actual_mib, `/microvm/api/disks/${d.id}/resize`,
       d.fstype === 'ext4' ? _('The VM must be stopped. The disk is {size}; disks can only grow.', { size: mib(d.actual_mib) })
         : _('The VM must be stopped. The disk is {size}; disks can only grow. Grow its partition and filesystem in the guest afterwards.', { size: mib(d.actual_mib) }));
-    tr.querySelector('.d').onclick = () => {
-      if (!confirmAction(_('Remove disk {name} from {vm_name}?', { name: d.name, vm_name: d.vm_name }))) return;
-      const file = confirm(_('Delete the disk image file too?\n\nOK deletes it. Cancel keeps the file, and adding a disk with the same name to this VM attaches it again.'));
-      call(() => del(`/microvm/api/disks/${d.id}${file ? '?file=1' : ''}`));
+    tr.querySelector('.d').onclick = async () => {
+      const what = await confirmDialog({
+        title: _('Remove disk {name} from {vm_name}?', { name: d.name, vm_name: d.vm_name }),
+        message: _('If you keep its image file, adding a disk with the same name to this VM attaches it again.'),
+        buttons: [{ value: 'keep', label: _('Remove, keep the file') }, { value: 'delete', label: _('Remove and delete the file'), danger: true }],
+      });
+      if (!what) return;
+      call(() => del(`/microvm/api/disks/${d.id}${what === 'delete' ? '?file=1' : ''}`));
     };
     tb.appendChild(tr);
   });
@@ -670,9 +691,11 @@ function renderImages() {
     tr.innerHTML = `<td><strong>${esc(img.name)}</strong></td><td>${esc(img.arch)}</td><td class="text-sm">${esc(img.version)}</td>
       <td class="text-sm">${fmtBytes(img.size_bytes)}${img.present ? '' : ` <span class="badge badge-danger">${esc(_('files missing'))}</span>`}</td>
       <td class="text-sm">${esc((img.imported || '').replace('T', ' '))}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
-    tr.querySelector('.d').onclick = () => {
-      if (!confirmAction(_('Delete image {ref}? VMs that have started already keep their own copy.', { ref: img.ref }))) return;
+      <td><div class="row-actions"><button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
+    tr.querySelector('.d').onclick = async () => {
+      if (!await confirmDialog({
+        title: _('Delete image {ref}?', { ref: img.ref }), message: _('VMs that have started already keep their own copy.'), confirm: _('Delete image'), danger: true,
+      })) return;
       call(() => del(`/microvm/api/images/${img.id}`));
     };
     tb.appendChild(tr);
@@ -702,11 +725,13 @@ function renderNetworks() {
     const details = n.type === 'nat' ? `${n.subnet}${n.dhcp ? ' (DHCP)' : ''}` : n.bridge;
     tr.innerHTML = `<td><strong>${esc(n.name)}</strong></td><td>${n.type === 'nat' ? esc(_('Private NAT')) : esc(_('Host bridge'))}</td>
       <td class="font-mono text-sm">${esc(details)}</td><td class="text-sm">${esc(n.notes)}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+      <td><div class="row-actions"><button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('.e').onclick = () => editNetwork(n);
-    tr.querySelector('.d').onclick = () => {
-      if (!confirmAction(_('Delete network {name}?', { name: n.name }))) return;
+    tr.querySelector('.d').onclick = async () => {
+      if (!await confirmDialog({
+        title: _('Delete network {name}?', { name: n.name }), confirm: _('Delete network'), danger: true,
+      })) return;
       call(() => del(`/microvm/api/networks/${n.id}`));
     };
     tb.appendChild(tr);
@@ -752,13 +777,15 @@ function renderJobs() {
     tr.innerHTML = `<td>${esc(j.vm_name)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
       <td class="font-mono text-sm">${esc(j.path)}</td><td>${j.keep || esc(_('all'))}</td>
       <td class="font-mono text-sm">${esc(j.cron)}</td><td class="text-sm">${EMAIL_LABEL[j.email] || ''}</td>
-      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+      <td><div class="row-actions"><button class="btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('.r').onclick = () => runTask(`/microvm/api/jobs/${j.id}/run`, {}, `Back up ${j.vm_name}`, loadBackups);
     tr.querySelector('.e').onclick = () => editJob(j);
-    tr.querySelector('.d').onclick = () => {
-      if (!confirmAction(_('Delete the backup schedule for {vm_name}? Existing backups are kept.', { vm_name: j.vm_name }))) return;
+    tr.querySelector('.d').onclick = async () => {
+      if (!await confirmDialog({
+        title: _('Delete the backup schedule for {vm_name}?', { vm_name: j.vm_name }), message: _('Existing backups are kept.'), confirm: _('Delete schedule'), danger: true,
+      })) return;
       call(() => del(`/microvm/api/jobs/${j.id}`));
     };
     tb.appendChild(tr);

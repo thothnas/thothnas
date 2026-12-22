@@ -111,6 +111,22 @@ class Lookup(unittest.TestCase):
         self.assertIn("25.2.3", r["error"])
         self.assertIn("only 26.8.3, 26.8.1", r["error"])
 
+    def test_debian_old_kernel_only_its_source_left(self):
+        """Debian drops an old kernel's headers but keeps its source, which
+        madison lists for the headers' name: it isn't something to install."""
+        k = "6.12.115+deb13.1-amd64"
+        apt = FakeApt(installed={f"linux-image-{k}": "6.12.115-2"},
+                      owners={f"{kh.MODULES}/{k}/modules.order": f"linux-image-{k}"})
+
+        def run(*cmd):
+            if cmd[:2] == ("apt-cache", "madison"):
+                return 0, ("     linux | 6.12.115-2 | http://security.debian.org/debian-security "
+                           "trixie-security/main Sources\n"), ""
+            return apt(*cmd)
+        r = self.find(run, k)
+        self.assertEqual(r["package"], "")
+        self.assertIn("Update the kernel", r["error"])
+
     def test_armbian_held_kernel(self):
         self.assertTrue(self.find(armbian(held=["linux-image-current-rockchip64"]))["hold"])
 

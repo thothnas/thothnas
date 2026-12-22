@@ -8,7 +8,7 @@
     {{ service_status }}
   </span>
   <button class="btn btn-sm btn-success" onclick="svcCmd('start')"><i class="fa fa-play"></i> {{ _("Start") }}</button>
-  <button class="btn btn-sm btn-danger" onclick="svcCmd('stop')"><i class="fa fa-stop"></i> {{ _("Stop") }}</button>
+  <button class="btn btn-sm btn-secondary" onclick="svcCmd('stop')"><i class="fa fa-stop"></i> {{ _("Stop") }}</button>
   <button class="btn btn-sm btn-secondary" onclick="svcCmd('restart')"><i class="fa fa-rotate-right"></i> {{ _("Restart") }}</button>
   <button class="btn btn-sm btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import existing") }}</button>
   <button class="btn btn-sm btn-primary" onclick="newExport()"><i class="fa fa-plus"></i> {{ _("Add Export") }}</button>
@@ -53,12 +53,8 @@
           {% endif %}
           <button class="btn btn-sm btn-secondary" onclick="addClient({{ exp.id }})">
             <i class="fa fa-plus"></i> {{ _("Client") }} </button>
-          <button class="btn btn-sm btn-secondary" onclick="editExport({{ exp|tojson|forceescape }})" title="{{ _('Edit') }}">
-            <i class="fa fa-pencil"></i>
-          </button>
-          <button class="btn btn-sm btn-danger" onclick="deleteExport({{ exp.id }})" title="{{ _('Delete') }}">
-            <i class="fa fa-trash"></i>
-          </button>
+          <button class="btn btn-sm btn-secondary" onclick="editExport({{ exp|tojson|forceescape }})"><i class="fa fa-pencil"></i> {{ _("Edit") }}</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteExport({{ exp.id }})"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
         </div>
       </div>
       <div class="card-body">
@@ -72,12 +68,8 @@
                 <td class="font-mono" translate="no">{{ c.host }}</td>
                 <td class="font-mono text-sm" translate="no">{{ c.options }}</td>
                 <td>
-                  <button class="btn btn-sm btn-secondary" onclick="editClient({{ c|tojson|forceescape }})" title="{{ _('Edit') }}">
-                    <i class="fa fa-pencil"></i>
-                  </button>
-                  <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})" title="{{ _('Delete') }}">
-                    <i class="fa fa-trash"></i>
-                  </button>
+                  <button class="btn btn-sm btn-secondary" onclick="editClient({{ c|tojson|forceescape }})"><i class="fa fa-pencil"></i> {{ _("Edit") }}</button>
+                  <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
                 </td>
               </tr>
               {% endfor %}
@@ -101,7 +93,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("Currently Active Exports (exportfs -v)") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="loadActive()"><i class="fa fa-refresh"></i></button>
+        <button class="btn btn-sm btn-secondary" onclick="loadActive()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       </div>
       <div id="active-content" class="card-body"></div>
     </div>
@@ -124,7 +116,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("Preview /etc/exports") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="loadPreview()"><i class="fa fa-refresh"></i></button>
+        <button class="btn btn-sm btn-secondary" onclick="loadPreview()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       </div>
       <div class="card-body">
         <div id="preview-errors"></div>
@@ -156,7 +148,7 @@
         </div>
         <p class="text-sm text-muted mb-3" id="s-running"></p>
         <p class="text-sm text-muted mb-3">{{ _("Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on.") }}</p>
-        <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       </div>
     </section>
   </div>
@@ -366,7 +358,7 @@ async function saveExport() {
 }
 
 async function deleteExport(id) {
-  if (!confirmAction(_('Delete this export and all its clients?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this export and all its clients?'), confirm: _('Delete'), danger: true })) return;
   try { followApply(await del(`/nfs/api/exports/${id}`)); }
   catch (e) { showToast(e.message, 'error'); }
 }
@@ -444,7 +436,7 @@ async function saveClient() {
 }
 
 async function deleteClient(id) {
-  if (!confirmAction(_('Remove this client?'))) return;
+  if (!await confirmDialog({ ask: _('Remove this client?'), confirm: _('Remove'), danger: true })) return;
   try { followApply(await del(`/nfs/api/clients/${id}`)); }
   catch (e) { showToast(e.message, 'error'); }
 }

@@ -70,7 +70,7 @@
           <input class="form-control font-mono" id="s-cron" placeholder="17 3 * * *"></div>
       </div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Renew by itself") }}</label>
-      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
 </div>
@@ -162,8 +162,11 @@ function getCert(renew) {
 }
 
 async function useForWeb() {
-  if (!confirmAction(_('Turn on HTTPS for the web interface with this certificate? ThothNAS restarts, and you confirm '
-    + "the change from the new https address (it is undone by itself if that address doesn't load)."))) return;
+  if (!await confirmDialog({
+    ask: _('Turn on HTTPS for the web interface with this certificate? ThothNAS restarts, and you confirm '
+    + "the change from the new https address (it is undone by itself if that address doesn't load)."),
+    confirm: _('Turn on HTTPS'),
+  })) return;
   try {
     const cur = (await get('/settings/api/server')).values;
     const r = await put('/settings/api/server', { ...cur, use_https: true, ssl_cert: st.cert_file, ssl_key: st.key_file });
@@ -176,7 +179,7 @@ async function useForWeb() {
 }
 
 async function removeCert() {
-  if (!confirmAction(_('Remove the certificate? Programs that use its files lose it.'))) return;
+  if (!await confirmDialog({ ask: _('Remove the certificate? Programs that use its files lose it.'), confirm: _('Remove'), danger: true })) return;
   try { await del('/acme/api/certificate'); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 

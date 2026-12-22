@@ -15,6 +15,7 @@
 {% block content %}
 <div id="pending-bar" hidden></div>
 
+<div data-guard>
 <div class="grid-2" style="align-items:start">
   <section class="card">
     <div class="card-header"><span class="card-title">{{ _("Firewall") }}</span><span id="status"></span></div>
@@ -30,7 +31,7 @@
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-log"> {{ _("Keep a list of refused connections") }}</label>
       <p class="text-muted text-sm hidden" id="self-warn"><i class="fa fa-triangle-exclamation"></i> {% trans %}Your address (<span class="font-mono" id="me"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is.{% endtrans %}</p>
       <div class="flex gap-2">
-        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         <button class="btn btn-secondary" onclick="showRules()"><i class="fa fa-code"></i> {{ _("Show the rules") }}</button>
       </div>
     </div>
@@ -54,9 +55,11 @@
     <tbody id="services"></tbody></table></div>
   <div class="card-body">
     <p class="text-muted text-sm">{% trans %}Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them.{% endtrans %}</p>
-    <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+    <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
   </div>
 </section>
+
+</div>
 
 <section class="card mt-4">
   <div class="card-header"><span class="card-title">{{ _("Other ports") }}</span>
@@ -69,7 +72,7 @@
 
 <section class="card mt-4 hidden" id="blocked-card">
   <div class="card-header"><span class="card-title">{{ _("Refused recently") }}</span>
-    <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+    <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
   <div class="table-wrap"><table>
     <thead><tr><th>{{ _("When") }}</th><th>{{ _("From") }}</th><th>{{ _("To port") }}</th><th>{{ _("Network card") }}</th></tr></thead>
     <tbody id="blocked"></tbody></table></div>
@@ -166,14 +169,14 @@ async function load() {
     tr.innerHTML = `<td><span></span>${r.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}</td>
       <td class="font-mono text-sm"></td><td class="text-sm"></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('span').textContent = r.name;
     tr.children[1].textContent = `${r.ports}/${r.proto === 'both' ? _('tcp+udp') : r.proto}`;
     tr.children[2].textContent = r.source === 'custom' ? r.sources : WHO[r.source];
     tr.querySelector('.e').onclick = () => editRule(r);
-    tr.querySelector('.d').onclick = () => {
-      if (confirmAction(_('Delete the rule {name}?', { name: r.name }))) change(del(`/firewall/api/rules/${r.id}`));
+    tr.querySelector('.d').onclick = async () => {
+      if (await confirmDialog({ ask: _('Delete the rule {name}?', { name: r.name }), confirm: _('Delete'), danger: true })) change(del(`/firewall/api/rules/${r.id}`));
     };
     rb.appendChild(tr);
   });

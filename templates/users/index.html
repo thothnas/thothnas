@@ -43,23 +43,20 @@
               <td><span class="badge badge-success badge-dot">{{ _("Active") }}</span></td>
               <td>
                 {% if not u.system %}
-                <button class="btn btn-sm btn-secondary" onclick="editUser('{{ u.username }}')" title="{{ _('Edit') }}">
-                  <i class="fa fa-pencil"></i>
-                </button>
-                <button class="btn btn-sm btn-secondary" onclick="setPassword('{{ u.username }}')" title="{{ _('Set password') }}">
-                  <i class="fa fa-key"></i>
-                </button>
-                {% endif %}
-                <button class="btn btn-sm btn-secondary" onclick="manageGroups('{{ u.username }}', {{ u.groups|tojson|forceescape }})" title="{{ _('Groups') }}">
-                  <i class="fa fa-users"></i>
-                </button>
-                {% if not u.system %}
+                <button class="btn btn-sm btn-secondary" onclick="editUser('{{ u.username }}')"><i class="fa fa-pencil"></i> {{ _("Edit") }}</button>
+                <button class="btn btn-sm btn-secondary" onclick="setPassword('{{ u.username }}')"><i class="fa fa-key"></i> {{ _("Set password") }}</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false" title="{{ _('More') }}" aria-label="{{ _('More') }}"><i class="fa fa-ellipsis"></i></button>
+                <span hidden>
+                <button class="btn btn-sm btn-secondary" onclick="manageGroups('{{ u.username }}', {{ u.groups|tojson|forceescape }})"><i class="fa fa-users"></i> {{ _("Groups") }}</button>
                 <button class="btn btn-sm btn-warning" onclick="lockUser('{{ u.username }}')" title="{{ _('Lock') }}">
                   <i class="fa fa-lock"></i>
                 </button>
                 <button class="btn btn-sm btn-danger" onclick="deleteUser('{{ u.username }}')" title="{{ _('Delete') }}">
                   <i class="fa fa-trash"></i>
                 </button>
+                </span>
+                {% else %}
+                <button class="btn btn-sm btn-secondary" onclick="manageGroups('{{ u.username }}', {{ u.groups|tojson|forceescape }})"><i class="fa fa-users"></i> {{ _("Groups") }}</button>
                 {% endif %}
               </td>
             </tr>
@@ -99,9 +96,7 @@
               </td>
               <td>
                 {% if not g.system %}
-                <button class="btn btn-sm btn-danger" onclick="deleteGroup('{{ g.name }}')" title="{{ _('Delete') }}">
-                  <i class="fa fa-trash"></i>
-                </button>
+                <button class="btn btn-sm btn-danger" onclick="deleteGroup('{{ g.name }}')"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
                 {% endif %}
               </td>
             </tr>
@@ -397,7 +392,7 @@ async function submitPassword() {
 }
 
 async function lockUser(username) {
-  if (!confirmAction(_('Lock account: {name}?', { name: username }))) return;
+  if (!await confirmDialog({ ask: _('Lock account: {name}?', { name: username }), confirm: _('Lock') })) return;
   const r = await post(`/users/api/users/${username}/lock`);
   showToast(r.ok ? _('Account locked') : r.stderr, r.ok ? 'success' : 'error');
 }
@@ -481,7 +476,7 @@ function afterDelete(r, done, row) {
 }
 
 async function deleteGroup(name) {
-  if (!confirmAction(_('Delete group: {name}?', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete group: {name}?', { name }), confirm: _('Delete'), danger: true })) return;
   try {
     const r = await del(`/users/api/groups/${name}`);
     afterDelete(r, _('Group deleted'), document.querySelector(`button[onclick="deleteGroup('${name}')"]`)?.closest('tr'));
@@ -506,8 +501,8 @@ async function loadRoles() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><strong class="n"></strong><div class="text-muted text-sm d"></div></td><td class="g"></td>
       <td class="text-sm m"></td><td class="text-sm s"></td><td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        ${r.builtin ? '' : `<button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`}</div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        ${r.builtin ? '' : `<button class="btn btn-sm btn-danger x"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`}</div></td>`;
     tr.querySelector('.n').textContent = r.name;
     tr.querySelector('.d').textContent = r.description || '';
     tr.querySelector('.g').textContent = r.groups.map(g => r.missing_groups.includes(g) ? _('{group} (gone)', { group: g }) : g).join(', ') || '—';
@@ -515,7 +510,10 @@ async function loadRoles() {
     tr.querySelector('.s').textContent = Object.entries(r.grants).map(([s, l]) => `${label(s)}: ${LEVEL_LABEL[l] || l}`).join(', ') || _('nothing yet');
     tr.querySelector('.e').onclick = () => editRole(r);
     tr.querySelector('.x')?.addEventListener('click', async () => {
-      if (!confirmAction(_("Delete the role {name}? Its groups' members lose what it gave them at once.", { name: r.name }))) return;
+      if (!await confirmDialog({
+        ask: _("Delete the role {name}? Its groups' members lose what it gave them at once.", { name: r.name }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/roles/api/roles/${r.id}`); loadRoles(); } catch (e) { showToast(e.message, 'error'); }
     });
     tb.appendChild(tr);

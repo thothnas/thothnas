@@ -49,23 +49,24 @@
           </td>
           <td><div class="row-actions">
             {% if p.mounted %}
-            <button class="needs-manage btn btn-sm btn-danger" onclick="unmount({{ p.id }})" title="{{ _('Unmount') }}">
+            <button class="needs-manage btn btn-sm btn-secondary" onclick="unmount({{ p.id }})" title="{{ _('Unmount') }}">
               <i class="fa fa-eject"></i> {{ _("Unmount") }} </button>
             {% else %}
             <button class="needs-manage btn btn-sm btn-success" onclick="mount({{ p.id }})" title="{{ _('Mount') }}">
               <i class="fa fa-play"></i> {{ _("Mount") }} </button>
             {% endif %}
-            <button class="needs-manage btn btn-sm btn-secondary" onclick="editPool({{ p|tojson|forceescape }})" title="{{ _('Edit') }}">
-              <i class="fa fa-pencil"></i>
-            </button>
-            <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" onchange="more(this, {{ p|tojson|forceescape }})">
+            <button class="needs-manage btn btn-sm btn-secondary" onclick="editPool({{ p|tojson|forceescape }})"><i class="fa fa-pencil"></i> {{ _("Edit") }}</button>
+            <button type="button" class="needs-manage btn btn-sm btn-secondary" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false" title="{{ _('More') }}" aria-label="{{ _('More') }}"><i class="fa fa-ellipsis"></i></button>
+            <span hidden>
+            <select class="needs-manage" onchange="more(this, {{ p|tojson|forceescape }})">
               <option value="">{{ _("More…") }}</option>
               <option value="restart">{{ _("Restart") }}</option>
               {% if p.branches|length > 1 %}<option value="remove">{{ _("Remove a folder…") }}</option>{% endif %}
               <option value="balance">{{ _("Balance") }}</option>
               <option value="dedup">{{ _("Remove duplicates…") }}</option>
-              <option value="delete"{% if p.users %} disabled{% endif %}>{{ _("Delete") }}{% if p.users %} {{ _("(in use)") }}{% endif %}</option>
+              <option class="danger" data-icon="fa-trash" value="delete"{% if p.users %} disabled{% endif %}>{{ _("Delete") }}{% if p.users %} {{ _("(in use)") }}{% endif %}</option>
             </select>
+            </span>
           </div></td>
         </tr>
         <tr class="branch-row" id="branch-row-{{ p.id }}" hidden>
@@ -294,7 +295,10 @@ async function savePool() {
 }
 
 async function deletePool(p) {
-  if (!confirmAction(_('Delete pool {name}? It is unmounted first; the files on the disks stay.', { name: p.name }))) return;
+  if (!await confirmDialog({
+    ask: _('Delete pool {name}? It is unmounted first; the files on the disks stay.', { name: p.name }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try {
     await del(`/mergerfs/api/pools/${p.id}`);
     showToast(_('Pool deleted'), 'success');
@@ -390,7 +394,7 @@ async function poolAction(id, action, title, done) {
 function mount(id) { poolAction(id, 'mount', _('Mounting the pool'), _('Pool mounted')); }
 
 async function unmount(id) {
-  if (!confirmAction(_('Unmount this pool?'))) return;
+  if (!await confirmDialog({ ask: _('Unmount this pool?'), confirm: _('Unmount') })) return;
   const r = await post(`/mergerfs/api/pools/${id}/unmount`);
   showToast(r.ok ? _('Unmounted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
   if (r.ok) setTimeout(() => location.reload(), 600);
@@ -414,18 +418,24 @@ function openRemove(p) {
   openModal('remove-modal');
 }
 
-function removeFolder() {
+async function removeFolder() {
   const id = field('remove-id').value, path = field('remove-path').value;
   const deleteSource = field('remove-delete').checked;
-  if (!confirmAction(_('Remove {path} from the pool and copy its files onto the other folders?', { path }) +
-      (deleteSource ? ' ' + _('Each file is deleted from it once copied.') : ''))) return;
+  if (!await confirmDialog({
+    ask: _('Remove {path} from the pool and copy its files onto the other folders?', { path }) +
+      (deleteSource ? ' ' + _('Each file is deleted from it once copied.') : ''),
+    confirm: deleteSource ? _('Remove and move the files') : _('Remove'), danger: deleteSource,
+  })) return;
   closeModal('remove-modal');
   runTask(`/mergerfs/api/pools/${id}/remove-branch`, { path, delete_source: deleteSource },
           _('Remove {name}', { name: path }), ok => { if (ok) setTimeout(() => location.reload(), 1500); });
 }
 
-function balance(p) {
-  if (!confirmAction(_('Move files between the disks of {name} until they are about equally full? This can take hours.', { name: p.name }))) return;
+async function balance(p) {
+  if (!await confirmDialog({
+    ask: _('Move files between the disks of {name} until they are about equally full? This can take hours.', { name: p.name }),
+    confirm: _('Start'),
+  })) return;
   runTask(`/mergerfs/api/pools/${p.id}/tool`, { tool: 'balance' }, _('Balance {name}', { name: p.name }));
 }
 
@@ -436,9 +446,9 @@ function openDedup(p) {
   openModal('dedup-modal');
 }
 
-function dedup() {
+async function dedup() {
   const id = field('dedup-id').value, practice = field('dedup-practice').checked;
-  if (!practice && !confirmAction(_('Delete the duplicate copies? This cannot be undone.'))) return;
+  if (!practice && !await confirmDialog({ ask: _('Delete the duplicate copies? This cannot be undone.'), confirm: _('Delete'), danger: true })) return;
   closeModal('dedup-modal');
   runTask(`/mergerfs/api/pools/${id}/tool`, { tool: 'dedup', keep: field('dedup-keep').value, practice },
           practice ? _('Remove duplicates (practice run)') : _('Remove duplicates'));

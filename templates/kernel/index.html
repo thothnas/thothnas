@@ -189,7 +189,7 @@ async function loadKernels() {
       <button class="btn btn-sm btn-secondary" onclick="setBoot(${i}, false)" title="${esc(_('Boot this entry by default'))}">${esc(_('Set boot'))}</button>
       <button class="btn btn-sm btn-secondary" onclick="setBoot(${i}, true)" title="${esc(_('Boot this entry on the next boot only'))}">${esc(_('Boot once'))}</button>
       ${k.removable ? `<button class="btn btn-sm btn-danger" onclick="deleteKernel(${i})" title="${esc(_("Remove this kernel's packages"))}">
-        <i class="fa fa-trash"></i></button>` : ''}
+        <i class="fa fa-trash"></i> ${esc(_('Remove'))}</button>` : ''}
     </div></td>
   </tr>`).join('');
 }
@@ -204,7 +204,10 @@ async function setBoot(i, once) {
 }
 
 async function unsetDefault() {
-  if (!confirmAction(_('Unset the default kernel? GRUB boots its first entry, normally the newest kernel, and any boot family or boot-once choice is cleared.'))) return;
+  if (!await confirmDialog({
+    ask: _('Unset the default kernel? GRUB boots its first entry, normally the newest kernel, and any boot family or boot-once choice is cleared.'),
+    confirm: _('Unset'),
+  })) return;
   try {
     await post('/kernel/api/unset');
     showToast(_('Default unset'), 'success');
@@ -282,11 +285,11 @@ function installProxmox() {
   runTask('/kernel/api/proxmox/install', { series }, _('Install Proxmox kernel {series}', { series }), loadKernels);
 }
 
-function installDebian(pkg) {
+async function installDebian(pkg) {
   const msg = pkg === 'linux-image-amd64'
     ? _('Install (or reinstall) the Debian kernel? The default kernel is unset, so GRUB boots the newest kernel.')
     : _('Install (or reinstall) the Debian kernel headers?');
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Install') })) return;
   runTask('/kernel/api/debian/install', { package: pkg }, _('Install {name}', { name: pkg }), loadKernels);
 }
 
@@ -313,8 +316,8 @@ async function loadTools() {
   }
 }
 
-function toolAction(id, action, name) {
-  if (action === 'remove' && !confirmAction(_('Remove {name} and its GRUB entry?', { name }))) return;
+async function toolAction(id, action, name) {
+  if (action === 'remove' && !await confirmDialog({ ask: _('Remove {name} and its GRUB entry?', { name }), confirm: _('Remove'), danger: true })) return;
   runTask(`/kernel/api/tools/${encodeURIComponent(id)}/${action}`, {}, action === 'remove' ? _('Remove {name}', { name }) : _('Install {name}', { name }), loadTools);
 }
 
@@ -333,11 +336,14 @@ async function loadWrite() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function writeIso() {
+async function writeIso() {
   const iso = document.getElementById('write-iso').value;
   const device = document.getElementById('write-device').value;
   if (!iso || !device) return;
-  if (!confirmAction(_('This ERASES everything on {device} and writes {iso} to it. Continue?', { device, iso: iso.split('/').pop() }))) return;
+  if (!await confirmDialog({
+    ask: _('This ERASES everything on {device} and writes {iso} to it. Continue?', { device, iso: iso.split('/').pop() }),
+    title: _('Write ISO to {device}', { device }), type: device, confirm: _('Write'), danger: true,
+  })) return;
   runTask('/kernel/api/write-iso', { iso, device }, _('Write ISO to {device}', { device }), loadWrite);
 }
 

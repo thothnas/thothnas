@@ -49,7 +49,7 @@
           <p class="text-sm text-muted mb-3" id="s-listen"></p>
           <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Extra options") }}</summary>
             <textarea class="form-control font-mono mt-2" id="s-extra" rows="3" placeholder="{{ _('timeout = 600') }}"></textarea></details>
-          <button class="needs-manage btn btn-primary" onclick="saveServer()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="needs-manage btn btn-primary" data-save onclick="saveServer()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           <p class="text-sm text-muted mt-3" id="server-hint"></p>
         </div>
       </section>
@@ -269,7 +269,10 @@ function renderJobs() {
         () => runTask(`/rsync/api/jobs/${j.id}/run`, { dryrun: true }, _('rsync (trial run): {name}', { name: j.name }), load)],
       ['fa-pencil', _('Edit'), 'btn-secondary', () => editJob(j)],
       ['fa-trash', _('Delete'), 'btn-danger', async () => {
-        if (!confirmAction(_('Delete the job {name}? Files already copied stay.', { name: j.name }))) return;
+        if (!await confirmDialog({
+          ask: _('Delete the job {name}? Files already copied stay.', { name: j.name }),
+          confirm: _('Delete'), danger: true,
+        })) return;
         try { await del(`/rsync/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
       }],
     ]));
@@ -318,7 +321,7 @@ function renderServer() {
     td.appendChild(actions([
       ['fa-key', _('Set password'), 'btn-secondary', () => editUser(u)],
       ['fa-trash', _('Delete'), 'btn-danger', async () => {
-        if (!confirmAction(_('Delete the rsync server user {name}?', { name: u }))) return;
+        if (!await confirmDialog({ ask: _('Delete the rsync server user {name}?', { name: u }), confirm: _('Delete'), danger: true })) return;
         try { await followTask((await del(`/rsync/api/users/${encodeURIComponent(u)}`)).task, _('rsync server'), load); }
         catch (e) { showToast(e.message, 'error'); }
       }],
@@ -344,7 +347,10 @@ function renderServer() {
     td.appendChild(actions([
       ['fa-pencil', _('Edit'), 'btn-secondary', () => editModule(m)],
       ['fa-trash', _('Delete'), 'btn-danger', async () => {
-        if (!confirmAction(_('Delete the module {name}? The folder and its files stay.', { name: m.name }))) return;
+        if (!await confirmDialog({
+          ask: _('Delete the module {name}? The folder and its files stay.', { name: m.name }),
+          confirm: _('Delete'), danger: true,
+        })) return;
         try { await followTask((await del(`/rsync/api/modules/${m.id}`)).task, _('rsync server'), load); }
         catch (e) { showToast(e.message, 'error'); }
       }],

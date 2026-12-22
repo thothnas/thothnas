@@ -105,9 +105,9 @@ async function load() {
         ? ` <span class="badge badge-warning" title="${esc(_("This disk doesn't support some of these settings; see the log"))}">${esc(_('some unsupported'))}</span>` : ''}</td>
       <td>${nowCell(d)}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        ${d.connected ? `<button class="btn btn-sm btn-secondary z needs-manage" title="${esc(_('Put to sleep now'))}"><i class="fa fa-moon"></i></button>` : ''}
-        ${d.connected ? `<button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>` : ''}
-        ${s ? `<button class="btn btn-sm btn-danger r needs-manage" title="${esc(_('Remove its settings'))}"><i class="fa fa-rotate-left"></i></button>` : ''}</div></td>`;
+        ${d.connected ? `<button class="btn btn-sm btn-secondary z needs-manage" title="${esc(_('Put to sleep now'))}"><i class="fa fa-moon"></i> ${esc(_('Sleep now'))}</button>` : ''}
+        ${d.connected ? `<button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>` : ''}
+        ${s ? `<button class="btn btn-sm btn-danger r needs-manage" title="${esc(_('Remove its settings'))}"><i class="fa fa-rotate-left"></i> ${esc(_('Remove'))}</button>` : ''}</div></td>`;
     tr.querySelector('.d-name').textContent = d.model || d.devicefile;
     tr.querySelector('.d-info').textContent = d.connected
       ? [d.path, fmtBytes(d.size), d.rotational ? _('hard disk') : 'SSD', d.usb ? 'USB' : ''].filter(Boolean).join(' · ')
@@ -150,7 +150,10 @@ async function saveDisk() {
 }
 
 async function resetDisk(d) {
-  if (!confirmAction(_('Remove the power settings of {disk}? The disk keeps the ones it has until it next loses power.', { disk: d.model || d.devicefile }))) return;
+  if (!await confirmDialog({
+    ask: _('Remove the power settings of {disk}? The disk keeps the ones it has until it next loses power.', { disk: d.model || d.devicefile }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try { const r = await del(`/spindown/api/disks/${d.settings.id}`); followTask(r.task, _('Disk power settings'), load); }
   catch (e) { showToast(e.message, 'error'); }
 }

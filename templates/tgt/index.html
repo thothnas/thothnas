@@ -130,8 +130,8 @@ async function load() {
     tr.innerHTML = `<td translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm"></td>
       <td>${t.sessions.length ? `<span class="badge badge-dot badge-success">${t.sessions.length}</span>` : '<span class="text-muted">–</span>'}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">${t.enabled ? '' : `<span class="badge badge-muted">${esc(_('disabled'))}</span>`}
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = t.name;
     tr.children[1].textContent = t.iqn;
     tr.children[2].textContent = t.backing.split(',').join('\n');
@@ -147,7 +147,7 @@ async function load() {
     tr.innerHTML = `<td class="font-mono text-sm" translate="no"></td><td>${im.size === null ? `<span class="badge badge-danger">${esc(_('missing'))}</span>` : fmtBytes(im.size)}</td>
       <td>${im.used ? fmtBytes(im.used) : ''}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary g">${esc(_('Grow…'))}</button><button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary g">${esc(_('Grow…'))}</button><button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = im.path;
     tr.querySelector('.g').onclick = () => growImage(im);
     tr.querySelector('.d').onclick = () => delImage(im);
@@ -205,9 +205,12 @@ async function saveTarget() {
                  backing: [...document.querySelectorAll('#t-backing input:checked')].map(c => c.value).join(',') };
   // tgt applies a change to a target in use by disconnecting its initiators;
   // LIO refuses it (the server says why)
-  if (editing && editing.sessions.length && st.backend !== 'lio' && !confirmAction(body.enabled
+  if (editing && editing.sessions.length && st.backend !== 'lio' && !await confirmDialog({
+    ask: body.enabled
       ? _('Initiators are connected to {name}. Saving disconnects them for a moment to apply the change; they connect again by themselves.', { name: editing.name })
-      : _('Initiators are connected to {name}. Turning it off disconnects them.', { name: editing.name }))) return;
+      : _('Initiators are connected to {name}. Turning it off disconnects them.', { name: editing.name }),
+    title: _('Edit {name}', { name: editing.name }), confirm: _('Save'),
+  })) return;
   try {
     const r = editing ? await put(`/tgt/api/targets/${editing.id}`, body) : await post('/tgt/api/targets', body);
     closeModal('target-modal'); followTask(r.task, _('iSCSI targets'), load);
@@ -215,8 +218,11 @@ async function saveTarget() {
 }
 
 async function delTarget(t) {
-  if (!confirmAction(t.sessions.length && st.backend !== 'lio' ? _('Delete target {name}? Connected initiators lose it. Its images and devices are not touched.', { name: t.name })
-                                       : _('Delete target {name}? Its images and devices are not touched.', { name: t.name }))) return;
+  if (!await confirmDialog({
+    ask: t.sessions.length && st.backend !== 'lio' ? _('Delete target {name}? Connected initiators lose it. Its images and devices are not touched.', { name: t.name })
+                                       : _('Delete target {name}? Its images and devices are not touched.', { name: t.name }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try { const r = await del(`/tgt/api/targets/${t.id}`); followTask(r.task, _('iSCSI targets'), load); }
   catch (e) { showToast(e.message, 'error'); }
 }
@@ -246,7 +252,10 @@ async function saveSettings() {
   const lio = choice === 'lio' || (choice === 'auto' && st.tgt_problem && !st.lio_problem);
   const switching = (lio ? 'lio' : 'tgt') !== st.backend;
   if (switching && st.active && st.backend !== 'lio' && st.targets.some(t => t.sessions.length)
-      && !confirmAction(_('Computers are connected. Switching disconnects them for a moment; they connect again by themselves.'))) {
+      && !await confirmDialog({
+        ask: _('Computers are connected. Switching disconnects them for a moment; they connect again by themselves.'),
+        confirm: _('Switch'),
+      })) {
     document.getElementById('s-backend').value = st.settings.backend;
     return;
   }
@@ -268,7 +277,7 @@ async function createImage() {
 }
 
 async function growImage(im) {
-  const add = prompt(_('Grow {path} by how many GB?', { path: im.path }), '10');
+  const add = await promptDialog({ ask: _('Grow {path} by how many GB?', { path: im.path }), type: 'number', value: 10, min: 0, confirm: _('Grow') });
   if (!add) return;
   try {
     const r = await post(`/tgt/api/images/${im.id}/grow`, { add_gb: add });
@@ -280,9 +289,12 @@ async function growImage(im) {
 }
 
 async function delImage(im) {
-  if (!confirmAction(_('Stop tracking {path}?', { path: im.path }))) return;
-  const file = confirm(_('Also delete the image file and everything in it? (OK deletes it, Cancel keeps it)'));
-  try { await del(`/tgt/api/images/${im.id}${file ? '?file=1' : ''}`); load(); }
+  const what = await confirmDialog({
+    ask: _('Stop tracking {path}?', { path: im.path }), message: _('Its image file can stay, or be deleted with everything in it.'),
+    buttons: [{ value: 'keep', label: _('Remove, keep the file') }, { value: 'delete', label: _('Remove and delete the file'), danger: true }],
+  });
+  if (!what) return;
+  try { await del(`/tgt/api/images/${im.id}${what === 'delete' ? '?file=1' : ''}`); load(); }
   catch (e) { showToast(e.message, 'error'); }
 }
 

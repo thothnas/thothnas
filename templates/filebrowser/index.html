@@ -155,7 +155,7 @@
   <section class="card mb-4">
     <div class="card-header"><span class="card-title">{{ _("Links") }}</span>
       <div class="flex gap-2"><button class="btn btn-sm btn-secondary" onclick="deleteExpired()"><i class="fa fa-broom"></i> {{ _("Remove expired") }}</button>
-        <button class="btn btn-sm btn-secondary" onclick="loadShares()"><i class="fa fa-refresh"></i></button></div></div>
+        <button class="btn btn-sm btn-secondary" onclick="loadShares()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div></div>
     <div class="table-wrap"><table>
       <thead><tr><th>{{ _("Shared") }}</th><th>{{ _("Link") }}</th><th>{{ _("Expires") }}</th><th>{{ _("Downloads") }}</th><th></th></tr></thead>
       <tbody id="share-rows"></tbody></table></div>
@@ -193,7 +193,7 @@
         sandboxed server that can only read what's shared. Use HTTPS when links are reachable from the internet; with a
         password, wrong guesses are rate limited. Only files and folders under /srv, /mnt, /media, /home and /export can
         be shared.{% endtrans %}</p>
-      <button class="btn btn-primary" onclick="saveShareSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="saveShareSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
   {% endif %}
@@ -252,7 +252,7 @@
         <input class="form-control font-mono" id="dup-cron" placeholder="0 3 * * 0"></div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="dup-notify"> {{ _("Send what a scheduled scan found as a notification") }}</label>
       <div class="flex gap-2">
-        <button class="btn btn-secondary" onclick="dupSave()">{{ _("Save") }}</button>
+        <button class="btn btn-secondary" data-save onclick="dupSave()">{{ _("Save") }}</button>
         <button class="btn btn-primary" onclick="dupScan()"><i class="fa fa-magnifying-glass"></i> {{ _("Scan now") }}</button>
       </div>
     </div>
@@ -301,15 +301,6 @@
 </div>
 </div>
 
-<!-- Item actions -->
-<div class="modal-backdrop" id="more-modal">
-  <div class="modal" style="max-width:420px">
-    <div class="modal-header"><span class="modal-title font-mono" id="more-title" translate="no"></span>
-      <button class="modal-close" onclick="closeModal('more-modal')">&times;</button></div>
-    <div class="modal-body"><div id="more-actions" style="display:grid;gap:6px"></div></div>
-  </div>
-</div>
-
 <!-- Share -->
 <div class="modal-backdrop" id="share-modal">
   <div class="modal" style="max-width:520px">
@@ -332,7 +323,7 @@
       </div>
       <div id="share-result" class="hidden">
         <div class="flex gap-2 mb-3"><input class="form-control font-mono" id="sh-url" readonly onclick="this.select()">
-          <button class="btn btn-primary" onclick="copyText(document.getElementById('sh-url').value)"><i class="fa fa-copy"></i></button></div>
+          <button class="btn btn-primary" onclick="copyText(document.getElementById('sh-url').value)" title="{{ _('Copy') }}" aria-label="{{ _('Copy') }}"><i class="fa fa-copy"></i></button></div>
         <p class="text-sm hidden" id="sh-off"><i class="fa fa-triangle-exclamation"></i> {{ _("The share link server is off, so the link won't open yet.") }}
           {% if is_admin %}{{ _("Turn it on in the Share links tab.") }}{% else %}{{ _("An administrator can turn it on.") }}{% endif %}</p>
       </div>
@@ -615,10 +606,8 @@ function renderEntries(data) {
       <td class="text-muted text-sm">${esc(e.mtime)}</td>
       <td class="font-mono text-sm">${esc(e.mode)}</td>
       <td style="white-space:nowrap">
-        <button class="btn btn-sm btn-secondary dl" title="${esc(e.is_dir ? _('Download as ZIP') : _('Download'))}"><i class="fa ${e.is_dir ? 'fa-file-zipper' : 'fa-download'}"></i></button>
-        <button class="btn btn-sm btn-secondary sh" title="${esc(_('Share link'))}"><i class="fa fa-share-nodes"></i></button>
-        <button class="btn btn-sm btn-secondary mo" title="${esc(_('More'))}"><i class="fa fa-ellipsis"></i></button>
-        <button class="btn btn-sm btn-danger rm" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        <button class="btn btn-sm btn-secondary dl" title="${esc(e.is_dir ? _('Download as ZIP') : _('Download'))}"><i class="fa ${e.is_dir ? 'fa-file-zipper' : 'fa-download'}"></i> ${esc(_('Download'))}</button>
+        <button class="btn btn-sm btn-secondary mo" title="${esc(_('More'))}" aria-label="${esc(_('More'))}" aria-haspopup="menu" aria-expanded="false"><i class="fa fa-ellipsis"></i></button>
       </td>`;
     const nm = tr.querySelector('.nm');
     nm.textContent = e.name;
@@ -627,9 +616,7 @@ function renderEntries(data) {
     tr.querySelector('.dl').onclick = () => e.is_dir
       ? download(`/filebrowser/api/zip?path=${encodeURIComponent(e.path)}`, `${e.name}.zip`)
       : download(`/filebrowser/api/download?path=${encodeURIComponent(e.path)}`, e.name);
-    tr.querySelector('.sh').onclick = () => openShare(e);
-    tr.querySelector('.mo').onclick = () => openMore(e);
-    tr.querySelector('.rm').onclick = () => deleteEntry(e.path, String(e.is_dir));
+    tr.querySelector('.mo').onclick = ev => openMore(ev.currentTarget, e);
     tbody.appendChild(tr);
   });
 
@@ -690,8 +677,11 @@ async function doRename() {
 
 async function deleteEntry(path, isDir) {
   const name = path.split('/').pop();
-  if (!confirmAction(isDir === 'true' ? _('Delete folder and all its contents: {name}?', { name })
-                                      : _('Delete file: {name}?', { name }))) return;
+  if (!await confirmDialog({
+    ask: isDir === 'true' ? _('Delete folder and all its contents: {name}?', { name })
+                                      : _('Delete file: {name}?', { name }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try {
     await post('/filebrowser/api/delete', { path });
     showToast(_('Deleted'), 'success');
@@ -847,7 +837,7 @@ async function locateSearch() {
     } else if (r.deletable) {
       tr.children[0].innerHTML = '<input type="checkbox" class="loc-pick">';
       tr.querySelector('.loc-pick').onchange = locatePickChanged;
-      tr.children[2].innerHTML = `<button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`;
+      tr.children[2].innerHTML = `<button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`;
       tr.querySelector('button').onclick = () => locateDelete([r.path]);
     }
     rows.appendChild(tr);
@@ -877,8 +867,11 @@ function locateSelectAll(on) {
 
 async function locateDelete(paths) {
   if (!paths.length) return;
-  if (!confirmAction(paths.length === 1 ? _('Delete {path}? It cannot be brought back.', { path: paths[0] })
-                     : _n('Delete these {n} files? They cannot be brought back.', 'Delete these {n} files? They cannot be brought back.', paths.length))) return;
+  if (!await confirmDialog({
+    ask: paths.length === 1 ? _('Delete {path}? It cannot be brought back.', { path: paths[0] })
+                     : _n('Delete these {n} files? They cannot be brought back.', 'Delete these {n} files? They cannot be brought back.', paths.length),
+    confirm: _('Delete'), danger: true,
+  })) return;
   let r;
   try { r = await post('/filetools/api/locate/delete', { paths }); }
   catch (e) { showToast(e.message, 'error'); return; }
@@ -979,7 +972,7 @@ async function cleanShow(mountpoint) {
     tr.innerHTML = `<td class="font-mono text-sm" style="word-break:break-all"><a href="#" title="${esc(_('Show in Browse'))}" translate="no"></a></td>
       <td class="text-sm text-muted" style="white-space:nowrap"></td>
       <td class="text-sm" style="text-align:right;white-space:nowrap">${fmtBytes(f.size)}</td>
-      <td style="width:1%"><button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+      <td style="width:1%"><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></td>`;
     const a = tr.querySelector('a');
     a.textContent = f.path;
     a.onclick = ev => {
@@ -990,7 +983,10 @@ async function cleanShow(mountpoint) {
     tr.children[1].textContent = new Date(f.mtime * 1000).toLocaleDateString()
       + (f.links > 1 ? ' · ' + _('{n} names, deleting one frees nothing', { n: f.links }) : '');
     tr.querySelector('button').onclick = async () => {
-      if (!confirmAction(_('Delete {path} ({size})? It cannot be brought back.', { path: f.path, size: fmtBytes(f.size) }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete {path} ({size})? It cannot be brought back.', { path: f.path, size: fmtBytes(f.size) }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await post('/filebrowser/api/delete', { path: f.path }); tr.remove(); showToast(_('Deleted'), 'success'); }
       catch (e) { showToast(e.message, 'error'); }
     };
@@ -998,14 +994,17 @@ async function cleanShow(mountpoint) {
   });
 }
 
-function cleanApply() {
+async function cleanApply() {
   const ids = [...document.querySelectorAll('#clean-items .pick:checked')].map(c => c.value);
   if (!ids.length) { showToast(_('Select at least one thing to clean'), 'error'); return; }
   const picked = cleanItems.filter(i => ids.includes(i.id));
   const bytes = picked.reduce((n, i) => n + i.size, 0);
-  if (!confirmAction(_('Clean up {path} (about {size})?', { path: cleanMount, size: fmtBytes(bytes) }) + '\n\n'
+  if (!await confirmDialog({
+    ask: _('Clean up {path} (about {size})?', { path: cleanMount, size: fmtBytes(bytes) }) + '\n\n'
                      + picked.map(i => `• ${i.title}: ${i.action}`).join('\n')
-                     + '\n\n' + _('Deleted files cannot be brought back.'))) return;
+                     + '\n\n' + _('Deleted files cannot be brought back.'),
+    confirm: _('Clean up'), danger: true,
+  })) return;
   runTask('/cleanup/api/clean', { mountpoint: cleanMount, items: ids }, _('Clean up {path}', { path: cleanMount }), cleanLoad);
 }
 
@@ -1120,7 +1119,7 @@ function dupPickKeeper(g) {
 
 function dupSelectAll(on) { dupShown.forEach(g => { g.row.querySelector('.pick').checked = on; }); }
 
-function dupApply() {
+async function dupApply() {
   const action = document.getElementById('dup-action').value;
   const picks = dupShown.filter(g => g.row.querySelector('.pick').checked).map(g => {
     const r = document.querySelector(`input[name="dup-keep-${g.id}"]:checked`);
@@ -1135,13 +1134,13 @@ function dupApply() {
     hardlink: _('Hard-link {copies} copies ({size}) in {sets} sets? The file marked "keep" in each set stays as it is.', vars),
     reflink: _('Share the data of {copies} copies ({size}) in {sets} sets? The file marked "keep" in each set stays as it is.', vars),
   }[action];
-  if (!confirmAction(ask)) return;
+  if (!await confirmDialog({ ask: ask, confirm: action === 'delete' ? _('Delete') : _('Apply'), danger: action === 'delete' })) return;
   runTask('/dedupe/api/act', { action, groups: picks.map(p => ({ id: p.id, keep: p.keep })) },
           { delete: _('Delete duplicate copies'), hardlink: _('Hard-link duplicate copies'), reflink: _('Share data between duplicate copies') }[action], dupLoad);
 }
 
 async function dupClear() {
-  if (!confirmAction(_('Clear the scan results? No files are touched.'))) return;
+  if (!await confirmDialog({ ask: _('Clear the scan results? No files are touched.'), confirm: _('Clear') })) return;
   try { await del('/dedupe/api/results'); dupLoad(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1157,8 +1156,8 @@ async function loadSymlinks() {
       <td>${!l.enabled ? `<span class="badge badge-muted">${esc(_('disabled'))}</span>` : l.broken ? `<span class="badge badge-danger">${esc(_('target missing'))}</span>`
         : l.exists ? `<span class="badge badge-dot badge-success">${esc(_('ok'))}</span>` : `<span class="badge badge-warning">${esc(_('link missing'))}</span>`}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary" onclick="editLink(${l.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger" onclick="deleteLink(${l.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary" onclick="editLink(${l.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteLink(${l.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = l.dest;
     tr.children[1].textContent = l.source;
     rows.appendChild(tr);
@@ -1184,7 +1183,7 @@ async function saveLink() {
 }
 
 async function deleteLink(id) {
-  if (!confirmAction(_('Remove this symlink? What it points to is not touched.'))) return;
+  if (!await confirmDialog({ ask: _('Remove this symlink? What it points to is not touched.'), confirm: _('Remove'), danger: true })) return;
   try { await del(`/filetools/api/symlinks/${id}`); loadSymlinks(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1220,10 +1219,13 @@ async function permsTab() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function resetPerms() {
+async function resetPerms() {
   const body = { path: document.getElementById('rp-path').value, mode: document.getElementById('rp-mode').value,
                  group: document.getElementById('rp-group').value, clear_acls: document.getElementById('rp-acl').checked };
-  if (!confirmAction(_("Make everything in {path} owned by root:{group} with mode {mode}? This can't be undone.", body))) return;
+  if (!await confirmDialog({
+    ask: _("Make everything in {path} owned by root:{group} with mode {mode}? This can't be undone.", body),
+    confirm: _('Reset'), danger: true,
+  })) return;
   runTask('/filetools/api/resetperms', body, _('Reset permissions of {path}', body));
 }
 
@@ -1254,9 +1256,9 @@ function preview(e) {
   else download(`/filebrowser/api/download?path=${encodeURIComponent(e.path)}`, e.name);
 }
 
-function openMore(e) {
-  document.getElementById('more-title').textContent = e.name;
+function openMore(btn, e) {
   const acts = [
+    ['fa-share-nodes', _('Share link'), () => openShare(e)],
     ['fa-pencil', _('Rename'), () => openRename(e.path, e.name)],
     ['fa-copy', _('Copy to…'), () => openCopy(e, 'copy')],
     ['fa-arrow-right-to-bracket', _('Move to…'), () => openCopy(e, 'move')],
@@ -1268,17 +1270,8 @@ function openMore(e) {
   if (!e.is_dir && PREVIEW_RE.test(e.name)) acts.push(['fa-eye', _('Open in a new tab'), () => preview(e)]);
   if (e.is_dir) acts.push(['fa-chart-pie', _('Sizes inside'), () => openSizes(e.path)]);
   acts.push(['fa-circle-info', _('Properties'), () => openProps(e.path)]);
-  const box = document.getElementById('more-actions');
-  box.innerHTML = '';
-  acts.forEach(([icon, label, fn]) => {
-    const b = document.createElement('button');
-    b.className = 'btn btn-secondary';
-    b.style.justifyContent = 'flex-start';
-    b.innerHTML = `<i class="fa ${icon}" style="width:18px"></i> ${esc(label)}`;
-    b.onclick = () => { closeModal('more-modal'); fn(); };
-    box.appendChild(b);
-  });
-  openModal('more-modal');
+  actionMenu(btn, [...acts.map(([icon, label, run]) => ({ icon, label, run })),
+    { icon: 'fa-trash', label: _('Delete'), danger: true, run: () => deleteEntry(e.path, String(e.is_dir)) }]);
 }
 
 let copyItem = null, copyMode = 'copy';
@@ -1329,11 +1322,12 @@ async function saveEditor() {
   try {
     const r = await put('/filebrowser/api/text', { path: editPath, content: document.getElementById('edit-text').value, mtime: editMtime });
     editMtime = r.mtime; editDirty = false;
+    fieldsSaved(document.getElementById('edit-modal'));
     showToast(_('Saved'), 'success');
   } catch (e) { showToast(e.message, 'error'); }
 }
-function closeEditor() {
-  if (editDirty && !confirmAction(_('Close without saving your changes?'))) return;
+async function closeEditor() {
+  if (editDirty && !await confirmDialog({ ask: _('Close without saving your changes?'), confirm: _('Discard'), danger: true })) return;
   closeModal('edit-modal');
   refresh();
 }
@@ -1344,6 +1338,7 @@ function editKey(ev) {
     const t = ev.target, a = t.selectionStart;
     t.setRangeText('\t', a, t.selectionEnd, 'end');
     editDirty = true;
+    noteEdited(t);
   }
 }
 
@@ -1381,10 +1376,13 @@ async function openProps(path) {
   }
   openModal('props-modal');
 }
-function saveOwner() {
+async function saveOwner() {
   const body = { path: propsPath, owner: document.getElementById('pr-owner').value, group: document.getElementById('pr-group').value,
                  mode: document.getElementById('pr-mode').value, recursive: document.getElementById('pr-recursive').checked };
-  if (body.recursive && !confirmAction(_('Change everything inside {path}? Files get mode {mode} without execute bits.', { path: propsPath, mode: body.mode }))) return;
+  if (body.recursive && !await confirmDialog({
+    ask: _('Change everything inside {path}? Files get mode {mode} without execute bits.', { path: propsPath, mode: body.mode }),
+    confirm: _('Change'),
+  })) return;
   closeModal('props-modal');
   runTask('/filebrowser/api/owner', body, _('Change {path}', { path: propsPath }), refresh);
 }
@@ -1432,6 +1430,7 @@ async function createShare() {
     const r = await post('/sharelinks/api/links', body);
     document.getElementById('sh-url').value = r.url;
     document.getElementById('sh-off').classList.toggle('hidden', r.enabled && r.running);
+    fieldsSaved(document.getElementById('share-modal'));
     document.getElementById('share-form').classList.add('hidden');
     document.getElementById('share-result').classList.remove('hidden');
     copyText(r.url);
@@ -1474,13 +1473,16 @@ async function loadShares() {
         <button class="btn btn-sm btn-secondary cp" title="${esc(_('Copy'))}"><i class="fa fa-copy"></i></button></div></td>
       <td class="text-sm">${l.expires ? new Date(l.expires * 1000).toLocaleString() : esc(_('never'))}</td>
       <td class="text-sm">${l.downloads}${l.maxdownloads ? ` / ${l.maxdownloads}` : ''}${l.lastaccess ? `<div class="text-muted">${esc(_('last {when}', { when: new Date(l.lastaccess * 1000).toLocaleDateString() }))}</div>` : ''}</td>
-      <td><button class="btn btn-sm btn-danger rm" title="${esc(_('Delete link'))}"><i class="fa fa-trash"></i></button></td>`;
+      <td><button class="btn btn-sm btn-danger rm" title="${esc(_('Delete link'))}"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></td>`;
     tr.querySelector('.p').textContent = l.path;
     tr.querySelector('.c').textContent = [l.comment, _('by {user}, {when}', { user: l.creator, when: new Date(l.created * 1000).toLocaleDateString() })].filter(Boolean).join(' · ');
     tr.querySelector('input').value = l.url;
     tr.querySelector('.cp').onclick = async () => { try { await navigator.clipboard.writeText(l.url); showToast(_('Link copied'), 'success'); } catch { tr.querySelector('input').select(); } };
     tr.querySelector('.rm').onclick = async () => {
-      if (!confirmAction(_('Delete the link to {path}? It stops working straight away.', { path: l.path }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the link to {path}? It stops working straight away.', { path: l.path }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/sharelinks/api/links/${l.token}`); loadShares(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);

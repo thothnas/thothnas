@@ -95,7 +95,7 @@
               <input class="form-control" id="h-domain" placeholder="{{ _('home.arpa') }}" autocomplete="off" spellcheck="false"></div>
           </div>
           <p class="text-sm text-muted mb-3" id="h-hint"></p>
-          <button class="btn btn-primary" onclick="saveHost()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="btn btn-primary" data-save onclick="saveHost()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         </div>
       </section>
 
@@ -109,7 +109,7 @@
           <div class="form-group"><label class="form-label" for="d-search">{{ _("Search domains") }}</label>
             <input class="form-control font-mono" id="d-search" placeholder="{{ _('home.arpa') }}" spellcheck="false"></div>
           <p class="text-sm text-muted mb-3" id="d-note"></p>
-          <button class="btn btn-primary" id="d-save" onclick="saveDns()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="btn btn-primary" id="d-save" data-save onclick="saveDns()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         </div>
       </section>
     </div>
@@ -146,7 +146,7 @@
           <label class="flex items-center gap-2" style="cursor:pointer" id="t-serve-wrap"><input type="checkbox" id="t-serve"> {{ _("Let other machines on the network set their clocks from this NAS") }}</label>
           <div class="text-sm text-muted mb-3" id="t-serve-hint">{% trans %}Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab.{% endtrans %}</div>
           <p class="text-sm text-muted mb-3" id="t-note"></p>
-          <button class="btn btn-primary" onclick="saveTime()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="btn btn-primary" data-save onclick="saveTime()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           <button class="btn btn-secondary" id="t-install" onclick="installTimeSync()" hidden><i class="fa fa-download"></i> {{ _("Install time sync") }}</button>
         </div>
       </section>
@@ -427,7 +427,10 @@ $('t-timezone').addEventListener('focus', loadTimezones);
 
 async function saveHost() {
   const name = $('h-hostname').value.trim();
-  if (name !== st.host.hostname && !confirmAction(_('Rename this NAS to {name}? Machines that know it by its old name will need the new one.', { name }))) return;
+  if (name !== st.host.hostname && !await confirmDialog({
+    ask: _('Rename this NAS to {name}? Machines that know it by its old name will need the new one.', { name }),
+    confirm: _('Rename'),
+  })) return;
   try {
     await put('/network/api/host', { hostname: name, domain: $('h-domain').value });
     showToast(_('Host name saved'), 'success');
@@ -447,9 +450,9 @@ async function saveTime() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function installTimeSync() {
+async function installTimeSync() {
   const q = _('Install chrony to set the clock from time servers?');
-  if (!confirmAction(st.time.client === 'systemd-timesyncd' ? q + ' ' + _('It replaces systemd-timesyncd.') : q)) return;
+  if (!await confirmDialog({ ask: st.time.client === 'systemd-timesyncd' ? q + ' ' + _('It replaces systemd-timesyncd.') : q, confirm: _('Install') })) return;
   runTask('/features/api/features/chrony/install', {}, _('Install {name}', { name: _('Time sync (chrony)') }), () => { load(); loadListen(); });
 }
 
@@ -525,8 +528,8 @@ function renderSetup() {
     const acts = document.createElement('div');
     acts.className = 'row-actions';
     const ed = esc(_('Edit')), dl = esc(_('Delete'));
-    acts.innerHTML = `<button class="btn btn-sm btn-secondary e" title="${ed}" aria-label="${ed}"><i class="fa fa-pencil"></i></button>`
-      + (r.kind !== 'ethernet' && r.kind !== 'wifi' ? `<button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"><i class="fa fa-trash"></i></button>` : '');
+    acts.innerHTML = `<button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${ed}</button>`
+      + (r.kind !== 'ethernet' && r.kind !== 'wifi' ? `<button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${dl}</button>` : '');
     acts.querySelector('.e').onclick = () => editIface(r, r.kind);
     acts.querySelector('.d')?.addEventListener('click', () => deleteIface(r));
     tr.children[5].appendChild(acts);
@@ -552,7 +555,7 @@ async function startSetup() {
 }
 
 async function discardChanges() {
-  if (!st.manage.managed && !confirmAction(_('Forget these settings? The network stays as it is.'))) return;
+  if (!st.manage.managed && !await confirmDialog({ ask: _('Forget these settings? The network stays as it is.'), confirm: _('Forget'), danger: true })) return;
   setupOpen = false;
   try { await post('/network/api/ifaces/discard', {}); load(); } catch (e) { showToast(e.message, 'error'); }
 }
@@ -573,7 +576,7 @@ async function applyChanges() {
       ? _("The connection may drop for a moment. If it doesn't come back, open {addresses} and keep the settings there; otherwise they're undone after {n} minutes.",
           { addresses: urls.join(' ' + _('or') + ' '), n })
       : _("The connection may drop for a moment. If it doesn't come back, keep the settings there; otherwise they're undone after {n} minutes.", { n }));
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Apply') })) return;
   try {
     const r = await post('/network/api/ifaces/apply', {});
     followTask(r.task, takeover ? _('Network: taking over') : _('Network settings'), load);
@@ -607,10 +610,13 @@ function renderPending() {
 }
 
 async function handBack() {
-  if (!confirmAction(_('Put back the network settings from before ThothNAS took over?') + '\n\n'
+  if (!await confirmDialog({
+    ask: _('Put back the network settings from before ThothNAS took over?') + '\n\n'
       + _('The settings made here are dropped and the old program sets up the network again. The connection may drop '
       + "for a moment, and the address can change; keep the change from the address the NAS has afterwards, or it's "
-      + 'undone after 5 minutes.'))) return;
+      + 'undone after 5 minutes.'),
+    confirm: _('Put back'),
+  })) return;
   try {
     const r = await post('/network/api/ifaces/hand-back', {});
     followTask(r.task, _('Network: handing back'), load);
@@ -714,7 +720,10 @@ async function saveIface() {
 }
 
 async function deleteIface(r) {
-  if (!confirmAction(_('Remove {name} from the settings? Nothing changes until you apply.', { name: r.name }))) return;
+  if (!await confirmDialog({
+    ask: _('Remove {name} from the settings? Nothing changes until you apply.', { name: r.name }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try { await del(`/network/api/ifaces/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -814,8 +823,8 @@ function renderWifi() {
           ${l && l.ssid === n.ssid ? ` <span class="badge badge-dot badge-success">${esc(_('in use'))}</span>` : ''}</td>
         <td>${esc(SECURITY_TEXT[n.security] || n.security)}</td>
         <td><div class="row-actions">
-          <button class="btn btn-sm btn-secondary e" title="${ed}" aria-label="${ed}"${editable ? '' : ' disabled'}><i class="fa fa-pencil"></i></button>
-          <button class="btn btn-sm btn-danger d" title="${dl}" aria-label="${dl}"${editable ? '' : ' disabled'}><i class="fa fa-trash"></i></button></div></td>`;
+          <button class="btn btn-sm btn-secondary e" ${editable ? '' : ' disabled'}><i class="fa fa-pencil"></i> ${ed}</button>
+          <button class="btn btn-sm btn-danger d" ${editable ? '' : ' disabled'}><i class="fa fa-trash"></i> ${dl}</button></div></td>`;
       tr.querySelector('strong').textContent = n.ssid;
       tr.querySelector('.e').onclick = () => editWifiNetwork(c.name, i);
       tr.querySelector('.d').onclick = () => deleteWifiNetwork(c.name, i, n.ssid);
@@ -837,8 +846,8 @@ function renderWifi() {
   }
 }
 
-function installWifi() {
-  if (!confirmAction(_('Install the Wi-Fi programs (wpa_supplicant and iw)?'))) return;
+async function installWifi() {
+  if (!await confirmDialog({ ask: _('Install the Wi-Fi programs (wpa_supplicant and iw)?'), confirm: _('Install') })) return;
   runTask('/features/api/features/wifi/install', {}, _('Install {name}', { name: _('Wi-Fi') }), () => { loadWifi(); load(); });
 }
 
@@ -890,7 +899,10 @@ async function saveWifiNetwork() {
 }
 
 async function deleteWifiNetwork(card, index, ssid) {
-  if (!confirmAction(_('Forget the Wi-Fi network {name}? Nothing changes until you apply.', { name: ssid }))) return;
+  if (!await confirmDialog({
+    ask: _('Forget the Wi-Fi network {name}? Nothing changes until you apply.', { name: ssid }),
+    confirm: _('Forget'), danger: true,
+  })) return;
   try { await del(wifiUrl(card, index)); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -951,8 +963,8 @@ async function loadHosts() {
     tr.innerHTML = `<td class="font-mono" translate="no">${esc(r.address)}</td><td class="font-mono" translate="no">${esc(r.names)}</td>
       <td class="text-sm" translate="no">${esc(r.comment)}</td>
       <td><div class="row-actions">
-        <button class="btn btn-sm btn-secondary" title="${ed}" aria-label="${ed}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger" title="${rm}" aria-label="${rm}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary"><i class="fa fa-pencil"></i> ${ed}</button>
+        <button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${rm}</button></div></td>`;
     const [edit, remove] = tr.querySelectorAll('button');
     edit.onclick = () => editHost(r);
     remove.onclick = () => deleteHostEntry(r);
@@ -989,7 +1001,10 @@ async function saveHostEntry() {
 }
 
 async function deleteHostEntry(r) {
-  if (!confirmAction(_('Remove {names} ({address}) from the hosts file?', { names: r.names, address: r.address }))) return;
+  if (!await confirmDialog({
+    ask: _('Remove {names} ({address}) from the hosts file?', { names: r.names, address: r.address }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try { await del(`/network/api/hosts/${r.id}`); loadHosts(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -1010,7 +1025,7 @@ async function loadListen() {
       <i class="fa fa-arrow-right"></i> ${esc(_('Settings'))}</a></td></tr>`];
   listen.services.forEach(s => rows.push(`<tr><td><span translate="no">${esc(s.name)}</span> ${s.active ? '' : `<span class="text-muted text-sm">${esc(_('(off)'))}</span>`}</td>
     <td>${listenText(s.listen)}</td>
-    <td class="text-right"><button class="btn btn-sm btn-secondary" onclick="editListen(${jsq(s.id)})" title="${esc(_('Change'))}"><i class="fa fa-pen"></i></button></td></tr>`));
+    <td class="text-right"><button class="btn btn-sm btn-secondary" onclick="editListen(${jsq(s.id)})"><i class="fa fa-pen"></i> ${esc(_('Change'))}</button></td></tr>`));
   if (!listen.services.length) rows.push(`<tr><td colspan="3" class="text-muted">${esc(_('No sharing services installed yet (Samba, SFTP, DLNA...).'))}</td></tr>`);
   $('listen-rows').innerHTML = rows.join('');
 }

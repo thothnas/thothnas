@@ -210,7 +210,7 @@
         <p class="mb-3"><span class="badge badge-dot badge-success">{{ _("on") }}</span> <span class="text-sm" id="tf-left"></span></p>
         <div class="flex gap-2" style="flex-wrap:wrap">
           <button class="btn btn-secondary" type="button" onclick="tfRecovery()"><i class="fa fa-key"></i> {{ _("New recovery codes") }}</button>
-          <button class="btn btn-danger" type="button" onclick="tfDisable()">{{ _("Turn off") }}</button>
+          <button class="btn btn-secondary" type="button" onclick="tfDisable()">{{ _("Turn off") }}</button>
         </div>
       </div>
       <div id="tf-codes" class="alert alert-info mt-3 hidden">
@@ -445,7 +445,7 @@
         </div>
 
         <div class="flex items-center gap-3 mt-2">
-          <button class="btn btn-primary" type="submit" id="srv-save"><i class="fa fa-rotate-right"></i> {{ _("Save and restart") }}</button>
+          <button class="btn btn-primary" type="submit" id="srv-save" data-save><i class="fa fa-rotate-right"></i> {{ _("Save and restart") }}</button>
           <span class="text-muted text-sm" id="srv-note"></span>
         </div>
       </form>
@@ -483,7 +483,7 @@
           <i class="fa fa-download"></i> {{ _("Download") }}</button>
       </div>
 
-      <div class="cb-part">
+      <div class="cb-part" data-guard>
         <h3>{{ _("Scheduled backups") }}</h3>
         <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="cs-enabled">
           {{ _("Save a backup to a folder on a schedule") }}</label>
@@ -502,7 +502,7 @@
         <p class="text-muted text-sm mb-3">{% trans trimmed %}The passphrase is stored on this system so backups can run
           unattended, so these files are only as safe as this system's own disk.{% endtrans %}</p>
         <div class="flex gap-2">
-          <button class="btn btn-primary" type="button" onclick="saveSchedule()">{{ _("Save") }}</button>
+          <button class="btn btn-primary" type="button" data-save onclick="saveSchedule()">{{ _("Save") }}</button>
           <button class="btn btn-secondary" type="button" onclick="runSchedule()"><i class="fa fa-play"></i> {{ _("Back up now") }}</button>
         </div>
       </div>
@@ -770,7 +770,7 @@ async function saveServer(ev) {
     body[name] = input.type === 'checkbox' ? input.checked : input.value;
   });
   body.interfaces = [...document.querySelectorAll('#srv-interfaces input:checked')].map(c => c.value);
-  if (!confirmAction(_('Save these settings and restart ThothNAS? Everyone is disconnected briefly.'))) return;
+  if (!await confirmDialog({ ask: _('Save these settings and restart ThothNAS? Everyone is disconnected briefly.'), confirm: _('Save and restart') })) return;
   setFormLocked(true);
   // fetch directly: the error response carries per-field messages
   const res = await fetch('/settings/api/server', {
@@ -807,7 +807,7 @@ async function confirmServer() {
 }
 
 async function revertServer() {
-  if (!confirmAction(_('Revert to the previous server settings now? ThothNAS restarts on its old address.'))) return;
+  if (!await confirmDialog({ ask: _('Revert to the previous server settings now? ThothNAS restarts on its old address.'), confirm: _('Revert') })) return;
   try {
     await post('/settings/api/server/revert');
     showToast(_('Reverting…'), 'info');
@@ -933,10 +933,10 @@ function renderPreview() {
       <i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button></div>`;
 }
 
-function startRestore() {
+async function startRestore() {
   const replace = document.getElementById('cr-replace');
   if (replace && !replace.checked) { showToast(_('Tick "{label}" to go ahead', { label: _("Replace this system's setup") }), 'error'); return; }
-  if (!confirmAction(_('Restore this configuration? ThothNAS restarts when it finishes.'))) return;
+  if (!await confirmDialog({ ask: _('Restore this configuration? ThothNAS restarts when it finishes.'), confirm: _('Restore'), danger: true })) return;
   runTask('/configbackup/api/restore', {
     token: preview.token, host: document.getElementById('cr-host').checked, replace: !!replace,
   }, _('Restore configuration'), () => setTimeout(() => location.reload(), 8000));
@@ -969,7 +969,10 @@ async function tfLoad() {
     b.innerHTML = '<i class="fa fa-user-slash"></i> ';
     b.append(_('Turn off for {user}', { user: u }));
     b.onclick = async () => {
-      if (!confirmAction(_('Turn off two-factor login for {user}? They will sign in with just their password.', { user: u }))) return;
+      if (!await confirmDialog({
+        ask: _('Turn off two-factor login for {user}? They will sign in with just their password.', { user: u }),
+        confirm: _('Turn off'),
+      })) return;
       try { await post('/twofactor/api/disable', { username: u }); showToast(_('Turned off for {user}', { user: u }), 'success'); tfLoad(); }
       catch (e) { showToast(e.message, 'error'); }
     };
@@ -1002,15 +1005,20 @@ async function tfConfirm() {
 }
 
 async function tfRecovery() {
-  if (!confirmAction(_('Make ten new recovery codes? The old ones stop working.'))) return;
-  const code = prompt(_('To make new recovery codes, enter a code from the app (or a recovery code):'));
+  const code = await promptDialog({
+    ask: _('Make ten new recovery codes? The old ones stop working.'), message: _('To make new recovery codes, enter a code from the app (or a recovery code):'),
+    confirm: _('Make new codes'),
+  });
   if (!code) return;
   try { const r = await post('/twofactor/api/recovery', { code }); await tfLoad(); tfShowCodes(r.recovery); }
   catch (e) { showToast(e.message, 'error'); }
 }
 
 async function tfDisable() {
-  const code = prompt(_('To turn off two-factor login, enter a code from the app (or a recovery code):'));
+  const code = await promptDialog({
+    title: _('Turn off two-factor login'), message: _('To turn off two-factor login, enter a code from the app (or a recovery code):'),
+    confirm: _('Turn off'),
+  });
   if (!code) return;
   try {
     await post('/twofactor/api/disable', { code });
@@ -1036,14 +1044,17 @@ async function tkLoad() {
       <td class="text-sm">${tkDate(t.created)}</td>
       <td class="text-sm">${t.expires ? (expired ? `<span class="badge badge-muted">${esc(_('expired'))}</span>` : tkDate(t.expires)) : esc(_('never'))}</td>
       <td class="text-sm u"></td>
-      <td><button class="btn btn-sm btn-danger" type="button" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+      <td><button class="btn btn-sm btn-danger" type="button"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></td>`;
     tr.querySelector('.n').textContent = t.name + (tk.admin && t.username !== tk.me ? ` (${t.username})` : '');
     tr.querySelector('.h').textContent = t.hint || '';
     tr.querySelector('.s').textContent = tk.scopes[t.scope] || t.scope;
     tr.querySelector('.u').textContent = t.last_used
       ? _('{when} from {address}', { when: new Date(t.last_used * 1000).toLocaleString(), address: t.last_address }) : _('never');
     tr.querySelector('button').onclick = async () => {
-      if (!confirmAction(_('Delete the token "{name}"? Whatever uses it stops working.', { name: t.name }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the token "{name}"? Whatever uses it stops working.', { name: t.name }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/apitokens/api/tokens/${t.id}`); tkLoad(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -1172,9 +1183,9 @@ function renderThemes() {
       <div class="actions">
         ${t.id === cur ? '' : `<button class="btn btn-sm btn-primary" type="button" onclick="useTheme('${id}')">${esc(_('Use'))}</button>`}
         ${t.custom ? `<button class="btn btn-sm btn-secondary" type="button" onclick="editTheme('${id}')"><i class="fa fa-pen"></i> ${esc(_('Edit'))}</button>` : ''}
-        <button class="btn btn-sm btn-secondary" type="button" onclick="copyTheme('${id}')"><i class="fa fa-copy"></i> ${esc(t.custom ? _('Copy') : _('Copy and edit'))}</button>
-        <button class="btn btn-sm btn-secondary" type="button" onclick="downloadTheme('${id}')" title="${esc(_('Download the CSS file'))}"><i class="fa fa-download"></i></button>
-        ${t.custom ? `<button class="btn btn-sm btn-danger" type="button" onclick="deleteTheme('${id}')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>` : ''}
+        ${rowMore(`<button class="btn btn-sm btn-secondary" type="button" onclick="copyTheme('${id}')"><i class="fa fa-copy"></i> ${esc(t.custom ? _('Copy') : _('Copy and edit'))}</button>
+          <button class="btn btn-sm btn-secondary" type="button" onclick="downloadTheme('${id}')" title="${esc(_('Download the CSS file'))}"><i class="fa fa-download"></i></button>
+          ${t.custom ? `<button class="btn btn-sm btn-danger" type="button" onclick="deleteTheme('${id}')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>` : ''}`)}
       </div></div>`;
   }).join('');
 }
@@ -1376,8 +1387,8 @@ function teMode(mode) {
   document.getElementById('te-dark').classList.toggle('btn-secondary', mode !== 'dark');
 }
 
-function teOpen(t, { isNew, id, title }) {
-  if (te && te.dirty && !confirmAction(_('Throw away the changes to the theme you are editing?'))) return;
+async function teOpen(t, { isNew, id, title }) {
+  if (te && te.dirty && !await confirmDialog({ ask: _('Throw away the changes to the theme you are editing?'), confirm: _('Discard'), danger: true })) return;
   te = { ...t, light: { ...t.light }, dark: { ...t.dark }, isNew, id, idEdited: false, dirty: false,
          mode: te?.mode ?? document.documentElement.getAttribute('data-theme') };
   document.getElementById('te-title').textContent = title;
@@ -1406,8 +1417,8 @@ function teOpen(t, { isNew, id, title }) {
   document.querySelector('.main-content, main')?.scrollTo?.(0, 0);
 }
 
-function teClose(force) {
-  if (!force && te?.dirty && !confirmAction(_('Throw away your changes to this theme?'))) return;
+async function teClose(force) {
+  if (!force && te?.dirty && !await confirmDialog({ ask: _('Throw away your changes to this theme?'), confirm: _('Discard'), danger: true })) return;
   document.getElementById('theme-preview')?.remove();
   document.getElementById('appearance-theme').disabled = false;
   if (te) teMode(te.mode);
@@ -1458,7 +1469,7 @@ async function deleteTheme(id) {
   const t = themes.find(x => x.id === id);
   const ask = t.builtin ? _('Delete the theme "{name}"? The built-in {name} comes back.', { name: t.name })
                         : _('Delete the theme "{name}"? Anyone using it goes back to the standard theme.', { name: t.name });
-  if (!confirmAction(ask)) return;
+  if (!await confirmDialog({ ask: ask, confirm: _('Delete'), danger: true })) return;
   try {
     themesChanged(await del(`/settings/api/themes/${encodeURIComponent(id)}`));
     showToast(_('Deleted {name}', { name: t.name }), 'success');
@@ -1491,7 +1502,10 @@ async function importTheme(input) {
     themesChanged(await put(url, { css, create: true }));
   } catch (e) {
     if (e.status !== 409) { showToast(e.message, 'error'); return; }  // 409: one of that name is there
-    if (!confirmAction(_('There is already a theme saved as {file}. Replace it?', { file: `${base}.css` }))) return;
+    if (!await confirmDialog({
+      ask: _('There is already a theme saved as {file}. Replace it?', { file: `${base}.css` }),
+      confirm: _('Replace'), danger: true,
+    })) return;
     try { themesChanged(await put(url, { css, create: false })); }
     catch (e2) { showToast(e2.message, 'error'); return; }
   }

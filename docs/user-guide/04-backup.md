@@ -63,7 +63,7 @@ On the **Repositories** tab, click **Add repository**.
 
 The new repository shows **not set up**: click **Create** to set it up (or **Open
 existing** for one that already holds backups, for example after a reinstall).
-Its **Run…** menu has checking, compacting (freeing space after old archives are
+Its **⋯** menu has checking, compacting (freeing space after old archives are
 removed), mounting it as folders, downloading the key and changing the
 passphrase.
 
@@ -91,7 +91,7 @@ On **Backup jobs**, click **Add job**.
   *When it fails*.
 
 Click **Run** to start one now. **Last run** shows when it last ran and whether
-it worked (**ok**). The job's **More…** menu also shows the archives it has made
+it worked (**ok**). The job's **⋯** menu also shows the archives it has made
 and how much space they take (**List its archives**, **Info on its archives**).
 
 ### 3. Getting files back
@@ -222,7 +222,7 @@ the service can't read them. You can open them only through ThothNAS (or rclone
 with the same password), so **keep the password safe**: without it the files
 are lost. It's chosen when the remote is added and can't be changed later.
 
-The plug button **tests** a remote by listing its top folder.
+**Test** tries a remote by listing its top folder.
 
 
 ### Jobs

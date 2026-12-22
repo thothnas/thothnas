@@ -96,9 +96,9 @@ async function load() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td></td><td class="text-sm"></td><td class="text-sm"></td>
       <td><div class="row-actions">
-        <button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"${j.plugged ? '' : ' disabled'}><i class="fa fa-play"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="needs-operate btn btn-sm btn-secondary r"${j.plugged ? '' : ' disabled'}><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].children[0].textContent = j.name;
     tr.children[0].children[1].textContent = j.comment || '';
     tr.children[1].innerHTML = `<span translate="no">${esc(j.label || j.uuid)}</span> ${j.plugged ? `<span class="badge badge-success">${esc(_('plugged in'))}</span>` : ''}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}`;
@@ -109,7 +109,10 @@ async function load() {
     tr.querySelector('.r').onclick = () => runTask(`/usbbackup/api/jobs/${j.id}/run`, {}, _('USB backup: {name}', { name: j.name }), load);
     tr.querySelector('.e').onclick = () => editJob(j);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the job {name}? Nothing on the drive is deleted.', { name: j.name }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the job {name}? Nothing on the drive is deleted.', { name: j.name }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/usbbackup/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -122,8 +125,8 @@ async function load() {
     tr.innerHTML = `<td><div translate="no"></div><div class="font-mono text-sm text-muted" translate="no"></div></td><td translate="no">${esc(d.fstype)}</td>
       <td>${fmtBytes(d.size)}</td><td class="font-mono text-sm" translate="no">${d.mountpoints.map(esc).join('<br>')}</td>
       <td><div class="row-actions">
-        <button class="needs-manage btn btn-sm btn-primary n" title="${esc(_('Add a job for this drive'))}"><i class="fa fa-plus"></i></button>
-        ${ours ? `<button class="needs-manage btn btn-sm btn-secondary u" title="${esc(_('Unmount, to unplug it'))}"><i class="fa fa-eject"></i></button>` : ''}</div></td>`;
+        <button class="needs-manage btn btn-sm btn-primary n" title="${esc(_('Add a job for this drive'))}"><i class="fa fa-plus"></i> ${esc(_('Add job'))}</button>
+        ${ours ? `<button class="needs-manage btn btn-sm btn-secondary u" title="${esc(_('Unmount, to unplug it'))}"><i class="fa fa-eject"></i> ${esc(_('Unmount'))}</button>` : ''}</div></td>`;
     tr.children[0].children[0].textContent = driveName(d);
     tr.children[0].children[1].textContent = d.device;
     tr.querySelector('.n').onclick = () => editJob(null, d);

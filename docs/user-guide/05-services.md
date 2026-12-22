@@ -53,21 +53,20 @@ Use the **Add stack…** menu at the top:
 Give the stack a **name** and a **folder** (such as `/srv/data/compose/<name>`).
 Then, on the stack's card:
 
-- **Up** (▶) downloads the images and starts the app. The first time takes a
+- **Up** downloads the images and starts the app. The first time takes a
   while.
-- **Down** (■) stops it and removes its containers. The data folders stay.
-- **Restart** (↻) restarts it; **Update** (the cloud) downloads newer images
-  and restarts the app with them.
+- **Update** downloads newer images and restarts the app with them.
 - **Edit files** changes the compose file and any extra files, such as `.env`.
-- **Logs** shows what the app has been printing.
-- **More…** has the other commands, such as pulling images, pausing, backing
-  up the stack's folders, and deleting the stack.
+- **⋯** has the other commands. **Down** stops the app and removes its
+  containers (the data folders stay), **Restart** restarts it and **Logs** shows
+  what it has been printing. There are also pulling images, backing up the
+  stack's folders, and deleting the stack.
 
 While images download, the output window shows a bar for each image, with how
 much of it has come down and how many of its layers are done.
 
-Each stack lists its containers, with their state and buttons to restart,
-stop, update or open a shell in them; **Refresh** checks them all again.
+Each stack lists its containers, with their state and a button to
+start or restart them; **⋯** has stop, recreate and logs; **Refresh** checks them all again.
 **Up all**, **Update all**, **Pull all** and **Down all** act on every stack at
 once.
 
@@ -165,11 +164,11 @@ Assistant OS**, an **OpenMediaVault 8** installer, **IPFire** (a firewall) or
 
 ### Running virtual machines
 
-The buttons on each VM, from left to right: **Shutdown** (asks the guest to
-turn off cleanly), **Force off** (like pulling the plug), **Reboot**, **Reset**,
-**Pause**, **Manage** (memory, disks, devices, snapshots and more), **Clone**,
-and **Delete**. A stopped VM has a green **Start** button instead. Hover over a
-button to see its name.
+Each VM has a green **Start** button, or **Shut down** while it runs (asks the
+guest to turn off cleanly), and **Manage** (memory, disks, devices, snapshots and
+more). **⋯** has the rest: **Reboot**, **Pause** and **Clone**, and in red
+**Reset** (like the reset button), **Force off** (like pulling the plug) and
+**Delete**.
 
 The **Screen** column shows a small live picture of the VM's display. Click the
 **Autostart** column to start the VM whenever the NAS starts.
@@ -180,7 +179,7 @@ The **Screen** column shows a small live picture of the VM's display. Click the
 - **Networks**: virtual networks VMs can use.
 - **Storage Pools**: folders or disks where VM disks are kept.
 - **Volumes & ISOs**: VM disk files and installer images; upload or download
-  ISOs here, and move an ISO to another pool with its arrows button (eject it
+  ISOs here, and move an ISO to another pool from its **⋯** menu (eject it
   from any VM first).
 
 ![Volumes and ISOs](images/kvm-volumes-isos.png)
@@ -216,9 +215,11 @@ one runs a ready-made Linux image.
 4. On **VMs**, click **Add VM**: a name, the image, the network and the memory.
    Then start it.
 
-The **console** button opens the VM's text console on the Terminal page (press
-**Ctrl+\\** to leave it without stopping the VM). The **camera** button takes a
-**snapshot**. **Disks** adds extra disks, and **Backups** and **Schedule** back
+Each VM has **Start** or **Shut down**, and **Edit**; **⋯** has the rest.
+**Console** opens the VM's text console on the Terminal page (press
+**Ctrl+\\** to leave it without stopping the VM). **Snapshots** takes a
+**snapshot** or goes back to one. **Disks** adds extra disks
+(removing one asks whether to keep or delete its image file), and **Backups** and **Schedule** back
 VMs up.
 
 ## Antivirus

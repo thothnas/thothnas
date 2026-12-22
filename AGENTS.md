@@ -152,7 +152,7 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
 - `templates/<name>/`: Jinja pages that extend `base.html`. The sidebar lives in
   `templates/base.html`.
 - `static/js/main.js`: shared frontend helpers (`get/post/put/del`, `showToast`,
-  `openModal`, `esc`, `runTask`, `pickPath`, ...). Plain JS with no build step.
+  `openModal`, `confirmDialog`, `esc`, `runTask`, `pickPath`, ...). Plain JS with no build step.
   Fields for user or group names get `data-account` (the account picker), new
   passwords `data-genpass` (show and random-password buttons).
 - `modules/guide.py`: the user guide (`docs/user-guide/`) in the web UI, its
@@ -287,6 +287,7 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   symlink touches the link, never what it points to; uploads not written through
   one; a folder swapped for a link mid-work stops the work; folder names in the path
   bar can't run script; copies onto FAT and exFAT, which refuse modes and links, as root on real images),
+  `test_dialogs.py` (which changes in a dialog count as unsaved; every `confirmDialog` awaited),
   `test_filetools.py` (Files › Search: which results can be deleted, never a folder, a
   system file or a link's target),
   `test_nfs.py` (clients, paths and options, ThothNAS's block of `/etc/exports`,

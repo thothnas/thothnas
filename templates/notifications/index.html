@@ -39,7 +39,7 @@
     <p class="text-muted text-sm mt-3">{% trans %}Every notification goes to each channel that's on and takes its level. Messages that can't be sent are tried again for a day; the History tab shows how each one went.{% endtrans %}</p>
   </div>
 
-  <div class="tab-panel" id="tab-events">
+  <div class="tab-panel" id="tab-events" data-guard>
     <section class="card">
       <div class="card-header"><span class="card-title">{{ _("Notifications") }}</span>
         <div class="flex gap-2 items-center"><label class="text-sm text-muted" for="all-modes">{{ _("Set all to") }}</label>
@@ -69,7 +69,7 @@
             <input class="form-control" type="number" min="0" max="100" id="s-space_crit"></div>
         </div>
         <p class="text-muted text-sm mb-3">{% trans %}0 turns a limit off. Sensor limits are set for each sensor on the <a href="/tempmon/">Temperatures</a> page.{% endtrans %}</p>
-        <button class="needs-manage btn btn-primary" onclick="saveEvents()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="needs-manage btn btn-primary" data-save onclick="saveEvents()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       </div>
     </section>
 
@@ -108,7 +108,7 @@
             <div class="form-group"><label class="form-label">{{ _("Disk temperature limit (°C, 0 = none)") }}</label>
               <input class="form-control" type="number" min="0" max="90" id="m-smart_temp" style="max-width:8rem"></div>
             <p class="text-muted text-sm mb-3">{{ _("Disks that are asleep are left to sleep; their checks wait until they wake up.") }}</p>
-            <button class="needs-manage btn btn-primary" onclick="saveSmart()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+            <button class="needs-manage btn btn-primary" data-save onclick="saveSmart()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           </div>
         </div>
       </section>
@@ -125,7 +125,7 @@
             <div class="form-group"><label class="form-label">{% trans %}Pass root's mail on through{% endtrans %}</label>
               <select class="form-control" id="mail-channel"></select></div>
             <div class="flex gap-2">
-              <button class="needs-manage btn btn-primary" onclick="saveMail()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+              <button class="needs-manage btn btn-primary" data-save onclick="saveMail()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
               <button class="needs-manage btn btn-secondary" onclick="testMail()"><i class="fa fa-paper-plane"></i> {{ _("Send a test") }}</button>
             </div>
           </div>
@@ -147,7 +147,7 @@
           <button class="needs-manage btn btn-sm btn-secondary" onclick="retryAll()"><i class="fa fa-rotate-right"></i> {{ _("Retry failed") }}</button>
           <button class="needs-manage btn btn-sm btn-secondary hidden" id="discard-all" onclick="discardAll()"
             title="{{ _("Don't send what's still waiting or failed, or held for a summary") }}"><i class="fa fa-ban"></i> {{ _("Discard waiting") }}</button>
-          <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
           <button class="needs-manage btn btn-sm btn-danger" onclick="clearHistory()"><i class="fa fa-trash"></i> {{ _("Clear") }}</button>
         </div></div>
       <div class="table-wrap"><table>
@@ -240,15 +240,15 @@ function renderChannels() {
     tr.innerHTML = `<td><span></span>${c.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}</td>
       <td></td><td class="text-sm">${esc(LEVEL_LABEL[c.level] || c.level)}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="needs-manage btn btn-sm btn-secondary t" title="${esc(_('Send a test'))}"><i class="fa fa-paper-plane"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="needs-manage btn btn-sm btn-secondary t" title="${esc(_('Send a test'))}"><i class="fa fa-paper-plane"></i> ${esc(_('Test'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('span').textContent = c.name;
     tr.children[1].textContent = KINDS[c.kind] ? KINDS[c.kind].name : c.kind;
     tr.querySelector('.t').onclick = () => testChannel(c.id);
     tr.querySelector('.e').onclick = () => editChannel(c);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the channel "{name}"?', { name: c.name }))) return;
+      if (!await confirmDialog({ ask: _('Delete the channel "{name}"?', { name: c.name }), confirm: _('Delete'), danger: true })) return;
       try { await del(`/notifications/api/channels/${c.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -547,7 +547,7 @@ async function discardAll() {
                       "Don't send the {n} notifications still waiting or failed? They stay in the history, marked discarded.", st.backlog)
     : _n("Don't send the {n} notification held for the daily or weekly summary? It stays in the history, marked discarded.",
          "Don't send the {n} notifications held for the daily or weekly summary? They stay in the history, marked discarded.", held);
-  if (!confirmAction(ask)) return;
+  if (!await confirmDialog({ ask: ask, confirm: _('Discard'), danger: true })) return;
   try {
     const r = await post('/notifications/api/discard');
     showToast(_n('Discarded {n} notification', 'Discarded {n} notifications', r.discarded), 'success');
@@ -571,12 +571,15 @@ async function loadMailQueue() {
   document.getElementById('mailq-clear').classList.toggle('hidden', n === 0);
 }
 
-function clearMailQueue() {
+async function clearMailQueue() {
   const n = mailq.count;
-  if (!confirmAction(n === null
+  if (!await confirmDialog({
+    ask: n === null
     ? _("Delete all the mail waiting in {server}'s queue? It is gone for good and won't be sent.", { server: mailq.server })
     : _n("Delete the {n} message waiting in {server}'s queue? It is gone for good and won't be sent.",
-         "Delete the {n} messages waiting in {server}'s queue? They are gone for good and won't be sent.", n, { server: mailq.server }))) return;
+         "Delete the {n} messages waiting in {server}'s queue? They are gone for good and won't be sent.", n, { server: mailq.server }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   del('/notifications/api/mailqueue').then(r => {
     if (r.task) followTask(r.task, _("Delete the mail server's queue"), loadMailQueue); else loadMailQueue();
   }).catch(e => showToast(e.message, 'error'));
@@ -588,7 +591,7 @@ async function retryAll() {
 }
 
 async function clearHistory() {
-  if (!confirmAction(_("Clear the notification history? What's waiting for a summary stays."))) return;
+  if (!await confirmDialog({ ask: _("Clear the notification history? What's waiting for a summary stays."), confirm: _('Clear'), danger: true })) return;
   try { await del('/notifications/api/messages'); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 

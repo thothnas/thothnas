@@ -70,10 +70,10 @@ function render() {
         <span class="err-title">${esc(e.title)}</span>
         ${e.new ? `<span class="badge badge-danger">${esc(_('new'))}</span>` : ''}
         <span class="err-actions">
-          ${e.detail ? `<button class="btn btn-sm btn-secondary" onclick="toggleDetail(${i})" title="${esc(_('Show the full output'))}"><i class="fa fa-align-left"></i></button>` : ''}
-          <button class="btn btn-sm btn-secondary" onclick="askAboutOne(${i})" title="${esc(_('Ask an AI chat about this error'))}"><i class="fa fa-wand-magic-sparkles"></i></button>
-          <button class="btn btn-sm btn-secondary" onclick="copyOne(${i})" title="${esc(_('Copy'))}"><i class="fa fa-copy"></i></button>
-          <button class="btn btn-sm btn-secondary needs-manage" onclick="removeOne(${i})" title="${esc(_('Remove'))}"><i class="fa fa-xmark"></i></button>
+          ${e.detail ? `<button class="btn btn-sm btn-secondary" onclick="toggleDetail(${i})" title="${esc(_('Show the full output'))}"><i class="fa fa-align-left"></i> ${esc(_('Details'))}</button>` : ''}
+          ${rowMore(`<button class="btn btn-sm btn-secondary" onclick="askAboutOne(${i})" title="${esc(_('Ask an AI chat about this error'))}"><i class="fa fa-wand-magic-sparkles"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="copyOne(${i})" title="${esc(_('Copy'))}"><i class="fa fa-copy"></i></button>
+            <button class="btn btn-sm btn-secondary needs-manage" onclick="removeOne(${i})" title="${esc(_('Remove'))}"><i class="fa fa-xmark"></i></button>`)}
         </span>
       </div>
       <div class="err-meta">${esc(when(e))}${e.username ? ` · ${esc(e.username)}` : ''}</div>
@@ -119,7 +119,7 @@ async function removeOne(i) {
 }
 
 async function clearAll() {
-  if (!confirmAction(_('Remove every recorded error?'))) return;
+  if (!await confirmDialog({ ask: _('Remove every recorded error?'), confirm: _('Remove'), danger: true })) return;
   try {
     await del('/errors/api/errors');
     loadErrors();

@@ -51,21 +51,26 @@ mounted and its model.
 
 ![Block devices](images/filesystems.png)
 
-The buttons on each row, from left to right:
+**Erase…** on each row opens a menu with three ways to empty a disk. Each one
+shows the disk's size and model and what's on it now, and works only once you
+type the disk's name, so you can't erase the wrong one by a slip:
 
-- **Format** makes a new, empty filesystem on it.
-- **Clear signatures** removes the marks that say what was on the disk (old
+- **Format…** makes a new, empty filesystem on it.
+- **Clear signatures…** removes the marks that say what was on the disk (old
   filesystems, RAID or ZFS labels), so it shows as empty. It's quick and doesn't
   overwrite your files, but they're no longer found.
-- **Secure wipe** overwrites the disk, for when you give it away or throw it out.
+- **Secure wipe…** overwrites the disk, for when you give it away or throw it out.
   This can take hours on a big disk.
+
+The **⋯** menu after it has:
+
 - **Check FS** checks the filesystem for errors and repairs them. It has to be
   unmounted first.
-- **SMART** shows the disk's own health report (see
+- **Disk health (SMART)** shows the disk's own health report (see
   [Hardware](08-system.md#hardware)) and its past self-tests. **Run short test**
   (a couple of minutes) or **Run long test** (hours on a big disk; the report says
   how long) has the disk test itself now, on top of the tests the **smart**
-  feature schedules. The disk stays usable meanwhile. Open **SMART** again to see
+  feature schedules. The disk stays usable meanwhile. Open it again to see
   how far it got and, once it ends, the result; **Stop test** cancels it.
 
 Greyed-out buttons mean the disk is in use, for example by the running system,
@@ -75,8 +80,9 @@ and can't be changed.
 
 1. Find the new disk on **Block Devices**. It shows a size and model but no
    filesystem.
-2. Click **Format** on it. Choose **ext4** unless you have a reason not to, and
-   give it a label, such as `data`. Click **Format**.
+2. Click **Erase…** on it, then **Format…**. Choose **ext4** unless you have a
+   reason not to, and give it a label, such as `data`. Check that it's the right
+   disk, type its name and click **Format**.
 
    ![The Format dialog](images/dlg-format.png)
 
@@ -101,7 +107,7 @@ and can't be changed.
 
 Everything mounted right now: how big it is, how full, and which page set it up
 (**Set up by**). The bar under **Usage** turns orange past 65% full and red past
-85%, so a filesystem that's filling up stands out. The eject button unmounts it.
+85%, so a filesystem that's filling up stands out. **Unmount** unmounts it.
 
 ![Mounts](images/filesystems-mounts.png)
 
@@ -214,9 +220,9 @@ btrfs on the [Filesystems](#filesystems) page and mount it; it shows up here.
 - **Subvolumes and snapshots**: a **subvolume** is a folder that can be
   snapshotted by itself. Make one per share (*Create subvolume*), such as
   `photos` and `documents`. Each subvolume's snapshots are listed under it.
-  The camera button takes a snapshot now; on a snapshot, the buttons show
-  **what changed since**, **restore** it as a new subvolume next to the
-  original (to copy files back), or **roll back** the subvolume to it. Rolling
+  **Snapshot now** takes one. On a snapshot, **What changed since** compares it
+  with now, and **⋯** can **restore** it as a new subvolume next to the
+  original (to copy files back) or **roll back** the subvolume to it. Rolling
   back keeps the current subvolume as *name.before-date* until you delete it.
   *Sizes* turns on quotas, which show how much space each snapshot holds by
   itself; choose *simple quotas*, which cost little.
@@ -289,7 +295,7 @@ compression and **encryption** with a passphrase.
 
 ![ZFS datasets](images/zfs-datasets.png)
 
-- An encrypted dataset shows a lock. **Encryption** (the key button) **locks** and
+- An encrypted dataset shows a lock. **Encryption** (in its **⋯** menu) **locks** and
   **unlocks** it, and changes the passphrase. Without the passphrase nobody can
   read the data, you included. It can also **unlock at boot** in one of these ways:
   - with the passphrase kept on the NAS;
@@ -307,7 +313,7 @@ compression and **encryption** with a passphrase.
 
   ![Unlocking a ZFS dataset at boot with a Tang server](images/dlg-zfs-encryption.png)
 
-- *More* **renames** it, makes a **clone** (a writable copy that shares the
+- The **⋯** menu also **renames** it, makes a **clone** (a writable copy that shares the
   space until it changes), **mounts** or unmounts it, and **deletes** it. A
   dataset that a share or job uses can't be renamed or deleted.
 - **Properties** shows and changes every ZFS setting, such as compression,
@@ -523,7 +529,7 @@ The page remembers which lists you left open.
 
 **Mount** and **Unmount** start and stop the pool. They don't change Mount at
 boot. A pool that a share or a backup uses can't be deleted until you remove
-them. **More…** has the rest:
+them. **⋯** has the rest:
 
 - **Restart** remounts the pool. Saving does this by itself, but only when
   no files in the pool are open.
@@ -559,7 +565,7 @@ protects you if a disk is stolen or sent back for repair.
 3. On *Storage › Filesystems*, format that `-crypt` device and mount it, as for a
    [new disk](#preparing-a-new-disk).
 
-**Lock** unmounts it and locks it again. **More…** has:
+**Lock** unmounts it and locks it again. **⋯** has:
 
 - **Add / Change / Remove / Test a key**: a device can have several passphrases,
   for example one for you and a spare kept somewhere safe.
@@ -610,7 +616,7 @@ when nothing uses them. A sleeping disk is quiet, stays cooler and uses a few
 watts less. The page lists the SATA, SAS and USB disks. NVMe drives and SD
 cards look after their own power, so they aren't listed.
 
-Click the pencil next to a disk and choose:
+Click **Edit** next to a disk and choose:
 
 - **Put to sleep after**: how long the disk may go without being read or
   written before it sleeps. *Never* keeps it awake.
@@ -629,7 +635,7 @@ itself when it has been idle for its time. Some disks (WD Red, for example)
 ignore their own timer, and this makes them sleep too.
 
 The **Now** column shows whether each disk is asleep, or how long until it
-sleeps. The moon button puts a disk to sleep straight away. The undo button
+sleeps. **Sleep now** puts a disk to sleep straight away. **Remove**
 removes a disk's settings. The disk then keeps what it has until it next loses
 power.
 
@@ -682,7 +688,7 @@ password if needed. The folder appears under `/srv/remotemount/<name>`. You can
 then copy to it with [rsync](04-backup.md#rsync), back up to it, or share it
 again.
 
-**Mount** and **Unmount** connect and disconnect it; the logs button shows why a
+**Mount** and **Unmount** connect and disconnect it; **Logs** (in the **⋯** menu) shows why a
 mount failed (usually a wrong password, or the other machine is switched off).
 
 ## iSCSI Disks

@@ -118,7 +118,7 @@ the code your phone's authenticator app shows.
 
 ![The dashboard](images/dashboard.png)
 
-Every page has the same three parts:
+Every page has the same parts:
 
 - **The sidebar** on the left lists the pages, grouped into Storage, Sharing,
   Backup, Services, Automation, Network and System. Click a group's name to fold
@@ -147,6 +147,13 @@ Every page has the same three parts:
   columns to show. Click a column's heading to sort by it; click again to sort the
   other way, and a third time to go back to the usual order. Each table remembers
   how you sorted it.
+- **Dialogs** close when you click outside them or press **Escape**. If you
+  changed something in one and haven't saved it, you're asked first.
+- **Settings** you changed on a page show **Unsaved changes** beside **Save**
+  until you save them, and you're asked before leaving the page.
+- **Errors** after you press a button in a dialog show inside it, and stay until
+  you change something.
+- **⋯** at the end of a row lists more things you can do with it.
 
 ### This guide, inside ThothNAS
 

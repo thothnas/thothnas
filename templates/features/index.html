@@ -198,7 +198,7 @@ function closeOutput() {
 
 function featureById(id) { return features.find(f => f.id === id); }
 
-function installFeature(id) {
+async function installFeature(id) {
   const f = featureById(id);
   const name = f.name, packages = f.packages.join(', ');
   const [title, ask] = f.state === 'outdated'
@@ -209,14 +209,17 @@ function installFeature(id) {
       : [_('Install {name}', { name }), _('Install {name}? This installs: {packages}', { name, packages })];
   const msg = ask + (f.state === 'external' ? '' : (f.install_note ? `\n\n${f.install_note}` : '') +
       (f.needs_reboot ? '\n\n' + _('A reboot may be needed afterwards.') : ''));
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: title })) return;
   runTask(`/features/api/features/${encodeURIComponent(id)}/install`, {}, title, afterChange);
 }
 
-function repairFeature(id) {
+async function repairFeature(id) {
   const f = featureById(id);
-  if (!confirmAction(_('Repair {name}? This puts back any missing packages and starts the ' +
-      'services it needs. Your settings and data are kept.', { name: f.name }))) return;
+  if (!await confirmDialog({
+    ask: _('Repair {name}? This puts back any missing packages and starts the ' +
+      'services it needs. Your settings and data are kept.', { name: f.name }),
+    confirm: _('Repair'),
+  })) return;
   runTask(`/features/api/features/${encodeURIComponent(id)}/repair`, {}, _('Repair {name}', { name: f.name }), afterChange);
 }
 

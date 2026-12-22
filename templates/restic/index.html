@@ -62,7 +62,7 @@
   <div class="tab-panel" id="tab-snaps">
     <div class="flex items-center gap-2 mb-3" style="flex-wrap:wrap">
       <select class="form-control" id="snap-repo" style="max-width:280px" onchange="loadSnaps()"></select>
-      <button class="btn btn-sm btn-secondary" onclick="loadSnaps()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="loadSnaps()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       <button class="needs-manage btn btn-sm btn-secondary" onclick="compareSelected()" title="{{ _('Show what changed between two selected snapshots') }}"><i class="fa fa-code-compare"></i> {{ _("Compare") }}</button>
       <button class="needs-manage btn btn-sm btn-danger" onclick="forgetSelected()"><i class="fa fa-trash"></i> {{ _("Delete selected snapshots") }}</button>
     </div>
@@ -98,10 +98,10 @@
           <div class="form-group"><label class="form-label">{{ _("Key file") }}</label>
             <input class="form-control font-mono" id="rest-key" data-pick="file" data-pick-start="/etc/ssl/private"></div>
         </div>
-        <button class="needs-manage btn btn-primary" onclick="saveRest()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="needs-manage btn btn-primary" data-save onclick="saveRest()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         <div class="section-label mt-4">{{ _("Users") }}</div>
         <div id="rest-users" class="mb-2"></div>
-        <div class="flex gap-2" style="flex-wrap:wrap">
+        <div class="flex gap-2" style="flex-wrap:wrap" data-no-guard>
           <input class="form-control" id="ru-name" placeholder="{{ _('username') }}" style="max-width:180px">
           <input class="form-control" id="ru-pass" type="password" placeholder="{{ _('password') }}" style="max-width:260px" autocomplete="new-password" data-genpass>
           <button class="needs-manage btn btn-secondary" onclick="addRestUser()"><i class="fa fa-plus"></i> {{ _("Add or reset user") }}</button>
@@ -121,7 +121,7 @@
       <div class="form-group"><label class="form-label">{{ _("Skip folders that hold one of these files in every backup (one per line)") }}</label>
         <textarea class="form-control font-mono" id="set-exclude_if_present" rows="2" placeholder="{{ _('.nobackup') }}"></textarea>
         <div class="text-muted text-sm mt-1">{{ _("Put an empty file with this name in a folder to leave the folder out") }}</div></div>
-      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="needs-manage btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div></section>
   </div>
 
@@ -318,9 +318,9 @@ async function load() {
     <td>${sched(j.enabled, j.cron)}</td><td>${lastRun(j)}${j.last_snapshot ? `<div class="text-muted text-sm font-mono">${esc(j.last_snapshot.slice(0, 8))}</div>` : ''}</td>
     <td><div class="row-actions">
       <button class="needs-operate btn btn-sm btn-primary" onclick="runJob(${j.id})"><i class="fa fa-play"></i> ${esc(_('Run'))}</button>
-      ${j.kind === 'backup' ? `<button class="needs-operate btn btn-sm btn-secondary" onclick="runJob(${j.id}, true)" title="${esc(_('Dry run: list what would be backed up, save nothing'))}"><i class="fa fa-flask"></i></button>` : ''}
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="editJob('${j.kind}', ${j.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteJob(${j.id}, ${jsq(j.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`;
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editJob('${j.kind}', ${j.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+      ${rowMore(`${j.kind === 'backup' ? `<button class="needs-operate btn btn-sm btn-secondary" onclick="runJob(${j.id}, true)" title="${esc(_('Dry run: list what would be backed up, save nothing'))}"><i class="fa fa-flask"></i></button>` : ''}
+        <button class="needs-manage btn btn-sm btn-danger" onclick="deleteJob(${j.id}, ${jsq(j.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`)}</div></td></tr>`;
   const backups = st.jobs.filter(j => j.kind === 'backup'), tests = st.jobs.filter(j => j.kind === 'restoretest');
   document.getElementById('job-rows').innerHTML = backups.map(jobRow).join('') ||
     `<tr><td colspan="6" class="text-muted">${esc(st.repos.length ? _('No backup jobs yet.') : _('Add a repository first.'))}</td></tr>`;
@@ -333,8 +333,8 @@ async function load() {
         ${opt('test', _('Test access'))}${opt('check', _('Check'))}${opt('check-read', _('Check and read 5% of data'))}
         ${opt('stats', _('Stats'))}${opt('forget-dry', _('Retention (dry run)'))}${opt('forget-policy', _('Apply retention'))}
         ${opt('prune', _('Prune'))}${opt('unlock', _('Remove stale locks'))}</select>
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="editRepo(${r.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteRepo(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="editRepo(${r.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="deleteRepo(${r.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`).join('') ||
     `<tr><td colspan="6" class="text-muted">${esc(_('No repositories yet.'))}</td></tr>`;
   const snapSel = document.getElementById('snap-repo'), cur = snapSel.value;
   snapSel.innerHTML = st.repos.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('');
@@ -406,9 +406,14 @@ async function saveRepo() {
 
 async function deleteRepo(id) {
   const r = st.repos.find(x => x.id === id);
-  if (!confirmAction(_('Remove repository {name} from ThothNAS?', { name: r.name }))) return;
-  const data = r.type === 'local' && confirm(_('Also delete the backups in {path}? (OK deletes them, Cancel keeps them)', { path: r.location }));
-  try { await del(`/restic/api/repos/${id}${data ? '?data=1' : ''}`); load(); } catch (e) { showToast(e.message, 'error'); }
+  const what = await confirmDialog({
+    ask: _('Remove repository {name} from ThothNAS?', { name: r.name }), message: r.type === 'local' ? _('Its backups are in {path}.', { path: r.location }) : '',
+    buttons: r.type === 'local'
+      ? [{ value: 'keep', label: _('Remove, keep the backups') }, { value: 'data', label: _('Remove and delete the backups'), danger: true }]
+      : [{ value: 'keep', label: _('Remove'), danger: true }],
+  });
+  if (!what) return;
+  try { await del(`/restic/api/repos/${id}${what === 'data' ? '?data=1' : ''}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function repoAction(id, sel) {
@@ -420,8 +425,14 @@ async function repoAction(id, sel) {
     catch (e) { showToast(e.message, 'error'); }
     return;
   }
-  if (a === 'forget-policy' && !confirmAction(_("Apply the retention policy to {name}? Snapshots it doesn't keep are removed.", { name: r.name }))) return;
-  if (a === 'prune' && !confirmAction(_('Prune {name}? It can take a long time and locks the repository meanwhile.', { name: r.name }))) return;
+  if (a === 'forget-policy' && !await confirmDialog({
+    ask: _("Apply the retention policy to {name}? Snapshots it doesn't keep are removed.", { name: r.name }),
+    confirm: _('Apply'), danger: true,
+  })) return;
+  if (a === 'prune' && !await confirmDialog({
+    ask: _('Prune {name}? It can take a long time and locks the repository meanwhile.', { name: r.name }),
+    confirm: _('Prune'),
+  })) return;
   const map = { 'check-read': ['check', { read_data: '5%' }], 'forget-dry': ['forget-policy', { dry_run: true }] };
   const [action, body] = map[a] || [a, {}];
   runTask(`/restic/api/repos/${id}/${action}`, body, `${sel.querySelector(`option[value="${a}"]`).textContent}: ${r.name}`, load);
@@ -474,7 +485,7 @@ function runJob(id, dry = false) {
 }
 
 async function deleteJob(id, name) {
-  if (!confirmAction(_('Delete {name}? Its snapshots stay in the repository.', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete {name}? Its snapshots stay in the repository.', { name }), confirm: _('Delete'), danger: true })) return;
   try { await del(`/restic/api/jobs/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -494,8 +505,8 @@ async function loadSnaps() {
     <td class="font-mono" translate="no">${esc(s.short_id)}</td><td class="text-sm">${esc((s.time || '').replace('T', ' ').slice(0, 19))}</td>
     <td translate="no">${esc(s.hostname)}</td><td class="font-mono text-sm" translate="no">${esc(s.paths.join(', '))}</td><td translate="no">${esc(s.tags.join(', '))}</td>
     <td><div class="row-actions">
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'files')" title="${esc(_('List files'))}"><i class="fa fa-folder-tree"></i></button>
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'inspect')" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'files')"><i class="fa fa-folder-tree"></i> ${esc(_('List files'))}</button>
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="snapAction(${i}, 'inspect')"><i class="fa fa-circle-info"></i> ${esc(_('Details'))}</button>
       <button class="needs-manage btn btn-sm btn-primary" onclick="openRestore(${i})"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button></div></td></tr>`).join('') ||
     `<tr><td colspan="7" class="text-muted">${esc(_('No snapshots.'))}</td></tr>`;
 }
@@ -513,10 +524,13 @@ function compareSelected() {
   runTask(`/restic/api/repos/${id}/snapshots/diff`, { ids }, _('Compare {a} and {b}', { a: ids[0].slice(0, 8), b: ids[1].slice(0, 8) }));
 }
 
-function forgetSelected() {
+async function forgetSelected() {
   const ids = [...document.querySelectorAll('.snap-check:checked')].map(c => c.value);
   if (!ids.length) { showToast(_('Select snapshots first'), 'info'); return; }
-  if (!confirmAction(_n('Delete {n} snapshot and free the space it used?', 'Delete {n} snapshots and free the space they used?', ids.length))) return;
+  if (!await confirmDialog({
+    ask: _n('Delete {n} snapshot and free the space it used?', 'Delete {n} snapshots and free the space they used?', ids.length),
+    confirm: _('Delete'), danger: true,
+  })) return;
   const id = document.getElementById('snap-repo').value;
   runTask(`/restic/api/repos/${id}/snapshots/forget`, { ids, prune: true }, _('Delete snapshots'), loadSnaps);
 }
@@ -577,7 +591,7 @@ async function addRestUser() {
 }
 
 async function delRestUser(id) {
-  if (!confirmAction(_('Remove this user?'))) return;
+  if (!await confirmDialog({ ask: _('Remove this user?'), confirm: _('Remove'), danger: true })) return;
   try { const r = await del(`/restic/api/rest/users/${id}`); r.task ? followTask(r.task, _('REST server users'), load) : load(); }
   catch (e) { showToast(e.message, 'error'); }
 }

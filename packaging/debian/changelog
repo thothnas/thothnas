@@ -1,3 +1,38 @@
+thothnas (1.0.1~rc14) stable; urgency=medium
+
+  * Dialogs: clicking outside a dialog or pressing Escape asks first when
+    you changed something in it and haven't saved it. Escape closes only
+    the dialog on top.
+  * Dialogs: every question is asked in ThothNAS's own dialog instead of the
+    browser's OK and Cancel, with buttons that say what they do. Cancel never
+    does anything. What took several questions in a row (removing a VM, a
+    Docker stack or a repository) is one.
+  * Dialogs: choices that had to be typed, such as a disk image's format, are
+    picked from a list, and passphrases are hidden while typed.
+  * Destroying a RAID array or an encrypted container, writing an ISO file
+    and making a recovery drive ask you to type its name (or the disk's)
+    first.
+  * Red buttons are only for what destroys something or cuts it off. Stop,
+    Unmount and Disconnect are no longer red.
+  * The buttons in each row say what they do, on every page. The everyday
+    ones are shown, and in longer rows the rest, such as Force off and
+    Delete, are in a "⋯" menu.
+  * Errors after pressing a button in a dialog, or Save on a page, are shown
+    there and stay until you change something, instead of disappearing from
+    the corner.
+  * Settings changed on a page show "Unsaved changes" beside Save, and
+    leaving the page without saving asks first.
+  * Filesystems: Format, Clear signatures and Secure wipe are in an Erase
+    menu, by name. Each shows the disk's size, model and what's on it, and
+    you type the disk's name before it's erased.
+  * ZFS, bcachefs and NVIDIA: installing on an older kernel whose headers
+    Debian no longer offers says to update the kernel and restart, instead
+    of failing with apt's error.
+  * MicroVMs: removing a disk asks in one step whether to keep or delete its
+    image file, and can be canceled.
+
+ -- Aaron Murray <aaron@thothnas.org>  Tue, 22 Dec 2026 20:41:23 +0000
+
 thothnas (1.0.1~rc13) stable; urgency=medium
 
   * Kernel: the boot tools install a newer Finnix, 252.

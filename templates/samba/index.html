@@ -88,7 +88,7 @@
           <div class="form-group"><label class="form-label">{{ _("Extra [global] options") }}</label>
             <textarea class="form-control font-mono" id="s-extra" rows="3"></textarea></div>
         </details>
-        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       </div>
     </section>
   </div>
@@ -189,7 +189,7 @@ async function load() {
       <td>${u.samba ? `<span class="badge badge-success badge-dot">${esc(_('set'))}</span>` : `<span class="badge badge-muted badge-dot">${esc(_('none'))}</span>`}</td>
       <td><div class="row-actions">
         <button class="btn btn-sm btn-secondary" onclick="openPassword(${jsq(u.name)})"><i class="fa fa-key"></i> ${esc(u.samba ? _('Change') : _('Set'))}</button>
-        ${u.samba ? `<button class="btn btn-sm btn-danger" title="${esc(_('Remove Samba access'))}" onclick="removeUser(${jsq(u.name)})"><i class="fa fa-user-slash"></i></button>` : ''}
+        ${u.samba ? `<button class="btn btn-sm btn-danger" title="${esc(_('Remove Samba access'))}" onclick="removeUser(${jsq(u.name)})"><i class="fa fa-user-slash"></i> ${esc(_('Remove'))}</button>` : ''}
       </div></td></tr>`).join('') : `<tr><td colspan="3" class="text-muted">${esc(_('No users yet. Add them on the Users page.'))}</td></tr>`;
 
   document.getElementById('shares').innerHTML = st.shares.length ? st.shares.map(sh => {
@@ -206,9 +206,9 @@ async function load() {
       <td><b translate="no">${esc(sh.name)}</b>${sh.enabled ? '' : ` <span class="badge badge-muted">${esc(_('off'))}</span>`}${sh.comment ? `<div class="text-sm text-muted">${esc(sh.comment)}</div>` : ''}</td>
       <td class="font-mono text-sm" translate="no">${esc(sh.path)}</td><td class="text-sm">${esc(who)}</td><td>${extras}</td>
       <td><div class="row-actions">
-        ${sh.recycle ? `<button class="btn btn-sm btn-secondary" title="${esc(_('Empty recycle bin'))}" onclick="emptyRecycle(${sh.id}, ${jsq(sh.name)})"><i class="fa fa-recycle"></i></button>` : ''}
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Edit'))}" onclick="editShare(${sh.id})"><i class="fa fa-pen"></i></button>
-        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteShare(${sh.id})"><i class="fa fa-trash"></i></button>
+        ${sh.recycle ? `<button class="btn btn-sm btn-secondary" onclick="emptyRecycle(${sh.id}, ${jsq(sh.name)})"><i class="fa fa-recycle"></i> ${esc(_('Empty recycle bin'))}</button>` : ''}
+        <button class="btn btn-sm btn-secondary" onclick="editShare(${sh.id})"><i class="fa fa-pen"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteShare(${sh.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
       </div></td></tr>`;
   }).join('') : `<tr><td colspan="5" class="text-muted">${esc(_('No shares yet.'))}</td></tr>`;
 }
@@ -226,11 +226,14 @@ async function emptyRecycle(id, name) {
     return;
   }
   const vars = { name, n: r.files, size: fmtBytes(r.size) };
-  if (!confirmAction(id === null
+  if (!await confirmDialog({
+    ask: id === null
     ? _n('Empty every recycle bin? {n} file ({size}) is deleted for good.',
          'Empty every recycle bin? {n} files ({size}) are deleted for good.', r.files, vars)
     : _n('Empty the recycle bin of {name}? {n} file ({size}) is deleted for good.',
-         'Empty the recycle bin of {name}? {n} files ({size}) are deleted for good.', r.files, vars))) return;
+         'Empty the recycle bin of {name}? {n} files ({size}) are deleted for good.', r.files, vars),
+    confirm: _('Empty'), danger: true,
+  })) return;
   runTask('/samba/api/recycle/empty', { share: id }, _('Empty recycle bins'));
 }
 
@@ -271,7 +274,7 @@ async function saveShare() {
 
 async function deleteShare(id) {
   const sh = st.shares.find(x => x.id === id);
-  if (!confirmAction(_('Stop sharing {name}? The folder and its files stay.', { name: sh.name }))) return;
+  if (!await confirmDialog({ ask: _('Stop sharing {name}? The folder and its files stay.', { name: sh.name }), confirm: _('Stop sharing') })) return;
   try { const r = await del(`/samba/api/shares/${id}`); followTask(r.task, _('Samba shares'), load); }
   catch (e) { showToast(e.message, 'error'); }
 }
@@ -296,7 +299,10 @@ async function savePassword(e) {
 }
 
 async function removeUser(user) {
-  if (!confirmAction(_("Remove {user}'s Samba password? They can't use shares until one is set again.", { user }))) return;
+  if (!await confirmDialog({
+    ask: _("Remove {user}'s Samba password? They can't use shares until one is set again.", { user }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try { await del(`/samba/api/users/${encodeURIComponent(user)}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 

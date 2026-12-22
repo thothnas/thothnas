@@ -273,9 +273,9 @@ function fileCard(f) {
   if (f.managed) tags += ' ' + badge(_('written by a feature'), 'badge-warning', _('Written by {managed}, which may write it again when updated', { managed: f.managed }));
   sec.innerHTML = `<div class="card-header"><span class="card-title"><span class="font-mono"></span> ${tags}</span>
     <div class="flex gap-2">
-      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add an entry to this file'))}"><i class="fa fa-plus"></i></button>
-      <button class="btn btn-sm btn-secondary t" title="${esc(_('Edit as text'))}"><i class="fa fa-file-pen"></i></button>
-      <button class="btn btn-sm btn-danger d" title="${esc(f.path === '/etc/apt/sources.list' ? _('Empty this file') : _('Delete this file'))}"><i class="fa fa-trash"></i></button>
+      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add an entry to this file'))}"><i class="fa fa-plus"></i> ${esc(_('Add'))}</button>
+      <button class="btn btn-sm btn-secondary t"><i class="fa fa-file-pen"></i> ${esc(_('Edit as text'))}</button>
+      <button class="btn btn-sm btn-danger d" title="${esc(f.path === '/etc/apt/sources.list' ? _('Empty this file') : _('Delete this file'))}"><i class="fa fa-trash"></i> ${esc(f.path === '/etc/apt/sources.list' ? _('Empty') : _('Delete'))}</button>
     </div></div>
     <div class="table-wrap"><table>
       <thead><tr><th>${esc(_('On'))}</th><th>${esc(_('Type'))}</th><th>${esc(_('Address'))}</th><th>${esc(_('Suites'))}</th><th>${esc(_('Components'))}</th><th>${esc(_('Options'))}</th><th></th></tr></thead>
@@ -293,8 +293,8 @@ function fileCard(f) {
     tr.innerHTML = `<td><input type="checkbox" ${e.enabled ? 'checked' : ''} title="${esc(_('Turn this entry on or off'))}"></td>
       <td class="text-sm"></td><td class="font-mono text-sm"></td><td class="font-mono text-sm"></td><td class="font-mono text-sm"></td>
       <td class="text-sm"></td><td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger x"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[1].textContent = e.types.join(', ');
     tr.children[2].textContent = e.uris.join(' ');
     tr.children[3].textContent = e.suites.join(' ');
@@ -311,8 +311,8 @@ function fileCard(f) {
       send('PUT', { path: f.path, index: i, raw: e.raw, only_enabled: ev.target.checked });
     };
     tr.querySelector('.e').onclick = () => openEntry(f, i);
-    tr.querySelector('.x').onclick = () => {
-      if (confirmAction(_('Delete this entry from {name}?\n\n{raw}', { name: f.name, raw: e.raw }))) send('DELETE', { path: f.path, index: i, raw: e.raw });
+    tr.querySelector('.x').onclick = async () => {
+      if (await confirmDialog({ ask: _('Delete this entry from {name}?\n\n{raw}', { name: f.name, raw: e.raw }), confirm: _('Delete'), danger: true })) send('DELETE', { path: f.path, index: i, raw: e.raw });
     };
     tb.appendChild(tr);
   });
@@ -397,7 +397,7 @@ async function saveRepo() {
     closeModal('repo-modal');
     showToast(r.fingerprints && r.fingerprints.length ? _('Added. Key fingerprint: {fingerprints}', { fingerprints: r.fingerprints.join(', ') }) : _('Added'), 'success');
     load();
-    if (confirmAction(_("Get the new repository's package list now (apt update)?"))) runTask('/aptrepos/api/update', {}, _('apt update'), reloadAll);
+    if (await confirmDialog({ ask: _("Get the new repository's package list now (apt update)?"), confirm: _('Update') })) runTask('/aptrepos/api/update', {}, _('apt update'), reloadAll);
   } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -495,9 +495,9 @@ function pinCard(f) {
   if (f.managed) tags += ' ' + badge(_('written by a feature'), 'badge-warning', _('Written by {managed}, which may write it again when updated', { managed: f.managed }));
   sec.innerHTML = `<div class="card-header"><span class="card-title"><span class="font-mono"></span>${tags}</span>
     <div class="flex gap-2">
-      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add a rule to this file'))}"><i class="fa fa-plus"></i></button>
-      <button class="btn btn-sm btn-secondary t" title="${esc(_('Edit as text'))}"><i class="fa fa-file-pen"></i></button>
-      <button class="btn btn-sm btn-danger d" title="${esc(_('Delete this file'))}"><i class="fa fa-trash"></i></button>
+      <button class="btn btn-sm btn-secondary a" title="${esc(_('Add a rule to this file'))}"><i class="fa fa-plus"></i> ${esc(_('Add'))}</button>
+      <button class="btn btn-sm btn-secondary t"><i class="fa fa-file-pen"></i> ${esc(_('Edit as text'))}</button>
+      <button class="btn btn-sm btn-danger d" title="${esc(_('Delete this file'))}"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
     </div></div>
     <div class="table-wrap"><table>
       <thead><tr><th>${esc(_('Packages'))}</th><th>${esc(_('From'))}</th><th>${esc(_('Priority'))}</th><th>${esc(_('Note'))}</th><th></th></tr></thead>
@@ -506,7 +506,10 @@ function pinCard(f) {
   sec.querySelector('.a').onclick = () => openPin(f, null);
   sec.querySelector('.t').onclick = () => openFile(f);
   sec.querySelector('.d').onclick = async () => {
-    if (!confirmAction(_('Delete {path}? Its rules stop being used. It can be put back from Changes.', { path: f.path }))) return;
+    if (!await confirmDialog({
+      ask: _('Delete {path}? Its rules stop being used. It can be put back from Changes.', { path: f.path }),
+      confirm: _('Delete'), danger: true,
+    })) return;
     try { await del(`/aptrepos/api/file?path=${encodeURIComponent(f.path)}`); showToast(_('Deleted'), 'success'); }
     catch (e) { showToast(e.message, 'error'); }
     reloadAll();
@@ -517,15 +520,15 @@ function pinCard(f) {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td class="font-mono text-sm"></td><td class="text-sm"></td><td>${prioCell(r.priority)}</td><td class="text-sm"></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger x" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger x"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = r.packages.join(' ') === '*' ? _('* (every package)') : r.packages.join(' ');
     const label = pinLabel(r.pin);
     tr.children[1].innerHTML = `<span class="font-mono">${esc(r.pin)}</span>${label ? `<div class="text-muted">${esc(label)}</div>` : ''}`;
     tr.children[3].textContent = r.explanation;
     tr.querySelector('.e').onclick = () => openPin(f, i);
     tr.querySelector('.x').onclick = async () => {
-      if (!confirmAction(_('Delete this rule from {name}?\n\n{raw}', { name: f.name, raw: r.raw }))) return;
+      if (!await confirmDialog({ ask: _('Delete this rule from {name}?\n\n{raw}', { name: f.name, raw: r.raw }), confirm: _('Delete'), danger: true })) return;
       try { await api('DELETE', '/aptrepos/api/pin', { path: f.path, index: i, raw: r.raw }); showToast(_('Deleted'), 'success'); }
       catch (e) { showToast(e.message, 'error'); }
       reloadAll();
@@ -581,8 +584,11 @@ async function savePin() {
     priority: document.getElementById('p-priority').value, explanation: document.getElementById('p-explanation').value,
   };
   if (Number(body.priority) >= 1000) {
-    if (!confirmAction(_('A priority of 1000 or more installs these versions even when they are older than the ones '
-      + 'installed now: the next update can put older versions back. Use it?'))) return;
+    if (!await confirmDialog({
+      ask: _('A priority of 1000 or more installs these versions even when they are older than the ones '
+      + 'installed now: the next update can put older versions back. Use it?'),
+      title: _('Allow older versions?'), confirm: _('Use it'),
+    })) return;
     body.allow_downgrade = true;
   }
   const e = pinEditing;
@@ -609,9 +615,12 @@ async function showPolicy() {
 
 document.getElementById('tab-pinning').addEventListener('tabshow', () => { if (!pins) loadPins(); });
 
-function cleanApt() {
-  if (!confirmAction(_('Clean up apt?\n\nThis removes downloaded package files and every package list, then fetches the lists again. '
-    + 'Use it when updates fail after a repository changed. Until the lists are back, nothing can be installed.'))) return;
+async function cleanApt() {
+  if (!await confirmDialog({
+    ask: _('Clean up apt?\n\nThis removes downloaded package files and every package list, then fetches the lists again. '
+    + 'Use it when updates fail after a repository changed. Until the lists are back, nothing can be installed.'),
+    confirm: _('Clean up'),
+  })) return;
   runTask('/aptrepos/api/clean', {}, _('Clean up apt'), reloadAll);
 }
 
@@ -619,7 +628,7 @@ async function deleteFile(f) {
   const ask = f.path === '/etc/apt/sources.list' ? _('Empty {path}? Its entries stop being used. It can be put back from Changes.', { path: f.path })
     : f.own ? _('Delete {path} and its key? Its entries stop being used. It can be put back from Changes.', { path: f.path })
     : _('Delete {path}? Its entries stop being used. It can be put back from Changes.', { path: f.path });
-  if (!confirmAction(ask)) return;
+  if (!await confirmDialog({ ask: ask, confirm: f.path === '/etc/apt/sources.list' ? _('Empty') : _('Delete'), danger: true })) return;
   try { await del(`/aptrepos/api/file?path=${encodeURIComponent(f.path)}`); showToast(_('Done'), 'success'); }
   catch (e) { showToast(e.message, 'error'); }
   load();
@@ -649,8 +658,8 @@ function drawHistory() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td class="text-sm"></td><td class="font-mono text-sm"></td><td class="text-sm"></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary v" title="${esc(_('Compare with now'))}"><i class="fa fa-eye"></i></button>
-        <button class="btn btn-sm btn-secondary r" title="${esc(_('Put this version back'))}"><i class="fa fa-rotate-left"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary v" title="${esc(_('Compare with now'))}"><i class="fa fa-eye"></i> ${esc(_('Compare'))}</button>
+        <button class="btn btn-sm btn-secondary r" title="${esc(_('Put this version back'))}"><i class="fa fa-rotate-left"></i> ${esc(_('Put back'))}</button></div></td>`;
     tr.children[0].textContent = h.time;
     tr.children[1].textContent = h.path;
     tr.children[2].textContent = h.absent ? _("the file didn't exist") : _('kept');
@@ -664,7 +673,10 @@ function drawHistory() {
       } catch (e) { showToast(e.message, 'error'); }
     };
     tr.querySelector('.r').onclick = async () => {
-      if (!confirmAction(h.absent ? _('Delete {path}, as it was before this change?', { path: h.path }) : _('Put {path} back as it was before this change?', { path: h.path }))) return;
+      if (!await confirmDialog({
+        ask: h.absent ? _('Delete {path}, as it was before this change?', { path: h.path }) : _('Put {path} back as it was before this change?', { path: h.path }),
+        confirm: h.absent ? _('Delete') : _('Put back'), danger: h.absent,
+      })) return;
       try { await post('/aptrepos/api/history/restore', { id: h.id }); showToast(_('Put back'), 'success'); }
       catch (e) { showToast(e.message, 'error'); }
       reloadAll();

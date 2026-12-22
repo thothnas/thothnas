@@ -103,7 +103,7 @@ The line under the share list shows the addresses.
 - **Linux:** in the file manager, enter `smb://homenas.local/Photos`.
 - **Phones:** most file manager apps have an *SMB* or *Network share* option.
 
-The recycle icon on a share empties its recycle bin.
+**Empty recycle bin** on a share does so straight away.
 
 ### Connected
 
@@ -247,10 +247,10 @@ A mirror is one of two kinds:
    from different servers.
 3. For a full copy, give it a **Schedule** (every night is usual), so the
    machines that use it keep getting updates. Click **Save**. The first
-   update of a full copy starts if you agree; **Update now** (the play
-   button) runs one at any time, and the log button shows what the last one
-   did. A cache has nothing to update.
-4. Click the plug button to see **how other machines use it**: one command
+   update of a full copy starts if you agree; **Update now** runs
+   one at any time, and **Log of the last update** in the **⋯** menu shows what
+   the last one did. A cache has nothing to update.
+4. In the **⋯** menu, see **How other machines use it**: one command
    to run on each machine, which adds a file pointing apt at the NAS. Turn
    off that machine's own entries for the same releases afterwards, or it
    downloads everything twice. On another ThothNAS, use *System ›
@@ -262,7 +262,7 @@ folder and the release: in `deb https://example.org/debian stable main`,
 the server is `example.org`, the folder `debian`, the release `stable` and
 the component `main`. Paste its key so the NAS can check that what it
 downloads is genuine. Machines using such a mirror fetch the key from the
-NAS with the command the plug button shows.
+NAS with the command shown there.
 
 > **Tip:** Removing a mirror asks whether to delete its files too. Keeping
 > them means adding it again later only downloads what changed.

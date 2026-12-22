@@ -15,7 +15,7 @@
         <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="s-port" type="number" min="1024" max="65534"></div>
         <div class="form-group"><label class="form-label">{{ _("Region") }}</label><input class="form-control font-mono" id="s-region"></div>
       </div>
-      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-floppy-disk"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-floppy-disk"></i> {{ _("Save") }}</button>
     </div>
   </section>
   <section class="card">
@@ -110,9 +110,9 @@ async function load() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><div class="font-mono k" translate="no"></div><div class="text-muted text-sm c" translate="no"></div><div class="font-mono text-sm s" translate="no"></div></td>
       <td class="text-sm r"></td><td class="a" translate="no"></td><td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary v" title="${esc(_('Show the secret key'))}"><i class="fa fa-eye"></i></button>
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary v" title="${esc(_('Show the secret key'))}"><i class="fa fa-eye"></i> ${esc(_('Secret key'))}</button>
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('.k').textContent = u.access_key;
     tr.querySelector('.c').textContent = u.comment || '';
     tr.querySelector('.r').textContent = st.roles[u.role] || u.role;
@@ -122,7 +122,10 @@ async function load() {
     tr.querySelector('.v').onclick = () => reveal(u.access_key, sec.id);
     tr.querySelector('.e').onclick = () => editUser(u);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the S3 user {name}? Its buckets go back to the main keys; the files stay.', { name: u.access_key }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the S3 user {name}? Its buckets go back to the main keys; the files stay.', { name: u.access_key }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { followOrLoad(await del(`/s3/api/users/${u.id}`), _('S3 users')); } catch (e) { showToast(e.message, 'error'); }
     };
     ub.appendChild(tr);
@@ -155,7 +158,10 @@ async function saveSettings() {
 }
 
 async function newRootKey() {
-  if (!confirmAction(_('Make a new main secret key? Programs using the old one stop working until you give them the new one.'))) return;
+  if (!await confirmDialog({
+    ask: _('Make a new main secret key? Programs using the old one stop working until you give them the new one.'),
+    confirm: _('Make a new key'), danger: true,
+  })) return;
   try { followTask((await post('/s3/api/rootkey', {})).task, _('S3 storage'), load); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -181,7 +187,7 @@ async function saveUser() {
 }
 
 async function newBucket() {
-  const name = prompt(_('Name of the new bucket (lower-case letters, digits, dots and dashes):'));
+  const name = await promptDialog({ ask: _('Name of the new bucket (lower-case letters, digits, dots and dashes):'), confirm: _('Create') });
   if (!name) return;
   try { followOrLoad(await post('/s3/api/buckets', { name, owner: '' }), _('S3 bucket')); } catch (e) { showToast(e.message, 'error'); }
 }

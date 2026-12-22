@@ -12,13 +12,13 @@ that failed, and error messages ThothNAS showed you. The number next to
 Each entry says what failed, when, and for whom, with the error message. Here a
 copy job to an old NAS failed because that NAS was switched off.
 
-- **Show the full output** (the lines button): usually the last lines say what
+- **Details** shows the full output: usually the last lines say what
   went wrong.
-- **Copy** copies the entry, ready to paste into a message when you ask for
+- **Copy**, in the **⋯** menu like the next two, copies the entry, ready to paste into a message when you ask for
   help. **Copy all** copies the whole list.
-- **Ask AI** (the magic wand button) asks an AI chat what the error means; see
+- **Ask an AI chat about this error** asks what the error means; see
   [Asking an AI chat](#asking-an-ai-chat).
-- **Remove** (×) removes an entry; **Clear** empties the list. The drop-down
+- **Remove** removes an entry; **Clear** empties the list. The drop-down
   shows everything, or one kind of entry.
 
 Repeats of the same error within 10 minutes are counted on one entry, and the

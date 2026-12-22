@@ -79,7 +79,10 @@ load();
 | `readForm(prefix, keys)`, `fillForm(prefix, values)` | Read or set the fields whose ids are `prefix + key`. A checkbox gives or takes a boolean, any other field its value. |
 | `loadLogInto(url, box)` | Puts the `log` from `url` into a log box (default `#log-box`), highlighted, and scrolls to its end. |
 | `openModal(id)`, `closeModal(id)` | Show or hide a `.modal-backdrop`. |
-| `confirmAction(msg)` | Ask before anything destructive. |
+| `await confirmDialog(opts)`, `await promptDialog(opts)` | Ask before anything destructive, or for something to fill in (below). Never the browser's `confirm()` and `prompt()`. |
+| `actionMenu(btn, items)` | A menu under a button. Items are `{ icon, label, danger, run }`. |
+| `rowMore(html)` | The "⋯" at the end of a table row. `html` holds the row's other buttons and links, and a `<select>` whose options are listed too (class `danger` for red). |
+| `fieldsSaved(el)` | What's in the fields of `el` is saved (below). |
 | `runTask(url, body, title, onDone)` | POST, then follow the returned task in `#output-modal`. |
 | `followTask(taskId, title, onDone)` | Follow a task you already started (e.g. from `put`). |
 | `esc(s)`, `jsq(s)` | Escape text for HTML, or for a JS string in an attribute. |
@@ -103,6 +106,61 @@ Anything from the user or the system goes into the page with `textContent` or
 The `data-` attributes are picked up when the page loads. An input a page adds
 later gets its button from `attachPathPicker(input)`,
 `attachAccountPicker(input)` or `attachPasswordTools(input)`.
+
+### Asking first
+
+```js
+if (!await confirmDialog({
+  ask: _('Delete VM {name}? Its disk is deleted too.', { name }), confirm: _('Delete'), danger: true,
+})) return;
+
+const name = await promptDialog({ ask: _('New name for {name}:', { name: d.name }), value: d.name, confirm: _('Rename') });
+if (name === null) return;
+```
+
+- `ask` is one text: the question becomes the title and the rest the message. When
+  the text doesn't start with its question, give a `title` as well.
+- The button says what it does ("Delete"), never "OK" or "Yes". Cancel, Escape
+  and a click outside always do nothing at all.
+- When there are two ways to do it, give each a button with
+  `buttons: [{ value, label, danger }]`, rather than asking twice. Extra choices
+  go in `fields` as checkboxes.
+- `fields` also takes text, numbers, passwords and lists (see the comment above
+  `confirmDialog`). When there is a fixed set of answers, use a list.
+- `danger: true` is for what destroys something. It makes the button red and gives
+  Cancel the focus. What can be undone (unmount, stop) isn't red.
+- `type: device` makes people type a name first. Keep it for what can't be undone
+  and hits a whole disk or repository, and say in `message` what is on it.
+- Don't forget `await`: a promise counts as yes. `tests/test_dialogs.py` checks it.
+
+### Unsaved changes
+
+A click outside a dialog or Escape closes it, and `main.js` asks first when a
+field in it was changed and not saved. Pages do nothing for this, except:
+
+- A dialog that saves and stays open calls `fieldsSaved(el)` after saving, with the
+  dialog or the part of it that was saved. `runTask` does it by itself.
+- Fields that apply at once, or only filter a list, get `data-no-guard`, on the
+  field or anything around it. `type="search"` fields never count.
+- Code that changes a field for the user, as the choosers do, calls
+  `noteEdited(input)`.
+
+A settings form on the page itself gets the same: put `data-save` on its Save
+button. The fields in the same `.card-body` then show "Unsaved changes" beside the
+button, and leaving the page asks first. A request the button sends counts as
+saving. A form of several cards needs `data-guard` on the element around them all.
+
+### Errors
+
+`showToast(e.message, 'error')` is all a page does. After a click in a dialog the
+message is shown in that dialog, and after a `data-save` button beside it, until
+something there is changed or clicked. Otherwise it is a toast.
+
+### Buttons in a row
+
+Show the one or two actions people use every day as buttons with words, and put the
+others in `rowMore(...)`, the red ones last. A row with two or three actions shows them
+all. A button with only an icon needs a `title`.
 
 ### Users and groups
 

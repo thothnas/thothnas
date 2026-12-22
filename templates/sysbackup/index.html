@@ -60,7 +60,7 @@
           <textarea class="form-control font-mono" id="ts-exclude" rows="4"></textarea>
           <div class="text-muted text-sm mt-1">{{ _("Data drives and home folders are better backed up with the other Backup features.") }}</div></div>
         <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="ts-stop_emails"> {% trans %}Don't email scheduled-run output{% endtrans %}</label>
-        <button class="needs-manage btn btn-primary" onclick="tsSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="needs-manage btn btn-primary" data-save onclick="tsSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       </div></section>
     </div>
   </div>
@@ -113,7 +113,7 @@
           <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label></div>
         <div class="form-group"><label class="flex items-center gap-2" style="cursor:pointer;margin-top:28px"><input type="checkbox" id="s-verbose"> {{ _("Verbose output") }}</label></div>
       </div>
-      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="needs-manage btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div></section>
   </div>
 
@@ -188,8 +188,8 @@ async function load() {
   document.getElementById('rows').innerHTML = st.backups.map(b => `<tr>
     <td class="font-mono">${esc(b.date)}</td><td translate="no">${esc(b.method)}</td><td>${esc(b.size)}</td>
     <td><div class="row-actions">
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="backupAction('info', ${jsq(b.date)})" title="${esc(_('Details'))}"><i class="fa fa-circle-info"></i></button>
-      <button class="needs-manage btn btn-sm btn-danger" onclick="backupAction('delete', ${jsq(b.date)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="backupAction('info', ${jsq(b.date)})"><i class="fa fa-circle-info"></i> ${esc(_('Details'))}</button>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="backupAction('delete', ${jsq(b.date)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`).join('') ||
     `<tr><td colspan="4" class="text-muted">${esc(_('No backups yet.'))}</td></tr>`;
 }
 
@@ -213,14 +213,14 @@ function runBackup() {
   runTask('/sysbackup/api/run', {}, _('System backup'), load);
 }
 
-function purge() {
-  const keep = prompt(_('Keep how many of the newest backups?'), '3');
+async function purge() {
+  const keep = await promptDialog({ ask: _('Keep how many of the newest backups?'), message: _('The older ones are deleted.'), type: 'number', value: 3, min: 0, confirm: _('Delete older'), danger: true });
   if (keep === null) return;
   runTask('/sysbackup/api/purge', { keep: +keep }, _('Keep the newest {n}', { n: keep }), load);
 }
 
-function backupAction(action, date) {
-  if (action === 'delete' && !confirmAction(_('Delete the backup from {date}?', { date }))) return;
+async function backupAction(action, date) {
+  if (action === 'delete' && !await confirmDialog({ ask: _('Delete the backup from {date}?', { date }), confirm: _('Delete'), danger: true })) return;
   runTask(`/sysbackup/api/backups/${action}`, { date }, action === 'delete' ? _('Delete {name}', { name: date }) : _('Backup {date}', { date }), load);
 }
 
@@ -234,10 +234,13 @@ async function openUsb() {
   openModal('usb-modal');
 }
 
-function makeUsb() {
+async function makeUsb() {
   const body = { date: document.getElementById('u-date').value, device: document.getElementById('u-device').value,
                  filesystem: document.getElementById('u-fs').value, label: document.getElementById('u-label').value };
-  if (!confirmAction(_('Erase {device} and write the recovery drive?', { device: body.device }))) return;
+  if (!await confirmDialog({
+    ask: _('Erase {device} and write the recovery drive?', { device: body.device }),
+    confirm: _('Erase and write'), danger: true, type: body.device,
+  })) return;
   closeModal('usb-modal');
   runTask('/sysbackup/api/usb', body, _('Recovery drive on {device}', { device: body.device }));
 }
@@ -301,7 +304,7 @@ async function loadSnapshots() {
     <td class="font-mono" translate="no">${esc(sn.name)}</td><td translate="no">${esc(sn.tags.join(', '))}</td><td class="text-sm" translate="no">${esc(sn.comment)}</td>
     <td><div class="row-actions">
       <button class="needs-manage btn btn-sm btn-secondary" onclick="tsAction(${jsq(sn.name)}, 'restore')"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
-      <button class="needs-manage btn btn-sm btn-danger" onclick="tsAction(${jsq(sn.name)}, 'delete')" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`).join('') ||
+      <button class="needs-manage btn btn-sm btn-danger" onclick="tsAction(${jsq(sn.name)}, 'delete')"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`).join('') ||
     `<tr><td colspan="4" class="text-muted">${esc(_('No snapshots yet.'))}</td></tr>`;
 }
 
@@ -314,16 +317,19 @@ async function tsSave() {
   catch (e) { showToast(e.message, 'error'); }
 }
 
-function tsCreate() {
-  const comment = prompt(_('Comment for this snapshot'), _('made in ThothNAS'));
+async function tsCreate() {
+  const comment = await promptDialog({ ask: _('Comment for this snapshot'), value: _('made in ThothNAS'), optional: true, confirm: _('Create') });
   if (comment === null) return;
   runTask('/timeshift/api/create', { comment }, _('Timeshift snapshot'), loadSnapshots);
 }
 
-function tsAction(name, action) {
-  if (action === 'delete' && !confirmAction(_('Delete the snapshot {name}?', { name }))) return;
-  if (action === 'restore' && !confirmAction(_('Restore the system to {name}?', { name }) + '\n\n'
-      + _('System files are put back as they were then, and the machine restarts straight away. Data drives and anything left out of snapshots are not touched.'))) return;
+async function tsAction(name, action) {
+  if (action === 'delete' && !await confirmDialog({ ask: _('Delete the snapshot {name}?', { name }), confirm: _('Delete'), danger: true })) return;
+  if (action === 'restore' && !await confirmDialog({
+    ask: _('Restore the system to {name}?', { name }) + '\n\n'
+      + _('System files are put back as they were then, and the machine restarts straight away. Data drives and anything left out of snapshots are not touched.'),
+    confirm: _('Restore'), danger: true,
+  })) return;
   runTask(`/timeshift/api/snapshots/${name}/${action}`, {}, action === 'delete' ? _('Delete {name}', { name }) : _('Restore {name}', { name }), loadSnapshots);
 }
 

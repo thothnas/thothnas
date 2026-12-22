@@ -34,7 +34,7 @@
     <p class="text-sm mb-3" id="cert-info"></p>
     <p class="text-sm text-muted mb-3" id="s-listen"></p>
     <div class="flex gap-2" style="flex-wrap:wrap">
-      <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       <button class="btn btn-secondary" onclick="signOut()" title="{{ _('Everyone who signed in to a host here has to sign in again') }}">
         <i class="fa fa-right-from-bracket"></i> {{ _("Sign everyone out") }}</button>
     </div>
@@ -156,8 +156,8 @@ async function load() {
           : `<span class="badge badge-warning" title="${esc(_("The certificate isn't for this name, so browsers will warn"))}">${esc(_('not covered'))}</span>`}
         ${h.cert ? `<div class="text-sm text-muted">${esc(_('its own'))}</div>` : ''}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     const a = tr.querySelector('a');
     a.textContent = h.name; a.href = h.url;
     tr.querySelector('.text-muted').textContent = h.comment || '';
@@ -165,7 +165,7 @@ async function load() {
     if (h.login && h.allow) tr.children[3].title = _('Also: {names}', { names: h.allow });
     tr.querySelector('.e').onclick = () => editHost(h);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_("Delete {name}? The app itself isn't touched.", { name: h.name }))) return;
+      if (!await confirmDialog({ ask: _("Delete {name}? The app itself isn't touched.", { name: h.name }), confirm: _('Delete'), danger: true })) return;
       done(await del(`/proxy/api/hosts/${h.id}`).catch(e => { showToast(e.message, 'error'); }));
     };
     tb.appendChild(tr);
@@ -186,7 +186,10 @@ async function saveSettings() {
 }
 
 async function signOut() {
-  if (!confirmAction(_('Sign out everyone who signed in to a host here? They sign in again the next time they open it.'))) return;
+  if (!await confirmDialog({
+    ask: _('Sign out everyone who signed in to a host here? They sign in again the next time they open it.'),
+    confirm: _('Sign everyone out'),
+  })) return;
   try { await post('/proxy/api/signout', {}); showToast(_('Everyone was signed out'), 'success'); }
   catch (e) { showToast(e.message, 'error'); }
 }

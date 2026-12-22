@@ -109,8 +109,8 @@ async function load() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td><div class="o"></div><div class="text-muted text-sm c"></div></td><td class="w"></td>
       <td class="text-sm l"></td><td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('.o').textContent = _('{action} at {time}, {days}', { action: st.actions[s.action], time: s.off_time, days: dayText(s.off_days) });
     tr.querySelector('.c').textContent = [s.enabled ? '' : 'disabled', s.comment].filter(Boolean).join(' · ');
     tr.querySelector('.w').textContent = s.on_time ? `${s.on_time}, ${dayText(s.on_days)}` : _('stays off');
@@ -118,7 +118,7 @@ async function load() {
     tr.querySelector('.l').textContent = s.last_run ? `${jobResultText(s.last_result)} (${s.last_run})` : _('not yet');
     tr.querySelector('.e').onclick = () => editSchedule(s);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete this schedule?'))) return;
+      if (!await confirmDialog({ ask: _('Delete this schedule?'), confirm: _('Delete'), danger: true })) return;
       try { await del(`/powersched/api/schedules/${s.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);
@@ -150,9 +150,12 @@ async function saveSchedule() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function runTest() {
+async function runTest() {
   const action = document.getElementById('t-action').value, minutes = document.getElementById('t-minutes').value;
-  if (!confirmAction(_("{action} now and on again in {minutes} minutes? Everything on the NAS stops until then. If it doesn't come back, turn it on with its button.", { action: st.actions[action], minutes }))) return;
+  if (!await confirmDialog({
+    ask: _("{action} now and on again in {minutes} minutes? Everything on the NAS stops until then. If it doesn't come back, turn it on with its button.", { action: st.actions[action], minutes }),
+    confirm: _('Start'),
+  })) return;
   runTask('/powersched/api/test', { action, minutes }, _('Power schedule test'));
 }
 

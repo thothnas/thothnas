@@ -82,7 +82,7 @@ async function load() {
     const tr = document.createElement('tr');
     tr.innerHTML = `<td class="text-sm"></td><td><div class="font-mono t" translate="no"></div><div class="text-muted text-sm d"></div></td>${
       st.patterns.map(p => `<td>${fmtResult(h.results[p.key], p.key.startsWith('rand') ? 'iops' : 'mbps')}</td>`).join('')}
-      <td><button class="btn btn-sm btn-danger needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></td>`;
+      <td><button class="btn btn-sm btn-danger needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></td>`;
     tr.children[0].textContent = h.created;
     tr.querySelector('.t').textContent = h.target;
     tr.querySelector('.d').textContent = [h.kind === 'disk' ? _('disk, read only')

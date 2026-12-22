@@ -49,7 +49,7 @@
       <label class="flex items-center gap-2 mb-2" style="cursor:pointer"><input type="checkbox" id="s-rotate_on_daily"> {{ _("Start a new journal file before the daily flush") }}</label>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-rotate_on_shutdown"> {{ _("Start a new journal file before the flush at shutdown") }}</label>
       <div class="flex gap-2" style="flex-wrap:wrap">
-        <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         <button class="btn btn-secondary" id="b-flush" onclick="flushNow(false)"><i class="fa fa-download"></i> {{ _("Flush now") }}</button>
         <button class="btn btn-secondary" id="b-rflush" onclick="flushNow(true)" title="{{ _('Start a new journal file first') }}">
           <i class="fa fa-rotate"></i> {{ _("Rotate &amp; flush") }}</button>
@@ -59,7 +59,7 @@
 
   <section class="card">
     <div class="card-header"><span class="card-title">{{ _("Now") }}</span>
-      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-arrows-rotate"></i></button></div>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-arrows-rotate"></i></button></div>
     <div class="card-body">
       <div class="output-box font-mono text-sm" id="df" style="white-space:pre;overflow:auto;max-height:260px"></div>
     </div>
@@ -147,7 +147,7 @@ function pathRow(p) {
     <td><select class="form-control" data-k="policy"><option value="flush">${esc(_('Keep'))}</option><option value="drop">${esc(_('Throw away'))}</option></select></td>
     <td><input class="form-control font-mono" data-k="owner" placeholder="${esc(_('user:group'))}" style="max-width:160px"></td>
     <td><input class="form-control font-mono" data-k="mode" placeholder="0755" style="max-width:100px"></td>
-    <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></td>`;
+    <td><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button></td>`;
   tr.querySelectorAll('[data-k]').forEach(el => el.value = p[el.dataset.k] || (el.dataset.k === 'policy' ? 'drop' : ''));
   tr.querySelector('button').onclick = () => tr.remove();
   document.getElementById('paths').appendChild(tr);
@@ -158,7 +158,7 @@ function serviceRow(s) {
   const tr = document.createElement('tr');
   tr.innerHTML = `<td><input class="form-control font-mono" data-k="name" placeholder="rsyslog"></td>
     <td><select class="form-control" data-k="action">${Object.entries(ACTIONS).map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('')}</select></td>
-    <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></td>`;
+    <td><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button></td>`;
   tr.querySelector('[data-k="name"]').value = s.name || '';
   tr.querySelector('[data-k="action"]').value = s.action || 'restart';
   tr.querySelector('button').onclick = () => tr.remove();

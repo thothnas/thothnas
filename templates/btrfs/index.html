@@ -104,7 +104,7 @@
       <div class="flex gap-2 mb-3" id="bal-running">
         <button class="needs-manage btn btn-secondary" onclick="balance('pause')"><i class="fa fa-pause"></i> {{ _("Pause") }}</button>
         <button class="needs-manage btn btn-secondary" onclick="balance('resume')"><i class="fa fa-play"></i> {{ _("Resume") }}</button>
-        <button class="needs-manage btn btn-danger" onclick="balance('cancel')"><i class="fa fa-stop"></i> {{ _("Cancel") }}</button></div>
+        <button class="needs-manage btn btn-secondary" onclick="balance('cancel')"><i class="fa fa-stop"></i> {{ _("Cancel") }}</button></div>
       <h4 class="mb-2">{{ _("Reclaim space") }}</h4>
       <div class="grid-2">
         <div class="form-group"><label class="form-label">{{ _("Data chunks used less than (%%)") }}</label><input class="form-control" id="b-dusage" type="number" value="50" min="0" max="100"></div>
@@ -136,7 +136,7 @@
       <div class="flex gap-2" style="justify-content:flex-end;flex-wrap:wrap">
         <button class="btn btn-secondary" onclick="scrubStatus()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
         <button class="needs-manage btn btn-secondary hidden" id="scrub-resume" onclick="scrubAction('resume')"><i class="fa fa-play"></i> {{ _("Resume") }}</button>
-        <button class="needs-manage btn btn-danger hidden" id="scrub-stop" onclick="scrubAction('cancel')"><i class="fa fa-stop"></i> {{ _("Stop scrub") }}</button>
+        <button class="needs-manage btn btn-secondary hidden" id="scrub-stop" onclick="scrubAction('cancel')"><i class="fa fa-stop"></i> {{ _("Stop scrub") }}</button>
         <button class="needs-manage btn btn-primary" id="scrub-start" onclick="scrubAction('start')"><i class="fa fa-play"></i> {{ _("Start scrub") }}</button>
       </div>
     </div>
@@ -285,10 +285,10 @@ async function loadFs() {
       <td class="font-mono text-sm mp" translate="no"></td><td>${f.devices.length}</td><td class="text-sm"><span title="${esc(_('data / metadata'))}" translate="no">${esc(prof)}</span>${dupToggle(f)}</td>
       <td>${f.mountpoint ? `${progressBar(pct)}<div class="text-sm text-muted">${esc(_('{used} of {size}, ~{free} free', { used: fmtBytes(f.used), size: fmtBytes(f.size), free: fmtBytes(f.free) }))}</div>` : ''}</td>
       <td><div class="row-actions">${f.mountpoint ? `
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Usage'))}" data-a="usage"><i class="fa fa-chart-simple"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Scrub'))}" data-a="scrub"><i class="fa fa-stethoscope"></i></button>
+        <button class="btn btn-sm btn-secondary" data-a="usage"><i class="fa fa-chart-simple"></i> ${esc(_('Usage'))}</button>
+        ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Scrub'))}" data-a="scrub"><i class="fa fa-stethoscope"></i></button>
         <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Balance'))}" data-a="balance"><i class="fa fa-scale-balanced"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Label'))}" data-a="label"><i class="fa fa-tag"></i></button>` : `<span class="text-muted text-sm">${esc(_('not mounted'))}</span>`}</div></td></tr>`);
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Label'))}" data-a="label"><i class="fa fa-tag"></i></button>`)}` : `<span class="text-muted text-sm">${esc(_('not mounted'))}</span>`}</div></td></tr>`);
     tr.querySelector('.nm').textContent = fsName(f);
     tr.querySelector('.mp').textContent = f.mounts.map(m => m.target + (m.fsroot !== '/' ? ` (${m.fsroot})` : '')).join(', ');
     tr.querySelectorAll('[data-a]').forEach(b => b.onclick = () => ({ usage: () => usage(f), scrub: () => scrub(f), balance: () => openBalance(f),
@@ -308,7 +308,7 @@ async function setDup(uuid, box) {
   const f = fss.find(x => x.uuid === uuid), metadata = box.checked ? 'dup' : 'single';
   const msg = box.checked ? _('Keep two copies of the metadata of {name}? It is rewritten in the background, which is usually quick.', { name: fsName(f) })
                           : _('Keep only one copy of the metadata of {name}? A bad spot on the disk could then not be repaired.', { name: fsName(f) });
-  if (!confirmAction(msg)) { box.checked = !box.checked; return; }
+  if (!await confirmDialog({ ask: msg, confirm: _('Convert') })) { box.checked = !box.checked; return; }
   box.disabled = true;
   try { await post(`/btrfs/api/fs/${uuid}/balance/convert`, { metadata }); showToast(_('Started in the background'), 'success'); }
   catch (e) { fail(e); box.checked = !box.checked; }
@@ -348,7 +348,10 @@ async function scrubStatus() {
   if (st.running) scrubTimer = setTimeout(scrubStatus, 5000);
 }
 async function scrubAction(action) {
-  if (action === 'cancel' && !confirmAction(_('Stop the scrub of {name}? Resume carries on from where it stopped.', { name: fsName(scrubFs) }))) return;
+  if (action === 'cancel' && !await confirmDialog({
+    ask: _('Stop the scrub of {name}? Resume carries on from where it stopped.', { name: fsName(scrubFs) }),
+    confirm: _('Stop'),
+  })) return;
   await act(post(`/btrfs/api/fs/${scrubFs.uuid}/scrub/${action}`, {}),
             { start: _('Scrub started'), cancel: _('Stopped'), resume: _('Scrub resumed') }[action], loadFs);
   setTimeout(scrubStatus, 1000);
@@ -366,11 +369,14 @@ async function openBalance(f) {
 async function balance(action) {
   const body = { dusage: document.getElementById('b-dusage').value, musage: document.getElementById('b-musage').value,
                  data: document.getElementById('b-data').value, metadata: document.getElementById('b-metadata').value };
-  if (action === 'convert' && !confirmAction(_('Rewrite every chunk in the new layout? This can take many hours; the filesystem stays usable.'))) return;
+  if (action === 'convert' && !await confirmDialog({
+    ask: _('Rewrite every chunk in the new layout? This can take many hours; the filesystem stays usable.'),
+    confirm: _('Convert'),
+  })) return;
   await act(post(`/btrfs/api/fs/${balFs.uuid}/balance/${action}`, body), action === 'cancel' ? _('Canceled') : _('Started in the background'), () => openBalance(balFs));
 }
 async function label(f) {
-  const l = prompt(_('Label for {name}:', { name: f.uuid }), f.label);
+  const l = await promptDialog({ ask: _('Label for {name}:', { name: f.uuid }), value: f.label, optional: true, confirm: _('Save') });
   if (l !== null) await act(post(`/btrfs/api/fs/${f.uuid}/label`, { label: l }), _('Saved'), loadFs);
 }
 
@@ -389,8 +395,11 @@ async function loadDisks() {
         ${r.devices.length > 1 ? `<button class="needs-manage btn btn-sm btn-secondary rm">${esc(_('Remove'))}</button>` : ''}</div></td></tr>`);
     tr.querySelector('.p').textContent = d.path;
     tr.querySelector('.rp').onclick = () => pickDisk(_('Replace disk {id} ({path})', { id: d.devid, path: d.path }), false, r.devices.length > 1, dev => runTask(`/btrfs/api/fs/${uuid}/devices/replace`, { devid: d.devid, new: dev }, _('Replace disk'), loadDisks));
-    tr.querySelector('.rm')?.addEventListener('click', () => {
-      if (confirmAction(_('Remove {path}? Its data is moved to the other disks first, which can take hours.', { path: d.path })))
+    tr.querySelector('.rm')?.addEventListener('click', async () => {
+      if (await confirmDialog({
+        ask: _('Remove {path}? Its data is moved to the other disks first, which can take hours.', { path: d.path }),
+        confirm: _('Remove'), danger: true,
+      }))
         runTask(`/btrfs/api/fs/${uuid}/devices/remove`, { devid: d.devid }, _('Remove disk'), loadDisks);
     });
     tb.appendChild(tr);
@@ -417,7 +426,7 @@ function openAddDisk() {
 }
 async function resetStats() {
   const uuid = currentFs();
-  if (uuid && confirmAction(_('Set the error counts of every disk back to 0?'))) await act(post(`/btrfs/api/fs/${uuid}/devices/stats-reset`, {}), _('Reset'), loadDisks);
+  if (uuid && await confirmDialog({ ask: _('Set the error counts of every disk back to 0?'), confirm: _('Reset') })) await act(post(`/btrfs/api/fs/${uuid}/devices/stats-reset`, {}), _('Reset'), loadDisks);
 }
 
 // ---- Subvolumes ----
@@ -453,20 +462,21 @@ function svRow(s, isSnap) {
     <td>${esc(kind)}${s.readonly ? ` <span class="badge badge-muted">${esc(_('read-only'))}</span>` : ''}</td>
     <td>${s.referenced != null ? fmtBytes(s.referenced) : ''}</td><td>${s.exclusive != null ? fmtBytes(s.exclusive) : ''}</td>
     <td><div class="row-actions">
-      ${isSnap ? `<button class="btn btn-sm btn-secondary" title="${esc(_('What changed since'))}" data-a="diff"><i class="fa fa-code-compare"></i></button>
+      ${isSnap ? `<button class="btn btn-sm btn-secondary" data-a="diff"><i class="fa fa-code-compare"></i> ${esc(_('What changed since'))}</button>`
+      : `<button class="needs-manage btn btn-sm btn-secondary" data-a="snap"><i class="fa fa-camera"></i> ${esc(_('Snapshot now'))}</button>`}
+      ${s.top && !isSnap ? '' : rowMore(`${isSnap ? `
         <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Restore as a new subvolume'))}" data-a="restore"><i class="fa fa-copy"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>`
-      : `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshot now'))}" data-a="snap"><i class="fa fa-camera"></i></button>`}
-      ${s.top ? '' : `<select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more"><option value="">${esc(_('More…'))}</option>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>` : ''}
+        ${s.top ? '' : `<select class="needs-manage" data-a="more"><option value="">${esc(_('More…'))}</option>
         <option value="ro">${esc(s.readonly ? _('Make writable') : _('Make read-only'))}</option>
-        ${isSnap ? '' : `<option value="compression">${esc(_('Compression'))}</option>`}<option value="delete">${esc(_('Delete'))}</option></select>`}</div></td></tr>`);
+        ${isSnap ? '' : `<option value="compression">${esc(_('Compression'))}</option>`}<option value="delete" class="danger" data-icon="fa-trash">${esc(_('Delete'))}</option></select>`}`)}</div></td></tr>`);
   tr.querySelector('.p').textContent = s.top ? s.path : isSnap ? s.name : s.relpath;
   tr.title = s.path;
   const run = a => ({
     snap: () => runTask('/btrfs/api/subvolumes/snapshot', { path: s.path, readonly: true }, _('Snapshot {name}', { name: s.path }), loadSubvols),
     diff: () => snapDiff(s), restore: () => restore(s), rollback: () => rollback(s),
     ro: () => setProp(s, 'ro', s.readonly ? 'false' : 'true'),
-    compression: () => { const v = prompt(_('Compression for new files (zstd, lzo, zlib, none):'), 'zstd'); if (v !== null) setProp(s, 'compression', v); },
+    compression: async () => { const v = await promptDialog({ title: _('Compression'), label: _('Compression for new files'), type: 'select', choices: ['zstd', 'lzo', 'zlib', 'none'], confirm: _('Save') }); if (v !== null) setProp(s, 'compression', v); },
     delete: () => deleteSv(s, isSnap),
   })[a]?.();
   tr.querySelectorAll('[data-a]').forEach(b => {
@@ -476,12 +486,15 @@ function svRow(s, isSnap) {
   return tr;
 }
 async function setProp(s, property, value) {
-  if (property === 'ro' && value === 'false' && s.received && !confirmAction(_('A received copy made writable can no longer take the next send. Go on?'))) return;
+  if (property === 'ro' && value === 'false' && s.received && !await confirmDialog({
+    ask: _('A received copy made writable can no longer take the next send. Go on?'),
+    confirm: _('Make writable'),
+  })) return;
   await act(post('/btrfs/api/subvolumes/property', { path: s.path, property, value }), _('Saved'), loadSubvols);
 }
 async function deleteSv(s, isSnap) {
   const msg = isSnap ? _('Delete the snapshot {name}?', { name: s.name }) : _('Delete {path} and everything in it? Its snapshots in .snapshots are kept.', { path: s.path });
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Delete'), danger: true })) return;
   try { const r = await post('/btrfs/api/subvolumes/delete', { path: s.path }); followTask(r.task, _('Delete {name}', { name: s.path }), loadSubvols); } catch (e) { fail(e); }
 }
 async function snapDiff(s) {
@@ -493,11 +506,14 @@ async function snapDiff(s) {
   } catch (e) { document.getElementById('text-box').textContent = e.message; }
 }
 async function restore(s) {
-  const n = prompt(_('Name of the new subvolume made from {name} (next to the original):', { name: s.name }), `restored-${s.name}`);
+  const n = await promptDialog({ ask: _('Name of the new subvolume made from {name} (next to the original):', { name: s.name }), value: `restored-${s.name}`, confirm: _('Restore') });
   if (n) await act(post('/btrfs/api/subvolumes/restore', { snapshot: s.path, name: n }), _('Restored'), loadSubvols);
 }
 async function rollback(s) {
-  if (!confirmAction(_('Put the subvolume back as it was in {name}? The current one is kept as <name>.before-<date> until you delete it.', { name: s.name }))) return;
+  if (!await confirmDialog({
+    ask: _('Put the subvolume back as it was in {name}? The current one is kept as <name>.before-<date> until you delete it.', { name: s.name }),
+    confirm: _('Roll back'),
+  })) return;
   try { const r = await post('/btrfs/api/subvolumes/restore', { snapshot: s.path, rollback: true }); followTask(r.task, _('Roll back'), loadSubvols); } catch (e) { fail(e); }
 }
 function openSubvol() {
@@ -514,7 +530,10 @@ async function createSubvol() {
 }
 async function setQuota() {
   const mode = document.getElementById('quota').value;
-  if (mode === 'full' && !confirmAction(_('Full quotas can slow a filesystem with many snapshots down a lot. Simple quotas cost much less (kernel 6.7 or newer). Go on?'))) return loadSubvols();
+  if (mode === 'full' && !await confirmDialog({
+    ask: _('Full quotas can slow a filesystem with many snapshots down a lot. Simple quotas cost much less (kernel 6.7 or newer). Go on?'),
+    title: _('Turn on full quotas?'), confirm: _('Turn on'),
+  })) return loadSubvols();
   await act(post(`/btrfs/api/fs/${currentFs()}/quota`, { mode }), _('Saved'), loadSubvols);
 }
 
@@ -542,9 +561,9 @@ async function loadJobs() {
         <td class="font-mono text-sm">${esc(j.cron)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
         ${kind === 'btrfs-snapshot' ? `<td>${esc((KEPT[j.retention_unit] || (n => `${n} ${j.retention_unit}`))(j.retention))}${j.min_free ? esc(', ' + _('{percent}% free', { percent: j.min_free })) : ''}</td>` : ''}
         <td class="text-sm">${esc(EMAIL_LABEL[j.email])}</td>
-        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-          <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+          <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+          <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`);
       tr.querySelector('.w').textContent = j.subvolume || (fs ? `${fsName(fs)} (${fs.mountpoint || _('not mounted')})` : j.fs_uuid);
       tr.querySelector('.c').textContent = j.comment || '';
       const to = tr.querySelector('.to');
@@ -552,7 +571,7 @@ async function loadJobs() {
       tr.querySelector('.r').onclick = () => runTask(`/btrfs/api/jobs/${kind}/${j.id}/run`, {}, KIND_TITLE[kind], loadJobs);
       tr.querySelector('.e').onclick = () => editJob(kind, j);
       tr.querySelector('.d').onclick = async () => {
-        if (!confirmAction(_('Delete this job? Snapshots it made are kept.'))) return;
+        if (!await confirmDialog({ ask: _('Delete this job? Snapshots it made are kept.'), confirm: _('Delete'), danger: true })) return;
         try { await del(`/btrfs/api/jobs/${kind}/${j.id}`); loadJobs(); } catch (e) { fail(e); }
       };
       tb.appendChild(tr);

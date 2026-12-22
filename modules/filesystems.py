@@ -640,11 +640,34 @@ def _forget(entries) -> str:
     return note
 
 
+SYS_BLOCK = "/sys/class/block"
+
+
+def _disk_model(node) -> str:
+    """The model of the disk node is, or is a partition of (lsblk gives a
+    partition none), to tell the right disk from the wrong one."""
+    if node.get("model"):
+        return node["model"].strip()
+    disk = os.path.dirname(os.path.realpath(os.path.join(SYS_BLOCK, node.get("name") or "-")))
+    try:
+        with open(os.path.join(disk, "device", "model")) as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def _contents(node) -> list:
+    """The filesystems (and RAID, LVM... members) lsblk found on node."""
+    found = [{"name": node.get("name"), "fstype": node["fstype"], "label": node.get("label") or ""}] \
+        if node.get("fstype") else []
+    return found + [c for child in node.get("children") or [] for c in _contents(child)]
+
+
 @filesystems_bp.route("/api/erase-info")
 @login_required
 def erase_info():
-    """What formatting or wiping device would affect: the filesystems to
-    unmount, its fstab entries and what uses folders on it."""
+    """What formatting or wiping device would affect: the disk and what's on it,
+    the filesystems to unmount, its fstab entries and what uses folders on it."""
     device = request.args.get("device", "").strip()
     err, node = _wipe_refusal(device, unmount=True)
     if not node:
@@ -652,6 +675,7 @@ def erase_info():
     entries, outside = _device_entries(node)
     folders = node["mounts"] + [e["mountpoint"] for e in entries]
     return jsonify({"busy": err, "mounts": node["mounts"], "outside": outside,
+                    "size": node.get("size") or "", "model": _disk_model(node), "contents": _contents(node),
                     "fstab": [{"device": e["device"], "mountpoint": e["mountpoint"]} for e in entries],
                     "users": svc.path_users(folders)})
 

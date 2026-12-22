@@ -33,7 +33,7 @@
     <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
       <button class="needs-manage btn btn-primary" onclick="openCreatePool()"><i class="fa fa-plus"></i> {{ _("Create pool") }}</button>
       <button class="needs-manage btn btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import pool") }}</button>
-      <button class="btn btn-secondary" onclick="loadPools()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-secondary" onclick="loadPools()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
     </div>
     <section class="card"><div class="table-wrap"><table>
       <thead><tr><th>{{ _("Pool") }}</th><th>{{ _("Health") }}</th><th style="width:180px">{{ _("Used") }}</th><th>{{ _("Disks") }}</th><th>{{ _("Last scrub") }}</th><th></th></tr></thead>
@@ -45,7 +45,7 @@
     <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
       <button class="needs-manage btn btn-primary" onclick="openCreateDataset('filesystem')"><i class="fa fa-folder-plus"></i> {{ _("Create filesystem") }}</button>
       <button class="needs-manage btn btn-secondary" onclick="openCreateDataset('volume')"><i class="fa fa-hard-drive"></i> {{ _("Create volume") }}</button>
-      <button class="btn btn-secondary" onclick="loadDatasets()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-secondary" onclick="loadDatasets()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
     </div>
     <section class="card"><div class="table-wrap"><table>
       <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Used") }}</th><th>{{ _("Free") }}</th><th>{{ _("Compression") }}</th><th>{{ _("Mounted at") }}</th><th></th></tr></thead>
@@ -106,7 +106,7 @@
       <div class="form-group"><label class="form-label">{{ _("Other module options") }}</label>
         <textarea class="form-control font-mono" id="set-extra" rows="3" placeholder="options zfs zfs_txg_timeout=10" translate="no"></textarea></div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="set-zed_notify"> {% trans %}Send ZFS's own warnings (a disk faulted, a resilver or scrub found errors) to Notifications{% endtrans %}</label>
-      <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="needs-manage btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div></section>
   </div>
 
@@ -242,7 +242,7 @@
     <div class="modal-header"><span class="modal-title" id="props-title">{{ _("Properties") }}</span>
       <button class="modal-close" onclick="closeModal('props-modal')">&times;</button></div>
     <div class="modal-body">
-      <input class="form-control mb-2" id="props-filter" placeholder="{{ _('Filter') }}" oninput="filterProps()">
+      <input class="form-control mb-2" id="props-filter" data-no-guard placeholder="{{ _('Filter') }}" oninput="filterProps()">
       <div class="table-wrap" style="max-height:55vh;overflow:auto"><table class="props">
         <thead><tr><th>{{ _("Property") }}</th><th>{{ _("Value") }}</th><th>{{ _("From") }}</th></tr></thead><tbody id="props-rows"></tbody></table></div>
       <div class="flex gap-2 mt-3" style="justify-content:flex-end">
@@ -455,16 +455,16 @@ async function loadPools() {
       <td>${progressBar(p.cap)}<div class="text-sm text-muted">${esc(_('{used} of {size} · {percent}% fragmented', { used: fmtBytes(p.alloc), size: fmtBytes(p.size), percent: p.frag }))}</div></td>
       <td>${p.devices.length}</td><td class="text-sm ls" translate="no"></td>
       <td><div class="row-actions">
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Status'))}" data-a="status"><i class="fa fa-circle-info"></i></button>
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Disks'))}" data-a="devices"><i class="fa fa-hard-drive"></i></button>
-        ${p.scrubactive ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Pause the scrub'))}" data-a="scrub-pause"><i class="fa fa-pause"></i></button>
+        <button class="btn btn-sm btn-secondary" data-a="status"><i class="fa fa-circle-info"></i> ${esc(_('Status'))}</button>
+        <button class="btn btn-sm btn-secondary" data-a="devices"><i class="fa fa-hard-drive"></i> ${esc(_('Disks'))}</button>
+        ${rowMore(`${p.scrubactive ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Pause the scrub'))}" data-a="scrub-pause"><i class="fa fa-pause"></i></button>
           <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Stop the scrub'))}" data-a="scrub-stop"><i class="fa fa-stop"></i></button>`
           : `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Scrub now'))}" data-a="scrub"><i class="fa fa-stethoscope"></i></button>`}
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
-        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more">
+          <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
+          <select data-a="more">
           <option value="">${esc(_('More…'))}</option><option value="history">${esc(_('History'))}</option><option value="iostat">${esc(_('Disk activity'))}</option>
           <option class="needs-manage" value="clear">${esc(_('Clear errors'))}</option><option class="needs-manage" value="trim">${esc(_('TRIM (SSDs)'))}</option><option class="needs-manage" value="upgrade">${esc(_('Enable new features'))}</option>
-          <option class="needs-manage" value="export">${esc(_('Export'))}</option><option class="needs-manage" value="destroy">${esc(_('Destroy'))}</option></select></div></td></tr>`);
+          <option class="needs-manage" value="export">${esc(_('Export'))}</option><option class="needs-manage danger" data-icon="fa-trash" value="destroy">${esc(_('Destroy'))}</option></select>`)}</div></td></tr>`);
     tr.querySelector('.nm').textContent = p.name;
     tr.querySelector('.mp').textContent = p.mountpoint;
     tr.querySelector('.ls').textContent = p.resilver ? _('resilvering…') : p.lastscrub;
@@ -492,11 +492,17 @@ const POOL_CONFIRM = {
   clear: p => _('Clear the error counts of {pool}?', { pool: p }), trim: p => _('TRIM the free space of {pool} now?', { pool: p }),
 };
 async function poolAction(pool, action, body) {
-  if (POOL_CONFIRM[action] && !confirmAction(POOL_CONFIRM[action](pool))) return;
+  if (POOL_CONFIRM[action] && !await confirmDialog({
+    ask: POOL_CONFIRM[action](pool),
+    confirm: { export: _('Export'), upgrade: _('Upgrade'), clear: _('Clear'), trim: _('TRIM') }[action],
+  })) return;
   await act(post(`/zfs/api/pools/${encodeURIComponent(pool)}/${action}`, body || {}), _('Done'), loadPools);
 }
 async function destroyPool(pool) {
-  if (prompt(_("Destroying {pool} erases every file in it, for good. Type the pool's name to go on.", { pool })) !== pool) return;
+  if (!await confirmDialog({
+    title: _('Destroy {name}', { name: pool }), message: _("Destroying {pool} erases every file in it, for good. Type the pool's name to go on.", { pool }),
+    confirm: _('Destroy'), danger: true, type: pool,
+  })) return;
   try { const r = await del(`/zfs/api/pools/${encodeURIComponent(pool)}`); followTask(r.task, _('Destroy {name}', { name: pool }), loadPools); } catch (e) { fail(e); }
 }
 
@@ -517,7 +523,10 @@ async function openCreatePool() {
 async function createPool() {
   const body = { name: document.getElementById('p-name').value, devices: picked('p-disks'), force: document.getElementById('p-force').checked };
   Object.assign(body, readForm('p-', ['topology', 'compression', 'mountpoint', 'ashift', 'casesensitivity', 'devalias']));
-  if (!confirmAction(_('Create {name} on {disks}? Everything on these disks is erased.', { name: body.name, disks: body.devices.join(', ') }))) return;
+  if (!await confirmDialog({
+    ask: _('Create {name} on {disks}? Everything on these disks is erased.', { name: body.name, disks: body.devices.join(', ') }),
+    confirm: _('Erase and create'), danger: true,
+  })) return;
   try { const r = await post('/zfs/api/pools', body); closeModal('pool-modal'); followTask(r.task, _('Create {name}', { name: body.name }), loadPools); } catch (e) { fail(e); }
 }
 
@@ -591,7 +600,10 @@ async function diskAction(action, device) {
   }
   const msg = { offline: _('Take {device} offline?', { device }), detach: _('Detach {device} from its mirror? The mirror keeps one copy fewer.', { device }),
                 remove: _('Remove {device}? Its data moves to the other vdevs first.', { device }) }[action];
-  if (msg && !confirmAction(msg)) return;
+  if (msg && !await confirmDialog({
+    ask: msg,
+    confirm: { offline: _('Take offline'), detach: _('Detach'), remove: _('Remove') }[action], danger: action !== 'offline',
+  })) return;
   await act(post(url, { device }), _('Done'), () => openDevices(devPool));
 }
 function vdevClass() {
@@ -607,7 +619,10 @@ async function openAddVdev() {
 async function addVdev() {
   const body = { class: document.getElementById('v-class').value, topology: document.getElementById('v-topology').value,
                  devices: picked('v-disks'), force: document.getElementById('v-force').checked };
-  if (!confirmAction(_('Add {disks} to {pool}? Everything on them is erased.', { disks: body.devices.join(', '), pool: devPool }))) return;
+  if (!await confirmDialog({
+    ask: _('Add {disks} to {pool}? Everything on them is erased.', { disks: body.devices.join(', '), pool: devPool }),
+    confirm: _('Erase and add'), danger: true,
+  })) return;
   try { await post(`/zfs/api/pools/${encodeURIComponent(devPool)}/vdevs`, body); closeModal('vdev-modal'); showToast(_('Added'), 'success'); openDevices(devPool); loadPools(); }
   catch (e) { fail(e); }
 }
@@ -639,7 +654,10 @@ async function saveProps() {
   const changes = [...document.querySelectorAll('#props-rows input')].filter(i => i.value !== props[+i.dataset.i].value)
     .map(i => ({ property: props[+i.dataset.i].property, value: i.value }));
   if (!changes.length) return closeModal('props-modal');
-  if (changes.some(c => c.property === 'mountpoint') && !confirmAction(_('Moving the mount point breaks shares and jobs that use the old folder. Go on?'))) return;
+  if (changes.some(c => c.property === 'mountpoint') && !await confirmDialog({
+    ask: _('Moving the mount point breaks shares and jobs that use the old folder. Go on?'),
+    title: _('Move the mount point?'), confirm: _('Save'),
+  })) return;
   try { await put('/zfs/api/properties', { ...propsTarget, properties: changes }); closeModal('props-modal'); showToast(_('Saved'), 'success'); loadPools(); loadDatasets(); }
   catch (e) { fail(e); }
 }
@@ -660,15 +678,15 @@ async function loadDatasets() {
       <td>${fmtBytes(d.avail)}</td><td class="text-sm"><span translate="no">${esc(d.compression)}</span> <span class="text-muted">${esc(d.compressratio)}x</span></td>
       <td class="font-mono text-sm mp"></td>
       <td><div class="row-actions">
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshot now'))}" data-a="snap"><i class="fa fa-camera"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshots'))}" data-a="snaps"><i class="fa fa-clock-rotate-left"></i></button>
-        ${d.encryption ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Encryption'))}" data-a="enc"><i class="fa fa-key"></i></button>` : ''}
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
-        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="more"><option value="">${esc(_('More…'))}</option>
+        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Snapshot now'))}" data-a="snap"><i class="fa fa-camera"></i> ${esc(_('Snapshot'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" data-a="snaps"><i class="fa fa-clock-rotate-left"></i> ${esc(_('Snapshots'))}</button>
+        ${rowMore(`${d.encryption ? `<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Encryption'))}" data-a="enc"><i class="fa fa-key"></i></button>` : ''}
+          <button class="btn btn-sm btn-secondary" title="${esc(_('Properties'))}" data-a="props"><i class="fa fa-sliders"></i></button>
+          <select data-a="more"><option value="">${esc(_('More…'))}</option>
           ${d.root ? '' : `<option value="rename">${esc(_('Rename'))}</option>`}${d.root ? '' : `<option value="clone">${esc(_('Clone'))}</option>`}
           ${d.origin ? `<option value="promote">${esc(_('Promote (make it the original)'))}</option>` : ''}
           ${d.type === 'filesystem' ? (d.mounted ? `<option value="unmount">${esc(_('Unmount'))}</option>` : `<option value="mount">${esc(_('Mount'))}</option>`) : ''}
-          ${d.root ? '' : `<option value="delete">${esc(_('Delete'))}</option>`}</select></div></td></tr>`);
+          ${d.root ? '' : `<option class="danger" data-icon="fa-trash" value="delete">${esc(_('Delete'))}</option>`}</select>`)}</div></td></tr>`);
     tr.querySelector('.nm').textContent = d.root ? d.name : d.name.split('/').pop();
     tr.querySelector('.mp').textContent = d.type === 'volume' ? d.device : d.mounted ? d.mountpoint : (d.mountpoint ? _('{path} (not mounted)', { path: d.mountpoint }) : '');
     const run = a => ({
@@ -712,15 +730,18 @@ async function createDataset() {
   try { await post('/zfs/api/datasets', body); closeModal('ds-modal'); showToast(_('Created'), 'success'); loadDatasets(); } catch (e) { fail(e); }
 }
 async function renameDs(d) {
-  const n = prompt(_('New name for {name}:', { name: d.name }), d.name.split('/').pop());
+  const n = await promptDialog({ ask: _('New name for {name}:', { name: d.name }), value: d.name.split('/').pop(), confirm: _('Rename') });
   if (n) await act(post('/zfs/api/datasets/rename', { name: d.name, newname: n }), _('Renamed'), loadDatasets);
 }
 async function cloneFrom(source) {
-  const n = prompt(_('Name for the copy of {name} (next to the original):', { name: source }), `${source.split('@')[0].split('/').pop()}-copy`);
+  const n = await promptDialog({ ask: _('Name for the copy of {name} (next to the original):', { name: source }), value: `${source.split('@')[0].split('/').pop()}-copy`, confirm: _('Clone') });
   if (n) await act(post('/zfs/api/datasets/clone', { source, name: n }), _('Cloned'), loadDatasets);
 }
 async function deleteDs(d) {
-  if (prompt(_('Deleting {name} erases its files and every snapshot of it, for good. Type its name to go on.', { name: d.name })) !== d.name) return;
+  if (!await confirmDialog({
+    title: _('Delete {name}', { name: d.name }), message: _('Deleting {name} erases its files and every snapshot of it, for good. Type its name to go on.', { name: d.name }),
+    confirm: _('Delete'), danger: true, type: d.name,
+  })) return;
   try { const r = await post('/zfs/api/datasets/delete', { name: d.name }); followTask(r.task, _('Delete {name}', { name: d.name }), loadDatasets); } catch (e) { fail(e); }
 }
 
@@ -749,7 +770,10 @@ async function encAction(action) {
     body.new_passphrase = document.getElementById('e-new').value;
     if (body.new_passphrase !== document.getElementById('e-new2').value) return showToast(_("The new passphrases don't match"), 'error');
   }
-  if (action === 'unload' && !confirmAction(_("Lock {name}? Its files can't be read until it's unlocked again.", { name: encDs.name }))) return;
+  if (action === 'unload' && !await confirmDialog({
+    ask: _("Lock {name}? Its files can't be read until it's unlocked again.", { name: encDs.name }),
+    confirm: _('Lock'),
+  })) return;
   try { await post(`/zfs/api/encryption/${action}`, body); closeModal('enc-modal'); showToast(_('Done'), 'success'); loadDatasets(); } catch (e) { fail(e); }
 }
 async function encRemote() {
@@ -807,12 +831,12 @@ async function loadSnapshots() {
     const tr = el(`<tr><td class="font-mono text-sm"><span translate="no"><span class="text-muted ds"></span>@<b class="sn"></b></span>${s.clones.length ? ` <span class="badge badge-info">${esc(_('has clones'))}</span>` : ''}</td>
       <td class="text-sm">${new Date(s.creation * 1000).toLocaleString()}</td><td>${fmtBytes(s.used)}</td><td>${fmtBytes(s.refer)}</td>
       <td><div class="row-actions">
-        <button class="btn btn-sm btn-secondary" title="${esc(_('What changed since'))}" data-a="diff"><i class="fa fa-code-compare"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Clone to a new filesystem'))}" data-a="clone"><i class="fa fa-copy"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>
-        <select class="form-control" style="width:auto;padding:2px 6px;font-size:.8rem" data-a="del"><option value="">${esc(_('Delete…'))}</option>
-          <option value="one">${esc(_('This one'))}</option><option value="earlier">${esc(_('This and every older one'))}</option><option value="later">${esc(_('This and every newer one'))}</option>
-          <option value="all">${esc(_('Every snapshot of the dataset'))}</option></select></div></td></tr>`);
+        <button class="btn btn-sm btn-secondary" data-a="diff"><i class="fa fa-code-compare"></i> ${esc(_('What changed since'))}</button>
+        ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Clone to a new filesystem'))}" data-a="clone"><i class="fa fa-copy"></i></button>
+          <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Roll back to this'))}" data-a="rollback"><i class="fa fa-rotate-left"></i></button>
+          <select class="needs-manage" data-a="del"><option value="">${esc(_('Delete…'))}</option>
+          <option class="danger" data-icon="fa-trash" value="one">${esc(_('Delete it'))}</option><option class="danger" data-icon="fa-trash" value="earlier">${esc(_('Delete it and every older one'))}</option><option class="danger" data-icon="fa-trash" value="later">${esc(_('Delete it and every newer one'))}</option>
+          <option class="danger" data-icon="fa-trash" value="all">${esc(_('Delete every snapshot of the dataset'))}</option></select>`)}</div></td></tr>`);
     tr.querySelector('.ds').textContent = s.dataset;
     tr.querySelector('.sn').textContent = s.snapshot;
     tr.querySelector('[data-a="diff"]').onclick = () => snapDiff(s.name);
@@ -847,14 +871,14 @@ async function rollback(s, rows) {
   const newer = rows.filter(x => x.dataset === s.dataset && x.creation > s.creation);
   const msg = _('Put {dataset} back as it was in {snapshot}? Everything written since is lost.', { dataset: s.dataset, snapshot: s.snapshot })
     + (newer.length ? '\n\n' + _n('The newer snapshot of it is deleted too.', 'The {n} newer snapshots of it are deleted too.', newer.length) : '');
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Roll back'), danger: true })) return;
   await act(post('/zfs/api/snapshots/rollback', { name: s.name, destroy_newer: newer.length > 0 }), _('Rolled back'), loadSnapshots);
 }
 async function deleteSnap(name, range) {
   const msg = { one: _('Delete {name}?', { name }), earlier: _('Delete {name} and every older snapshot of it?', { name }),
                 later: _('Delete {name} and every newer snapshot of it?', { name }),
                 all: _('Delete every snapshot of {name}?', { name: name.split('@')[0] }) }[range];
-  if (!confirmAction(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Delete'), danger: true })) return;
   try { const r = await post('/zfs/api/snapshots/delete', { name, range }); followTask(r.task, _('Delete snapshots'), loadSnapshots); } catch (e) { fail(e); }
 }
 
@@ -875,9 +899,9 @@ async function loadJobs() {
         ${kind === 'zfs-replicate' ? '<td class="font-mono text-sm to" translate="no"></td>' : ''}
         <td class="font-mono text-sm">${esc(j.cron)}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
         ${kind === 'zfs-snapshot' ? `<td>${keep}</td>` : ''}<td class="text-sm">${esc(EMAIL_LABEL[j.email])}</td>
-        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-          <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td></tr>`);
+        <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+          <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+          <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`);
       tr.querySelector('.w').textContent = kind === 'zfs-scrub' ? (j.pool === '*' ? _('every online pool') : j.pool)
         : (j.recursive ? _('{name} (and inside)', { name: j.dataset }) : j.dataset);
       tr.querySelector('.c').textContent = j.comment || '';
@@ -886,7 +910,7 @@ async function loadJobs() {
       tr.querySelector('.r').onclick = () => runTask(`/zfs/api/jobs/${kind}/${j.id}/run`, {}, KIND_TITLE[kind], loadJobs);
       tr.querySelector('.e').onclick = () => editJob(kind, j);
       tr.querySelector('.d').onclick = async () => {
-        if (!confirmAction(_('Delete this job? Snapshots it made are kept.'))) return;
+        if (!await confirmDialog({ ask: _('Delete this job? Snapshots it made are kept.'), confirm: _('Delete'), danger: true })) return;
         try { await del(`/zfs/api/jobs/${kind}/${j.id}`); loadJobs(); } catch (e) { fail(e); }
       };
       tb.appendChild(tr);

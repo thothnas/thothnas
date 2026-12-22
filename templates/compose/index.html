@@ -76,7 +76,7 @@
       <button class="btn btn-sm btn-success" onclick="allCmd('up')"><i class="fa fa-play"></i> {{ _("Up all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="allCmd('update')"><i class="fa fa-cloud-arrow-down"></i> {{ _("Update all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="allCmd('pull')"><i class="fa fa-download"></i> {{ _("Pull all") }}</button>
-      <button class="btn btn-sm btn-danger" onclick="allCmd('down')"><i class="fa fa-stop"></i> {{ _("Down all") }}</button>
+      <button class="btn btn-sm btn-secondary" onclick="allCmd('down')"><i class="fa fa-stop"></i> {{ _("Down all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="loadAllServices()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button>
     </div>
     {% if files %}
@@ -97,26 +97,26 @@
             {% if f.description %}<div class="text-sm">{{ f.description }}</div>{% endif %}
           </div>
           <div class="flex gap-2" style="flex-wrap:wrap">
-            <button class="btn btn-sm btn-success" onclick="stackCmd({{ f.id }},'up')" title="{{ _('Up -d') }}"><i class="fa fa-play"></i></button>
-            <button class="btn btn-sm btn-danger" onclick="stackCmd({{ f.id }},'down')" title="{{ _('Down') }}"><i class="fa fa-stop"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'restart')" title="{{ _('Restart') }}"><i class="fa fa-rotate-right"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'update')" title="{{ _('Update (pull + up)') }}"><i class="fa fa-cloud-arrow-down"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="editStack({{ f.id }}, {{ f.name|tojson|forceescape }})" title="{{ _('Edit files') }}"><i class="fa fa-file-code"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'logs')" title="{{ _('Logs') }}"><i class="fa fa-scroll"></i></button>
-            <select class="form-control" style="width:auto;padding:2px 6px;height:auto" onchange="stackMenu({{ f.id }}, this.value, this); this.value=''">
-              <option value="">{{ _("More…") }}</option>
-              <option value="pull">{{ _("Pull images") }}</option>
-              <option value="build">{{ _("Build") }}</option>
-              <option value="stop">{{ _("Stop") }}</option>
-              <option value="start">{{ _("Start") }}</option>
-              <option value="ps" translate="no">ps</option>
-              <option value="config">{{ _("Validate / show config") }}</option>
-              <option value="images">{{ _("Images") }}</option>
-              <option value="top">{{ _("Processes") }}</option>
-              <option value="backup">{{ _("Back up app data") }}</option>
-              <option value="edit">{{ _("Edit name / path") }}</option>
-              <option value="delete">{{ _("Delete stack…") }}</option>
-            </select>
+            <button class="btn btn-sm btn-success" onclick="stackCmd({{ f.id }},'up')" title="{{ _('Up -d') }}"><i class="fa fa-play"></i> {{ _("Up") }}</button>
+            <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'update')" title="{{ _('Update (pull + up)') }}"><i class="fa fa-cloud-arrow-down"></i> {{ _("Update") }}</button>
+            <button class="btn btn-sm btn-secondary" onclick="editStack({{ f.id }}, {{ f.name|tojson|forceescape }})"><i class="fa fa-file-code"></i> {{ _("Edit files") }}</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false" title="{{ _('More') }}" aria-label="{{ _('More') }}"><i class="fa fa-ellipsis"></i></button>
+            <span hidden>
+              <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'down')"><i class="fa fa-stop"></i> {{ _("Down") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'restart')"><i class="fa fa-rotate-right"></i> {{ _("Restart") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackCmd({{ f.id }},'logs')"><i class="fa fa-scroll"></i> {{ _("Logs") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'pull')"><i class="fa fa-download"></i> {{ _("Pull images") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'build')"><i class="fa fa-hammer"></i> {{ _("Build") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'stop')"><i class="fa fa-circle-stop"></i> {{ _("Stop") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'start')"><i class="fa fa-circle-play"></i> {{ _("Start") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'ps')" translate="no"><i class="fa fa-table-list"></i> ps</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'config')"><i class="fa fa-circle-check"></i> {{ _("Validate / show config") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'images')"><i class="fa fa-layer-group"></i> {{ _("Images") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'top')"><i class="fa fa-list-ol"></i> {{ _("Processes") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'backup')"><i class="fa fa-box-archive"></i> {{ _("Back up app data") }}</button>
+              <button class="btn btn-sm btn-secondary" onclick="stackMenu({{ f.id }}, 'edit')"><i class="fa fa-pencil"></i> {{ _("Edit name / path") }}</button>
+              <button class="btn btn-sm btn-danger" onclick="stackMenu({{ f.id }}, 'delete')"><i class="fa fa-trash"></i> {{ _("Delete stack…") }}</button>
+            </span>
           </div>
         </div>
         <div class="card-body" id="services-{{ f.id }}"><span class="spinner"></span></div>
@@ -219,9 +219,9 @@
               <td>{{ d.description or '' }}</td>
               <td class="mono">{{ [d.script_name, d.conf_name]|select|join(', ') or '—' }}</td>
               <td class="nowrap">
-                <button class="btn btn-sm btn-success" onclick="buildDockerfile({{ d.id }}, {{ d.name|tojson|forceescape }})" title="{{ _('Build') }}"><i class="fa fa-hammer"></i></button>
-                <button class="btn btn-sm btn-secondary" data-df='{{ d|tojson }}' onclick="openDockerfile(JSON.parse(this.dataset.df))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
-                <button class="btn btn-sm btn-danger" onclick="deleteDockerfile({{ d.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+                <button class="btn btn-sm btn-success" onclick="buildDockerfile({{ d.id }}, {{ d.name|tojson|forceescape }})"><i class="fa fa-hammer"></i> {{ _('Build') }}</button>
+                <button class="btn btn-sm btn-secondary" data-df='{{ d|tojson }}' onclick="openDockerfile(JSON.parse(this.dataset.df))"><i class="fa fa-pencil"></i> {{ _('Edit') }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteDockerfile({{ d.id }})"><i class="fa fa-trash"></i> {{ _('Delete') }}</button>
               </td>
             </tr>
             {% else %}
@@ -282,9 +282,9 @@
               <td>{{ j.email or '—' }}</td>
               <td>{{ '✓' if j.enabled else '—' }}</td>
               <td class="nowrap">
-                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }}, {{ j.name|tojson|forceescape }})" title="{{ _('Run now') }}"><i class="fa fa-play"></i></button>
-                <button class="btn btn-sm btn-secondary" data-job='{{ j|tojson }}' onclick="openJob(JSON.parse(this.dataset.job))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
-                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }}, {{ j.name|tojson|forceescape }})"><i class="fa fa-play"></i> {{ _('Run now') }}</button>
+                <button class="btn btn-sm btn-secondary" data-job='{{ j|tojson }}' onclick="openJob(JSON.parse(this.dataset.job))"><i class="fa fa-pencil"></i> {{ _('Edit') }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})"><i class="fa fa-trash"></i> {{ _('Delete') }}</button>
               </td>
             </tr>
             {% else %}
@@ -324,8 +324,8 @@
               <td class="font-mono">{{ e.name }}</td>
               <td class="font-mono">{{ e.value or '—' }}</td>
               <td class="nowrap">
-                <button class="btn btn-sm btn-secondary" data-env='{{ e|tojson }}' onclick="openEnv(JSON.parse(this.dataset.env))"><i class="fa fa-pencil"></i></button>
-                <button class="btn btn-sm btn-danger" onclick="deleteEnv({{ e.id }})"><i class="fa fa-trash"></i></button>
+                <button class="btn btn-sm btn-secondary" data-env='{{ e|tojson }}' onclick="openEnv(JSON.parse(this.dataset.env))"><i class="fa fa-pencil"></i> {{ _('Edit') }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteEnv({{ e.id }})"><i class="fa fa-trash"></i> {{ _('Delete') }}</button>
               </td>
             </tr>
             {% else %}
@@ -367,7 +367,7 @@
             <div class="text-muted text-sm">{{ _("A registry is less likely to refuse requests for a while when fewer images are pulled at once.") }}</div>
           </div>
           <label class="flex items-center gap-2 mb-2" title="{{ _("Images built from a Dockerfile here aren't in any registry, so pulling them fails. Scheduled jobs have their own setting.") }}"><input type="checkbox" id="set-skip_local"> {{ _("Pull and Update buttons skip images built on this NAS") }}</label>
-          <button class="btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+          <button class="btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
         </div>
       </div>
       <div class="card">
@@ -393,7 +393,7 @@
             </div>
           </div>
           <div class="flex gap-2">
-            <button class="btn btn-primary" onclick="applyDocker()"><i class="fa fa-check"></i> {{ _("Save &amp; apply (restarts docker)") }}</button>
+            <button class="btn btn-primary" data-save onclick="applyDocker()"><i class="fa fa-check"></i> {{ _("Save &amp; apply (restarts docker)") }}</button>
             <button class="btn btn-secondary" onclick="restartDocker()"><i class="fa fa-rotate-right"></i> {{ _("Restart docker") }}</button>
           </div>
           <div class="text-sm text-muted mt-2">{{ _("Changing data-root does not move existing images or volumes.") }}</div>
@@ -440,7 +440,7 @@
       <button class="modal-close" onclick="closeModal('example-modal')">&times;</button>
     </div>
     <div class="modal-body">
-      <input class="form-control mb-2" id="example-filter" placeholder="{{ _('Search examples…') }}" oninput="renderExamples()">
+      <input class="form-control mb-2" id="example-filter" data-no-guard placeholder="{{ _('Search examples…') }}" oninput="renderExamples()">
       <div class="example-list" id="example-list"><div class="empty">{{ _("Loading…") }}</div></div>
       <div class="form-row mt-3">
         <div class="form-group">
@@ -1167,11 +1167,16 @@ async function stackMenu(id, action) {
   if (action === 'edit') return editMeta(f);
   if (action === 'backup') return runTask(`/compose/api/files/${id}/backup`, {}, `Backup ${f.name}`);
   if (action === 'delete') {
-    if (!confirm(_('Remove stack "{name}" from ThothNAS?', { name: f.name }))) return;
-    const down = confirm(_('Run "docker compose down" first?') + '\n\n' + _('OK = down, Cancel = leave containers running'));
-    const purge = confirm(_('DELETE the directory {path} and all files in it?', { path: f.path }) + '\n\n' + _('OK = delete, Cancel = keep files'));
+    const how = await confirmDialog({
+      ask: _('Remove stack "{name}" from ThothNAS?', { name: f.name }), confirm: _('Remove'), danger: true,
+      fields: [
+        { name: 'down', type: 'checkbox', label: _('Stop and remove its containers first (docker compose down)'), value: true },
+        { name: 'purge', type: 'checkbox', label: _('Delete the folder {path} and all files in it', { path: f.path }) },
+      ],
+    });
+    if (!how) return;
     try {
-      await del(`/compose/api/files/${id}?down=${down ? 1 : 0}&purge=${purge ? 1 : 0}`);
+      await del(`/compose/api/files/${id}?down=${how.down ? 1 : 0}&purge=${how.purge ? 1 : 0}`);
       showToast(_('Stack removed'), 'success');
       location.reload();
     } catch (e) { showToast(e.message, 'error'); }
@@ -1180,8 +1185,8 @@ async function stackMenu(id, action) {
   stackCmd(id, action);
 }
 
-function allCmd(cmd) {
-  if (cmd === 'down' && !confirmAction(_('Run "docker compose down" on ALL stacks?'))) return;
+async function allCmd(cmd) {
+  if (cmd === 'down' && !await confirmDialog({ ask: _('Run "docker compose down" on ALL stacks?'), confirm: _('Stop all') })) return;
   runTask('/compose/api/files/command', { command: cmd }, _('docker compose {command} on all stacks', { command: cmd }), loadAllServices);
 }
 
@@ -1202,11 +1207,11 @@ async function loadServices(id) {
           ${statusBadge(running, _('Running'), esc(s.State || _('Stopped')))}
           <span class="svc-actions">
             ${running
-              ? `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'restart')" title="${esc(_('Restart'))}"><i class="fa fa-rotate-right"></i></button>
-                 <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
-              : `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'up')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-            <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'recreate')" title="${esc(_('Recreate'))}"><i class="fa fa-arrows-rotate"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'logs')" title="${esc(_('Logs'))}"><i class="fa fa-scroll"></i></button>
+              ? `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'restart')"><i class="fa fa-rotate-right"></i> ${esc(_('Restart'))}</button>`
+              : `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'up')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+            ${rowMore(`${running ? `<button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'stop')"><i class="fa fa-stop"></i> ${esc(_('Stop'))}</button>` : ''}
+              <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'recreate')"><i class="fa fa-arrows-rotate"></i> ${esc(_('Recreate'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="svcCmd(${id},${n},'logs')"><i class="fa fa-scroll"></i> ${esc(_('Logs'))}</button>`)}
           </span>
         </span>
       </div>`;
@@ -1387,6 +1392,7 @@ async function saveStackFile(andUp) {
   try {
     await put(`/compose/api/files/${editStackId}/file`, { name: editFile, content: editor ? editor.getValue() : '' });
     showToast(`${editFile} saved`, 'success');
+    fieldsSaved(document.getElementById('content-modal'));
     if (andUp) {
       closeModal('content-modal');
       stackCmd(editStackId, 'up');
@@ -1397,7 +1403,7 @@ async function saveStackFile(andUp) {
 }
 
 async function deleteStackFile() {
-  if (!confirmAction(_('Delete {name}?', { name: editFile }))) return;
+  if (!await confirmDialog({ ask: _('Delete {name}?', { name: editFile }), confirm: _('Delete'), danger: true })) return;
   try {
     await del(`/compose/api/files/${editStackId}/file?name=${enc(editFile)}`);
     showToast(_('Deleted'), 'success');
@@ -1437,16 +1443,16 @@ async function loadContainers() {
           <td class="nowrap">${esc(c.status)}</td>
           <td class="ports">${esc(c.ports || '—')}</td>
           <td class="nowrap">
-            ${running ? `<button class="btn btn-sm btn-warning" onclick="containerCmd(${id},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>
-                         <button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'pause')" title="${esc(_('Pause'))}"><i class="fa fa-pause"></i></button>`
-                      : paused ? `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'unpause')" title="${esc(_('Unpause'))}"><i class="fa fa-play"></i></button>`
-                      : `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-            ${running ? `<button class="btn btn-sm btn-secondary" onclick="openShell(${nm})" title="${esc(_('Shell'))}"><i class="fa fa-terminal"></i></button>` : ''}
-            <button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'restart')" title="${esc(_('Restart'))}"><i class="fa fa-refresh"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'logs')" title="${esc(_('Logs'))}"><i class="fa fa-scroll"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'inspect')" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
-            ${running ? `<button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'top')" title="${esc(_('Processes'))}"><i class="fa fa-list-ol"></i></button>` : ''}
-            <button class="btn btn-sm btn-danger" onclick="containerRemove(${id},${nm})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>
+            ${running ? `<button class="btn btn-sm btn-warning" onclick="containerCmd(${id},'stop')"><i class="fa fa-stop"></i> ${esc(_('Stop'))}</button>`
+              : paused ? `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'unpause')"><i class="fa fa-play"></i> ${esc(_('Unpause'))}</button>`
+              : `<button class="btn btn-sm btn-success" onclick="containerCmd(${id},'start')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+            <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'logs')"><i class="fa fa-scroll"></i> ${esc(_('Logs'))}</button>
+            ${rowMore(`${running ? `<button class="btn btn-sm btn-secondary" onclick="openShell(${nm})"><i class="fa fa-terminal"></i> ${esc(_('Shell'))}</button>` : ''}
+              <button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'restart')"><i class="fa fa-refresh"></i> ${esc(_('Restart'))}</button>
+              ${running ? `<button class="btn btn-sm btn-secondary" onclick="containerCmd(${id},'pause')"><i class="fa fa-pause"></i> ${esc(_('Pause'))}</button>` : ''}
+              <button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'inspect')"><i class="fa fa-magnifying-glass"></i> ${esc(_('Inspect'))}</button>
+              ${running ? `<button class="btn btn-sm btn-secondary" onclick="containerView(${id},${nm},'top')"><i class="fa fa-list-ol"></i> ${esc(_('Processes'))}</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="containerRemove(${id},${nm})"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button>`)}
           </td>
         </tr>`;
         }).join('')}
@@ -1477,7 +1483,7 @@ async function containerView(id, name, cmd) {
 }
 
 async function containerRemove(id, name) {
-  if (!confirmAction(_('Remove container {name}?', { name }))) return;
+  if (!await confirmDialog({ ask: _('Remove container {name}?', { name }), confirm: _('Remove'), danger: true })) return;
   try {
     const r = await post(`/compose/api/containers/${enc(id)}/command`, { command: 'remove' });
     showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1510,11 +1516,11 @@ async function loadImages(fresh) {
           <td>${(i.projects || []).map(p => `<span class="badge badge-info">${esc(p)}</span>`).join(' ') || '—'}</td>
           <td class="nowrap" data-update="${esc(full)}">${i.repository !== `<none>` && i.tag !== `<none>` ? `<span style="color:var(--text-muted)">${esc(_('checking…'))}</span>` : '—'}</td>
           <td class="nowrap">
-            <button class="btn btn-sm btn-secondary" onclick="inspectImage(${id})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
-            ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="runTask('/compose/api/images/pull', {image: ${fq}}, _('Pull {image}', {image: ${fq}}), loadImages)" title="${esc(_('Pull latest'))}"><i class="fa fa-download"></i></button>` : ''}
-            <button class="btn btn-sm btn-secondary" onclick="tagImage(${id})" title="${esc(_('Tag'))}"><i class="fa fa-tag"></i></button>
-            ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="pushImage(${fq})" title="${esc(_('Push'))}"><i class="fa fa-upload"></i></button>` : ''}
-            <button class="btn btn-sm btn-danger" onclick="deleteImage(${id}, ${fq})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+            ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="runTask('/compose/api/images/pull', {image: ${fq}}, _('Pull {image}', {image: ${fq}}), loadImages)"><i class="fa fa-download"></i> ${esc(_('Pull latest'))}</button>` : ''}
+            ${rowMore(`<button class="btn btn-sm btn-secondary" onclick="inspectImage(${id})"><i class="fa fa-magnifying-glass"></i> ${esc(_('Inspect'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="tagImage(${id})"><i class="fa fa-tag"></i> ${esc(_('Tag'))}</button>
+              ${i.repository !== `<none>` ? `<button class="btn btn-sm btn-secondary" onclick="pushImage(${fq})"><i class="fa fa-upload"></i> ${esc(_('Push'))}</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="deleteImage(${id}, ${fq})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
           </td>
         </tr>`;
         }).join('')}
@@ -1557,7 +1563,7 @@ async function inspectImage(id) {
 }
 
 async function tagImage(id) {
-  const target = prompt(_('New tag (repository:tag):'));
+  const target = await promptDialog({ ask: _('New tag (repository:tag):'), mono: true, confirm: _('Save') });
   if (!target) return;
   try {
     const r = await post(`/compose/api/images/${enc(id)}/tag`, { target });
@@ -1566,16 +1572,16 @@ async function tagImage(id) {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function pushImage(image) {
-  if (!confirmAction(_('Push {image} to its registry?', { image }))) return;
+async function pushImage(image) {
+  if (!await confirmDialog({ ask: _('Push {image} to its registry?', { image }), confirm: _('Push') })) return;
   runTask('/compose/api/images/push', { image }, `Push ${image}`);
 }
 
 async function deleteImage(id, name) {
-  if (!confirmAction(_('Delete image {name}?', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete image {name}?', { name }), confirm: _('Delete'), danger: true })) return;
   try {
     let r = await del(`/compose/api/images/${enc(id)}`);
-    if (!r.ok && /force|referenced|being used/i.test(r.stderr || '') && confirm(`${r.stderr}\n\n` + _('Force removal?'))) {
+    if (!r.ok && /force|referenced|being used/i.test(r.stderr || '') && await confirmDialog({ title: _('Force removal?'), message: r.stderr, confirm: _('Force removal'), danger: true })) {
       r = await del(`/compose/api/images/${enc(id)}?force=1`);
     }
     showToast(r.ok ? _('Deleted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1649,10 +1655,11 @@ async function loadNetworks() {
           <td class="mono">${esc(n.parent || '—')}</td>
           <td class="text-sm">${esc((n.containers || []).join(', ') || '—')}</td>
           <td class="nowrap">
-            <button class="btn btn-sm btn-secondary" onclick="inspectNetwork(${id})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
-            ${n.name !== 'host' && n.name !== 'none' ? `<button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},false)" title="${esc(_('Connect container'))}"><i class="fa fa-link"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},true)" title="${esc(_('Disconnect container'))}"><i class="fa fa-link-slash"></i></button>` : ''}
-            ${builtin.includes(n.name) ? '' : `<button class="btn btn-sm btn-danger" onclick="deleteNetwork(${id},${nm})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>`}
+            <button class="btn btn-sm btn-secondary" onclick="inspectNetwork(${id})"><i class="fa fa-magnifying-glass"></i> ${esc(_('Inspect'))}</button>
+            ${n.name === 'host' || n.name === 'none' ? '' : rowMore(`
+              <button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},false)"><i class="fa fa-link"></i> ${esc(_('Connect container'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="networkConnect(${id},${nm},true)"><i class="fa fa-link-slash"></i> ${esc(_('Disconnect container'))}</button>
+              ${builtin.includes(n.name) ? '' : `<button class="btn btn-sm btn-danger" onclick="deleteNetwork(${id},${nm})"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button>`}`)}
           </td>
         </tr>`;
         }).join('')}
@@ -1668,10 +1675,14 @@ async function inspectNetwork(id) {
 }
 
 async function networkConnect(id, name, disconnect) {
-  const container = prompt(disconnect ? _('Disconnect which container from {name}?', { name }) : _('Connect which container to {name}?', { name }));
-  if (!container) return;
-  const body = { container, disconnect };
-  if (!disconnect) body.ip = prompt(_('Static IP (optional):')) || '';
+  let names = [];
+  try { names = (await get('/compose/api/containers')).map(c => c.name); } catch (e) { /* suggestions only; a name can be typed */ }
+  const title = disconnect ? _('Disconnect which container from {name}?', { name }) : _('Connect which container to {name}?', { name });
+  const fields = [{ name: 'container', label: _('Container'), suggest: names }];
+  if (!disconnect) fields.push({ name: 'ip', label: _('Static IP (optional):'), optional: true });
+  const r = await confirmDialog({ title, fields, confirm: disconnect ? _('Disconnect') : _('Connect') });
+  if (!r) return;
+  const body = { ...r, disconnect };
   try {
     const r = await post(`/compose/api/networks/${enc(id)}/connect`, body);
     showToast(r.ok ? _('Done') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1680,7 +1691,7 @@ async function networkConnect(id, name, disconnect) {
 }
 
 async function deleteNetwork(id, name) {
-  if (!confirmAction(_('Remove network {name}?', { name }))) return;
+  if (!await confirmDialog({ ask: _('Remove network {name}?', { name }), confirm: _('Remove'), danger: true })) return;
   try {
     const r = await del(`/compose/api/networks/${enc(id)}`);
     showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1736,8 +1747,8 @@ async function loadVolumes() {
           <td class="mountpoint" title="${esc(v.mountpoint)}">${esc(v.mountpoint)}</td>
           <td>${v.in_use ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : '—'}</td>
           <td class="nowrap">
-            <button class="btn btn-sm btn-secondary" onclick="inspectVolume(${n})" title="${esc(_('Inspect'))}"><i class="fa fa-magnifying-glass"></i></button>
-            <button class="btn btn-sm btn-danger" onclick="deleteVolume(${n})" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button>
+            <button class="btn btn-sm btn-secondary" onclick="inspectVolume(${n})"><i class="fa fa-magnifying-glass"></i> ${esc(_('Inspect'))}</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteVolume(${n})"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button>
           </td>
         </tr>`;
         }).join('')}
@@ -1753,7 +1764,7 @@ async function inspectVolume(name) {
 }
 
 async function deleteVolume(name) {
-  if (!confirmAction(_('Remove volume {name}? This cannot be undone.', { name }))) return;
+  if (!await confirmDialog({ ask: _('Remove volume {name}? This cannot be undone.', { name }), confirm: _('Remove'), danger: true })) return;
   try {
     const r = await del(`/compose/api/volumes/${enc(name)}`);
     showToast(r.ok ? _('Removed') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1808,17 +1819,24 @@ async function saveDockerfile() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function buildDockerfile(id, name) {
-  const tag = prompt(_('Image tag:'), `${name}:latest`);
-  if (!tag) return;
-  const nocache = confirm(_('Build without cache?\n\nOK = --no-cache, Cancel = use cache'));
+async function buildDockerfile(id, name) {
+  const r = await confirmDialog({
+    title: _('Build {name}', { name }), confirm: _('Build'),
+    fields: [{ name: 'tag', label: _('Image tag:'), value: `${name}:latest`, mono: true },
+             { name: 'nocache', type: 'checkbox', label: _('Build every step again (--no-cache)') }],
+  });
+  if (!r) return;
+  const { tag, nocache } = r;
   runTask(`/compose/api/dockerfiles/${id}/build`, { tag, nocache }, `Build ${tag}`);
 }
 
 async function deleteDockerfile(id) {
-  if (!confirmAction(_('Delete this Dockerfile?'))) return;
-  const purge = confirm(_('Also delete its folder and everything in it?'));
-  await del(`/compose/api/dockerfiles/${id}?purge=${purge ? 1 : 0}`);
+  const r = await confirmDialog({
+    title: _('Delete this Dockerfile?'), confirm: _('Delete'), danger: true,
+    fields: [{ name: 'purge', type: 'checkbox', label: _('Also delete its folder and everything in it') }],
+  });
+  if (!r) return;
+  await del(`/compose/api/dockerfiles/${id}?purge=${r.purge ? 1 : 0}`);
   location.reload();
 }
 
@@ -1864,21 +1882,24 @@ async function loadAppBackups() {
         <td class="mono text-sm">${b.paths.map(esc).join(`<br>`)}</td>
         <td class="nowrap">
           ${b.borg ? `<span class="badge badge-muted" title="${esc(_("Made with borg, which Restore can't read"))}" translate="no">borg</span>`
-            : `<button class="btn btn-sm btn-primary" onclick="restoreAppBackup(${jsq(b.name)})" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>`}
-          <button class="btn btn-sm btn-danger" onclick="deleteAppBackup(${jsq(b.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+            : `<button class="btn btn-sm btn-primary" onclick="restoreAppBackup(${jsq(b.name)})"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>`}
+          <button class="btn btn-sm btn-danger" onclick="deleteAppBackup(${jsq(b.name)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
         </td>
       </tr>`).join('')}</tbody></table></div>`;
   } catch (e) { el.innerHTML = errBox(e); }
 }
 
-function restoreAppBackup(name) {
-  if (!confirmAction(_('Restore {name}? The stack is taken down and its directory and bind paths are overwritten with the backup.', { name }))) return;
-  const start = confirm(_('Start the stack after restoring?'));
-  runTask(`/compose/api/backups/${enc(name)}/restore`, { start }, `Restore ${name}`);
+async function restoreAppBackup(name) {
+  const r = await confirmDialog({
+    ask: _('Restore {name}? The stack is taken down and its directory and bind paths are overwritten with the backup.', { name }), confirm: _('Restore'), danger: true,
+    fields: [{ name: 'start', type: 'checkbox', label: _('Start the stack after restoring'), value: true }],
+  });
+  if (!r) return;
+  runTask(`/compose/api/backups/${enc(name)}/restore`, { start: r.start }, `Restore ${name}`);
 }
 
 async function deleteAppBackup(name) {
-  if (!confirmAction(_('Delete the backup of {name}?', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete the backup of {name}?', { name }), confirm: _('Delete'), danger: true })) return;
   try {
     await del(`/compose/api/backups/${enc(name)}`);
     showToast(_('Backup deleted'), 'success');
@@ -1930,7 +1951,7 @@ function runJob(id, name) {
 }
 
 async function deleteJob(id) {
-  if (!confirmAction(_('Delete this job?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this job?'), confirm: _('Delete'), danger: true })) return;
   await del(`/compose/api/jobs/${id}`);
   location.reload();
 }
@@ -1973,7 +1994,7 @@ const pruneLabels = {
 };
 
 async function doPrune(target) {
-  if (!confirmAction(pruneLabels[target] || _('Prune {name}?', { name: target }))) return;
+  if (!await confirmDialog({ ask: pruneLabels[target] || _('Prune {name}?', { name: target }), confirm: _('Prune'), danger: true })) return;
   try {
     showToast(_('Pruning…'), 'info');
     const r = await post('/compose/api/prune', { target });
@@ -2013,7 +2034,7 @@ async function saveEnv() {
 }
 
 async function deleteEnv(id) {
-  if (!confirmAction(_('Delete this variable?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this variable?'), confirm: _('Delete'), danger: true })) return;
   await del(`/compose/api/env/${id}`);
   showToast(_('Deleted'), 'success');
   location.reload();
@@ -2047,8 +2068,11 @@ async function loadSettings() {
 }
 
 // Same install as the Features page
-function installDocker() {
-  if (!confirmAction(_('Install Docker from the official Docker repository (download.docker.com)? Conflicting distribution packages such as docker.io are removed.'))) return;
+async function installDocker() {
+  if (!await confirmDialog({
+    ask: _('Install Docker from the official Docker repository (download.docker.com)? Conflicting distribution packages such as docker.io are removed.'),
+    confirm: _('Install'),
+  })) return;
   runTask('/features/api/features/docker/install', {}, _('Install Docker'), loadSettings);
 }
 
@@ -2068,17 +2092,20 @@ async function saveSettings() {
 }
 
 async function applyDocker() {
-  if (!confirmAction(_('Write /etc/docker/daemon.json and restart docker? All containers restart (unless live restore is on).'))) return;
-  if (document.getElementById('set-containerd_storage').value.trim() !== containerdStorage
-      && !confirmAction(_('Move containerd to the new folder? All containers stop while its data is copied, which can take a while.'))) return;
+  const moving = document.getElementById('set-containerd_storage').value.trim() !== containerdStorage;
+  if (!await confirmDialog({
+    ask: _('Write /etc/docker/daemon.json and restart docker? All containers restart (unless live restore is on).'),
+    message: moving ? _("containerd's data is moved to the new folder. All containers stop while it is copied, which can take a while.") : '',
+    confirm: moving ? _('Apply and move') : _('Apply'),
+  })) return;
   try {
     await put('/compose/api/settings', settingsBody());
     runTask('/compose/api/docker/apply', {}, _('Apply docker settings'), loadSettings);
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function restartDocker() {
-  if (!confirmAction(_('Restart the docker daemon?'))) return;
+async function restartDocker() {
+  if (!await confirmDialog({ ask: _('Restart the docker daemon?'), confirm: _('Restart') })) return;
   runTask('/compose/api/docker/restart', {}, _('Restart docker'), loadSettings);
 }
 </script>

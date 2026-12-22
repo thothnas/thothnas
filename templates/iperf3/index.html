@@ -100,15 +100,15 @@ async function load() {
     tr.innerHTML = `<td class="font-mono" translate="no"></td><td>${esc(j.reverse ? _('Download') : _('Upload'))}</td>
       <td class="font-mono text-sm">${j.cron ? esc(j.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
       <td class="text-sm"></td><td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary r needs-operate" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-        <button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary r needs-operate"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+        <button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = `${j.server}:${j.port}`;
     tr.children[3].textContent = j.last_result ? `${jobResultText(j.last_result)} (${j.last_run})` : '';
     tr.querySelector('.r').onclick = () => runTask(`/iperf3/api/jobs/${j.id}/run`, {}, _('iperf3 to {server}', { server: j.server }), load);
     tr.querySelector('.e').onclick = () => editJob(j);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the test to {server}?', { server: j.server }))) return;
+      if (!await confirmDialog({ ask: _('Delete the test to {server}?', { server: j.server }), confirm: _('Delete'), danger: true })) return;
       try { await del(`/iperf3/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);

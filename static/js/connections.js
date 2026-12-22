@@ -55,11 +55,11 @@ function renderConnections(opts) {
       <td>${badges}${what ? `<div class="text-sm">${what}</div>` : ''}${files}</td>
       <td class="text-sm">${esc(connWhen(c.since))}</td>
       <td><div class="row-actions">${c.can_disconnect
-        ? `<button class="btn btn-sm btn-danger needs-manage" title="${esc(_('Disconnect'))}"><i class="fa fa-plug-circle-xmark"></i></button>`
+        ? `<button class="btn btn-sm btn-danger needs-manage"><i class="fa fa-plug-circle-xmark"></i> ${esc(_('Disconnect'))}</button>`
         : `<span class="text-muted" title="${esc(_("This kind of connection can't be ended from here."))}"><i class="fa fa-circle-info"></i></span>`}</div></td>`;
     const btn = tr.querySelector('button');
     if (btn) btn.onclick = async () => {
-      if (!confirmAction(connConfirm(c, c.what.join(', ')))) return;
+      if (!await confirmDialog({ ask: connConfirm(c, c.what.join(', ')), confirm: _('Disconnect') })) return;
       try {
         await post('/connections/api/disconnect', { service: c.service, id: c.id });
         showToast(_('Disconnected.'), 'success');

@@ -133,8 +133,8 @@ function renderServices() {
     const running = s.active === 'active' || s.active === 'activating' || s.active === 'reloading';
     // A disabled button's title says why
     const btn = (action, icon, title, cls, disabled) => `<button class="btn btn-sm ${cls}"
-        title="${esc(disabled || title)}" ${disabled ? 'disabled' : `onclick="serviceAction(${u}, '${action}')"`}>
-        <i class="fa ${icon}"></i></button>`;
+        ${disabled ? `title="${esc(disabled)}"` : ''} ${disabled ? 'disabled' : `onclick="serviceAction(${u}, '${action}')"`}>
+        <i class="fa ${icon}"></i> ${esc(title)}</button>`;
     return `<tr>
       <td><strong>${esc(s.name.replace(/\.service$/, ''))}</strong>
         ${s.description ? `<div class="svc-desc">${esc(s.description)}</div>` : ''}</td>
@@ -142,13 +142,13 @@ function renderServices() {
       <td>${esc(STARTUP[s.startup] || s.startup || '—')}</td>
       <td class="nowrap">
         ${running
-          ? btn('stop', 'fa-stop', _('Stop'), 'btn-danger', s.no_stop && _('Needed to reach or run this system; restart it instead'))
+          ? btn('stop', 'fa-stop', _('Stop'), 'btn-secondary', s.no_stop && _('Needed to reach or run this system; restart it instead'))
           : btn('start', 'fa-play', _('Start'), 'btn-success', s.startup === 'masked' && _('Masked services cannot be started'))}
         ${btn('restart', 'fa-rotate-right', _('Restart'), 'btn-secondary', s.no_restart && _('Restarting it takes many other services down with it'))}
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Show its log'))}" onclick="showLog(${u})"><i class="fa fa-file-lines"></i></button>
-        <button class="btn btn-sm ${pinned.has(s.name) ? 'btn-primary' : 'btn-secondary'}"
+        ${rowMore(`<button class="btn btn-sm btn-secondary" title="${esc(_('Show its log'))}" onclick="showLog(${u})"><i class="fa fa-file-lines"></i></button>
+          <button class="btn btn-sm ${pinned.has(s.name) ? 'btn-primary' : 'btn-secondary'}"
           title="${esc(pinned.has(s.name) ? _('Shown on the dashboard; click to remove it') : _('Show on the dashboard'))}"
-          aria-pressed="${pinned.has(s.name)}" onclick="togglePin(${u})"><i class="fa fa-thumbtack"></i></button>
+          aria-pressed="${pinned.has(s.name)}" onclick="togglePin(${u})"><i class="fa fa-thumbtack"></i></button>`)}
       </td>
     </tr>`;
   }).join('');
@@ -183,8 +183,11 @@ async function loadServices() {
 
 async function serviceAction(unit, action) {
   const name = unit.replace(/\.service$/, '');
-  if (action !== 'start' && !confirmAction((action === 'stop' ? _('Stop {name}?', { name }) : _('Restart {name}?', { name })) +
-      (unit === 'thothnas.service' ? '\n\n' + _('This page will reconnect once ThothNAS is back.') : ''))) return;
+  if (action !== 'start' && !await confirmDialog({
+    ask: (action === 'stop' ? _('Stop {name}?', { name }) : _('Restart {name}?', { name })) +
+      (unit === 'thothnas.service' ? '\n\n' + _('This page will reconnect once ThothNAS is back.') : ''),
+    confirm: action === 'stop' ? _('Stop') : _('Restart'),
+  })) return;
   try {
     const r = await post(`/services/api/services/${encodeURIComponent(unit)}/${action}`);
     if (r.self) {

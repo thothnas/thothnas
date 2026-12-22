@@ -89,7 +89,7 @@ for the house.
 ### Where services listen
 
 Limits a service to some interfaces, for example Samba only on the home network
-and not on the VPN. The pencil on each service chooses its interfaces.
+and not on the VPN. **Change** on each service chooses its interfaces.
 
 ## SSH
 
@@ -372,7 +372,7 @@ makes this unlikely.
 - **Send a notification for each ban**.
 
 **Banned now** lists banned addresses, with a button to unban one. **Jails** are
-the services being watched; **Add jail** watches another one, and the pencil
+the services being watched; **Add jail** watches another one, and **Edit**
 changes a jail's own limits. For an app in a Docker container, tick **The app
 runs in a Docker container**, or its bans don't reach it; give the ports
 published on the NAS (such as `8080`), not the container's own.

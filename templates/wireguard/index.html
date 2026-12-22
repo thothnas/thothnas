@@ -37,21 +37,20 @@
                 <span class="badge badge-muted badge-dot">{{ _("Checking…") }}</span>
               </td>
               <td>
-                <button class="btn btn-sm btn-success" onclick="tunnelCmd({{ t.id }},'up')" title="{{ _('Up') }}">
-                  <i class="fa fa-play"></i>
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="tunnelCmd({{ t.id }},'down')" title="{{ _('Down') }}">
-                  <i class="fa fa-stop"></i>
-                </button>
-                <button class="btn btn-sm btn-primary" onclick="applyTunnel({{ t.id }})" title="{{ _('Write config & reload') }}">
+                <button class="btn btn-sm btn-success" onclick="tunnelCmd({{ t.id }},'up')"><i class="fa fa-play"></i> {{ _("Up") }}</button>
+                <button class="btn btn-sm btn-secondary" onclick="tunnelCmd({{ t.id }},'down')"><i class="fa fa-stop"></i> {{ _("Down") }}</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false" title="{{ _('More') }}" aria-label="{{ _('More') }}"><i class="fa fa-ellipsis"></i></button>
+                <span hidden>
+                  <button class="btn btn-sm btn-primary" onclick="applyTunnel({{ t.id }})" title="{{ _('Write config & reload') }}">
                   <i class="fa fa-upload"></i>
                 </button>
-                <button class="btn btn-sm btn-secondary" onclick="showConfig({{ t.id }}, '{{ t.name }}')" title="{{ _('View config') }}">
+                  <button class="btn btn-sm btn-secondary" onclick="showConfig({{ t.id }}, '{{ t.name }}')" title="{{ _('View config') }}">
                   <i class="fa fa-file-code"></i>
                 </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteTunnel({{ t.id }})">
+                  <button class="btn btn-sm btn-danger" onclick="deleteTunnel({{ t.id }})" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}">
                   <i class="fa fa-trash"></i>
                 </button>
+                </span>
               </td>
             </tr>
             {% else %}
@@ -89,15 +88,9 @@
               <td class="font-mono text-sm" style="max-width:140px;overflow:hidden;text-overflow:ellipsis"
                 title="{{ c.public_key }}">{{ c.public_key[:24] if c.public_key else '—' }}…</td>
               <td>
-                <button class="btn btn-sm btn-secondary" onclick="downloadConfig({{ c.id }}, '{{ c.name }}')" title="{{ _('Download config') }}">
-                  <i class="fa fa-download"></i>
-                </button>
-                <button class="btn btn-sm btn-secondary" onclick="showQR({{ c.id }}, '{{ c.name }}')" title="{{ _('QR Code') }}">
-                  <i class="fa fa-qrcode"></i>
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})">
-                  <i class="fa fa-trash"></i>
-                </button>
+                <button class="btn btn-sm btn-secondary" onclick="downloadConfig({{ c.id }}, '{{ c.name }}')" title="{{ _('Download config') }}"><i class="fa fa-download"></i> {{ _("Download") }}</button>
+                <button class="btn btn-sm btn-secondary" onclick="showQR({{ c.id }}, '{{ c.name }}')"><i class="fa fa-qrcode"></i> {{ _("QR Code") }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteClient({{ c.id }})"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
               </td>
             </tr>
             {% else %}
@@ -425,11 +418,11 @@ async function loadRemotes() {
     <td>${remoteStatus(r)}</td>
     <td style="white-space:nowrap">
       ${r.active
-        ? `<button class="btn btn-sm btn-danger" onclick="remoteCmd(${r.id},'down')" title="${esc(_('Disconnect'))}"><i class="fa fa-stop"></i></button>`
-        : `<button class="btn btn-sm btn-success" onclick="remoteCmd(${r.id},'up')" title="${esc(_('Connect'))}"><i class="fa fa-play"></i></button>`}
-      <button class="btn btn-sm btn-secondary" onclick="openRemote(${r.id})" title="${esc(_('Edit'))}"><i class="fa fa-pen"></i></button>
-      <button class="btn btn-sm btn-secondary" onclick="showRemoteConfig(${r.id})" title="${esc(_('View config'))}"><i class="fa fa-file-code"></i></button>
-      <button class="btn btn-sm btn-danger" onclick="deleteRemote(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        ? `<button class="btn btn-sm btn-secondary" onclick="remoteCmd(${r.id},'down')"><i class="fa fa-stop"></i> ${esc(_('Disconnect'))}</button>`
+        : `<button class="btn btn-sm btn-success" onclick="remoteCmd(${r.id},'up')"><i class="fa fa-play"></i> ${esc(_('Connect'))}</button>`}
+      <button class="btn btn-sm btn-secondary" onclick="openRemote(${r.id})"><i class="fa fa-pen"></i> ${esc(_('Edit'))}</button>
+      ${rowMore(`<button class="btn btn-sm btn-secondary" onclick="showRemoteConfig(${r.id})" title="${esc(_('View config'))}"><i class="fa fa-file-code"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteRemote(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`)}
     </td></tr>`).join('');
 }
 loadRemotes();
@@ -525,7 +518,7 @@ async function remoteCmd(id, cmd) {
 }
 
 async function deleteRemote(id) {
-  if (!confirmAction(_('Disconnect and delete this connection?'))) return;
+  if (!await confirmDialog({ ask: _('Disconnect and delete this connection?'), confirm: _('Delete'), danger: true })) return;
   try {
     await del(`/wireguard/api/remotes/${id}`);
     showToast(_('Connection deleted'), 'success');
@@ -561,7 +554,7 @@ async function saveTunnel() {
 }
 
 async function deleteTunnel(id) {
-  if (!confirmAction(_('Delete this tunnel and all its clients?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this tunnel and all its clients?'), confirm: _('Delete'), danger: true })) return;
   await del(`/wireguard/api/tunnels/${id}`);
   showToast(_('Tunnel deleted'), 'success');
   location.reload();
@@ -623,7 +616,7 @@ async function saveClient() {
 }
 
 async function deleteClient(id) {
-  if (!confirmAction(_('Delete this client?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this client?'), confirm: _('Delete'), danger: true })) return;
   await del(`/wireguard/api/clients/${id}`);
   showToast(_('Client deleted'), 'success');
   location.reload();

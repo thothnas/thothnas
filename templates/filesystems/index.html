@@ -15,7 +15,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("Block Devices") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="loadDevices()"><i class="fa fa-refresh"></i></button>
+        <button class="btn btn-sm btn-secondary" onclick="loadDevices()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       </div>
       <div id="devices-content">
         <div style="padding:24px;text-align:center"><span class="spinner"></span></div>
@@ -29,7 +29,7 @@
       <div class="card-header">
         <span class="card-title">{{ _("Mounted Filesystems") }}</span>
         <div class="flex gap-2">
-          <button class="btn btn-sm btn-secondary" onclick="loadMounts()"><i class="fa fa-refresh"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="loadMounts()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
           <button class="needs-manage btn btn-sm btn-primary" onclick="openModal('mount-modal')">
             <i class="fa fa-plus"></i> {{ _("Mount") }} </button>
         </div>
@@ -74,6 +74,7 @@
       <div class="alert alert-danger">
         <i class="fa fa-triangle-exclamation"></i>
         {{ _("<strong>WARNING:</strong> Formatting will permanently erase all data on this device.") }} </div>
+      <div class="erase-about" id="format-about"></div>
       <input type="hidden" id="format-device">
       <div class="form-group">
         <label class="form-label">{{ _("Filesystem Type") }}</label>
@@ -88,10 +89,14 @@
         <label class="form-label">{{ _("Label (optional)") }}</label>
         <input class="form-control" id="format-label" placeholder="{{ _('data') }}">
       </div>
+      <div class="form-group">
+        <label class="form-label" for="format-confirm">{% trans %}Type <strong class="font-mono" id="format-confirm-name"></strong> to confirm{% endtrans %}</label>
+        <input class="form-control font-mono" id="format-confirm" autocomplete="off" data-no-guard oninput="eraseReady('format')">
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('format-modal')">{{ _("Cancel") }}</button>
-      <button class="needs-manage btn btn-danger" onclick="formatDisk()">
+      <button class="needs-manage btn btn-danger btn-final" id="format-go" onclick="formatDisk()" disabled>
         <i class="fa fa-triangle-exclamation"></i> {{ _("Format") }} </button>
     </div>
   </div>
@@ -108,6 +113,7 @@
       <div class="alert alert-danger">
         <i class="fa fa-triangle-exclamation"></i>
         {% trans %}<strong>WARNING:</strong> This overwrites the data on the device. It can't be undone or recovered.{% endtrans %} </div>
+      <div class="erase-about" id="wipe-about"></div>
       <input type="hidden" id="wipe-device">
       <div class="form-group">
         <label class="form-label">{{ _("Write") }}</label>
@@ -129,13 +135,13 @@
         <input class="form-control" id="wipe-size" type="number" min="0.001" step="any" value="1">
       </div>
       <div class="form-group">
-        <label class="form-label">{% trans %}Type <strong class="font-mono" id="wipe-confirm-name"></strong> to confirm{% endtrans %}</label>
-        <input class="form-control font-mono" id="wipe-confirm" autocomplete="off">
+        <label class="form-label" for="wipe-confirm">{% trans %}Type <strong class="font-mono" id="wipe-confirm-name"></strong> to confirm{% endtrans %}</label>
+        <input class="form-control font-mono" id="wipe-confirm" autocomplete="off" data-no-guard oninput="eraseReady('wipe')">
       </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('wipe-modal')">{{ _("Cancel") }}</button>
-      <button class="needs-manage btn btn-danger" onclick="secureWipe()">
+      <button class="needs-manage btn btn-danger btn-final" id="wipe-go" onclick="secureWipe()" disabled>
         <i class="fa fa-triangle-exclamation"></i> {{ _("Wipe") }} </button>
     </div>
   </div>
@@ -308,6 +314,7 @@
 <style>
 .mount-usage { min-width: 170px; }
 .mount-usage .progress { margin-top: 4px; }
+.erase-about { white-space: pre-line; overflow-wrap: anywhere; margin-bottom: 14px; }
 </style>
 <script>
 // ---- Devices ----
@@ -322,24 +329,16 @@ function renderDeviceTree(devices, depth=0) {
     const lock = d.busy && !d.mounts?.length ? ` style="opacity:.5" title="${esc(d.busy)}"` : '';
     const dev = jsq(d.path || `/dev/${d.name}`);
     const actions = d.type === 'disk' || d.type === 'part' ? `
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="openFormat(${dev}, ${jsq(d.name)})" title="${esc(_('Format'))}"${lock}>
-        <i class="fa fa-eraser"></i>
+      <button class="needs-manage btn btn-sm btn-danger" onclick="eraseMenu(this, ${dev}, ${jsq(d.name)})" aria-haspopup="menu" aria-expanded="false"${lock}>
+        ${esc(_('Erase…'))}
       </button>
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="clearSignatures(${dev})" title="${esc(_('Clear signatures (wipefs)'))}"${lock}>
-        <i class="fa fa-broom"></i>
-      </button>
-      <button class="needs-manage btn btn-sm btn-secondary" onclick="openWipe(${dev}, ${jsq(d.name)})" title="${esc(_('Secure wipe'))}"${lock}>
-        <i class="fa fa-fire"></i>
-      </button>
-      ${CHECKABLE.includes(d.fstype) ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="checkFS(${dev}, ${jsq(d.fstype)})" title="${esc(d.fstype === 'zfs_member' ? _('ZFS pool status') : _('Check FS'))}">
+      ${rowMore(`${CHECKABLE.includes(d.fstype) ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="checkFS(${dev}, ${jsq(d.fstype)})" title="${esc(d.fstype === 'zfs_member' ? _('ZFS pool status') : _('Check FS'))}">
         <i class="fa fa-stethoscope"></i>
-      </button>` : `<button class="needs-manage btn btn-sm btn-secondary" disabled style="opacity:.5" title="${esc(d.fstype ? _('No check for {fstype}', { fstype: d.fstype }) : _('No filesystem to check'))}">
-        <i class="fa fa-stethoscope"></i>
-      </button>`}
+      </button>` : ''}
       ${EXT_TYPES.includes(d.fstype) ? extButton(d.path || `/dev/${d.name}`) : ''}
-      ${d.type === 'disk' ? `<button class="btn btn-sm btn-secondary" onclick="showSmart('/dev/${d.name}')" title="SMART">
+      ${d.type === 'disk' ? `<button class="btn btn-sm btn-secondary" onclick="showSmart('/dev/${d.name}')" title="${esc(_('Disk health (SMART)'))}">
         <i class="fa fa-heart-pulse"></i>
-      </button>` : ''}` : '';
+      </button>` : ''}`)}` : '';
     const row = `<tr>
       <td class="font-mono" translate="no">${indent}${isParent ? '📦' : '💽'} ${esc(d.name)}</td>
       <td>${esc(d.size || '—')}</td>
@@ -369,9 +368,20 @@ async function loadDevices() {
   } catch(e) { el.innerHTML = `<div class="alert alert-danger" style="margin:16px">${esc(e.message)}</div>`; }
 }
 
-// Before formatting or wiping: says what's mounted from the device (it's
-// unmounted first), which fstab entries go and what uses folders on it.
-// Resolves to fields for the request, or null to stop.
+// The three ways to empty a disk, by name: their icons alone didn't say which
+// one loses what
+function eraseMenu(btn, device, name) {
+  actionMenu(btn, [
+    { icon: 'fa-eraser', label: _('Format…'), run: () => openFormat(device, name) },
+    { icon: 'fa-broom', label: _('Clear signatures…'), run: () => clearSignatures(device) },
+    { icon: 'fa-fire', label: _('Secure wipe…'), run: () => openWipe(device, name) },
+  ]);
+}
+
+// Before formatting or wiping: which disk it is and what's on it, what's
+// mounted from it (it's unmounted first), which fstab entries go and what uses
+// folders on it. Resolves to that text and the fields for the request, or null
+// when it can't be erased.
 let erasePrep = {};
 async function prepareErase(device) {
   let info;
@@ -379,23 +389,41 @@ async function prepareErase(device) {
   catch (e) { showToast(e.message, 'error'); return null; }
   if (info.busy) { showToast(info.busy, 'error'); return null; }
   const list = items => items.map(i => `  • ${i}`).join('\n');
-  const parts = [];
+  const parts = [[device, info.size, info.model].filter(Boolean).join(' · ') + '\n'
+    + (info.contents.length ? _('On it now:') + '\n' + list(info.contents.map(c =>
+        `${c.name}: ${c.fstype}${c.label ? ` “${c.label}”` : ''}`)) : _('No filesystem was found on it.'))];
   if (info.mounts.length) parts.push(_('{device} is mounted at {mounts}. It will be unmounted first.', { device, mounts: info.mounts.join(', ') }));
   if (info.users.length) parts.push(_('These use folders on it and stop working until you change them '
     + '(anything they write there goes to the system disk instead):') + '\n' + list(info.users.map(u => `${u.section}: ${u.what} (${u.path})`)));
   if (info.fstab.length) parts.push(_('Its fstab entries are removed once it has been erased:') + '\n'
     + list(info.fstab.map(e => `${e.mountpoint} (${e.device})`)));
   if (info.outside.length) parts.push(_('/etc/fstab also has these lines for it, which ThothNAS leaves alone:') + '\n' + list(info.outside));
-  if (parts.length && !confirmAction(parts.join('\n\n') + '\n\n' + _('Continue?'))) return null;
-  return { unmount: info.mounts.length > 0 };
+  return { about: parts.join('\n\n'), fields: { unmount: info.mounts.length > 0 } };
 }
 
-async function openFormat(device, name) {
-  if (!(erasePrep = await prepareErase(device))) return;
-  if (!confirmAction(_('Format {device}? All data will be lost!', { device }))) return;
-  document.getElementById('format-device').value = device;
-  document.getElementById('format-device-label').textContent = name;
-  openModal('format-modal');
+// The Format and Secure wipe dialogs (kind: format, wipe) say the same things
+// and work only once the device's name is typed
+async function openErase(kind, device, name) {
+  const prep = await prepareErase(device);
+  if (!prep) return;
+  erasePrep = prep.fields;
+  document.getElementById(`${kind}-device`).value = device;
+  document.getElementById(`${kind}-device-label`).textContent = name;
+  document.getElementById(`${kind}-about`).textContent = prep.about;
+  document.getElementById(`${kind}-confirm-name`).textContent = device;
+  document.getElementById(`${kind}-confirm`).value = '';
+  eraseReady(kind);
+  openModal(`${kind}-modal`);
+}
+
+function eraseReady(kind) {
+  document.getElementById(`${kind}-go`).disabled =
+    document.getElementById(`${kind}-confirm`).value.trim() !== document.getElementById(`${kind}-device`).value;
+}
+
+function openFormat(device, name) {
+  document.getElementById('format-label').value = '';
+  return openErase('format', device, name);
 }
 
 async function formatDisk() {
@@ -421,20 +449,21 @@ async function formatDisk() {
 }
 
 // wipefs is quick but takes away every filesystem and the partition table,
-// so it asks twice, the second time for the device's name
+// so it asks for the device's name
 async function clearSignatures(device) {
   const prep = await prepareErase(device);
   if (!prep) return;
-  if (!confirmAction(_('Clear all signatures on {device}?', { device }) + '\n\n' + _('Its filesystems, RAID or ZFS membership and partition table will no longer be found, so everything on it is lost.'))) return;
-  const typed = prompt(_('To confirm, type the device name: {device}', { device }));
-  if (typed === null) return;
-  if (typed.trim() !== device) { showToast(_('The name did not match; nothing was changed'), 'error'); return; }
+  if (!await confirmDialog({
+    title: _('Clear all signatures on {device}?', { device }),
+    message: _('Its filesystems, RAID or ZFS membership and partition table will no longer be found, so everything on it is lost.') + '\n\n' + prep.about,
+    confirm: _('Clear signatures'), danger: true, type: device,
+  })) return;
   document.getElementById('output-title').textContent = _('Clear signatures: {device}', { device });
   document.getElementById('output-box').textContent = _('Running wipefs…');
   openModal('output-modal');
   setOutputStatus('running');
   let r;
-  try { r = await post('/filesystems/api/wipefs', { device, ...prep }); }
+  try { r = await post('/filesystems/api/wipefs', { device, ...prep.fields }); }
   catch (e) {
     document.getElementById('output-box').textContent = e.message;
     setOutputStatus('error');
@@ -446,21 +475,10 @@ async function clearSignatures(device) {
   loadMounts();
 }
 
-async function openWipe(device, name) {
-  if (!(erasePrep = await prepareErase(device))) return;
-  document.getElementById('wipe-device').value = device;
-  document.getElementById('wipe-device-label').textContent = name;
-  document.getElementById('wipe-confirm-name').textContent = device;
-  document.getElementById('wipe-confirm').value = '';
-  openModal('wipe-modal');
-}
+function openWipe(device, name) { return openErase('wipe', device, name); }
 
 function secureWipe() {
   const device = document.getElementById('wipe-device').value;
-  if (document.getElementById('wipe-confirm').value.trim() !== device) {
-    showToast(_('Type {device} to confirm', { device }), 'error');
-    return;
-  }
   const pattern = document.getElementById('wipe-pattern').value;
   const part = document.getElementById('wipe-amount').value === 'part';
   const size_gib = part ? document.getElementById('wipe-size').value : null;
@@ -563,7 +581,7 @@ function smartTestBar(device, st) {
     : (st.long_minutes ? _('A long test takes about {minutes} minutes.', { minutes: st.long_minutes }) : '');
   const btn = (kind, icon, label, cls) =>
     `<button class="needs-manage btn btn-sm ${cls}" data-kind="${kind}"><i class="fa ${icon}"></i> ${esc(label)}</button>`;
-  bar.innerHTML = (st.running ? btn('stop', 'fa-stop', _('Stop test'), 'btn-danger')
+  bar.innerHTML = (st.running ? btn('stop', 'fa-stop', _('Stop test'), 'btn-secondary')
                    : btn('short', 'fa-play', _('Run short test'), 'btn-secondary') +
                      btn('long', 'fa-play', _('Run long test'), 'btn-secondary'))
     + (note ? `<span class="text-muted text-sm">${esc(note)}</span>` : '');
@@ -603,12 +621,9 @@ async function loadMounts() {
       <td>${mountUsage(m)}</td>
       <td class="text-sm">${mountManager(m)}</td>
       <td>
-        ${EXT_TYPES.includes(m.fstype) && m.source.startsWith('/dev/') ? extButton(m.source) : ''}
         ${m.system ? `<span class="text-muted text-sm" title="${esc(_('Needed by the running system'))}">${esc(_('system'))}</span>` : `
-        ${canAdopt(m.origin, m) ? adoptButton(m.mountpoint, m.origin.kind) : ''}
-        <button class="needs-manage btn btn-sm btn-danger" onclick="unmount(${jsq(m.mountpoint)})" title="${esc(_('Unmount'))}">
-          <i class="fa fa-eject"></i>
-        </button>`}
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="unmount(${jsq(m.mountpoint)})"><i class="fa fa-eject"></i> ${esc(_('Unmount'))}</button>`}
+        ${mountMore(m)}
       </td>
     </tr>`).join('');
   el.innerHTML = `<div class="table-wrap"><table>
@@ -661,6 +676,13 @@ function canAdopt(o, m) {
   return o && (o.kind === 'fstab' || (['manual', 'transient'].includes(o.kind) && !m.bind && m.source.startsWith('/')));
 }
 
+// What else can be done with a mount; nothing for most of the system's own
+function mountMore(m) {
+  const more = (EXT_TYPES.includes(m.fstype) && m.source.startsWith('/dev/') ? extButton(m.source) : '')
+    + (!m.system && canAdopt(m.origin, m) ? adoptButton(m.mountpoint, m.origin.kind) : '');
+  return more && rowMore(more);
+}
+
 function adoptButton(mp, kind) {
   return `<button class="needs-manage btn btn-sm btn-secondary" onclick="adoptMount(${jsq(mp)}, '${kind}')" title="${esc(_('Manage it in ThothNAS'))}">
     <i class="fa fa-right-to-bracket"></i></button>`;
@@ -682,10 +704,12 @@ async function loadUnmountedOutside() {
 }
 
 async function adoptMount(mp, kind) {
-  const msg = kind === 'fstab'
-    ? _("Move the /etc/fstab line for {mp} into ThothNAS's entries?", { mp }) + '\n\n' + _('The old line stays in /etc/fstab as a comment. The fstab tab is applied, along with any other changes waiting there.')
-    : _('Add {mp} to the fstab tab so it is mounted again after a restart?', { mp }) + '\n\n' + _('Apply it on the fstab tab afterwards.');
-  if (!confirmAction(msg)) return;
+  const ask = kind === 'fstab'
+    ? { title: _("Move the /etc/fstab line for {mp} into ThothNAS's entries?", { mp }), confirm: _('Move it'),
+        message: _('The old line stays in /etc/fstab as a comment. The fstab tab is applied, along with any other changes waiting there.') }
+    : { title: _('Add {mp} to the fstab tab so it is mounted again after a restart?', { mp }), confirm: _('Add it'),
+        message: _('Apply it on the fstab tab afterwards.') };
+  if (!await confirmDialog(ask)) return;
   try {
     const r = await post('/filesystems/api/mounts/adopt', { mountpoint: mp });
     showToast(r.note, 'success');
@@ -764,10 +788,10 @@ async function suggestMountpoint(prefix) {
 async function unmount(target) {
   let users = [];
   try { users = await get(`/filesystems/api/path-users?path=${encodeURIComponent(target)}`); } catch (e) { /* ask anyway */ }
-  const using = users.length ? '\n\n' + _('These use folders in it and stop working while it is unmounted '
+  const using = users.length ? _('These use folders in it and stop working while it is unmounted '
     + '(anything they write there goes to the system disk instead):') + '\n'
     + users.map(u => `  • ${u.section}: ${u.what} (${u.path})`).join('\n') : '';
-  if (!confirmAction(_('Unmount {target}?', { target }) + using)) return;
+  if (!await confirmDialog({ title: _('Unmount {target}?', { target }), message: using, confirm: _('Unmount') })) return;
   try {
     const r = await post('/filesystems/api/unmount', { target });
     showToast(r.ok ? _('Unmounted') : r.stderr, r.ok ? 'success' : 'error');
@@ -790,9 +814,9 @@ async function loadFstab() {
       <td>${e.conflict ? `<span class="badge badge-warning" title="${esc(_('Already in /etc/fstab: {line}', { line: e.conflict }))}">${esc(_('in /etc/fstab already'))}</span>`
         : e.enabled ? `<span class="badge badge-success badge-dot">${esc(_('Enabled'))}</span>` : `<span class="badge badge-muted badge-dot">${esc(_('Disabled'))}</span>`}</td>
       <td>
-        <button class="needs-manage btn btn-sm btn-secondary" onclick="editFstab(${e.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary" onclick="openMove(${e.id})" title="${esc(_('Move to another mount point, with everything that uses it'))}"><i class="fa fa-right-left"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger" onclick="deleteFstab(${e.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="editFstab(${e.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary" onclick="openMove(${e.id})" title="${esc(_('Move to another mount point, with everything that uses it'))}"><i class="fa fa-right-left"></i> ${esc(_('Move'))}</button>
+        <button class="needs-manage btn btn-sm btn-danger" onclick="deleteFstab(${e.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
       </td>
     </tr>`).join('')}
   </tbody></table>
@@ -831,7 +855,9 @@ async function saveFstab() {
 }
 
 async function deleteFstab(id) {
-  if (!confirmAction(_('Remove this fstab entry?'))) return;
+  if (!await confirmDialog({
+    title: _('Remove this fstab entry?'), message: fstabRows.find(r => r.id === id)?.mountpoint, confirm: _('Remove entry'), danger: true,
+  })) return;
   try { await del(`/filesystems/api/fstab/entries/${id}`); } catch (e) { showToast(e.message, 'error'); return; }
   showToast(_('Removed from the list; Apply to remove it from /etc/fstab'), 'success');
   loadFstab();
@@ -882,18 +908,22 @@ async function moveMountpoint() {
   const id = document.getElementById('move-id').value;
   const mountpoint = document.getElementById('move-new').value.trim();
   const symlink = document.getElementById('move-symlink').checked;
-  if (!confirmAction(_('Move {old} to {mountpoint}, with everything listed?', { old: document.getElementById('move-old').textContent, mountpoint }))) return;
+  if (!await confirmDialog({
+    title: _('Move {old} to {mountpoint}, with everything listed?', { old: document.getElementById('move-old').textContent, mountpoint }), confirm: _('Move it'),
+  })) return;
   closeModal('move-modal');
   runTask(`/filesystems/api/fstab/entries/${id}/move`, { mountpoint, symlink }, _('Move to {mountpoint}', { mountpoint }),
     () => { loadFstab(); loadMounts(); });
 }
 
 async function applyFstab() {
+  if (!await confirmDialog({
+    title: _('Apply fstab'), message: _("Write the enabled entries into ThothNAS's section of /etc/fstab and mount them?"), confirm: _('Apply'),
+  })) return;
   document.getElementById('output-title').textContent = _('Apply fstab');
   document.getElementById('output-box').textContent = _('Running…');
   openModal('output-modal');
   setOutputStatus('running');
-  if (!confirmAction(_("Write the enabled entries into ThothNAS's section of /etc/fstab and mount them?"))) { closeModal('output-modal'); return; }
   let r;
   try { r = await post('/filesystems/api/fstab/apply'); }
   catch (e) { document.getElementById('output-box').textContent = e.message; setOutputStatus('error'); return; }

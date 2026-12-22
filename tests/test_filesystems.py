@@ -614,6 +614,30 @@ class Wiping(unittest.TestCase):
             self.lsblk["/dev/sdq"] = [{"type": "part", "mounts": [], "busy": "in a RAID array"}]
             self.assertEqual(fs._wipe_refusal("/dev/sdq", unmount=True)[0], "in a RAID array")
 
+    def test_erase_info_names_the_disk(self):
+        """The dialogs show which disk it is and what's on it."""
+        sys_block = support.scratch("sys-")
+        disk = os.path.join(sys_block, "devices", "sdq")
+        os.makedirs(os.path.join(disk, "sdq1"))
+        os.makedirs(os.path.join(disk, "device"))
+        with open(os.path.join(disk, "device", "model"), "w") as f:
+            f.write("WDC WD40    \n")
+        os.symlink(os.path.join(disk, "sdq1"), os.path.join(sys_block, "sdq1"))
+        part = {"name": "sdq1", "path": "/dev/sdq1", "type": "part", "size": "4T", "fstype": "ext4", "label": "data",
+                "mounts": [], "busy": ""}
+        self.lsblk["/dev/sdq1"] = [part]
+        self.lsblk["/dev/sdq"] = [{"name": "sdq", "path": "/dev/sdq", "type": "disk", "size": "4T", "model": "WDC WD40 ",
+                                   "fstype": None, "mounts": [], "busy": "", "children": [part]}]
+        c = support.client(support.make_app((fs.filesystems_bp, "/filesystems")))
+        with self.block(), mock.patch.object(fs, "SYS_BLOCK", sys_block), \
+                mock.patch.object(fs.svc, "path_users", return_value=[]):
+            for device in ("/dev/sdq", "/dev/sdq1"):
+                with self.subTest(device):
+                    info = c.get(f"/filesystems/api/erase-info?device={device}").get_json()
+                    self.assertEqual((info["model"], info["size"]), ("WDC WD40", "4T"))
+                    self.assertEqual(info["contents"], [{"name": "sdq1", "fstype": "ext4", "label": "data"}])
+        self.assertEqual(fs._disk_model({"name": "md0"}), "")
+
     def test_release_deepest_first_never_the_system(self):
         node = {"name": "sdq", "path": "/dev/sdq", "mounts": ["/srv/a", "/srv/a/b/c", "/srv/a/b"], "children": []}
         calls = []

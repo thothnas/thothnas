@@ -91,8 +91,11 @@ const groups = hex => hex.match(/.{1,4}/g).join(' ');
 const when = t => t ? esc(t.replace('T', ' ').slice(0, 16)) : `<span class="text-muted">${esc(_('never'))}</span>`;
 
 async function setRunOthers(box) {
-  if (box.checked && !confirmAction(_("Other systems' pages will open inside this ThothNAS with your login here. " +
-      'Turn this on only if you look after every system you add yourself. Turn it on?'))) {
+  if (box.checked && !await confirmDialog({
+    ask: _("Other systems' pages will open inside this ThothNAS with your login here. " +
+      'Turn this on only if you look after every system you add yourself. Turn it on?'),
+    title: _('Run other systems from this one?'), confirm: _('Turn on'),
+  })) {
     box.checked = false;
     return;
   }
@@ -118,9 +121,9 @@ async function load() {
       <td class="font-mono text-sm">${esc(s.url)}${s.url.startsWith('http:') ? ` <span class="badge badge-warning" title="${esc(_('Not encrypted'))}">http</span>` : ''}</td>
       <td class="status"><span class="text-muted">${esc(on ? _('checking…') : _('off'))}</span></td><td class="version text-sm">${esc(s.version || '')}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        ${on ? `<a class="btn btn-sm btn-secondary" href="/systems/${s.id}/" title="${esc(_('Open'))}"><i class="fa fa-arrow-right"></i></a>` : ''}
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Remove'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        ${on ? `<a class="btn btn-sm btn-secondary" href="/systems/${s.id}/" ><i class="fa fa-arrow-right"></i> ${esc(_('Open'))}</a>` : ''}
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button></div></td>`;
     tr.querySelector('.e').onclick = () => openEdit(s);
     tr.querySelector('.d').onclick = () => removeSystem(s);
     tb.appendChild(tr);
@@ -144,9 +147,12 @@ async function load() {
     tr.innerHTML = `<td>${esc(p.name)}</td><td class="font-mono text-sm">${esc(p.address || '')}</td>
       <td class="text-sm">${p.added_by ? esc(_('{time} by {user}')).replace('{time}', when(p.created_at)).replace('{user}', esc(p.added_by)) : when(p.created_at)}</td><td class="text-sm">${when(p.last_used)}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-danger" title="${esc(_('Remove its access'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-danger" title="${esc(_('Remove its access'))}"><i class="fa fa-trash"></i> ${esc(_('Remove'))}</button></div></td>`;
     tr.querySelector('button').onclick = async () => {
-      if (!confirmAction(_("Take away {name}'s access to this system? It can be added again with a password.", { name: p.name }))) return;
+      if (!await confirmDialog({
+        ask: _("Take away {name}'s access to this system? It can be added again with a password.", { name: p.name }),
+        confirm: _('Remove'), danger: true,
+      })) return;
       try { await del(`/systems/api/peers/${p.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     pb.appendChild(tr);
@@ -177,9 +183,12 @@ async function addSystem() {
       // https: the password is sent only after the certificate is checked
       const cert = e.data && e.data.confirm_cert;
       if (!cert) throw e;
-      if (!confirmAction(_("The other system's certificate (SHA-256) is:\n\n{cert}\n\n" +
+      if (!await confirmDialog({
+        ask: _("The other system's certificate (SHA-256) is:\n\n{cert}\n\n" +
           'Check that it matches the one shown on its Systems page, under "Systems that can run this one". ' +
-          "If it doesn't, someone may be in between: cancel. Send the password to this system?", { cert: groups(cert) }))) return;
+          "If it doesn't, someone may be in between: cancel. Send the password to this system?", { cert: groups(cert) }),
+        title: _('Is this the right system?'), confirm: _('Send the password'),
+      })) return;
       r = await post('/systems/api/systems', { ...body, cert_sha256: cert });
     }
     closeModal('add-modal');
@@ -215,7 +224,10 @@ async function saveEdit() {
 }
 
 async function removeSystem(s) {
-  if (!confirmAction(_("Remove {name}? Its pages can't be opened from here until it's added again.", { name: s.name }))) return;
+  if (!await confirmDialog({
+    ask: _("Remove {name}? Its pages can't be opened from here until it's added again.", { name: s.name }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try {
     const r = await del(`/systems/api/systems/${s.id}`);
     showToast(r.note || _('Removed {name}', { name: s.name }), r.note ? 'warning' : 'success');

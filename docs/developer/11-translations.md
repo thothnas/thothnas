@@ -97,7 +97,7 @@ catalog shows it as `%%`, and so must the translation).
 
 ```js
 showToast(_('Copied to clipboard'), 'success');
-confirmAction(_('Delete the test to {server}?', { server: j.server }));
+await confirmDialog({ ask: _('Delete the test to {server}?', { server: j.server }), confirm: _('Delete'), danger: true });
 _n('{n} task running', '{n} tasks running', count);   // {n} is the count
 ```
 

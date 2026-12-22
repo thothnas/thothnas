@@ -50,11 +50,14 @@
 
 {% block scripts %}
 <script>
-function installThis() {
+async function installThis() {
   const name = {{ feature.text("name")|tojson }};
   const note = {{ feature.text("install_note")|tojson }};
   const packages = {{ feature.packages|join(', ')|tojson }};
-  if (!confirmAction(_('Install {name}? This installs: {packages}', { name, packages }) + (note ? `\n\n${note}` : ''))) return;
+  if (!await confirmDialog({
+    ask: _('Install {name}? This installs: {packages}', { name, packages }) + (note ? `\n\n${note}` : ''),
+    confirm: _('Install'),
+  })) return;
   // Reload on success so the section itself appears
   runTask({{ url_for('features.install_feature', feature_id=feature.id)|tojson }}, {}, _('Install {name}', { name }),
           ok => { if (ok) setTimeout(() => location.reload(), 1200); });

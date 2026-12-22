@@ -68,21 +68,20 @@
               <td><span class="badge badge-muted" translate="no">.{{ s.extension }}</span></td>
               <td class="text-muted" translate="no">{{ s.description or '—' }}</td>
               <td>
-                <button class="btn btn-sm btn-success" onclick="runScript({{ s.id }}, '{{ s.name }}')" title="{{ _('Run') }}">
-                  <i class="fa fa-play"></i>
-                </button>
-                <button class="btn btn-sm btn-secondary" onclick="editScript({{ s.id }})" title="{{ _('Edit') }}">
-                  <i class="fa fa-code"></i>
-                </button>
-                {% if config_history %}
+                <button class="btn btn-sm btn-success" onclick="runScript({{ s.id }}, '{{ s.name }}')"><i class="fa fa-play"></i> {{ _("Run") }}</button>
+                <button class="btn btn-sm btn-secondary" onclick="editScript({{ s.id }})"><i class="fa fa-code"></i> {{ _("Edit") }}</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="rowMenu(this)" aria-haspopup="menu" aria-expanded="false" title="{{ _('More') }}" aria-label="{{ _('More') }}"><i class="fa fa-ellipsis"></i></button>
+                <span hidden>
+                  {% if config_history %}
                 <a class="btn btn-sm btn-secondary" title="{{ _('Changes to this script') }}"
                    href="{{ url_for('confighistory.index', path=scripts_dir ~ '/' ~ s.name ~ '.' ~ s.extension) }}">
                   <i class="fa fa-clock-rotate-left"></i>
                 </a>
                 {% endif %}
-                <button class="btn btn-sm btn-danger" onclick="deleteScript({{ s.id }})">
+                  <button class="btn btn-sm btn-danger" onclick="deleteScript({{ s.id }})" title="{{ _('Delete') }}" aria-label="{{ _('Delete') }}">
                   <i class="fa fa-trash"></i>
                 </button>
+                </span>
               </td>
             </tr>
             {% else %}
@@ -124,15 +123,9 @@
                 {% endif %}
               </td>
               <td>
-                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }})" title="{{ _('Run now') }}">
-                  <i class="fa fa-play"></i>
-                </button>
-                <button class="btn btn-sm btn-secondary" onclick="openJob({{ j.id }})" title="{{ _('Edit') }}">
-                  <i class="fa fa-pencil"></i>
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})">
-                  <i class="fa fa-trash"></i>
-                </button>
+                <button class="btn btn-sm btn-success" onclick="runJob({{ j.id }})"><i class="fa fa-play"></i> {{ _("Run now") }}</button>
+                <button class="btn btn-sm btn-secondary" onclick="openJob({{ j.id }})"><i class="fa fa-pencil"></i> {{ _("Edit") }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteJob({{ j.id }})"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
               </td>
             </tr>
             {% else %}
@@ -163,7 +156,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("Recent Run History") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="loadLogs()">
+        <button class="btn btn-sm btn-secondary" onclick="loadLogs()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}">
           <i class="fa fa-refresh"></i>
         </button>
       </div>
@@ -190,12 +183,8 @@
                 {% endif %}
               </td>
               <td>
-                <button class="btn btn-sm btn-secondary" onclick="viewLog({{ l.id }})">
-                  <i class="fa fa-eye"></i>
-                </button>
-                <button class="btn btn-sm btn-danger" onclick="deleteLog({{ l.id }})">
-                  <i class="fa fa-trash"></i>
-                </button>
+                <button class="btn btn-sm btn-secondary" onclick="viewLog({{ l.id }})"><i class="fa fa-eye"></i> {{ _("View") }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteLog({{ l.id }})"><i class="fa fa-trash"></i> {{ _("Delete") }}</button>
               </td>
             </tr>
             {% else %}
@@ -549,7 +538,7 @@ document.getElementById('import-modal').addEventListener('click', e => {
 });
 
 async function deleteScript(id) {
-  if (!confirmAction(_('Delete this script?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this script?'), confirm: _('Delete'), danger: true })) return;
   await del(`/scripts/api/scripts/${id}`);
   showToast(_('Deleted'), 'success');
   location.reload();
@@ -599,10 +588,10 @@ async function loadHistory() {
       : r.exit_code === 0 ? '<span class="badge badge-success">0</span>'
       : `<span class="badge badge-danger">${esc(String(r.exit_code))}</span>`}</td>
     <td style="white-space:nowrap">
-      <button class="btn btn-sm btn-secondary" onclick="viewHistory(${r.id})" title="${esc(_('Output'))}"><i class="fa fa-eye"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="viewHistory(${r.id})"><i class="fa fa-eye"></i> ${esc(_('Output'))}</button>
       <button class="btn btn-sm btn-secondary" onclick="reuseHistory(${r.id})"
-              title="${esc(r.script ? _('Run the script again') : _('Put it back in the Run a command box'))}"><i class="fa fa-rotate-left"></i></button>
-      <button class="btn btn-sm btn-danger" onclick="deleteHistory(${r.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+              title="${esc(r.script ? _('Run the script again') : _('Put it back in the Run a command box'))}"><i class="fa fa-rotate-left"></i> ${esc(r.script ? _('Run again') : _('Use again'))}</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteHistory(${r.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
     </td>
   </tr>`).join('');
 }
@@ -622,11 +611,11 @@ async function viewHistory(id) {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function reuseHistory(id) {
+async function reuseHistory(id) {
   const row = historyRows[id];
   // The script as it is now, with the same arguments; a deleted one answers Not found
   if (row.script) {
-    if (confirmAction(_('Run {name} again?', { name: row.script }))) runScript(row.script_id, row.script, row.args || '');
+    if (await confirmDialog({ ask: _('Run {name} again?', { name: row.script }), confirm: _('Run') })) runScript(row.script_id, row.script, row.args || '');
     return;
   }
   const box = document.getElementById('one-off-cmd');
@@ -641,7 +630,7 @@ async function deleteHistory(id) {
 }
 
 async function clearHistory() {
-  if (!confirmAction(_('Delete the whole command history?'))) return;
+  if (!await confirmDialog({ ask: _('Delete the whole command history?'), confirm: _('Delete'), danger: true })) return;
   try { await del('/scripts/api/history'); } catch (e) { return showToast(e.message, 'error'); }
   showToast(_('Command history cleared'), 'success');
   loadHistory();
@@ -709,7 +698,7 @@ async function saveJob() {
 }
 
 async function deleteJob(id) {
-  if (!confirmAction(_('Delete this job?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this job?'), confirm: _('Delete'), danger: true })) return;
   await del(`/scripts/api/jobs/${id}`);
   showToast(_('Deleted'), 'success');
   location.reload();
@@ -724,7 +713,7 @@ async function viewLog(id) {
 }
 
 async function deleteLog(id) {
-  if (!confirmAction(_('Delete this log entry?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this log entry?'), confirm: _('Delete'), danger: true })) return;
   await del(`/scripts/api/logs/${id}`);
   showToast(_('Deleted'), 'success');
   location.reload();
@@ -746,8 +735,8 @@ async function loadLogs() {
       : l.exit_code !== null ? `<span class="badge badge-danger">${l.exit_code}</span>`
       : '<span class="badge badge-muted">—</span>'}</td>
     <td>
-      <button class="btn btn-sm btn-secondary" onclick="viewLog(${l.id})" title="${esc(_('Output'))}"><i class="fa fa-eye"></i></button>
-      <button class="btn btn-sm btn-danger" onclick="deleteLog(${l.id})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="viewLog(${l.id})"><i class="fa fa-eye"></i> ${esc(_('Output'))}</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteLog(${l.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
     </td>
   </tr>`).join('');
 }
@@ -773,15 +762,15 @@ async function loadAnacron() {
     tr.innerHTML = `<td translate="no"></td><td>${esc(period)}</td><td>${esc(_('{n} min', { n: t.delay }))}</td>
       <td class="font-mono text-sm" translate="no"></td><td><div class="flex gap-2" style="justify-content:flex-end">
         ${t.enabled ? '' : `<span class="badge badge-muted">${esc(_('disabled'))}</span>`}
-        <button class="btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = t.name;
     tr.children[3].textContent = t.command;
     tr.querySelector('.r').onclick = () => runTask(`/anacron/api/tasks/${t.id}/run`, {}, `anacron: ${t.name}`);
     tr.querySelector('.e').onclick = () => editAnacron(t.id);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete {name}?', { name: t.name }))) return;
+      if (!await confirmDialog({ ask: _('Delete {name}?', { name: t.name }), confirm: _('Delete'), danger: true })) return;
       try { await del(`/anacron/api/tasks/${t.id}`); loadAnacron(); } catch (e) { showToast(e.message, 'error'); }
     };
     rows.appendChild(tr);

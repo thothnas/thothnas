@@ -70,6 +70,7 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_remotemount.py` | Remote mounts: the SMB, NFS, WebDAV and rclone units, credential files, `/etc/davfs2/secrets`, stale units removed |
 | `tests/test_snapraid.py` | SnapRAID's `snapraid.conf` and the AIO script's settings (read back by bash), the default array's link, the routes |
 | `tests/test_luks.py` | Encryption: `/etc/crypttab`, LUKS1 and LUKS2 dumps, passphrases kept out of command lines, the last key kept, against a fake cryptsetup |
+| `tests/test_dialogs.py` | Which changes in a dialog count as unsaved, and that every `confirmDialog` is waited for (needs node) |
 | `tests/test_filesystems.py` | fstab entries, ThothNAS's block of `/etc/fstab`, taking over a line, the checks before formatting or wiping a disk |
 | `tests/test_network.py` | Host name, `/etc/hosts`, DNS and time servers, interface checks, the netplan file (`netplan generate` when it's there) |
 | `tests/test_samba.py` | `smb.conf` (checked by `testparm` when it's there), users and guests, the settings and share forms, recycle bins |

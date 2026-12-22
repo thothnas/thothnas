@@ -18,12 +18,12 @@
       </div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-email"> {{ _("Send a notification for each ban") }}</label>
       <p class="text-muted text-sm hidden" id="self-warn"><i class="fa fa-triangle-exclamation"></i> {% trans %}Your address (<span class="font-mono" id="me"></span>) isn't in the never-ban list: a few wrong passwords would lock you out of ThothNAS.{% endtrans %}</p>
-      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
   <section class="card">
     <div class="card-header"><span class="card-title">{{ _("Banned now") }}</span>
-      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
     <div class="card-body" id="banned"></div>
   </section>
 </div>
@@ -131,15 +131,15 @@ async function load() {
       <td class="text-sm"></td><td>${j.maxretry ?? `<span class="text-muted">${esc(st.settings.maxretry)}</span>`}</td>
       <td>${j.bantime !== null ? duration(j.bantime) : `<span class="text-muted">${duration(st.settings.bantime)}</span>`}</td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        ${j.builtin ? '' : `<button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`}</div></td>`;
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        ${j.builtin ? '' : `<button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`}</div></td>`;
     tr.querySelector('span').textContent = j.name;
     tr.children[1].textContent = j.builtin ? BUILTIN[j.name]
       : `${j.filter} · ${j.logpath || _('journal')} · ${j.port}${j.docker ? ' · Docker' : ''}`;
     tr.querySelector('.e').onclick = () => editJail(j);
     const d = tr.querySelector('.d');
     if (d) d.onclick = async () => {
-      if (!confirmAction(_('Delete the {name} jail?', { name: j.name }))) return;
+      if (!await confirmDialog({ ask: _('Delete the {name} jail?', { name: j.name }), confirm: _('Delete'), danger: true })) return;
       try { const r = await del(`/fail2ban/api/jails/${j.id}`); followTask(r.task, 'fail2ban', load); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);

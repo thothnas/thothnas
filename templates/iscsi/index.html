@@ -90,10 +90,10 @@ async function load() {
       <td>${t.autologin ? esc(_('connects')) : `<span class="text-muted">${esc(_('by hand'))}</span>`}</td>
       <td><div class="row-actions">
         ${t.connected
-          ? `<button class="btn btn-sm btn-secondary c" title="${esc(_('Disconnect'))}"><i class="fa fa-link-slash"></i></button>`
-          : `<button class="btn btn-sm btn-primary c" title="${esc(_('Connect'))}"><i class="fa fa-link"></i></button>`}
-        <button class="btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+          ? `<button class="btn btn-sm btn-secondary c"><i class="fa fa-link-slash"></i> ${esc(_('Disconnect'))}</button>`
+          : `<button class="btn btn-sm btn-primary c"><i class="fa fa-link"></i> ${esc(_('Connect'))}</button>`}
+        <button class="btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.querySelector('div.font-mono').textContent = t.iqn;
     tr.querySelector('div.text-muted').textContent = t.comment || '';
     tr.children[1].textContent = `${t.host}:${t.port}`;
@@ -101,14 +101,17 @@ async function load() {
     if (!t.connected) disks.innerHTML = `<span class="badge badge-muted">${esc(_('not connected'))}</span>`;
     else if (!t.disks.length) disks.innerHTML = `<span class="badge badge-success">${esc(_('connected'))}</span> <span class="text-muted">${esc(_('no disks'))}</span>`;
     else disks.innerHTML = t.disks.map(d => `<div><span class="font-mono" translate="no">${esc(d.device)}</span> ${fmtBytes(d.size)} <span class="text-muted" translate="no">${esc(d.model)}</span></div>`).join('');
-    tr.querySelector('.c').onclick = () => {
-      if (t.connected && !confirmAction(_('Disconnect {name}? Its disks disappear from this machine.', { name: t.iqn }))) return;
+    tr.querySelector('.c').onclick = async () => {
+      if (t.connected && !await confirmDialog({
+        ask: _('Disconnect {name}? Its disks disappear from this machine.', { name: t.iqn }),
+        confirm: _('Disconnect'),
+      })) return;
       runTask(`/iscsi/api/targets/${t.id}/${t.connected ? 'disconnect' : 'connect'}`, {},
         t.connected ? _('Disconnect {name}', { name: t.iqn }) : _('Connect {name}', { name: t.iqn }), load);
     };
     tr.querySelector('.e').onclick = () => editTarget(t);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Remove {name} from the list?', { name: t.iqn }))) return;
+      if (!await confirmDialog({ ask: _('Remove {name} from the list?', { name: t.iqn }), confirm: _('Remove'), danger: true })) return;
       try { await del(`/iscsi/api/targets/${t.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     tb.appendChild(tr);

@@ -118,7 +118,7 @@ SHOTS = [
     # Dialogs and close-ups for the how-to steps
     ("dlg-kvm-new", "/kvm/", [("js", "openCreateVM()"), ("wait", 1), ("shot", DIALOG)]),
     ("dlg-kvm-appliance", "/kvm/", [("js", "openAppliance()"), ("wait", 1), ("shot", DIALOG)]),
-    ("dlg-format", "/filesystems/", [("js", "document.getElementById('format-device-label').textContent = 'sdb'; openModal('format-modal')"), ("shot", DIALOG)]),
+    ("dlg-format", "/filesystems/", [("js", "document.getElementById('format-device-label').textContent = 'sdb'; document.getElementById('format-confirm-name').textContent = '/dev/sdb'; document.getElementById('format-about').textContent = '/dev/sdb · 4T · WDC WD40EFRX\\nNo filesystem was found on it.'; openModal('format-modal')"), ("shot", DIALOG)]),
     ("dlg-power", "/", [("js", "openPower()"), ("shot", DIALOG)]),
     ("dlg-user-menu", "/", [("js", "openUserMenu()"), ("shot", "#user-menu")]),
     ("dlg-dashboard-customize", "/", [("js", "openLayout()"), ("shot", DIALOG)]),
@@ -148,7 +148,7 @@ SHOTS = [
         ("wait", 1), ("shot", DIALOG)]),
     ("dlg-borg-job", "/borgbackup/", [("js", "editJob(null)"), ("shot", DIALOG)]),
     ("dlg-wireguard-qr", "/wireguard/", [("click", ".tab:has-text('Clients')"),
-                                         ("click", "button[title='QR Code']"), ("wait", 1), ("shot", DIALOG)]),
+                                         ("click", "button:has-text('QR Code')"), ("wait", 1), ("shot", DIALOG)]),
     ("dlg-notify-channel", "/notifications/", [("js", "editChannel(null)"), ("shot", DIALOG)]),
     ("help-panel", "/btrfs/", [("js", "openHelp()"), ("wait", 2), ("shot", ".help-panel")]),
     ("dlg-pick-groups", "/users/", [("js", "openAddUser()"), ("click", "#user-modal button[title='Choose groups']"),

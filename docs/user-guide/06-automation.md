@@ -20,12 +20,12 @@ the [Terminal](08-system.md#terminal).
 
 ### Command History
 
-Every command run from the box, and every script run with **▶**, is kept on the
+Every command run from the box, and every script run with **Run**, is kept on the
 **Command History** tab (the **History** button on the box opens it): when it
-started, who ran it, what ran and its exit code, where 0 means it worked. The
-eye shows what it printed, or follows it live while it still runs. The arrow
-puts a command back in the box, or runs a script again with the same arguments.
-The bin deletes an entry. The last 200 are kept.
+started, who ran it, what ran and its exit code, where 0 means it worked. **Output**
+shows what it printed, or follows it live while it still runs. **Use again**
+puts a command back in the box, and **Run again** runs a script with the same
+arguments. **Delete** removes an entry. The last 200 are kept.
 
 ## Scripts
 
@@ -40,11 +40,11 @@ script:
 df -h /srv/data /tank /srv/backup
 ```
 
-On each script, **▶** runs it now and shows the output as it comes (like
-**Run a command**, it has no time limit and **Stop** ends it), **</>** edits
-it, the clock shows every change made to it (on *System › Config changes*,
+On each script, **Run** runs it now and shows the output as it comes (like
+**Run a command**, it has no time limit and **Stop** ends it), **Edit** changes
+it. **⋯** has **Changes to this script** (on *System › Config changes*,
 with what was removed and added each time; it's there while Config changes is
-recording), and the bin deletes it.
+recording) and **Delete**.
 
 **Import** brings in scripts you already have: choose files from your
 computer, or a script or a folder of them on the NAS (only the scripts
@@ -74,7 +74,7 @@ Click **Add Job** and choose:
 - **Notify**: when to send a [notification](08-system.md#notifications), such as
   when it fails.
 
-**▶** on a job runs it now and shows the output as it comes; **Stop** ends it.
+**Run now** on a job runs it now and shows the output as it comes; **Stop** ends it.
 A job run on its schedule is stopped after 6 hours.
 
 **Run History** keeps the output of every run, so you can see what happened

@@ -170,7 +170,10 @@ async function turnOff(remove) {
 }
 
 async function clearHistory() {
-  if (!confirmAction(_('Delete every recorded change? If recording is on, a new history starts from the files as they are now.'))) return;
+  if (!await confirmDialog({
+    ask: _('Delete every recorded change? If recording is on, a new history starts from the files as they are now.'),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try {
     await post('/confighistory/api/clear');
     showToast(_('History deleted'), 'success');
@@ -253,9 +256,9 @@ function fileBox(i, j, f) {
         <span class="df-path">${esc(abs(f.path))}${f.old ? ` <span class="text-muted">${esc(_('(was {path})', { path: abs(f.old) }))}</span>` : ''}</span>
         <span class="ch-stat" style="margin-left:0">${changes[i].source === 'start' ? '' : counts(f.add, f.del)}</span>
         <span class="df-actions" onclick="event.stopPropagation()">
-          ${f.status !== 'A' && f.status !== 'D' && changes[i].source !== 'start' ? `<button class="btn btn-sm btn-secondary" onclick="wholeFile(${i}, ${j})" title="${esc(_('Show the whole file around the changes'))}"><i class="fa fa-up-down"></i></button>` : ''}
-          ${f.status !== 'D' ? `<button class="btn btn-sm btn-secondary" onclick="viewFile(${i}, ${j})" title="${esc(_('The file as it was after this change'))}"><i class="fa fa-file-lines"></i></button>` : ''}
-          <button class="btn btn-sm btn-secondary" onclick="fileHistory(${i}, ${j})" title="${esc(_('Every change to this file'))}"><i class="fa fa-clock-rotate-left"></i></button>
+          ${f.status !== 'A' && f.status !== 'D' && changes[i].source !== 'start' ? `<button class="btn btn-sm btn-secondary" onclick="wholeFile(${i}, ${j})" title="${esc(_('Show the whole file around the changes'))}"><i class="fa fa-up-down"></i> ${esc(_('Whole file'))}</button>` : ''}
+          ${f.status !== 'D' ? `<button class="btn btn-sm btn-secondary" onclick="viewFile(${i}, ${j})" title="${esc(_('The file as it was after this change'))}"><i class="fa fa-file-lines"></i> ${esc(_('View'))}</button>` : ''}
+          <button class="btn btn-sm btn-secondary" onclick="fileHistory(${i}, ${j})" title="${esc(_('Every change to this file'))}"><i class="fa fa-clock-rotate-left"></i> ${esc(_('History'))}</button>
         </span>
       </div>
       <div class="df-body"></div>

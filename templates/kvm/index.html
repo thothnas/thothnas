@@ -182,9 +182,9 @@
               <td>{{ 'Incremental' if b.incremental else 'Full' }}{{ ', compressed' if b.compress else '' }}</td>
               <td>{{ '✓' if b.enabled else '—' }}</td>
               <td class="nowrap">
-                <button class="btn btn-sm btn-success" onclick="runBackupJob({{ b.id }})" title="{{ _('Run now') }}"><i class="fa fa-play"></i></button>
-                <button class="btn btn-sm btn-secondary" data-job='{{ b|tojson }}' onclick="openBackupJob(JSON.parse(this.dataset.job))" title="{{ _('Edit') }}"><i class="fa fa-pencil"></i></button>
-                <button class="btn btn-sm btn-danger" onclick="deleteBackupJob({{ b.id }})" title="{{ _('Delete') }}"><i class="fa fa-trash"></i></button>
+                <button class="btn btn-sm btn-success" onclick="runBackupJob({{ b.id }})"><i class="fa fa-play"></i> {{ _('Run now') }}</button>
+                <button class="btn btn-sm btn-secondary" data-job='{{ b|tojson }}' onclick="openBackupJob(JSON.parse(this.dataset.job))"><i class="fa fa-pencil"></i> {{ _('Edit') }}</button>
+                <button class="btn btn-sm btn-danger" onclick="deleteBackupJob({{ b.id }})"><i class="fa fa-trash"></i> {{ _('Delete') }}</button>
               </td>
             </tr>
             {% else %}
@@ -236,7 +236,7 @@
           <label for="startup-delay">{{ _("Start delay (seconds after the server starts)") }}</label>
           <div class="flex gap-2">
             <input class="form-control" type="number" id="startup-delay" min="0" max="3600" step="1" style="max-width:140px">
-            <button class="btn btn-primary btn-sm" onclick="saveStartup()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+            <button class="btn btn-primary btn-sm" data-save onclick="saveStartup()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           </div>
           <div class="text-muted text-sm mt-1">{% trans %}0 starts them as soon as possible. Set a delay when they need something slower to be up first, such as a network share or another server. It only applies after the server starts, not when you start one yourself.{% endtrans %}</div>
         </div>
@@ -249,7 +249,7 @@
           <label for="console-idle">{{ _("Close after this many minutes without keyboard or mouse use") }}</label>
           <div class="flex gap-2">
             <input class="form-control" type="number" id="console-idle" min="0" max="1440" step="1" style="max-width:140px">
-            <button class="btn btn-primary btn-sm" onclick="saveConsoleSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+            <button class="btn btn-primary btn-sm" data-save onclick="saveConsoleSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           </div>
           <div class="text-muted text-sm mt-1">{% trans %}A VM's screen in the browser closes when nobody has typed or used the mouse in any of its windows for this long, so one left open in a forgotten tab doesn't stay open. 0 keeps it open. It also closes when the VM stops or you sign out.{% endtrans %}</div>
         </div>
@@ -445,12 +445,12 @@
             </div>
           </div>
           <label class="flex items-center gap-2 mt-2 vm-only" id="vmm-migratable-wrap">
-            <input type="checkbox" id="vmm-migratable" onchange="setMigratable(this.checked)"> {{ _("CPU migratable (needed for snapshots of a running VM with host-passthrough)") }} </label>
+            <input type="checkbox" id="vmm-migratable" data-no-guard onchange="setMigratable(this.checked)"> {{ _("CPU migratable (needed for snapshots of a running VM with host-passthrough)") }} </label>
           <label class="flex items-center gap-2 mt-2 vm-only">
-            <input type="checkbox" id="vmm-sharepages" onchange="setSharePages(this.checked)"> {{ _("Share identical memory with other VMs (memory sharing on the Monitor tab; applies on next boot)") }} </label>
+            <input type="checkbox" id="vmm-sharepages" data-no-guard onchange="setSharePages(this.checked)"> {{ _("Share identical memory with other VMs (memory sharing on the Monitor tab; applies on next boot)") }} </label>
         </fieldset>
         <div class="flex gap-4 mb-2">
-          <label class="flex items-center gap-2"><input type="checkbox" id="vmm-autostart" onchange="setAutostart(this.checked)"> {{ _("Start on host boot") }}</label>
+          <label class="flex items-center gap-2"><input type="checkbox" id="vmm-autostart" data-no-guard onchange="setAutostart(this.checked)"> {{ _("Start on host boot") }}</label>
         </div>
         <div class="form-group">
           <label class="form-label">{{ _("Notes") }}</label>
@@ -1306,7 +1306,10 @@ function handleResult(r, okMsg, title) {
 
 async function call(method, url, body, okMsg, title) {
   try {
-    return handleResult(await api(method, url, body), okMsg, title);
+    const ok = handleResult(await api(method, url, body), okMsg, title);
+    // The VM's dialog stays open after each of its forms is saved
+    if (ok) fieldsSaved(document.querySelector('#vm-modal.open .tab-panel.active'));
+    return ok;
   } catch (e) {
     showToast(e.message, 'error');
     return false;
@@ -1413,19 +1416,17 @@ async function loadVMs() {
         <td class="nowrap">${display === '—' && serial ? '' : display}${serial}</td>
         <td>${v.autostart === 'enable' ? `<span style="color:var(--success)">✓</span>` : '—'}</td>
         <td class="nowrap">
-          ${running
-            ? `<button class="btn btn-sm btn-warning" onclick="vmCmd(${n},'shutdown')" title="${esc(_('Shutdown'))}"><i class="fa fa-power-off"></i></button>
-               <button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'destroy')" title="${esc(_('Force off'))}"><i class="fa fa-bolt"></i></button>
-               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'reboot')" title="${esc(_('Reboot'))}"><i class="fa fa-rotate-right"></i></button>
-               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'reset')" title="${esc(_('Reset'))}"><i class="fa fa-arrows-rotate"></i></button>
-               <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'suspend')" title="${esc(_('Pause'))}"><i class="fa fa-pause"></i></button>`
-            : paused
-              ? `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'resume')" title="${esc(_('Resume'))}"><i class="fa fa-play"></i></button>
-                 <button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'destroy')" title="${esc(_('Force off'))}"><i class="fa fa-bolt"></i></button>`
-              : `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'vm')" title="${esc(_('Manage'))}"><i class="fa fa-sliders"></i></button>
-          <button class="btn btn-sm btn-secondary" onclick="openClone(${n})" title="${esc(_('Clone'))}"><i class="fa fa-copy"></i></button>
-          <button class="btn btn-sm btn-danger" onclick="deleteVM(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          ${running ? `<button class="btn btn-sm btn-warning" onclick="vmCmd(${n},'shutdown')"><i class="fa fa-power-off"></i> ${esc(_('Shut down'))}</button>`
+            : paused ? `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'resume')"><i class="fa fa-play"></i> ${esc(_('Resume'))}</button>`
+            : `<button class="btn btn-sm btn-success" onclick="vmCmd(${n},'start')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'vm')"><i class="fa fa-sliders"></i> ${esc(_('Manage'))}</button>
+          ${rowMore(`${running ? `
+              <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'reboot')"><i class="fa fa-rotate-right"></i> ${esc(_('Reboot'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="vmCmd(${n},'suspend')"><i class="fa fa-pause"></i> ${esc(_('Pause'))}</button>` : ''}
+            <button class="btn btn-sm btn-secondary" onclick="openClone(${n})"><i class="fa fa-copy"></i> ${esc(_('Clone'))}</button>
+            ${running ? `<button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'reset')"><i class="fa fa-arrows-rotate"></i> ${esc(_('Reset'))}</button>` : ''}
+            ${running || paused ? `<button class="btn btn-sm btn-danger" onclick="vmCmd(${n},'destroy')"><i class="fa fa-bolt"></i> ${esc(_('Force off'))}</button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick="deleteVM(${n})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
         </td>
       </tr>`;
     }).join('');
@@ -1444,8 +1445,13 @@ const POWER_CONFIRM = {
   reset: n => _('Reset {name}? This is like pressing the reset button: unsaved data in it is lost.', { name: n }),
 };
 
+const POWER_LABEL = { shutdown: _('Shut down'), reboot: _('Reboot'), destroy: _('Force off'), reset: _('Reset') };
+
 async function vmCmd(name, cmd) {
-  if (POWER_CONFIRM[cmd] && !confirmAction(POWER_CONFIRM[cmd](name))) return;
+  if (POWER_CONFIRM[cmd] && !await confirmDialog({
+    ask: POWER_CONFIRM[cmd](name),
+    confirm: POWER_LABEL[cmd], danger: cmd === 'destroy' || cmd === 'reset',
+  })) return;
   try {
     const r = await post(`/kvm/api/vms/${enc(name)}/command`, { command: cmd });
     showToast(r.ok ? _('{command} sent to {name}', { command: cmd, name }) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -1454,10 +1460,13 @@ async function vmCmd(name, cmd) {
 }
 
 async function deleteVM(name) {
-  if (!confirm(_('Delete VM "{name}"? Snapshots and NVRAM are removed too.', { name }))) return;
-  const withStorage = confirm(_('Also delete the disk images of "{name}"?', { name }) + '\n\n' + _('OK = delete disks (ISOs are kept), Cancel = keep disks.'));
+  const what = await confirmDialog({
+    ask: _('Delete VM "{name}"? Snapshots and NVRAM are removed too.', { name }), message: _('ISO files are always kept.'),
+    buttons: [{ value: 'keep', label: _('Delete, keep the disks'), danger: true }, { value: 'disks', label: _('Delete with its disks'), danger: true }],
+  });
+  if (!what) return;
   try {
-    const r = await del(`/kvm/api/vms/${enc(name)}?storage=${withStorage}`);
+    const r = await del(`/kvm/api/vms/${enc(name)}?storage=${what === 'disks'}`);
     if (handleResult(r, _('VM deleted'), _('Delete VM'))) loadVMs();
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -1688,10 +1697,10 @@ function renderDisks(d) {
         <td class="mono">${esc(k.target)}</td><td>${esc(k.device)}</td><td>${esc(k.bus)}</td><td>${esc(k.format)}</td>
         <td class="path" title="${esc(k.source)}">${esc(k.source || '—')}</td>
         <td class="nowrap">
-          ${cd ? `<button class="btn btn-sm btn-secondary" onclick="changeMedia(${t})" title="${esc(_('Change disc'))}"><i class="fa fa-compact-disc"></i></button>
-                  <button class="btn btn-sm btn-secondary" onclick="ejectMedia(${t})" title="${esc(_('Eject'))}"><i class="fa fa-eject"></i></button>`
-               : `<button class="btn btn-sm btn-secondary" onclick="resizeDisk(${t})" title="${esc(_('Resize'))}"><i class="fa fa-up-right-and-down-left-from-center"></i></button>`}
-          <button class="btn btn-sm btn-danger" onclick="detachDisk(${t})" title="${esc(_('Remove from VM'))}"><i class="fa fa-minus"></i></button>
+          ${cd ? `<button class="btn btn-sm btn-secondary" onclick="changeMedia(${t})"><i class="fa fa-compact-disc"></i> ${esc(_('Change disc'))}</button>
+                  <button class="btn btn-sm btn-secondary" onclick="ejectMedia(${t})"><i class="fa fa-eject"></i> ${esc(_('Eject'))}</button>`
+               : `<button class="btn btn-sm btn-secondary" onclick="resizeDisk(${t})"><i class="fa fa-up-right-and-down-left-from-center"></i> ${esc(_('Resize'))}</button>`}
+          <button class="btn btn-sm btn-danger" onclick="detachDisk(${t})"><i class="fa fa-minus"></i> ${esc(_('Remove'))}</button>
         </td>
       </tr>`;
     }).join('')}</tbody></table></div>`;
@@ -1723,20 +1732,29 @@ async function addDisk() {
 }
 
 async function detachDisk(target) {
-  if (!confirmAction(_('Remove {target} from {name}? The image file is kept.', { target, name: mg.name }))) return;
+  if (!await confirmDialog({
+    ask: _('Remove {target} from {name}? The image file is kept.', { target, name: mg.name }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   if (await call('DELETE', vmUrl(`/disks/${enc(target)}`), undefined, _('Removed'), _('Remove disk'))) refreshManage();
 }
 
 async function resizeDisk(target) {
-  const v = prompt(_('Resize {target} by how many GB? (negative shrinks – the VM must be off and the guest filesystem shrunk first)', { target }), '10');
-  if (!v || isNaN(+v)) return;
+  const v = await promptDialog({
+    ask: _('Resize {target} by how many GB? (negative shrinks – the VM must be off and the guest filesystem shrunk first)', { target }),
+    type: 'number', value: 10, confirm: _('Resize'),
+  });
+  if (!v || isNaN(+v) || +v === 0) return;
   if (await call('POST', vmUrl(`/disks/${enc(target)}/resize`), { amount: +v, unit: 'G' }, _('Resized – grow the partition inside the guest'), _('Resize'))) refreshManage();
 }
 
 async function changeMedia(target) {
   await loadVolumeLists();
   const isos = [...document.querySelectorAll('#dl-isos option')].map(o => o.value);
-  const v = prompt(_('ISO path for {target}:', { target }) + '\n\n' + _('Available:') + '\n' + (isos.join('\n') || _('(no ISOs in pools)')), isos[0] || '');
+  const v = await promptDialog({
+    ask: _('ISO path for {target}:', { target }), message: isos.length ? '' : _('(no ISOs in pools)'),
+    value: isos[0] || '', suggest: isos, mono: true, confirm: _('Change disc'),
+  });
   if (!v) return;
   if (await call('POST', vmUrl(`/disks/${enc(target)}/media`), { source: v }, _('Disc changed'), _('Change disc'))) refreshManage();
 }
@@ -1754,7 +1772,7 @@ function renderNics(d) {
     <tbody>${d.nics.map(n => `<tr>
       <td>${esc(n.type)}</td><td class="mono">${esc(n.source)}</td><td>${esc(n.model)}</td>
       <td class="mono">${esc(n.mac)}</td><td class="mono">${esc(n.target || '—')}</td>
-      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeNic(${jsq(n.mac)})"><i class="fa fa-minus"></i></button></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeNic(${jsq(n.mac)})"><i class="fa fa-minus"></i> ${esc(_('Remove'))}</button></td>
     </tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -1770,7 +1788,7 @@ async function addNic() {
 }
 
 async function removeNic(mac) {
-  if (!confirmAction(_('Remove adapter {mac}?', { mac }))) return;
+  if (!await confirmDialog({ ask: _('Remove adapter {mac}?', { mac }), confirm: _('Remove'), danger: true })) return;
   if (await call('DELETE', vmUrl(`/nics/${enc(mac)}`), undefined, _('Adapter removed'), _('Remove adapter'))) refreshManage();
 }
 
@@ -1781,7 +1799,7 @@ async function renderHostdevs(d) {
     <thead><tr><th>${esc(_('Type'))}</th><th>${esc(_('Device'))}</th><th></th></tr></thead>
     <tbody>${d.hostdevs.map(h => `<tr>
       <td>${esc(h.type.toUpperCase())}</td><td class="mono">${esc(h.description)}</td>
-      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeHostdev(${h.index})"><i class="fa fa-minus"></i></button></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeHostdev(${h.index})"><i class="fa fa-minus"></i> ${esc(_('Remove'))}</button></td>
     </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No passthrough devices'))}</div>`;
   if (mg.type !== 'vm') return;
   const [usb, pci] = await Promise.all([get('/kvm/api/host/usb').catch(() => []), get('/kvm/api/host/pci').catch(() => [])]);
@@ -1801,12 +1819,15 @@ async function addUsb() {
 
 async function addPci() {
   const address = document.getElementById('pci-select').value;
-  if (!address || !confirmAction(_('Pass through PCI device {address}? It will be detached from the host.', { address }))) return;
+  if (!address || !await confirmDialog({
+    ask: _('Pass through PCI device {address}? It will be detached from the host.', { address }),
+    confirm: _('Add'),
+  })) return;
   if (await call('POST', vmUrl('/pci'), { address }, _('PCI device added'), _('Add PCI'))) refreshManage();
 }
 
 async function removeHostdev(index) {
-  if (!confirmAction(_('Remove this passthrough device?'))) return;
+  if (!await confirmDialog({ ask: _('Remove this passthrough device?'), confirm: _('Remove'), danger: true })) return;
   if (await call('DELETE', vmUrl(`/hostdevs/${index}`), undefined, _('Device removed'), _('Remove device'))) refreshManage();
 }
 
@@ -1817,7 +1838,7 @@ function renderFs(d) {
     <thead><tr><th>${esc(_('Host directory'))}</th><th>${mg.type === 'vm' ? esc(_('Tag')) : esc(_('Mount point'))}</th><th>${esc(_('Driver'))}</th><th></th></tr></thead>
     <tbody>${d.filesystems.map(f => `<tr>
       <td class="mono">${esc(f.source)}</td><td class="mono">${esc(f.target)}</td><td>${esc(f.driver)}</td>
-      <td><button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeFs(${jsq(f.source)}, ${jsq(f.target)})"><i class="fa fa-minus"></i></button></td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeFs(${jsq(f.source)}, ${jsq(f.target)})"><i class="fa fa-minus"></i> ${esc(_('Remove'))}</button></td>
     </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No shared filesystems'))}</div>`;
 }
 
@@ -1831,7 +1852,7 @@ async function addFs() {
 }
 
 async function removeFs(source, target) {
-  if (!confirmAction(_('Remove {source} → {target}?', { source, target }))) return;
+  if (!await confirmDialog({ ask: _('Remove {source} → {target}?', { source, target }), confirm: _('Remove'), danger: true })) return;
   if (await call('POST', vmUrl('/filesystems/remove'), { source, target }, _('Removed'), _('Remove filesystem'))) refreshManage();
 }
 
@@ -1848,7 +1869,7 @@ function renderGraphics(d) {
       <td>${esc(g.type.toUpperCase())}</td><td class="mono">${esc(running && +g.port > 0 ? g.port : 'auto')}</td><td class="mono">${esc(g.listen)}</td>
       <td class="nowrap">
         ${running && (g.type === 'vnc' || g.type === 'spice') ? `<button class="btn btn-sm btn-primary" onclick="openConsole(${jsq(mg.name)}, '${g.type}')"><i class="fa fa-display"></i> ${esc(_('Console'))}</button>` : ''}
-        <button class="btn btn-sm btn-danger" title="${esc(_('Remove'))}" onclick="removeGraphics('${esc(g.type)}')"><i class="fa fa-minus"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="removeGraphics('${esc(g.type)}')"><i class="fa fa-minus"></i> ${esc(_('Remove'))}</button>
       </td>
     </tr>`).join('')}</tbody></table></div>` : `<div class="text-muted text-sm">${esc(_('No graphical display'))}</div>`;
 }
@@ -1858,7 +1879,7 @@ async function addGraphics(type) {
 }
 
 async function removeGraphics(type) {
-  if (!confirmAction(_('Remove {name} display?', { name: type.toUpperCase() }))) return;
+  if (!await confirmDialog({ ask: _('Remove {name} display?', { name: type.toUpperCase() }), confirm: _('Remove'), danger: true })) return;
   if (await call('DELETE', vmUrl(`/graphics/${type}`), undefined, _('Display removed'), _('Remove display'))) refreshManage();
 }
 
@@ -1893,7 +1914,7 @@ async function refreshSnapList() {
         <td class="mono">${esc(s.name)}</td><td class="nowrap">${esc(s.created)}</td><td>${esc(s.state)}</td>
         <td class="nowrap">
           <button class="btn btn-sm btn-secondary" onclick="revertSnap(${jsq(s.name)})">${esc(_('Revert'))}</button>
-          <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteSnap(${jsq(s.name)})"><i class="fa fa-trash"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="deleteSnap(${jsq(s.name)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
         </td>
       </tr>`).join('') + `</tbody></table></div>`;
   } catch (e) { el.innerHTML = `<div style="color:var(--danger)">${esc(e.message)}</div>`; }
@@ -1913,17 +1934,20 @@ async function createSnapshot() {
 }
 
 async function deleteSnap(snap) {
-  if (!confirmAction(_('Delete snapshot {name}?', { name: snap }))) return;
+  if (!await confirmDialog({ ask: _('Delete snapshot {name}?', { name: snap }), confirm: _('Delete'), danger: true })) return;
   if (await call('DELETE', vmUrl(`/snapshots/${enc(snap)}`), undefined, _('Snapshot deleted'), _('Delete snapshot'))) refreshSnapList();
 }
 
 async function deleteAllSnaps() {
-  if (!confirmAction(_('Delete ALL snapshots of {name}?', { name: mg.name }))) return;
+  if (!await confirmDialog({ ask: _('Delete ALL snapshots of {name}?', { name: mg.name }), confirm: _('Delete all'), danger: true })) return;
   if (await call('DELETE', vmUrl('/snapshots'), undefined, _('All snapshots deleted'), _('Delete snapshots'))) refreshSnapList();
 }
 
 async function revertSnap(snap) {
-  if (!confirmAction(_('Revert {name} to snapshot {snap}? Current state is lost.', { name: mg.name, snap }))) return;
+  if (!await confirmDialog({
+    ask: _('Revert {name} to snapshot {snap}? Current state is lost.', { name: mg.name, snap }),
+    confirm: _('Revert'), danger: true,
+  })) return;
   if (await call('POST', vmUrl(`/snapshots/${enc(snap)}/revert`), undefined, _('Reverted'), _('Revert snapshot'))) refreshManage();
 }
 
@@ -1939,9 +1963,9 @@ function backupNow() {
   }, _('Backup {name}', { name: mg.name }));
 }
 
-function moveVm() {
+async function moveVm() {
   const pool = document.getElementById('mv-pool').value;
-  if (!pool || !confirmAction(_('Move the disks of {name} to pool {pool}?', { name: mg.name, pool }))) return;
+  if (!pool || !await confirmDialog({ ask: _('Move the disks of {name} to pool {pool}?', { name: mg.name, pool }), confirm: _('Move') })) return;
   runTask(vmUrl('/move'), { pool, poweroff: document.getElementById('mv-poweroff').checked }, _('Move {name}', { name: mg.name }), refreshManage);
 }
 
@@ -2013,7 +2037,7 @@ async function loadXml() {
 }
 
 async function saveXml() {
-  if (!confirmAction(_('Save the edited XML definition?'))) return;
+  if (!await confirmDialog({ ask: _('Save the edited XML definition?'), confirm: _('Save') })) return;
   if (await call('PUT', vmUrl('/xml'), { xml: document.getElementById('vmm-xml-text').value }, _('XML saved'), _('Save XML'))) refreshManage();
 }
 
@@ -2042,11 +2066,11 @@ async function loadNetworks() {
           <td class="mono">${esc(n.dhcp || '—')}</td>
           <td class="nowrap">
             ${active
-              ? `<button class="btn btn-sm btn-warning" onclick="netCmd(${nm},'destroy')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
-              : `<button class="btn btn-sm btn-success" onclick="netCmd(${nm},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-            <button class="btn btn-sm btn-${auto ? 'warning' : 'secondary'}" onclick="netCmd(${nm},'${auto ? 'noautostart' : 'autostart'}')" title="${esc(_('Toggle autostart'))}"><i class="fa fa-rocket"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="editNetXml(${nm})" title="${esc(_('Edit XML'))}"><i class="fa fa-code"></i></button>
-            <button class="btn btn-sm btn-danger" onclick="deleteNetwork(${nm})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+              ? `<button class="btn btn-sm btn-warning" onclick="netCmd(${nm},'destroy')"><i class="fa fa-stop"></i> ${esc(_('Stop'))}</button>`
+              : `<button class="btn btn-sm btn-success" onclick="netCmd(${nm},'start')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+            ${rowMore(`<button class="btn btn-sm btn-secondary" onclick="netCmd(${nm},'${auto ? 'noautostart' : 'autostart'}')"><i class="fa fa-rocket"></i> ${esc(auto ? _('Turn off autostart') : _('Turn on autostart'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="editNetXml(${nm})"><i class="fa fa-code"></i> ${esc(_('Edit XML'))}</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteNetwork(${nm})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
           </td>
         </tr>`;
       }).join('')}
@@ -2056,12 +2080,15 @@ async function loadNetworks() {
 }
 
 async function netCmd(name, cmd) {
-  if (cmd === 'destroy' && !confirmAction(_('Stop network {name}? Running VMs on it lose their network connection.', { name }))) return;
+  if (cmd === 'destroy' && !await confirmDialog({
+    ask: _('Stop network {name}? Running VMs on it lose their network connection.', { name }),
+    confirm: _('Stop'),
+  })) return;
   if (await call('POST', `/kvm/api/networks/${enc(name)}/command`, { command: cmd }, _('{command}: OK', { command: cmd }), _('Network'))) loadNetworks();
 }
 
 async function deleteNetwork(name) {
-  if (!confirmAction(_('Delete network {name}? This will stop and undefine it.', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete network {name}? This will stop and undefine it.', { name }), confirm: _('Delete'), danger: true })) return;
   if (await call('DELETE', `/kvm/api/networks/${enc(name)}`, undefined, _('Deleted'), _('Delete network'))) loadNetworks();
 }
 
@@ -2144,12 +2171,12 @@ async function loadPools() {
           <td class="path" title="${esc(p['Target Path'])}">${esc(p['Target Path'] || '—')}</td>
           <td class="nowrap">
             ${running
-              ? `<button class="btn btn-sm btn-warning" onclick="poolCmd(${n},'stop')" title="${esc(_('Stop'))}"><i class="fa fa-stop"></i></button>`
-              : `<button class="btn btn-sm btn-success" onclick="poolCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-            <button class="btn btn-sm btn-secondary" onclick="poolCmd(${n},'refresh')" title="${esc(_('Refresh'))}"><i class="fa fa-refresh"></i></button>
-            <button class="btn btn-sm btn-${auto ? 'warning' : 'secondary'}" onclick="poolCmd(${n},'${auto ? 'noautostart' : 'autostart'}')" title="${esc(_('Toggle autostart'))}"><i class="fa fa-rocket"></i></button>
-            <button class="btn btn-sm btn-secondary" onclick="openFixPerms(${n})" title="${esc(_('Fix permissions'))}"><i class="fa fa-user-lock"></i></button>
-            <button class="btn btn-sm btn-danger" onclick="deletePool(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+              ? `<button class="btn btn-sm btn-warning" onclick="poolCmd(${n},'stop')"><i class="fa fa-stop"></i> ${esc(_('Stop'))}</button>`
+              : `<button class="btn btn-sm btn-success" onclick="poolCmd(${n},'start')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+            ${rowMore(`<button class="btn btn-sm btn-secondary" onclick="poolCmd(${n},'refresh')"><i class="fa fa-refresh"></i> ${esc(_('Refresh'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="poolCmd(${n},'${auto ? 'noautostart' : 'autostart'}')"><i class="fa fa-rocket"></i> ${esc(auto ? _('Turn off autostart') : _('Turn on autostart'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="openFixPerms(${n})"><i class="fa fa-user-lock"></i> ${esc(_('Fix permissions'))}</button>
+              <button class="btn btn-sm btn-danger" onclick="deletePool(${n})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
           </td>
         </tr>`;
       }).join('')}
@@ -2198,11 +2225,14 @@ async function saveConsoleSettings() {
 }
 
 async function deletePool(name) {
-  if (!confirmAction(_('Remove pool "{name}" from libvirt?', { name }))) return;
-  const wipe = confirm(_("Also DELETE the pool's storage (directory / volume group / dataset)?") + '\n\n' + _('OK = delete data, Cancel = keep data.'));
+  const what = await confirmDialog({
+    ask: _('Remove pool "{name}" from libvirt?', { name }), message: _('Its storage (directory, volume group or dataset) can stay, or be deleted with everything in it.'),
+    buttons: [{ value: 'keep', label: _('Remove, keep the data') }, { value: 'wipe', label: _('Remove and delete the data'), danger: true }],
+  });
+  if (!what) return;
   try {
     await post(`/kvm/api/pools/${enc(name)}/command`, { command: 'stop' });
-    if (wipe) {
+    if (what === 'wipe') {
       const r = await post(`/kvm/api/pools/${enc(name)}/command`, { command: 'delete' });
       if (!handleResult(r, _('Storage deleted'), _('Delete pool storage'))) return;
     }
@@ -2280,13 +2310,13 @@ async function loadVolumes() {
           <td class="nowrap">${esc(v.allocation || '—')}</td>
           <td class="path" title="${esc(v.path)}">${esc(v.path)}</td>
           <td class="nowrap">
-            ${img ? `<button class="btn btn-sm btn-secondary" onclick="volInfo(${p})" title="${esc(_('Info'))}"><i class="fa fa-info"></i></button>
-                     <button class="btn btn-sm btn-secondary" onclick="volTask(${p},'check')" title="${esc(_('Check'))}"><i class="fa fa-stethoscope"></i></button>
-                     <button class="btn btn-sm btn-secondary" onclick="volConvert(${p})" title="${esc(_('Convert'))}"><i class="fa fa-shuffle"></i></button>
-                     <button class="btn btn-sm btn-secondary" onclick="volTask(${p},'shrink')" title="${esc(_('Shrink (sparsify)'))}"><i class="fa fa-compress"></i></button>
-                     <button class="btn btn-sm btn-secondary" onclick="volBacking(${p})" title="${esc(_('New overlay backed by this image'))}"><i class="fa fa-layer-group"></i></button>` : ''}
-            ${v.name.toLowerCase().endsWith('.iso') ? `<button class="btn btn-sm btn-secondary" onclick="openVolMove(${jsq(v.pool)}, ${jsq(v.name)})" title="${esc(_('Move to another pool'))}"><i class="fa fa-right-left"></i></button>` : ''}
-            <button class="btn btn-sm btn-danger" onclick="deleteVolume(${jsq(v.pool)}, ${jsq(v.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+            ${img ? `<button class="btn btn-sm btn-secondary" onclick="volInfo(${p})"><i class="fa fa-info"></i> ${esc(_('Info'))}</button>` : ''}
+            ${rowMore(`${img ? `<button class="btn btn-sm btn-secondary" onclick="volTask(${p},'check')"><i class="fa fa-stethoscope"></i> ${esc(_('Check'))}</button>
+                <button class="btn btn-sm btn-secondary" onclick="volConvert(${p})"><i class="fa fa-shuffle"></i> ${esc(_('Convert'))}</button>
+                <button class="btn btn-sm btn-secondary" onclick="volTask(${p},'shrink')"><i class="fa fa-compress"></i> ${esc(_('Shrink (sparsify)'))}</button>
+                <button class="btn btn-sm btn-secondary" onclick="volBacking(${p})"><i class="fa fa-layer-group"></i> ${esc(_('New overlay backed by this image'))}</button>` : ''}
+              ${v.name.toLowerCase().endsWith('.iso') ? `<button class="btn btn-sm btn-secondary" onclick="openVolMove(${jsq(v.pool)}, ${jsq(v.name)})"><i class="fa fa-right-left"></i> ${esc(_('Move to another pool'))}</button>` : ''}
+              <button class="btn btn-sm btn-danger" onclick="deleteVolume(${jsq(v.pool)}, ${jsq(v.name)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
           </td>
         </tr>`;
       }).join('')}
@@ -2304,13 +2334,16 @@ async function volInfo(path) {
   } catch (e) { document.getElementById('output-box').textContent = e.message; }
 }
 
-function volTask(path, command) {
-  if (command === 'shrink' && !confirmAction(_('Shrink {path}? The VM using it must be powered off.', { path }))) return;
+async function volTask(path, command) {
+  if (command === 'shrink' && !await confirmDialog({ ask: _('Shrink {path}? The VM using it must be powered off.', { path }), confirm: _('Shrink') })) return;
   runTask('/kvm/api/volume/command', { path, command }, `${command} ${path.split('/').pop()}`, () => loadVolumes());
 }
 
-function volConvert(path) {
-  const format = prompt(_('Convert to format (qcow2, raw, vmdk, vdi, vhdx):'), path.endsWith('.qcow2') ? 'raw' : 'qcow2');
+async function volConvert(path) {
+  const format = await promptDialog({
+    title: _('Convert {name}', { name: path.split('/').pop() }), label: _('Format'), type: 'select', choices: ['qcow2', 'raw', 'vmdk', 'vdi', 'vhdx'],
+    value: path.endsWith('.qcow2') ? 'raw' : 'qcow2', confirm: _('Convert'),
+  });
   if (!format) return;
   runTask('/kvm/api/volume/command', { path, command: 'convert', format }, `Convert ${path.split('/').pop()}`, () => loadVolumes());
 }
@@ -2339,7 +2372,7 @@ function moveVolume() {
 }
 
 async function deleteVolume(pool, name) {
-  if (!confirmAction(_('Delete volume {name}? This permanently deletes the disk image.', { name }))) return;
+  if (!await confirmDialog({ ask: _('Delete volume {name}? This permanently deletes the disk image.', { name }), confirm: _('Delete'), danger: true })) return;
   if (await call('DELETE', `/kvm/api/volumes/${enc(pool)}/${enc(name)}`, undefined, _('Deleted'), _('Delete volume'))) loadVolumes();
 }
 
@@ -2439,7 +2472,7 @@ function runBackupJob(id) {
 }
 
 async function deleteBackupJob(id) {
-  if (!confirmAction(_('Delete backup job? Existing backups are kept.'))) return;
+  if (!await confirmDialog({ ask: _('Delete backup job? Existing backups are kept.'), confirm: _('Delete'), danger: true })) return;
   await del(`/kvm/api/backups/${id}`);
   showToast(_('Deleted'), 'success');
   location.reload();
@@ -2464,8 +2497,8 @@ async function loadRestorePoints() {
         <td class="nowrap">${fmtSize(p.actual)}</td>
         <td class="path" title="${esc(p.path)}">${esc(p.path)}</td>
         <td class="nowrap">
-          <button class="btn btn-sm btn-primary" onclick="openRestore(${i})" title="${esc(_('Restore'))}"><i class="fa fa-rotate-left"></i></button>
-          <button class="btn btn-sm btn-danger" onclick="deleteRestorePoint(${i})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          <button class="btn btn-sm btn-primary" onclick="openRestore(${i})"><i class="fa fa-rotate-left"></i> ${esc(_('Restore'))}</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteRestorePoint(${i})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
         </td>
       </tr>`).join('')}</tbody></table></div>`;
   } catch (e) { el.innerHTML = `<div style="padding:16px;color:var(--danger)">${esc(e.message)}</div>`; }
@@ -2479,13 +2512,16 @@ function openRestore(i) {
   openModal('restore-modal');
 }
 
-function doRestore() {
+async function doRestore() {
   const p = restoreSel;
   const body = { path: p.path, vmname: p.vmname, date: p.date,
                  newname: document.getElementById('rs-newname').value.trim(),
                  newpath: document.getElementById('rs-newpath').value.trim() };
-  if (!confirmAction(body.newname ? _('Restore {name} from {date} as {newname}?', { name: p.vmname, date: p.date, newname: body.newname })
-                                    : _('Restore {name} from {date}?', { name: p.vmname, date: p.date }))) return;
+  if (!await confirmDialog({
+    ask: body.newname ? _('Restore {name} from {date} as {newname}?', { name: p.vmname, date: p.date, newname: body.newname })
+                                    : _('Restore {name} from {date}?', { name: p.vmname, date: p.date }),
+    confirm: _('Restore'), danger: true,
+  })) return;
   closeModal('restore-modal');
   runTask('/kvm/api/restorepoints/restore', body, `Restore ${p.vmname}`, ok => ok && loadVMs());
 }
@@ -2493,7 +2529,10 @@ function doRestore() {
 async function deleteRestorePoint(i) {
   const p = restorePoints[i];
   const chainNote = p.chain !== '-' ? '\n\n' + _('This is part of an incremental chain – the WHOLE chain is deleted.') : '';
-  if (!confirmAction(_('Delete backup {name} @ {date}?', { name: p.vmname, date: p.date }) + chainNote)) return;
+  if (!await confirmDialog({
+    ask: _('Delete backup {name} @ {date}?', { name: p.vmname, date: p.date }) + chainNote,
+    confirm: _('Delete'), danger: true,
+  })) return;
   try {
     await post('/kvm/api/restorepoints/delete', { path: p.path, vmname: p.vmname, date: p.date });
     showToast(_('Backup deleted'), 'success');
@@ -2638,14 +2677,15 @@ async function loadLxc() {
         <td class="path" title="${esc(c.rootfs || '')}">${esc(c.rootfs || '—')}</td>
         <td class="nowrap">
           ${running
-            ? `<button class="btn btn-sm btn-warning" onclick="lxcCmd(${n},'shutdown')" title="${esc(_('Shutdown'))}"><i class="fa fa-power-off"></i></button>
-               <button class="btn btn-sm btn-danger" onclick="lxcCmd(${n},'destroy')" title="${esc(_('Force stop'))}"><i class="fa fa-bolt"></i></button>
-               <button class="btn btn-sm btn-secondary" onclick="lxcCmd(${n},'reboot')" title="${esc(_('Reboot'))}"><i class="fa fa-rotate-right"></i></button>
-               <button class="btn btn-sm btn-secondary" onclick="openLxcConsole(${n})" title="${esc(_('Console (leave with Ctrl+])'))}"><i class="fa fa-terminal"></i></button>`
-            : `<button class="btn btn-sm btn-success" onclick="lxcCmd(${n},'start')" title="${esc(_('Start'))}"><i class="fa fa-play"></i></button>`}
-          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'lxc')" title="${esc(_('Manage'))}"><i class="fa fa-sliders"></i></button>
-          <button class="btn btn-sm btn-secondary" onclick="showLxcSnaps(${n})" title="${esc(_('Snapshots'))}"><i class="fa fa-camera"></i></button>
-          <button class="btn btn-sm btn-danger" onclick="deleteLxc(${n})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+            ? `<button class="btn btn-sm btn-warning" onclick="lxcCmd(${n},'shutdown')"><i class="fa fa-power-off"></i> ${esc(_('Shut down'))}</button>`
+            : `<button class="btn btn-sm btn-success" onclick="lxcCmd(${n},'start')"><i class="fa fa-play"></i> ${esc(_('Start'))}</button>`}
+          <button class="btn btn-sm btn-primary" onclick="openManage(${n},'lxc')"><i class="fa fa-sliders"></i> ${esc(_('Manage'))}</button>
+          ${rowMore(`${running ? `
+              <button class="btn btn-sm btn-secondary" onclick="openLxcConsole(${n})"><i class="fa fa-terminal"></i> ${esc(_('Console (leave with Ctrl+])'))}</button>
+              <button class="btn btn-sm btn-secondary" onclick="lxcCmd(${n},'reboot')"><i class="fa fa-rotate-right"></i> ${esc(_('Reboot'))}</button>` : ''}
+            <button class="btn btn-sm btn-secondary" onclick="showLxcSnaps(${n})"><i class="fa fa-camera"></i> ${esc(_('Snapshots'))}</button>
+            ${running ? `<button class="btn btn-sm btn-danger" onclick="lxcCmd(${n},'destroy')"><i class="fa fa-bolt"></i> ${esc(_('Force stop'))}</button>` : ''}
+            <button class="btn btn-sm btn-danger" onclick="deleteLxc(${n})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`)}
         </td>
       </tr>`;
     }).join('');
@@ -2657,7 +2697,10 @@ async function loadLxc() {
 async function lxcCmd(name, cmd) {
   const ask = cmd === 'destroy' ? _('Force stop {name}? This is like pulling the power cord: unsaved data in it is lost.', { name })
             : POWER_CONFIRM[cmd] && POWER_CONFIRM[cmd](name);
-  if (ask && !confirmAction(ask)) return;
+  if (ask && !await confirmDialog({
+    ask: ask,
+    confirm: cmd === 'destroy' ? _('Force stop') : POWER_LABEL[cmd], danger: cmd === 'destroy' || cmd === 'reset',
+  })) return;
   try {
     const r = await post(`/kvm/api/lxc/${enc(name)}/command`, { command: cmd });
     showToast(r.ok ? _('{command} sent to {name}', { command: cmd, name }) : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -2666,10 +2709,13 @@ async function lxcCmd(name, cmd) {
 }
 
 async function deleteLxc(name) {
-  if (!confirmAction(_('Delete LXC container "{name}"?', { name }))) return;
-  const rootfs = confirm(_("Also delete the container's rootfs directory?") + '\n\n' + _('OK = delete rootfs, Cancel = keep it.'));
+  const what = await confirmDialog({
+    ask: _('Delete LXC container "{name}"?', { name }), message: _("Its files (the container's rootfs folder) can stay, or be deleted with it."),
+    buttons: [{ value: 'keep', label: _('Delete, keep the files'), danger: true }, { value: 'rootfs', label: _('Delete with its files'), danger: true }],
+  });
+  if (!what) return;
   try {
-    const r = await del(`/kvm/api/lxc/${enc(name)}?rootfs=${rootfs}`);
+    const r = await del(`/kvm/api/lxc/${enc(name)}?rootfs=${what === 'rootfs'}`);
     if (handleResult(r, _('Container deleted'), _('Delete container'))) loadLxc();
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -2735,7 +2781,7 @@ async function refreshLxcSnapList() {
         <td><span class="badge">${esc(s.type || 'tar')}</span></td>
         <td class="nowrap">
           <button class="btn btn-sm btn-secondary" onclick="revertLxcSnap(${jsq(s.name)})">${esc(_('Revert'))}</button>
-          <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteLxcSnap(${jsq(s.name)})"><i class="fa fa-trash"></i></button>
+          <button class="btn btn-sm btn-danger" onclick="deleteLxcSnap(${jsq(s.name)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
         </td>
       </tr>`).join('')}
       </tbody>
@@ -2754,7 +2800,7 @@ async function createLxcSnap() {
 }
 
 async function deleteLxcSnap(snap) {
-  if (!confirmAction(_('Delete snapshot {name}?', { name: snap }))) return;
+  if (!await confirmDialog({ ask: _('Delete snapshot {name}?', { name: snap }), confirm: _('Delete'), danger: true })) return;
   try {
     const r = await del(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots/${enc(snap)}`);
     showToast(r.ok ? _('Deleted') : (r.stderr || _('Failed')), r.ok ? 'success' : 'error');
@@ -2763,7 +2809,10 @@ async function deleteLxcSnap(snap) {
 }
 
 async function revertLxcSnap(snap) {
-  if (!confirmAction(_('Revert container {name} to snapshot {snap}? Container will be stopped.', { name: lxcSnapCt, snap }))) return;
+  if (!await confirmDialog({
+    ask: _('Revert container {name} to snapshot {snap}? Container will be stopped.', { name: lxcSnapCt, snap }),
+    confirm: _('Revert'), danger: true,
+  })) return;
   try {
     showToast(_('Reverting…'), 'info');
     const r = await post(`/kvm/api/lxc/${enc(lxcSnapCt)}/snapshots/${enc(snap)}/revert`);

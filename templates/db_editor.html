@@ -57,7 +57,7 @@
         <div class="flex gap-2" id="table-actions" style="display:none!important">
           <button class="btn btn-sm btn-primary" onclick="addRow()">
             <i class="fa fa-plus"></i> {{ _("Add Row") }} </button>
-          <button class="btn btn-sm btn-secondary" onclick="loadTable(currentTable)">
+          <button class="btn btn-sm btn-secondary" onclick="loadTable(currentTable)" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}">
             <i class="fa fa-refresh"></i>
           </button>
         </div>
@@ -66,11 +66,11 @@
         <div class="flex items-center gap-2">
           <span class="text-sm text-muted" id="row-count"></span>
           <div style="margin-left:auto;display:flex;gap:6px">
-            <button class="btn btn-sm btn-secondary" id="btn-prev" onclick="prevPage()" disabled>
+            <button class="btn btn-sm btn-secondary" id="btn-prev" onclick="prevPage()" disabled title="{{ _('Previous page') }}" aria-label="{{ _('Previous page') }}">
               <i class="fa fa-chevron-left"></i>
             </button>
             <span class="text-sm items-center flex" id="page-info"></span>
-            <button class="btn btn-sm btn-secondary" id="btn-next" onclick="nextPage()">
+            <button class="btn btn-sm btn-secondary" id="btn-next" onclick="nextPage()" title="{{ _('Next page') }}" aria-label="{{ _('Next page') }}">
               <i class="fa fa-chevron-right"></i>
             </button>
           </div>
@@ -166,12 +166,8 @@ function renderTable(data) {
     return `<tr>
       ${cells}
       <td style="white-space:nowrap">
-        <button class="btn btn-sm btn-secondary btn-icon" onclick="editRow(${esc(JSON.stringify(rowId))})" title="${esc(_('Edit'))}">
-          <i class="fa fa-pencil"></i>
-        </button>
-        <button class="btn btn-sm btn-danger btn-icon" onclick="deleteRow(${esc(JSON.stringify(rowId))})" title="${esc(_('Delete'))}">
-          <i class="fa fa-trash"></i>
-        </button>
+        <button class="btn btn-sm btn-secondary btn-icon" onclick="editRow(${esc(JSON.stringify(rowId))})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger btn-icon" onclick="deleteRow(${esc(JSON.stringify(rowId))})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
       </td>
     </tr>`;
   }).join('');
@@ -251,7 +247,7 @@ async function saveRow() {
 }
 
 async function deleteRow(rowId) {
-  if (!confirmAction(_('Delete row {row} from {table}?', { row: rowId, table: currentTable }))) return;
+  if (!await confirmDialog({ ask: _('Delete row {row} from {table}?', { row: rowId, table: currentTable }), confirm: _('Delete'), danger: true })) return;
   try {
     await del(`/db/api/table/${currentTable}/row/${rowId}`);
     showToast(_('Row deleted'), 'success');

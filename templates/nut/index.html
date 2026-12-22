@@ -45,13 +45,13 @@
         <div class="form-group"><label class="form-label">{{ _("Seconds") }}</label><input class="form-control" id="s-shutdown_timer" type="number" min="0"></div>
       </div>
       <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="s-email"> {{ _("Send power events as notifications") }}</label>
-      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
 
   <section class="card">
     <div class="card-header"><span class="card-title">{{ _("Status") }}</span>
-      <button class="btn btn-sm btn-secondary" onclick="load(false)"><i class="fa fa-refresh"></i></button></div>
+      <button class="btn btn-sm btn-secondary" onclick="load(false)" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
     <div class="card-body">
       <div id="summary" class="mb-3"></div>
       <details><summary class="text-sm" style="cursor:pointer">{{ _("All values") }}</summary>

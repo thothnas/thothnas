@@ -18,7 +18,7 @@
       <div class="form-group"><label class="form-label">{{ _("Extra sshd options") }}</label>
         <textarea class="form-control font-mono" id="s-extra" rows="2" placeholder="MaxSessions 4" translate="no"></textarea></div>
       <p class="text-muted text-sm">{% trans %}Users only see the folders shared with them below, under <span class="font-mono">/</span>. Connect with <span class="font-mono" id="connect-hint"></span>.{% endtrans %}</p>
-      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
   <section class="card">
@@ -42,10 +42,10 @@
   <div class="card-header"><span class="card-title">{{ _("Public keys") }}</span></div>
   <div class="card-body">
     <div class="form-group" style="max-width:260px"><label class="form-label">{{ _("User") }}</label>
-      <select class="form-control" id="k-user" onchange="showKeys()"></select></div>
+      <select class="form-control" id="k-user" data-no-guard onchange="showKeys(); fieldsSaved(document.getElementById('k-keys'))"></select></div>
     <div class="form-group"><label class="form-label">{{ _("Authorized keys (one per line)") }}</label>
       <textarea class="form-control font-mono" id="k-keys" rows="4" placeholder="ssh-ed25519 AAAA… user@laptop" translate="no"></textarea></div>
-    <button class="btn btn-primary" onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
+    <button class="btn btn-primary" data-save onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
   </div>
 </section>
 
@@ -85,7 +85,7 @@ async function load() {
     tr.innerHTML = `<td translate="no"></td><td class="font-mono text-sm" translate="no"></td><td class="font-mono text-sm" translate="no"></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">${sh.readonly ? `<span class="badge badge-muted">${esc(_('read only'))}</span>` : ''}
         ${sh.mounted ? '' : `<span class="badge badge-warning" title="${esc(_('The bind mount is not active'))}">${esc(_('not mounted'))}</span>`}
-        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].textContent = sh.username;
     tr.children[1].textContent = sh.path;
     tr.children[2].textContent = '/' + sh.name;
@@ -118,7 +118,7 @@ async function addShare() {
 }
 
 async function delShare(id) {
-  if (!confirmAction(_('Remove this share? The folder itself is not touched.'))) return;
+  if (!await confirmDialog({ ask: _('Remove this share? The folder itself is not touched.'), confirm: _('Remove'), danger: true })) return;
   try { const r = await del(`/sftp/api/shares/${id}`); followTask(r.task, _('SFTP shares'), load); }
   catch (e) { showToast(e.message, 'error'); }
 }

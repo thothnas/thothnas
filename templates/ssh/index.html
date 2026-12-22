@@ -29,7 +29,7 @@
       <div class="form-group"><label class="form-label">{{ _("Extra sshd options") }}</label>
         <textarea class="form-control font-mono" id="s-extra" rows="2" placeholder="MaxAuthTries 3" translate="no"></textarea></div>
       <div id="warning" class="text-sm mb-3" style="color:var(--warning)"></div>
-      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
   <section class="card">
@@ -48,10 +48,10 @@
   <div class="card-body">
     <p class="text-sm text-muted mb-3">{% trans %}Keys added here work alongside those in each user's own <span class="font-mono">~/.ssh/authorized_keys</span>.{% endtrans %}</p>
     <div class="form-group" style="max-width:260px"><label class="form-label">{{ _("User") }}</label>
-      <select class="form-control" id="k-user" onchange="showKeys()"></select></div>
+      <select class="form-control" id="k-user" data-no-guard onchange="showKeys(); fieldsSaved(document.getElementById('k-keys'))"></select></div>
     <div class="form-group"><label class="form-label">{{ _("Authorized keys (one per line)") }}</label>
       <textarea class="form-control font-mono" id="k-keys" rows="4" placeholder="ssh-ed25519 AAAA… user@laptop" translate="no"></textarea></div>
-    <button class="btn btn-primary" onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
+    <button class="btn btn-primary" data-save onclick="saveKeys()"><i class="fa fa-save"></i> {{ _("Save keys") }}</button>
   </div>
 </section>
 
@@ -95,10 +95,12 @@ async function save() {
   const body = { enabled: $('s-enabled').checked };
   Object.assign(body, readForm('s-', ['port', 'root_login', 'groups', 'extra']));
   Object.assign(body, readForm('s-', ['password', 'pubkey', 'forwarding']));
-  if (!body.enabled && st.active && !confirmAction(
-      st.sessions ? _n("Turn SSH off? The {n} open session keeps running, but nobody can log in over SSH until it's turned on again here.",
+  if (!body.enabled && st.active && !await confirmDialog({
+    ask: st.sessions ? _n("Turn SSH off? The {n} open session keeps running, but nobody can log in over SSH until it's turned on again here.",
                        "Turn SSH off? The {n} open sessions keep running, but nobody can log in over SSH until it's turned on again here.", st.sessions)
-                  : _("Turn SSH off? After that nobody can log in over SSH until it's turned on again here."))) return;
+                  : _("Turn SSH off? After that nobody can log in over SSH until it's turned on again here."),
+    confirm: _('Turn off'),
+  })) return;
   if (body.root_login !== 'no' && body.groups && !body.groups.split(/[\s,]+/).includes('root'))
     showToast(_("root is not in one of the chosen groups, so it still can't log in"), 'info');
   try { const r = await put('/ssh/api/settings', body); followTask(r.task, _('SSH server'), load); }

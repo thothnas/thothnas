@@ -364,7 +364,10 @@ async function sendSignal(sig) {
     ? '\n\n' + _('It belongs to the service {service}, which may start it again. To stop the service for good, use the Services & Logs page.', { service: p.unit.replace(/\.service$/, '') }) : '';
   const ask = { term: _('End {name} (PID {pid})?', { name: p.name, pid: p.pid }), kill: _('Force {name} (PID {pid}) to end now? It gets no chance to save its work.', { name: p.name, pid: p.pid }),
                 stop: _('Pause {name} (PID {pid})? It stays in memory but does nothing until you resume it.', { name: p.name, pid: p.pid }) }[sig];
-  if (ask && !confirmAction(ask + (sig === 'cont' || sig === 'stop' ? '' : service))) return;
+  if (ask && !await confirmDialog({
+    ask: ask + (sig === 'cont' || sig === 'stop' ? '' : service),
+    confirm: { term: _('End'), kill: _('Force end'), stop: _('Pause') }[sig], danger: sig === 'kill',
+  })) return;
   try {
     await post(`/processes/api/processes/${p.pid}/signal`, { signal: sig, started: p.create_time });
     showToast({ term: _('Asked {name} to end', { name: p.name }), kill: _('{name} was ended', { name: p.name }), stop: _('{name} is paused', { name: p.name }), cont: _('{name} is running again', { name: p.name }) }[sig], 'success');
@@ -379,6 +382,7 @@ async function setNice() {
   const p = current;
   try {
     await post(`/processes/api/processes/${p.pid}/nice`, { nice: document.getElementById('ps-nice').value, started: p.create_time });
+    fieldsSaved(document.getElementById('ps-modal'));
     showToast(_('Priority of {name} set', { name: p.name }), 'success');
   } catch (e) {
     showToast(e.message, 'error');

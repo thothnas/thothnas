@@ -38,7 +38,7 @@ Finds files by name across the NAS, using an index that's rebuilt every night
 [Features](01-getting-started.md#features-add-only-what-you-need).
 
 Click a result to open its folder in **Browse**. Files can be deleted right from
-the results with the bin button, or several at once: tick them (or **Select
+the results with **Delete**, or several at once: tick them (or **Select
 all**) and click **Delete selected**. Deleted files can't be brought back. Only
 files can go from here, not folders (open a folder in Browse to see what's in it
 first), and nothing in the system's own folders such as `/usr` or `/etc`. A
@@ -74,7 +74,7 @@ ZIP of everything.
 ![Share links](images/files-share-links.png)
 
 1. Under **Share link server**, tick **Serve share links** and click **Save**.
-2. On the **Browse** tab, click the **share** button on a file or folder. Add a
+2. On the **Browse** tab, click **⋯** on a file or folder, then **Share link**. Add a
    comment, and optionally a **password**, an **expiry date** and a **download
    limit**.
 3. Copy the link and send it.
@@ -310,7 +310,7 @@ background, such as Samba (`smbd`), Docker, or the SSH server.
 - **State** shows whether each one is running. The drop-down shows *Running*,
   *Failed*, the ones *On the dashboard*, or all services.
 - **Starts at boot**: *Yes*, or *When needed* (started by something else).
-- Buttons: **stop/start**, **restart**, **logs**, and the **pin**, which puts
+- **Stop** or **Start**, and **Restart**. The **⋯** menu shows its log and puts
   the service on the dashboard's *System services* card or takes it off.
   Until you pin or unpin one, ThothNAS picks the services of the features
   you've installed. *Pick them automatically again* (under *On the
@@ -564,7 +564,7 @@ such as `trixie` and `trixie-updates`) and the parts of the archive
 (*components*, such as `main` and `non-free-firmware`).
 
 - The **On** box turns an entry off without deleting it.
-- The pencil edits an entry, the bin deletes it. The buttons at the top of a
+- Each entry has **Edit** and **Delete**. The buttons at the top of a
   card add an entry to that file, **edit the whole file as text**, or delete
   the file.
 - **Add repository** adds a program's repository. Paste the `deb ...` line
@@ -713,8 +713,8 @@ share, and everyone in the group has it.
 The password also becomes their Samba password, so they can use the shares
 straight away.
 
-On each user: **edit**, **change password**, **groups**, **lock** (stops them
-logging in without deleting anything) and **delete**. Changing someone's
+On each user: **Edit** and **Set password**, and in the **⋯** menu **Groups**,
+**Lock** (stops them logging in without deleting anything) and **Delete**. Changing someone's
 password, locking them or deleting them also signs them out of ThothNAS. **Show system accounts**
 also lists the accounts Linux and its programs use; leave those alone.
 

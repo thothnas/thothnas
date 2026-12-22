@@ -746,6 +746,7 @@ class Toasts(unittest.TestCase):
         globalThis.setTimeout = () => 0;
         globalThis.clearTimeout = () => {};
         const _ = s => s;  // main.js's translations, English
+        const showErrorInPlace = () => false;  // no dialog open
         """ + src + """
         showToast(%s, %s);
         const toast = made.find(e => e.className && e.className.startsWith('toast '));

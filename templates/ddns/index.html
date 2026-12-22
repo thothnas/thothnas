@@ -85,9 +85,9 @@ async function load() {
       <td class="text-sm">${h.enabled ? '' : `<span class="badge badge-muted">${esc(_('off'))}</span> `}${
         h.stopped ? `<span class="badge badge-danger">${esc(_('stopped'))}</span> ` : h.fail_count ? `<span class="badge badge-warning">${esc(_('failing'))}</span> ` : ''}<span class="r"></span></td>
       <td><div class="flex gap-2" style="justify-content:flex-end">
-        <button class="btn btn-sm btn-secondary u needs-operate" title="${esc(_('Update now'))}"><i class="fa fa-rotate"></i></button>
-        ${h.provider in st.providers ? `<button class="btn btn-sm btn-secondary e needs-manage" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="btn btn-sm btn-danger d needs-manage" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>` : ''}</div></td>`;
+        <button class="btn btn-sm btn-secondary u needs-operate"><i class="fa fa-rotate"></i> ${esc(_('Update now'))}</button>
+        ${h.provider in st.providers ? `<button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>` : ''}</div></td>`;
     tr.querySelector('.n').textContent = h.hostname;
     tr.querySelector('.c').textContent = h.comment || '';
     tr.querySelector('.p').textContent = (st.all_providers[h.provider] || {}).name || h.provider;
@@ -101,7 +101,10 @@ async function load() {
     };
     tr.querySelector('.e')?.addEventListener('click', () => editHost(h));
     tr.querySelector('.d')?.addEventListener('click', async () => {
-      if (!confirmAction(_('Stop updating {hostname}? The name itself stays with the provider.', { hostname: h.hostname }))) return;
+      if (!await confirmDialog({
+        ask: _('Stop updating {hostname}? The name itself stays with the provider.', { hostname: h.hostname }),
+        confirm: _('Remove'), danger: true,
+      })) return;
       try { await del(`/ddns/api/hosts/${h.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     });
     tb.appendChild(tr);

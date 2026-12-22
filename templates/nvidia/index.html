@@ -184,10 +184,13 @@ async function loadVersions() {
   sel.value = st ? st.settings.branch : '';
 }
 
-function saveBranch() {
+async function saveBranch() {
   const branch = document.getElementById('s-branch').value;
-  if (!confirmAction(branch ? _("Keep the driver on the {branch} series? It's installed again at that series, and a restart finishes the change.", { branch })
-                            : _('Follow the newest driver series? A restart finishes any change.'))) return;
+  if (!await confirmDialog({
+    ask: branch ? _("Keep the driver on the {branch} series? It's installed again at that series, and a restart finishes the change.", { branch })
+                            : _('Follow the newest driver series? A restart finishes any change.'),
+    confirm: _('Save'),
+  })) return;
   runTask('/nvidia/api/series', { branch }, _('NVIDIA driver series'), () => { load(); loadVersions(); });
 }
 

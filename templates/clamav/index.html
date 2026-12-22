@@ -32,7 +32,7 @@
         <div class="form-group mt-3"><label class="form-label">{{ _("Extra clamd.conf lines") }}</label>
           <textarea class="form-control font-mono" id="s-extra" rows="2"></textarea></div>
       </details>
-      <button class="btn btn-primary" onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <button class="btn btn-primary" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
     </div>
   </section>
 
@@ -70,7 +70,7 @@
 
 <section class="card mt-4">
   <div class="card-header"><span class="card-title">{{ _("Log") }}</span>
-    <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button></div>
+    <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button></div>
   <div class="card-body"><pre class="output-box" id="log" style="max-height:360px;overflow:auto;font-size:.8rem"></pre></div>
 </section>
 
@@ -143,8 +143,8 @@ async function load() {
         <div class="text-sm text-muted">${esc(j.last_run)}</div>` : `<span class="text-muted">${esc(_('never run'))}</span>`}</td>
       <td><div class="row-actions">
         <button class="btn btn-sm btn-secondary" onclick="runTask('/clamav/api/jobs/${j.id}/run', {}, ${jsq(_('Virus scan of {path}', { path: j.path }))}, load)"><i class="fa fa-play"></i> ${esc(_('Run'))}</button>
-        <button class="btn btn-sm btn-secondary" title="${esc(_('Edit'))}" onclick="editJob(${j.id})"><i class="fa fa-pen"></i></button>
-        <button class="btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteJob(${j.id})"><i class="fa fa-trash"></i></button>
+        <button class="btn btn-sm btn-secondary" onclick="editJob(${j.id})"><i class="fa fa-pen"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteJob(${j.id})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
       </div></td></tr>`).join('') : `<tr><td colspan="5" class="text-muted">${esc(_('No scans yet.'))}</td></tr>`;
 
   document.getElementById('onaccess-status').innerHTML = st.onaccess.length ? statusBadge(st.onaccess_active, _('Watching'), _('Not watching')) : '';
@@ -153,7 +153,7 @@ async function load() {
   st.onaccess.forEach(p => {
     const row = document.createElement('div');
     row.className = 'flex items-center gap-2 mb-2';
-    row.innerHTML = `<span class="font-mono text-sm" style="flex:1"></span><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>`;
+    row.innerHTML = `<span class="font-mono text-sm" style="flex:1"></span><button class="btn btn-sm btn-danger"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>`;
     row.querySelector('span').textContent = p.path;
     row.querySelector('button').onclick = () => delOnaccess(p.id);
     box.appendChild(row);
@@ -201,7 +201,7 @@ function scanOnce() {
 }
 
 async function deleteJob(id) {
-  if (!confirmAction(_('Delete this scan?'))) return;
+  if (!await confirmDialog({ ask: _('Delete this scan?'), confirm: _('Delete'), danger: true })) return;
   try { await del(`/clamav/api/jobs/${id}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 

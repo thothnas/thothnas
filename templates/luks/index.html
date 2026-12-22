@@ -19,7 +19,7 @@
   <div class="card-header">
     <span class="card-title">{{ _("Encrypted devices") }}</span>
     <div class="flex gap-2">
-      <button class="btn btn-sm btn-secondary" onclick="loadContainers()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="loadContainers()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       <button class="btn btn-sm btn-primary" onclick="openCreate()"><i class="fa fa-plus"></i> {{ _("Encrypt a device") }}</button>
     </div>
   </div>
@@ -109,19 +109,19 @@ async function loadContainers() {
         ${c.unlocked
           ? `<button class="btn btn-sm btn-secondary" onclick="lock(${i})"><i class="fa fa-lock"></i> ${esc(_('Lock'))}</button>`
           : `<button class="btn btn-sm btn-primary" onclick="unlock(${i})"><i class="fa fa-lock-open"></i> ${esc(_('Unlock'))}</button>`}
-        <select onchange="menu(${i}, this)">
+        ${rowMore(`<select onchange="menu(${i}, this)">
           <option value="">${esc(_('More…'))}</option>
           <option value="add">${esc(_('Add a key'))}</option>
           <option value="change">${esc(_('Change a key'))}</option>
           <option value="remove">${esc(_('Remove a key'))}</option>
           <option value="test">${esc(_('Test a key'))}</option>
-          <option value="kill">${esc(_('Erase a key slot'))}</option>
+          <option class="danger" data-icon="fa-eraser" value="kill">${esc(_('Erase a key slot'))}</option>
           <option value="${c.autounlock ? 'auto-off' : 'auto-on'}">${esc(c.autounlock ? _('Turn off unlock at boot') : _('Unlock at boot…'))}</option>
           <option value="backup">${esc(_('Download header backup'))}</option>
           <option value="restore">${esc(_('Restore header…'))}</option>
           <option value="details">${esc(_('Details'))}</option>
-          <option value="delete">${esc(_('Delete container'))}</option>
-        </select>
+          <option class="danger" data-icon="fa-trash" value="delete">${esc(_('Delete container'))}</option>
+        </select>`)}
       </div></td>
     </tr>`;
   }).join('');
@@ -160,7 +160,7 @@ async function submitAct(ev) {
   ev.preventDefault();
   const fd = new FormData(document.getElementById('act-form'));
   if (act.device) fd.append('device', act.device);
-  if (act.confirm && !confirmAction(act.confirm)) return;
+  if (act.confirm && !await confirmDialog({ ask: act.confirm, confirm: _('Overwrite'), danger: true })) return;
   let res, data;
   try {
     res = await fetch(act.url, { method: 'POST', body: fd });
@@ -198,16 +198,19 @@ function unlock(i) {
     _('Unlock'), { url: '/luks/api/unlock', device: c.device, title: _('Unlock {device}', { device: c.device }) });
 }
 
-function lock(i) {
+async function lock(i) {
   const c = state.containers[i];
-  if (!confirmAction(_('Lock {device}? Filesystems on it are unmounted first.', { device: c.device }))) return;
+  if (!await confirmDialog({ ask: _('Lock {device}? Filesystems on it are unmounted first.', { device: c.device }), confirm: _('Lock') })) return;
   runTask('/luks/api/lock', { device: c.device }, _('Lock {device}', { device: c.device }), loadContainers);
 }
 
 async function disableAuto(i) {
   const c = state.containers[i];
-  if (!confirmAction(c.stale ? _('Remove the stale /etc/crypttab entry?')
-      : _('Stop unlocking {device} at boot? Its auto-unlock key (or Clevis binding) is removed.', { device: c.device }))) return;
+  if (!await confirmDialog({
+    ask: c.stale ? _('Remove the stale /etc/crypttab entry?')
+      : _('Stop unlocking {device} at boot? Its auto-unlock key (or Clevis binding) is removed.', { device: c.device }),
+    confirm: c.stale ? _('Remove') : _('Stop unlocking'),
+  })) return;
   try { await post('/luks/api/autounlock/disable', { uuid: c.uuid }); showToast(_('Done'), 'success'); loadContainers(); }
   catch (e) { showToast(e.message, 'error'); }
 }
@@ -266,8 +269,9 @@ async function menu(i, sel) {
     } catch (e) { showToast(e.message, 'error'); }
   }
   else if (what === 'delete') {
-    if (!confirmAction(_('Delete the container on {device}? Its keys and header are destroyed and the data on it is gone for good.', { device: dev }))) return;
-    if (!confirmAction(_('Really? This cannot be undone.'))) return;
+    if (!await confirmDialog({
+      ask: _('Delete the container on {device}? Its keys and header are destroyed and the data on it is gone for good.', { device: dev }), confirm: _('Delete'), danger: true, type: dev,
+    })) return;
     runTask('/luks/api/delete', { device: dev }, _('Delete container on {device}', { device: dev }), loadContainers);
   }
 }

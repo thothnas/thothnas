@@ -173,9 +173,9 @@ async function load() {
     tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td></td><td class="font-mono text-sm" translate="no"></td>
       <td>${r.has_crypt_password ? `<span class="badge badge-success">${esc(_('yes'))}</span>` : `<span class="text-muted">${esc(_('no'))}</span>`}</td>
       <td><div class="row-actions">
-        <button class="needs-manage btn btn-sm btn-secondary t" title="${esc(_('Test'))}"><i class="fa fa-plug-circle-check"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="needs-manage btn btn-sm btn-secondary t"><i class="fa fa-plug-circle-check"></i> ${esc(_('Test'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
     tr.children[0].children[0].textContent = r.name;
     tr.children[0].children[1].textContent = r.comment || '';
     tr.children[1].textContent = TYPES[r.type] || r.type;
@@ -183,7 +183,10 @@ async function load() {
     tr.querySelector('.t').onclick = () => runTask(`/cloudsync/api/remotes/${r.id}/test`, {}, _('Test {name}', { name: r.name }));
     tr.querySelector('.e').onclick = () => editRemote(r);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the remote {name}? Nothing stored there is deleted.', { name: r.name }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the remote {name}? Nothing stored there is deleted.', { name: r.name }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/cloudsync/api/remotes/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     rb.appendChild(tr);
@@ -195,10 +198,10 @@ async function load() {
     tr.innerHTML = `<td><div translate="no"></div><div class="text-muted text-sm" translate="no"></div></td><td class="text-sm"></td>
       <td class="font-mono text-sm">${j.cron ? esc(j.cron) : `<span class="text-muted">${esc(_('by hand'))}</span>`}${j.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}</td>
       <td class="text-sm"></td><td><div class="row-actions">
-        <button class="needs-operate btn btn-sm btn-secondary r" title="${esc(_('Run now'))}"><i class="fa fa-play"></i></button>
-        <button class="needs-operate btn btn-sm btn-secondary y" title="${esc(_('Trial run: show what would change'))}"><i class="fa fa-flask"></i></button>
-        <button class="needs-manage btn btn-sm btn-secondary e" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button></div></td>`;
+        <button class="needs-operate btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
+        <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        ${rowMore(`<button class="needs-operate btn btn-sm btn-secondary y" title="${esc(_('Trial run: show what would change'))}"><i class="fa fa-flask"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger d" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`)}</div></td>`;
     tr.children[0].children[0].textContent = j.name;
     tr.children[0].children[1].textContent = j.comment || '';
     tr.children[0].title = j.command;
@@ -211,7 +214,10 @@ async function load() {
     tr.querySelector('.y').onclick = () => runTask(`/cloudsync/api/jobs/${j.id}/run`, { dryrun: true }, _('Trial run: {name}', { name: j.name }));
     tr.querySelector('.e').onclick = () => editJob(j);
     tr.querySelector('.d').onclick = async () => {
-      if (!confirmAction(_('Delete the job {name}? Nothing already copied is deleted.', { name: j.name }))) return;
+      if (!await confirmDialog({
+        ask: _('Delete the job {name}? Nothing already copied is deleted.', { name: j.name }),
+        confirm: _('Delete'), danger: true,
+      })) return;
       try { await del(`/cloudsync/api/jobs/${j.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
     };
     jb.appendChild(tr);

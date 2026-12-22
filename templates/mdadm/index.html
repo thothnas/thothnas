@@ -15,7 +15,7 @@
   <div class="card-header">
     <span class="card-title">{{ _("RAID arrays") }}</span>
     <div class="flex gap-2">
-      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       <button class="needs-manage btn btn-sm btn-primary" onclick="openCreate()"><i class="fa fa-plus"></i> {{ _("Create array") }}</button>
     </div>
   </div>
@@ -106,14 +106,14 @@ async function load() {
         <td><span class="badge badge-dot ${HEALTH[a.health] || 'badge-muted'}">${esc(HEALTH_TEXT[a.health] || a.health)}</span>${nojournal}${prog}${mism}</td>
         <td>${disks}</td>
         <td><div class="row-actions">
-          <button class="btn btn-sm btn-secondary" title="${esc(_('Details'))}" onclick="details(${jsq(a.md)})"><i class="fa fa-circle-info"></i></button>
+          <button class="btn btn-sm btn-secondary" onclick="details(${jsq(a.md)})"><i class="fa fa-circle-info"></i> ${esc(_('Details'))}</button>
           <button class="needs-manage btn btn-sm btn-secondary" onclick="openAdd(${jsq(a.md)})"><i class="fa fa-plus"></i> ${esc(_('Add disks'))}</button>
-          <button class="needs-manage btn btn-sm btn-secondary" onclick="openRemove(${jsq(a.md)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
-          ${a.can_journal && JOURNAL_LEVELS.includes(a.level) ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="openJournal(${jsq(a.md)})"><i class="fa fa-book"></i> ${esc(_('Add journal'))}</button>` : ''}
-          ${a.level !== '0' && a.level !== 'linear' ? (busy
+          ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" onclick="openRemove(${jsq(a.md)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
+            ${a.can_journal && JOURNAL_LEVELS.includes(a.level) ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="openJournal(${jsq(a.md)})"><i class="fa fa-book"></i> ${esc(_('Add journal'))}</button>` : ''}
+            ${a.level !== '0' && a.level !== 'linear' ? (busy
             ? `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'idle')"><i class="fa fa-stop"></i> ${esc(_('Stop check'))}</button>`
             : `<button class="needs-manage btn btn-sm btn-secondary" onclick="syncAction(${jsq(a.md)}, 'check')"><i class="fa fa-stethoscope"></i> ${esc(_('Check'))}</button>`) : ''}
-          <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteArray(${jsq(a.md)})"><i class="fa fa-trash"></i></button>
+            <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteArray(${jsq(a.md)})"><i class="fa fa-trash"></i></button>`)}
         </div></td></tr>`;
     }).join('');
   }
@@ -172,7 +172,10 @@ function openCreate() {
       if (devices.length < MINIMUM[level]) { showToast(_('{level} needs at least {n} disks', { level: LEVELS[level], n: MINIMUM[level] }), 'error'); return false; }
       if (journal && devices.includes(journal)) { showToast(_("the journal must be a disk of its own, not one of the array's"), 'error'); return false; }
       const erase = journal ? [...devices, journal] : devices;
-      if (!confirmAction(_('Erase {disks} and create the array?', { disks: erase.join(', ') }))) return false;
+      if (!await confirmDialog({
+        ask: _('Erase {disks} and create the array?', { disks: erase.join(', ') }),
+        confirm: _('Erase and create'), danger: true,
+      })) return false;
       runTask('/mdadm/api/arrays', { name: document.getElementById('c-name').value, level, devices, journal }, _('Create RAID array'), load);
     });
   const lvl = document.getElementById('c-level');
@@ -206,7 +209,7 @@ function openRemove(md) {
     <p class="text-sm text-muted">${esc(_('Removing an active disk leaves the array degraded until another disk is added.'))}</p>`,
     _('Remove'), async () => {
       const device = document.getElementById('r-dev').value;
-      if (!confirmAction(_('Remove {disk} from {name}?', { disk: device, name: a.name || md }))) return false;
+      if (!await confirmDialog({ ask: _('Remove {disk} from {name}?', { disk: device, name: a.name || md }), confirm: _('Remove'), danger: true })) return false;
       runTask(`/mdadm/api/arrays/${md}/remove`, { device }, _('Remove {name}', { name: device }), load);
     }, true);
 }
@@ -220,7 +223,10 @@ function openJournal(md) {
     <p class="text-sm text-muted">${esc(_('The array must not be in use: unmount its filesystem first. Its write-intent bitmap, if it has one, is removed, as the journal takes its place. An array with a journal can no longer grow.'))}
       ${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Add'), async () => {
       const device = document.getElementById('j-dev').value;
-      if (!confirmAction(_('Erase {disk} and use it as the write journal of {name}?', { disk: device, name: a.name || md }))) return false;
+      if (!await confirmDialog({
+        ask: _('Erase {disk} and use it as the write journal of {name}?', { disk: device, name: a.name || md }),
+        confirm: _('Erase and add'), danger: true,
+      })) return false;
       runTask(`/mdadm/api/arrays/${md}/journal`, { device }, _('Add a write journal to {name}', { name: md }), load);
     });
 }
@@ -241,7 +247,10 @@ async function details(md) {
 
 async function deleteArray(md) {
   const a = st.arrays.find(x => x.md === md);
-  if (!confirmAction(_('Delete {name}? Everything on it is lost and its disks are wiped.', { name: a.name || md }))) return;
+  if (!await confirmDialog({
+    ask: _('Delete {name}? Everything on it is lost and its disks are wiped.', { name: a.name || md }),
+    confirm: _('Delete'), danger: true, type: a.name || md,
+  })) return;
   try { const r = await del(`/mdadm/api/arrays/${md}`); followTask(r.task, _('Delete {name}', { name: md }), load); }
   catch (e) { showToast(e.message, 'error'); }
 }

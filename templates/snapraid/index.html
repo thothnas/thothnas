@@ -81,7 +81,7 @@
               <input type="checkbox" id="set-nohidden"> {{ _("Skip hidden files and folders") }} </label>
           </div>
         </div>
-        <button class="needs-manage btn btn-primary" onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+        <button class="needs-manage btn btn-primary" data-save onclick="saveSettings()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
       </div>
     </section>
   </div>
@@ -360,8 +360,8 @@ function renderArrays() {
               ${Object.entries(DRIVE_COMMANDS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
               ${d.data ? `<option value="__empty">${esc(d.emptydir ? _('Use the real disk again') : _('Replace with empty placeholder'))}</option>` : ''}
             </select>
-            <button class="needs-manage btn btn-sm btn-secondary" onclick="editDrive(${a.id}, ${d.id})" title="${esc(_('Edit'))}"><i class="fa fa-pencil"></i></button>
-            <button class="needs-manage btn btn-sm btn-danger" onclick="deleteDrive(${d.id}, ${jsq(d.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+            <button class="needs-manage btn btn-sm btn-secondary" onclick="editDrive(${a.id}, ${d.id})"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+            <button class="needs-manage btn btn-sm btn-danger" onclick="deleteDrive(${d.id}, ${jsq(d.name)})"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button>
           </div></td></tr>`).join('')}</tbody></table></div>`
       : `<div class="text-muted text-sm">${esc(_('No drives yet.'))}</div>`;
     const rules = a.rules.map(r => `<span class="rule"><span class="kind">${esc(r.include ? _('include') : _('exclude'))}</span><span translate="no">${esc(r.rule)}</span>
@@ -376,9 +376,9 @@ function renderArrays() {
             <option value="">${esc(_('Run snapraid…'))}</option>${cmdOptions}
             <option value="aio-force">${esc(_('Sync script, ignoring thresholds'))}</option>
           </select>
-          <button class="needs-manage btn btn-sm btn-secondary" onclick="openAio(${a.id})"><i class="fa fa-clock"></i> ${esc(_('Schedule & settings'))}</button>
-          <button class="btn btn-sm btn-secondary" onclick="showConfig(${a.id})" title="${esc(_('Configuration'))}"><i class="fa fa-file-lines"></i></button>
-          <button class="needs-manage btn btn-sm btn-danger" onclick="deleteArray(${a.id}, ${jsq(a.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>
+          ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" onclick="openAio(${a.id})"><i class="fa fa-clock"></i> ${esc(_('Schedule & settings'))}</button>
+            <button class="btn btn-sm btn-secondary" onclick="showConfig(${a.id})" title="${esc(_('Configuration'))}"><i class="fa fa-file-lines"></i></button>
+            <button class="needs-manage btn btn-sm btn-danger" onclick="deleteArray(${a.id}, ${jsq(a.name)})" title="${esc(_('Delete'))}"><i class="fa fa-trash"></i></button>`)}
         </div>
       </div>
       <div class="card-body">
@@ -412,7 +412,10 @@ async function createArray() {
 }
 
 async function deleteArray(id, name) {
-  if (!confirmAction(_('Delete array {name} and its schedule? Parity and content files on the disks are left as they are.', { name }))) return;
+  if (!await confirmDialog({
+    ask: _('Delete array {name} and its schedule? Parity and content files on the disks are left as they are.', { name }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try { await del(`/snapraid/api/arrays/${id}`); loadState(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -476,7 +479,10 @@ async function saveDrive() {
 }
 
 async function deleteDrive(id, name) {
-  if (!confirmAction(_('Remove drive {name} from the array? Files on it are not touched.', { name }))) return;
+  if (!await confirmDialog({
+    ask: _('Remove drive {name} from the array? Files on it are not touched.', { name }),
+    confirm: _('Remove'), danger: true,
+  })) return;
   try { await del(`/snapraid/api/drives/${id}`); loadState(); } catch (e) { showToast(e.message, 'error'); }
 }
 
@@ -487,14 +493,24 @@ async function driveCommand(id, sel) {
   const drive = sr.arrays.flatMap(a => a.drives).find(d => d.id === id);
   if (command === '__empty') {
     const empty = !drive.emptydir;
-    if (!confirmAction(empty
+    if (!await confirmDialog({
+      ask: empty
         ? _('Replace {name} with an empty placeholder? Use this while its disk is missing or being replaced; then run Fix on the new disk.', { name: drive.name })
-        : _('Point {name} at its real disk again?', { name: drive.name }))) return;
+        : _('Point {name} at its real disk again?', { name: drive.name }),
+      confirm: _('Continue'),
+    })) return;
     try { await post(`/snapraid/api/drives/${id}/empty`, { empty }); loadState(); } catch (e) { showToast(e.message, 'error'); }
     return;
   }
   let audit = false;
-  if (command === 'check') audit = confirm(_('Audit only? (OK: check file hashes only, faster. Cancel: full check with parity.)'));
+  if (command === 'check') {
+    const how = await confirmDialog({
+      title: `${DRIVE_COMMANDS[command]}: ${drive.name}`, message: _('Checking only the file hashes is faster. A full check reads the parity too.'),
+      buttons: [{ value: 'audit', label: _('File hashes only') }, { value: 'full', label: _('Full check') }],
+    });
+    if (!how) return;
+    audit = how === 'audit';
+  }
   runTask(`/snapraid/api/drives/${id}/command`, { command, audit_only: audit }, `${DRIVE_COMMANDS[command]}: ${drive.name}`);
 }
 
@@ -520,18 +536,21 @@ function runAio(arrayId, force) {
   else runTask(`/snapraid/api/arrays/${arrayId}/run`, {}, _('Sync script: {name}', { name: a.name }));
 }
 
-function arrayCommand(arrayId, sel) {
+async function arrayCommand(arrayId, sel) {
   const command = sel.value;
   sel.value = '';
   if (!command) return;
   const a = sr.arrays.find(x => x.id === arrayId);
   const body = { command };
   if (command === 'undelete') {
-    const file = prompt(_('Restore which file or folder? (path inside the array, e.g. /movies/film.mkv; leave empty for every deleted file)'), '');
+    const file = await promptDialog({ ask: _('Restore which file or folder? (path inside the array, e.g. /movies/film.mkv; leave empty for every deleted file)'), optional: true, mono: true, confirm: _('Restore') });
     if (file === null) return;
     body.file = file;
   } else if (['fix', 'fix-silent', 'force-empty-sync', 'aio-force'].includes(command)
-             && !confirmAction(_('Run "{command}" on {name}?', { command: command === 'aio-force' ? _('sync script, ignoring thresholds') : ARRAY_COMMANDS[command], name: a.name }))) {
+             && !await confirmDialog({
+               ask: _('Run "{command}" on {name}?', { command: command === 'aio-force' ? _('sync script, ignoring thresholds') : ARRAY_COMMANDS[command], name: a.name }),
+               confirm: _('Run'),
+             })) {
     return;
   }
   const label = command === 'aio-force' ? _('Sync script (forced)') : ARRAY_COMMANDS[command];

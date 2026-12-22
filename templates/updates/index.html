@@ -222,7 +222,7 @@
           <p class="text-muted text-sm mb-3">{% trans %}The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far.{% endtrans %}</p>
           <div class="flex gap-2 mb-3" style="align-items:flex-end;flex-wrap:wrap">
             <div class="form-group" style="margin:0"><label class="form-label">{{ _("Keep") }}</label>
-              <select class="form-control" id="pkg-trim">
+              <select class="form-control" id="pkg-trim" data-no-guard>
                 <option value="100M">{{ _("the newest 100 MB") }}</option><option value="500M">{{ _("the newest 500 MB") }}</option>
                 <option value="1G">{{ _("the newest 1 GB") }}</option><option value="2weeks">{{ _("the last 2 weeks") }}</option>
                 <option value="1month">{{ _("the last month") }}</option></select></div>
@@ -234,7 +234,7 @@
                 <option value="">{% trans %}the system's default (up to 10% of the disk, at most 4 GB){% endtrans %}</option>
                 <option value="100M">{{ _("100 MB") }}</option><option value="250M">{{ _("250 MB") }}</option><option value="500M">{{ _("500 MB") }}</option>
                 <option value="1G">{{ _("1 GB") }}</option><option value="2G">{{ _("2 GB") }}</option><option value="4G">{{ _("4 GB") }}</option></select></div>
-            <button class="btn btn-secondary" onclick="pkgJournalMax()">{{ _("Save") }}</button>
+            <button class="btn btn-secondary" data-save onclick="pkgJournalMax()">{{ _("Save") }}</button>
           </div>
         </div>
       </section>
@@ -275,7 +275,7 @@
         </div>
       </section>
 
-      <div class="grid-2" style="align-items:start">
+      <div class="grid-2" style="align-items:start" data-guard>
         <section class="card">
           <div class="card-header"><span class="card-title">{{ _("Settings") }}</span></div>
           <div class="card-body">
@@ -316,7 +316,7 @@
                 <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="au-reboot-users"> {{ _("Restart even when someone is logged in") }}</label>
               </div>
             </div>
-            <button class="btn btn-primary" onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+            <button class="btn btn-primary" data-save onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
           </div>
         </section>
 
@@ -334,7 +334,7 @@
           <div class="table-wrap"><table>
             <thead><tr><th>{{ _("Source") }}</th><th>{{ _("Release") }}</th><th>{{ _("Where from") }}</th><th style="width:3em"></th></tr></thead>
             <tbody id="au-sources"></tbody></table></div>
-          <div class="card-body"><button class="btn btn-primary" onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button></div>
+          <div class="card-body"><button class="btn btn-primary" data-save onclick="auSave()"><i class="fa fa-save"></i> {{ _("Save") }}</button></div>
         </section>
       </div>
 
@@ -704,7 +704,7 @@ async function runCmd(cmd) {
     'dist-upgrade': _('Run dist-upgrade? This may install or remove packages.'),
     'autoremove': _('Remove unused packages?'),
   };
-  if (!confirm(confirms[cmd])) return;
+  if (!await confirmDialog({ ask: confirms[cmd], confirm: labels[cmd] })) return;
 
   const rc = await aptTask(`/updates/api/${cmd}`, undefined, `apt-get ${cmd}`);
   if (rc === null) return;
@@ -770,7 +770,7 @@ async function upgradeOne(name, btn) {
     if (others.length) msg += '\n\n' + _('Updated:') + '\n' + others.map(line).join('\n');
     if (plan.install.length) msg += '\n\n' + _('New:') + '\n' + plan.install.map(line).join('\n');
   }
-  if (!confirm(msg)) return;
+  if (!await confirmDialog({ ask: msg, confirm: _('Install') })) return;
   const rc = await aptTask('/updates/api/upgrade-one', { package: name }, _('Update {name}', { name }));
   if (rc === null) return;
   showToast(rc === 0 ? _('{name} updated', { name }) : _('Updating {name} failed (rc {rc})', { name, rc }), rc === 0 ? 'success' : 'error');
@@ -839,7 +839,7 @@ async function loadHeld() {
 async function holdPackage(name, hold) {
   name = (name || '').trim();
   if (!name) return;
-  if (!hold && !confirmAction(_('Release {name}? The next update installs its newest version.', { name }))) return;
+  if (!hold && !await confirmDialog({ ask: _('Release {name}? The next update installs its newest version.', { name }), confirm: _('Release') })) return;
   try {
     await post('/updates/api/holds', { package: name, hold });
     showToast(hold ? _('{name} is held at the version installed', { name }) : _('{name} is released', { name }), 'success');
@@ -953,7 +953,7 @@ async function showPkgInfo(name) {
 
 async function installPackage() {
   if (!selectedPackage) return;
-  if (!confirm(_('Install {name}?', { name: selectedPackage }))) return;
+  if (!await confirmDialog({ ask: _('Install {name}?', { name: selectedPackage }), confirm: _('Install') })) return;
   const rc = await aptTask('/updates/api/install', { package: selectedPackage },
                            `apt-get install ${selectedPackage}`);
   if (rc === null) return;
@@ -994,19 +994,25 @@ function pkgList(id, lines) {
   det.querySelector('div').style.whiteSpace = 'pre-wrap';
 }
 
-function pkgAutoremove() {
-  if (confirmAction(_('Remove the packages nothing needs any more?')))
+async function pkgAutoremove() {
+  if (await confirmDialog({ ask: _('Remove the packages nothing needs any more?'), confirm: _('Remove'), danger: true }))
     runTask('/packages/api/autoremove', {}, _('Remove packages nothing needs'), pkgLoad);
 }
 
-function pkgPurgeLeftovers() {
-  if (confirmAction(_n('Delete the leftover settings of {n} removed package?', 'Delete the leftover settings of {n} removed packages?', pkgRcNames.length)))
+async function pkgPurgeLeftovers() {
+  if (await confirmDialog({
+    ask: _n('Delete the leftover settings of {n} removed package?', 'Delete the leftover settings of {n} removed packages?', pkgRcNames.length),
+    confirm: _('Delete'), danger: true,
+  }))
     runTask('/packages/api/leftovers', { packages: pkgRcNames }, _('Delete leftover package settings'), pkgLoad);
 }
 
-function pkgTrim() {
+async function pkgTrim() {
   const sel = document.getElementById('pkg-trim');
-  if (confirmAction(_('Delete older system log entries and keep {size}?', { size: sel.options[sel.selectedIndex].text })))
+  if (await confirmDialog({
+    ask: _('Delete older system log entries and keep {size}?', { size: sel.options[sel.selectedIndex].text }),
+    confirm: _('Delete'), danger: true,
+  }))
     runTask('/packages/api/journal/trim', { keep: sel.value }, _('Trim the system journal'), pkgLoad);
 }
 
@@ -1127,8 +1133,8 @@ async function auSave() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-function auRun(dry) {
-  if (!dry && !confirmAction(_('Install the updates automatic updates would install, now?'))) return;
+async function auRun(dry) {
+  if (!dry && !await confirmDialog({ ask: _('Install the updates automatic updates would install, now?'), confirm: _('Install') })) return;
   runTask('/autoupdate/api/run', { dry }, dry ? _('Preview automatic updates') : _('Run automatic updates now'), auLoad);
 }
 
@@ -1363,9 +1369,7 @@ function renderInstalled(pkgs) {
       <button class="btn btn-sm btn-warning" onclick="removePackage('${esc(p.name)}', false)" title="${esc(_('Remove'))}">
         <i class="fa fa-trash"></i> ${esc(_('Remove'))}
       </button>
-      <button class="btn btn-sm btn-danger" onclick="removePackage('${esc(p.name)}', true)" title="${esc(_('Purge (remove + config)'))}">
-        <i class="fa fa-fire"></i>
-      </button>
+      <button class="btn btn-sm btn-danger" onclick="removePackage('${esc(p.name)}', true)" title="${esc(_('Purge (remove + config)'))}"><i class="fa fa-fire"></i> ${esc(_('Purge'))}</button>
     </td>
   </tr>`).join('');
 }
@@ -1378,7 +1382,10 @@ function filterInstalled() {
 }
 
 async function removePackage(name, purge) {
-  if (!confirm(purge ? _('Purge {name} and delete its configuration files?', { name }) : _('Remove {name}?', { name }))) return;
+  if (!await confirmDialog({
+    ask: purge ? _('Purge {name} and delete its configuration files?', { name }) : _('Remove {name}?', { name }),
+    confirm: purge ? _('Purge') : _('Remove'), danger: true,
+  })) return;
   const rc = await aptTask('/updates/api/remove', { package: name, purge },
                            `apt-get ${purge ? 'purge' : 'remove'} ${name}`);
   if (rc === null) return;

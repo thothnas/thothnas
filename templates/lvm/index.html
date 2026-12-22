@@ -14,7 +14,7 @@
   <div class="card-header">
     <span class="card-title">{{ _("Volume groups") }}</span>
     <div class="flex gap-2">
-      <button class="btn btn-sm btn-secondary" onclick="load()"><i class="fa fa-refresh"></i></button>
+      <button class="btn btn-sm btn-secondary" onclick="load()" title="{{ _('Refresh') }}" aria-label="{{ _('Refresh') }}"><i class="fa fa-refresh"></i></button>
       <button class="needs-manage btn btn-sm btn-primary" onclick="openCreateVg()"><i class="fa fa-plus"></i> {{ _("Create group") }}</button>
     </div>
   </div>
@@ -88,9 +88,9 @@ async function load() {
       <td>${disks}</td><td>${esc(v.lv_count)}</td>
       <td><div class="row-actions">
         <button class="needs-manage btn btn-sm btn-secondary" onclick="openExtend(${jsq(v.vg_name)})"><i class="fa fa-plus"></i> ${esc(_('Add disks'))}</button>
-        <button class="needs-manage btn btn-sm btn-secondary" onclick="openReduce(${jsq(v.vg_name)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('vg', ${jsq(v.vg_name)})"><i class="fa fa-pen"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteVg(${jsq(v.vg_name)})"><i class="fa fa-trash"></i></button>
+        ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" onclick="openReduce(${jsq(v.vg_name)})"><i class="fa fa-minus"></i> ${esc(_('Remove disk'))}</button>
+          <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('vg', ${jsq(v.vg_name)})"><i class="fa fa-pen"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteVg(${jsq(v.vg_name)})"><i class="fa fa-trash"></i></button>`)}
       </div></td></tr>`;
   }).join('') : `<tr><td colspan="6" class="text-muted">${esc(_('No volume groups yet.'))}</td></tr>`;
 
@@ -108,8 +108,8 @@ async function load() {
       <td><div class="row-actions">
         ${l.snapshot ? '' : `<button class="needs-manage btn btn-sm btn-secondary" onclick="openResize(${key})"><i class="fa fa-up-right-and-down-left-from-center"></i> ${esc(_('Resize'))}</button>
         <button class="needs-manage btn btn-sm btn-secondary" onclick="openSnapshot(${key})"><i class="fa fa-camera"></i> ${esc(_('Snapshot'))}</button>`}
-        <button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('lv', ${key})"><i class="fa fa-pen"></i></button>
-        <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteLv(${key})"><i class="fa fa-trash"></i></button>
+        ${rowMore(`<button class="needs-manage btn btn-sm btn-secondary" title="${esc(_('Rename'))}" onclick="openRename('lv', ${key})"><i class="fa fa-pen"></i></button>
+          <button class="needs-manage btn btn-sm btn-danger" title="${esc(_('Delete'))}" onclick="deleteLv(${key})"><i class="fa fa-trash"></i></button>`)}
       </div></td></tr>`;
   }).join('') : `<tr><td colspan="6" class="text-muted">${esc(_('No volumes yet.'))}</td></tr>`;
 }
@@ -158,7 +158,10 @@ function openCreateVg() {
     <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Create'), async () => {
       const devices = checked();
       if (!devices.length) { showToast(_('choose the disks'), 'error'); return false; }
-      if (!confirmAction(_('Erase {disks} and create the group?', { disks: devices.join(', ') }))) return false;
+      if (!await confirmDialog({
+        ask: _('Erase {disks} and create the group?', { disks: devices.join(', ') }),
+        confirm: _('Erase and create'), danger: true,
+      })) return false;
       await done(post('/lvm/api/vgs', { name: val('v-name'), devices }), _('Volume group created'));
     });
 }
@@ -168,7 +171,10 @@ function openExtend(vg) {
     <p class="text-sm text-muted">${esc(_('Everything on the chosen disks is erased.'))}</p>`, _('Add'), async () => {
       const devices = checked();
       if (!devices.length) { showToast(_('choose the disks'), 'error'); return false; }
-      if (!confirmAction(_('Erase {disks} and add them to {name}?', { disks: devices.join(', '), name: vg }))) return false;
+      if (!await confirmDialog({
+        ask: _('Erase {disks} and add them to {name}?', { disks: devices.join(', '), name: vg }),
+        confirm: _('Erase and add'), danger: true,
+      })) return false;
       await done(post(`/lvm/api/vgs/${encodeURIComponent(vg)}/extend`, { devices }), _('Disks added'));
     });
 }
@@ -221,7 +227,10 @@ function openResize(vg, lv) {
       <div class="text-sm text-muted mt-1">${esc(_('such as 50G, or 100%FREE to add all the free space'))}</div></div>
     ${l.fstype ? `<p class="text-sm text-muted">${esc(_('The {fstype} filesystem is resized with it.', { fstype: l.fstype }))}</p>` : ''}`, _('Resize'), async () => {
       const size = val('z-size');
-      if (!confirmAction(_('Resize {name}? Shrinking below the space its files use loses data.', { name: `${vg}/${lv}` }))) return false;
+      if (!await confirmDialog({
+        ask: _('Resize {name}? Shrinking below the space its files use loses data.', { name: `${vg}/${lv}` }),
+        confirm: _('Resize'),
+      })) return false;
       runTask(`/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}/resize`, { size }, _('Resize {name}', { name: lv }), load);
     });
 }
@@ -239,13 +248,16 @@ function openSnapshot(vg, lv) {
 }
 
 async function deleteVg(vg) {
-  if (!confirmAction(_('Delete the volume group {name}? Its disks become free again.', { name: vg }))) return;
+  if (!await confirmDialog({
+    ask: _('Delete the volume group {name}? Its disks become free again.', { name: vg }),
+    confirm: _('Delete'), danger: true,
+  })) return;
   try { await done(del(`/lvm/api/vgs/${encodeURIComponent(vg)}`), _('Volume group deleted')); }
   catch (e) { showToast(e.message, 'error'); }
 }
 
 async function deleteLv(vg, lv) {
-  if (!confirmAction(_('Delete {name}? Everything on it is lost.', { name: `${vg}/${lv}` }))) return;
+  if (!await confirmDialog({ ask: _('Delete {name}? Everything on it is lost.', { name: `${vg}/${lv}` }), confirm: _('Delete'), danger: true })) return;
   try { await done(del(`/lvm/api/lvs/${encodeURIComponent(vg)}/${encodeURIComponent(lv)}`), _('Volume deleted')); }
   catch (e) { showToast(e.message, 'error'); }
 }
