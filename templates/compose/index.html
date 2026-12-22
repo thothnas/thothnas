@@ -378,6 +378,11 @@
             <label class="form-label">{{ _("Docker storage (data-root)") }}</label>
             <input class="form-control font-mono" id="set-docker_storage">
           </div>
+          <div class="form-group">
+            <label class="form-label">{{ _("containerd storage") }}</label>
+            <input class="form-control font-mono" id="set-containerd_storage" data-pick="dir" placeholder="/var/lib/containerd" translate="no">
+            <div class="text-muted text-sm">{{ _("Newer Docker installs keep images and containers here. Use a folder on a disk formatted as ext4, XFS, Btrfs or ZFS, not on a MergerFS pool or a network share. What's there now is copied to the new folder, and containerd waits for its disk when the NAS starts.") }}</div>
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label">{{ _("Container log max size (MB, 0 = unlimited)") }}</label>
@@ -2016,11 +2021,14 @@ async function deleteEnv(id) {
 
 // ---- Settings ----
 
-const SETTING_KEYS = ['compose_dir', 'data_dir', 'backup_dir', 'backup_max_gb', 'docker_storage', 'log_max_mb', 'pull_parallel'];
+const SETTING_KEYS = ['compose_dir', 'data_dir', 'backup_dir', 'backup_max_gb', 'docker_storage', 'containerd_storage', 'log_max_mb', 'pull_parallel'];
+
+let containerdStorage = '';  // the one in use
 
 async function loadSettings() {
   try {
     const s = await get('/compose/api/settings');
+    containerdStorage = s.containerd_current;
     SETTING_KEYS.forEach(k => { document.getElementById(`set-${k}`).value = s[k] ?? ''; });
     document.getElementById('set-live_restore').checked = s.live_restore === '1';
     document.getElementById('set-skip_local').checked = s.skip_local === '1';
@@ -2061,6 +2069,8 @@ async function saveSettings() {
 
 async function applyDocker() {
   if (!confirmAction(_('Write /etc/docker/daemon.json and restart docker? All containers restart (unless live restore is on).'))) return;
+  if (document.getElementById('set-containerd_storage').value.trim() !== containerdStorage
+      && !confirmAction(_('Move containerd to the new folder? All containers stop while its data is copied, which can take a while.'))) return;
   try {
     await put('/compose/api/settings', settingsBody());
     runTask('/compose/api/docker/apply', {}, _('Apply docker settings'), loadSettings);

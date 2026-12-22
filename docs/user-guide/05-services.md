@@ -115,7 +115,14 @@ port in use.
 - **Stats** shows each container's CPU, memory and network use.
 - **Global Env** holds values (such as a time zone) available to every stack.
 - **Settings** sets where Docker keeps its data. Point it at a data disk, since
-  images can get large.
+  images can get large. There are two folders: **Docker storage** holds volumes
+  and Docker's own files, and **containerd storage** holds the images and
+  containers on newer Docker installs. Choose a folder on a disk formatted as
+  ext4, XFS, Btrfs or ZFS for containerd, not on a MergerFS pool or a network
+  share. **Save & apply** stops the containers, copies containerd's data to the
+  new folder and starts them again. The old folder is left for you to delete
+  once everything works. From then on containerd, and Docker with it, starts
+  only when that disk is mounted.
 
 ## KVM / virtual machines
 

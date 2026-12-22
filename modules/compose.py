@@ -23,7 +23,7 @@ from tasks import start_task, run_command, task_response
 from features import Feature, container, container_name, guard_blueprint, not_on_arm32, register
 from i18n import N_, gettext as _, ngettext
 from restore import WriteTask, register_apply
-from modules import dockerpull, imageupdates, svc
+from modules import containerd, dockerpull, imageupdates, svc
 
 logger = logging.getLogger(__name__)
 compose_bp = Blueprint("compose", __name__)
@@ -130,7 +130,7 @@ OVERRIDE_NAMES = ("compose.override.yaml", "compose.override.yml",
                   "docker-compose.override.yaml", "docker-compose.override.yml")
 # Host paths never copied by app-data backups
 BACKUP_SKIP = ("/", "/etc", "/dev", "/proc", "/sys", "/run", "/var/run", "/tmp", "/boot",
-               "/usr", "/lib", "/bin", "/sbin", "/var/lib/docker")
+               "/usr", "/lib", "/bin", "/sbin", "/var/lib/docker", "/var/lib/containerd")
 
 SETTINGS_DEFAULTS = {
     "compose_dir": "/opt/stacks",
@@ -138,6 +138,8 @@ SETTINGS_DEFAULTS = {
     "backup_dir": "",
     "backup_max_gb": "1",
     "docker_storage": "/var/lib/docker",
+    # until it's set, the folder containerd is using
+    "containerd_storage": "",
     "log_max_mb": "50",
     "live_restore": "0",
     # images a scheduled job pulls at a time: fewer are less likely to be throttled
@@ -152,6 +154,7 @@ _examples_cache = {"ts": 0, "data": []}
 def _settings():
     s = dict(SETTINGS_DEFAULTS)
     s.update({k: v for k, v in get_settings("compose.").items() if v is not None})
+    s["containerd_storage"] = s["containerd_storage"] or containerd.current_root()
     return s
 
 
@@ -422,7 +425,8 @@ def index():
 @compose_bp.route("/api/settings")
 @login_required
 def get_compose_settings():
-    return jsonify(_settings())
+    # The folder saved may not have been applied yet
+    return jsonify({**_settings(), "containerd_current": containerd.current_root()})
 
 
 @compose_bp.route("/api/settings", methods=["PUT"])
@@ -431,6 +435,12 @@ def save_compose_settings():
     d = request.json or {}
     if "pull_parallel" in d and not re.fullmatch(r"[1-9]|1[0-9]|20", str(d["pull_parallel"]).strip()):
         return jsonify({"error": _("Images pulled at a time must be a number from 1 to 20")}), 400
+    if str(d.get("containerd_storage") or "").strip():
+        path = str(d["containerd_storage"]).strip()
+        err = containerd.path_error(path)
+        if err:
+            return jsonify({"error": err}), 400
+        d["containerd_storage"] = os.path.normpath(path)
     for k in SETTINGS_DEFAULTS:
         if k in d:
             v = d[k]
@@ -447,6 +457,9 @@ def apply_docker_settings():
         _daemon_config()
     except ValueError as e:
         return jsonify({"error": str(e)}), 500
+    err = containerd.move_error(_settings()["containerd_storage"])
+    if err:
+        return jsonify({"error": err}), 400
     return task_response(start_task("Apply docker settings", write_docker_settings))
 
 
@@ -470,26 +483,34 @@ def _daemon_config() -> dict:
     return cfg
 
 
+def _restart_docker(task) -> int:
+    containerd.allow_docker_start()
+    return run_command(task, ["systemctl", "restart", "docker"])
+
+
 def write_docker_settings(task) -> int:
     try:
         cfg = _daemon_config()
     except ValueError as e:
         task.write(f"{e}\n")
         return 1
+    rc, stopped = containerd.apply(task, _settings()["containerd_storage"])
+    if rc:
+        return rc
     os.makedirs(os.path.dirname(DAEMON_JSON), exist_ok=True)
     if cfg.get("data-root"):
         os.makedirs(cfg["data-root"], exist_ok=True)
     with open(DAEMON_JSON, "w") as f:
         json.dump(cfg, f, indent=2)
     task.write(f"Wrote {DAEMON_JSON}:\n{json.dumps(cfg, indent=2)}\n\n")
-    return run_command(task, ["systemctl", "restart", "docker"])
+    rc = _restart_docker(task)
+    return rc or containerd.start_containers(task, stopped)
 
 
 @compose_bp.route("/api/docker/restart", methods=["POST"])
 @login_required
 def restart_docker():
-    return task_response(start_task("Restart docker",
-                                    lambda t: run_command(t, ["systemctl", "restart", "docker"])))
+    return task_response(start_task("Restart docker", _restart_docker))
 
 
 @compose_bp.route("/api/docker/info")
@@ -2383,7 +2404,7 @@ register_apply("compose", restore_apply, "services", feature='docker')
 svc.register_paths("Compose", "/compose/", svc.paths_query("SELECT 'stack ' || name, path FROM compose_files"))
 svc.register_paths("Compose", "/compose/", svc.paths_setting(_settings, {
     "compose_dir": "stacks folder", "data_dir": "data folder", "backup_dir": "backup folder",
-    "docker_storage": "Docker storage"}, "compose."))
+    "docker_storage": "Docker storage", "containerd_storage": "containerd storage"}, "compose."))
 # Variables holding just a folder, as most do (/srv/disk1/media)
 svc.register_paths("Compose", "/compose/", svc.paths_query(
     "SELECT 'global variable ' || name, value FROM compose_env_vars WHERE scope = 'global' AND value LIKE '/%'"))

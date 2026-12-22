@@ -8396,6 +8396,27 @@ def t_d_docker(ctx):
     assert "live-restore" in ctx.read_file("/etc/docker/daemon.json")
     c.task(c.post("/compose/api/docker/restart"), timeout=300)
     assert c.get("/compose/api/docker/info")["version"]
+
+    ctx.step("move containerd's folder and back")
+    before, folder = c.get("/compose/api/settings")["containerd_storage"], f"/opt/{PREFIX}-containerd"
+    images = ctx.sh("docker image ls -q | sort")
+
+    def move(path):
+        c.ok("PUT", "/compose/api/settings", {"containerd_storage": path})
+        c.task(c.post("/compose/api/docker/apply"), timeout=900)
+
+    ctx.cleanup(ctx.sh, f"rm -rf {shlex.quote(folder)}", check=False)
+    ctx.cleanup(move, before)
+    c.put("/compose/api/settings", {"containerd_storage": "/etc/containerd"}, expect=400)
+    move(folder)
+    assert folder in ctx.sh("systemctl show -p RequiresMountsFor containerd")
+    assert f"--root {folder}" in ctx.sh("tr '\\0' ' ' < /proc/$(systemctl show -p MainPID --value containerd)/cmdline")
+    ctx.sh(f"test -e {shlex.quote(folder)}/io.containerd.metadata.v1.bolt/meta.db")
+    assert ctx.sh("docker image ls -q | sort") == images, "images lost in the move"
+    move(before)
+    assert folder not in ctx.sh("systemctl cat containerd")
+    assert ctx.sh("docker image ls -q | sort") == images, "images lost moving back"
+
     c.post("/compose/api/prune", {"target": "everything"}, expect=400)
     for target in ("containers", "networks", "volumes", "images", "builder", "images_all", "system"):
         ctx.step(f"prune {target}")

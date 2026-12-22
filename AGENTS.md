@@ -101,6 +101,10 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   follow the kernel metapackage, an optional series pin). `nvidia-container` is the
   container toolkit with Docker's nvidia runtime. A check alerts when the kernel
   that starts next has no module.
+- `modules/containerd.py`: containerd's data folder (Compose › Settings), set with
+  `--root` in a drop-in that also waits for its disk (`RequiresMountsFor`). A change
+  stops Docker, copies the data and goes back if that fails; `.thothnas-stale` marks
+  a folder whose data is an unfinished copy or was left behind.
 - `modules/metrics.py`: a thread in the server samples CPU, memory, load, network
   and disk once a minute into `metrics_samples` for the dashboard graphs
   (`static/js/charts.js`).
@@ -300,7 +304,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   it's there; recycle bins), `test_rsync.py` (job commands and checks, the rsync
   server), `test_borgbackup.py` (borg's environment, backup runs, the authorized_keys
   block for clients), `test_restic.py` (runs, retention, the REST server's drop-in),
-  `test_kvm.py` (virt-install arguments, VM names, backup jobs), `test_compose.py`
+  `test_kvm.py` (virt-install arguments, VM names, backup jobs), `test_containerd.py`
+  (moving containerd's folder, going back on failure, its drop-in), `test_compose.py`
   (stack files, placeholders, deleting a stack's folder, the global env file),
   `test_spindown.py` (Disk power and `bin/tn-spindown`'s loop), `test_diskbench.py`,
   `test_ddns.py` (what each provider is sent, when an update happens), `test_powersched.py`
