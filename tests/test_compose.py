@@ -199,6 +199,21 @@ class Routes(Base):
         with open(self.global_env) as f:
             self.assertEqual(f.read(), "TZ=Europe/Paris\n")
         self.assertEqual(stat.S_IMODE(os.stat(self.global_env).st_mode), 0o600)
+        os.remove(self.global_env)
+        modes, fdopen = [], open
+
+        def spy(path, *a, **kw):
+            f = fdopen(path, *a, **kw)
+            if str(path).startswith(self.global_env) and "w" in (a[0] if a else ""):
+                write = f.write
+                f = mock.MagicMock(wraps=f)
+                f.__enter__.return_value = f
+                f.__exit__.side_effect = lambda *x: f.close()
+                f.write.side_effect = lambda t: (modes.append(stat.S_IMODE(os.stat(path).st_mode)), write(t))
+            return f
+        with mock.patch("builtins.open", spy):
+            compose._write_global_env()
+        self.assertEqual(modes, [0o600], "root's alone before a password is in it")
         for d in ({"name": "1X"}, {"name": "A B"}, {"name": "X\n"}, {"name": "X", "value": "a\nPUID=0"},
                   {"name": "X", "value": "a\r"}):
             with self.subTest(d):

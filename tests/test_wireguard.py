@@ -489,6 +489,92 @@ class ServerTunnels(unittest.TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("outside the tunnel's network", r.get_json()["error"])
 
+    def on_system(self, up=("wg0",)):
+        """wg0 applied and running: its files in a scratch folder, commands recorded."""
+        self.dir, self.runs, self.up = support.scratch("wg-"), [], set(up)
+
+        def run(*cmd):
+            self.runs.append(cmd)
+            if cmd[:2] == ("systemctl", "stop") and not self.stuck:
+                self.up.clear()
+            return (1, "busy") if self.stuck else (0, "")
+        self.stuck = False
+        for p in (mock.patch.object(wg, "WG_DIR", self.dir), mock.patch.object(wg, "_run", side_effect=run),
+                  mock.patch.object(wg, "_is_up", side_effect=lambda i: i in self.up)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def apply(self, tid):
+        with support.db.get_db() as conn:
+            t = dict(conn.execute("SELECT * FROM wg_tunnels WHERE id = ?", (tid,)).fetchone())
+            cl = [dict(c) for c in conn.execute("SELECT * FROM wg_clients WHERE tunnel_id = ?", (tid,))]
+        self.path = os.path.join(self.dir, f"{t['interface']}.conf")
+        with open(self.path, "w") as f:
+            f.write(wg._build_server_config(t, cl))
+
+    def test_deleted_client_is_cut_off(self):
+        """Without pressing Apply, and leaving what else waits for it alone."""
+        self.on_system()
+        tid = self.add_tunnel()
+        for name, addr, k in (("lost", "10.8.0.2", K1), ("kept", "10.8.0.3", K3)):
+            self.c.post("/wireguard/api/clients", json=self.client(tid, name=name, address=addr))
+            with support.db.get_db() as conn:
+                conn.execute("UPDATE wg_clients SET public_key = ? WHERE name = ?", (k, name))
+        self.apply(tid)
+        with support.db.get_db() as conn:
+            conn.execute("UPDATE wg_tunnels SET mtu = 1300")
+            cid = conn.execute("SELECT id FROM wg_clients WHERE name = 'lost'").fetchone()["id"]
+        self.stuck = True
+        self.assertEqual(self.c.delete(f"/wireguard/api/clients/{cid}").status_code, 500)
+        self.assertEqual(len(self.c.get("/wireguard/api/clients").get_json()), 2, "still listed while it can connect")
+        self.stuck = False
+        self.assertEqual(self.c.delete(f"/wireguard/api/clients/{cid}").status_code, 200)
+        self.assertIn(("wg", "set", "wg0", "peer", K1, "remove"), self.runs)
+        with open(self.path) as f:
+            text = f.read()
+        self.assertNotIn("# lost", text)
+        self.assertIn("# kept", text)
+        self.assertIn("MTU = 1420", text, "other changes wait for Apply")
+        self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o600)
+        self.assertEqual(self.c.delete(f"/wireguard/api/clients/{cid}").status_code, 404)
+
+    def test_deleted_tunnel_is_taken_down(self):
+        self.on_system()
+        tid = self.add_tunnel()
+        self.apply(tid)
+        self.stuck = True
+        r = self.c.delete(f"/wireguard/api/tunnels/{tid}")
+        self.assertEqual((r.status_code, "busy" in r.get_json()["error"]), (500, True))
+        self.assertTrue(os.path.exists(self.path), "wg-quick needs it to try again")
+        with support.db.get_db() as conn:
+            self.assertTrue(conn.execute("SELECT 1 FROM wg_tunnels").fetchone(), "still listed while it's up")
+        self.stuck = False
+        self.assertEqual(self.c.delete(f"/wireguard/api/tunnels/{tid}").status_code, 200)
+        self.assertEqual(self.up, set())
+        self.assertIn(("systemctl", "disable", wg._unit("wg0")), self.runs)
+        self.assertFalse(os.path.exists(self.path), "its keys are gone")
+        self.assertEqual(self.c.delete(f"/wireguard/api/tunnels/{tid}").status_code, 404)
+
+    def test_renamed_tunnel_leaves_nothing_running(self):
+        self.on_system()
+        tid = self.add_tunnel()
+        self.apply(tid)
+        self.assertEqual(self.c.put(f"/wireguard/api/tunnels/{tid}", json=self.tunnel(mtu=1300)).status_code, 200)
+        self.assertEqual(self.up, {"wg0"}, "other changes don't stop it")
+        self.assertEqual(self.c.put(f"/wireguard/api/tunnels/{tid}", json=self.tunnel(interface="wg5")).status_code, 200)
+        self.assertEqual(self.up, set())
+        self.assertFalse(os.path.exists(self.path))
+
+    def test_never_applied(self):
+        """Nothing of it is on the system, so nothing is run."""
+        self.on_system(up=())
+        tid = self.add_tunnel()
+        self.c.post("/wireguard/api/clients", json=self.client(tid))
+        cid = self.c.get("/wireguard/api/clients").get_json()[0]["id"]
+        self.assertEqual(self.c.delete(f"/wireguard/api/clients/{cid}").status_code, 200)
+        self.assertEqual(self.c.delete(f"/wireguard/api/tunnels/{tid}").status_code, 200)
+        self.assertEqual(self.runs, [])
+
     def test_client_good(self):
         tid = self.add_tunnel()
         r = self.c.post("/wireguard/api/clients", json=self.client(tid, address="10.8.0.2/32, fd08::2",

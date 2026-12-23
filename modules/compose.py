@@ -247,11 +247,9 @@ def _write_global_env():
             if os.path.exists(GLOBAL_ENV_FILE):
                 os.unlink(GLOBAL_ENV_FILE)
             return
-        os.makedirs(os.path.dirname(GLOBAL_ENV_FILE), exist_ok=True)
-        with open(GLOBAL_ENV_FILE, "w") as f:
-            for r in rows:
-                f.write(f"{r['name']}={r['value'] or ''}\n")
-        os.chmod(GLOBAL_ENV_FILE, 0o600)
+        # Root's alone before anything is in it: these are often passwords
+        svc.write_file(GLOBAL_ENV_FILE, "".join(f"{r['name']}={r['value'] or ''}\n" for r in rows),
+                       0o600, makedirs=True)
     except Exception as e:
         logger.error("Cannot write %s: %s", GLOBAL_ENV_FILE, e)
 

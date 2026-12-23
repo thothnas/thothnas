@@ -40,19 +40,6 @@
 </style>
 {% endblock %}
 
-{% block topbar_actions %}
-<div class="flex gap-2">
-  <select class="form-control" style="width:auto" onchange="addStackVia(this.value); this.value=''">
-    <option value="">{{ _("Add stack…") }}</option>
-    <option value="blank">{{ _("Blank stack") }}</option>
-    <option value="example">{{ _("From example library") }}</option>
-    <option value="url">{{ _("From URL") }}</option>
-    <option value="container">{{ _("From running container") }}</option>
-    <option value="import">{{ _("Import existing folders") }}</option>
-  </select>
-</div>
-{% endblock %}
-
 {% block content %}
 <div data-tabs>
   <div class="tabs">
@@ -73,6 +60,14 @@
   <!-- Stacks -->
   <div class="tab-panel active" id="tab-stacks">
     <div class="flex gap-2 mb-3" style="flex-wrap:wrap">
+      <select class="form-control" style="width:auto" aria-label="{{ _("Add stack…") }}" onchange="addStackVia(this.value); this.value=''">
+        <option value="">{{ _("Add stack…") }}</option>
+        <option value="blank">{{ _("Blank stack") }}</option>
+        <option value="example">{{ _("From example library") }}</option>
+        <option value="url">{{ _("From URL") }}</option>
+        <option value="container">{{ _("From running container") }}</option>
+        <option value="import">{{ _("Import existing folders") }}</option>
+      </select>
       <button class="btn btn-sm btn-success" onclick="allCmd('up')"><i class="fa fa-play"></i> {{ _("Up all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="allCmd('update')"><i class="fa fa-cloud-arrow-down"></i> {{ _("Update all") }}</button>
       <button class="btn btn-sm btn-secondary" onclick="allCmd('pull')"><i class="fa fa-download"></i> {{ _("Pull all") }}</button>

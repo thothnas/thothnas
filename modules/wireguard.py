@@ -379,11 +379,14 @@ def create_tunnel():
 def update_tunnel(tunnel_id):
     d = request.json or {}
     with get_db() as conn:
-        if not conn.execute("SELECT 1 FROM wg_tunnels WHERE id = ?", (tunnel_id,)).fetchone():
-            return jsonify({"error": _("Not found")}), 404
+        old = conn.execute("SELECT interface FROM wg_tunnels WHERE id = ?", (tunnel_id,)).fetchone()
+    if not old:
+        return jsonify({"error": _("Not found")}), 404
     t, err = _clean_tunnel(d, tunnel_id)
     if err:
         return jsonify({"error": err}), 400
+    if t["interface"] != old["interface"] and (err := _remove_tunnel(old["interface"])):
+        return jsonify({"error": err}), 500
     with get_db() as conn:
         conn.execute(
             "UPDATE wg_tunnels SET name=?, interface=?, listen_port=?, address=?, dns=?, "
@@ -397,6 +400,13 @@ def update_tunnel(tunnel_id):
 @wireguard_bp.route("/api/tunnels/<int:tunnel_id>", methods=["DELETE"])
 @login_required
 def delete_tunnel(tunnel_id):
+    with get_db() as conn:
+        t = conn.execute("SELECT interface FROM wg_tunnels WHERE id = ?", (tunnel_id,)).fetchone()
+    if not t:
+        return jsonify({"error": _("Not found")}), 404
+    # Kept in the list if it's still up, or nothing here could stop it
+    if err := _remove_tunnel(t["interface"]):
+        return jsonify({"error": err}), 500
     with get_db() as conn:
         conn.execute("DELETE FROM wg_tunnels WHERE id = ?", (tunnel_id,))
     return jsonify({"ok": True})
@@ -522,6 +532,15 @@ def update_client(client_id):
 @wireguard_bp.route("/api/clients/<int:client_id>", methods=["DELETE"])
 @login_required
 def delete_client(client_id):
+    """Its key stops working right away: people delete a client because the
+    device was lost."""
+    with get_db() as conn:
+        c = conn.execute("SELECT c.public_key, t.interface FROM wg_clients c JOIN wg_tunnels t "
+                         "ON t.id = c.tunnel_id WHERE c.id = ?", (client_id,)).fetchone()
+    if not c:
+        return jsonify({"error": _("Not found")}), 404
+    if err := _drop_peer(c["interface"], c["public_key"]):
+        return jsonify({"error": err}), 500
     with get_db() as conn:
         conn.execute("DELETE FROM wg_clients WHERE id = ?", (client_id,))
     return jsonify({"ok": True})
@@ -798,16 +817,52 @@ def _stop(iface) -> tuple[int, str]:
     return rc, out
 
 
-def _remove_remote(iface) -> str:
-    """Take a connection off the system: down, kill switch off, not at boot, no file."""
+def _off_system(iface) -> str:
+    """Down, not at boot, no file."""
     out = _stop(iface)[1]
-    out += _run(CLIENT_HELPER, "killswitch-off", iface)[1]
     out += _run("systemctl", "disable", _unit(iface))[1]
     try:
         os.remove(f"{WG_DIR}/{iface}.conf")
     except FileNotFoundError:
         pass
     return out
+
+
+def _remove_remote(iface) -> str:
+    """Take a connection off the system, with its kill switch."""
+    return _off_system(iface) + _run(CLIENT_HELPER, "killswitch-off", iface)[1]
+
+
+def _remove_tunnel(iface) -> str:
+    """Take a server tunnel off the system. Returns why it's still up, or ""."""
+    if not _is_up(iface) and not os.path.exists(f"{WG_DIR}/{iface}.conf"):
+        return ""       # never applied
+    out = _stop(iface)[1]
+    if _is_up(iface):       # its file stays: wg-quick needs it to take it down
+        return out.strip() or f"{iface} is still up"
+    _off_system(iface)
+    return ""
+
+
+def _drop_peer(iface, public_key) -> str:
+    """Take one client out of a tunnel, in its file and while it runs. Only
+    that client: other changes still wait for Apply. Returns an error, or ""."""
+    path = f"{WG_DIR}/{iface}.conf"
+    try:
+        with open(path) as f:
+            text = f.read()
+    except FileNotFoundError:
+        text = ""
+    parts = re.split(r"(?m)^(?=\[)", text)
+    keep = [p for p in parts if not (p.startswith("[Peer]") and
+                                     re.search(rf"(?m)^PublicKey\s*=\s*{re.escape(public_key)}\s*$", p))]
+    if len(keep) != len(parts):
+        svc.write_file(path, "".join(keep), 0o600)
+    if _is_up(iface):
+        rc, out = _run("wg", "set", iface, "peer", public_key, "remove")
+        if rc:
+            return out.strip() or f"wg set failed (exit code {rc})"
+    return ""
 
 
 def _full_conflict(r) -> str:
