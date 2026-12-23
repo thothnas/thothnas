@@ -14,13 +14,18 @@ without root:
     python3 tests/test_disks.py
 """
 
+import glob
 import json
+import os
+import re
 import unittest
 from unittest import mock
 
 import support
 
 from modules import blockdev, disktemp, iscsi
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IQN = "iqn.2026-11.lan.nas:photos"
 
@@ -38,6 +43,55 @@ class FreeDevices(unittest.TestCase):
         {"path": "/dev/zram0", "type": "disk", "size": 1e9},
         {"path": "/dev/sr0", "type": "rom", "size": 1e9},
     ]
+
+    def setUp(self):
+        support.usb_disks(self)   # none, and not this machine's own disks
+
+    def lsblk(self, cmd, **_kw):
+        """lsblk -J as the real one: flat, without "children", unless NAME is asked for."""
+        gpt = {"type": "part", "fstype": None, "mountpoint": None, "size": 8e6}
+        tree = [{"path": "/dev/vda", "type": "disk", "size": 2e10, "children": [
+                    {"path": "/dev/vda1", "type": "part", "size": 2e10, "fstype": "ext4", "mountpoint": "/"},
+                    {**gpt, "path": "/dev/vda14", "parttype": "21686148-6449-6e6f-744e-656564454649"}]},
+                {"path": "/dev/vdd", "type": "disk", "size": 2e10, "children": [
+                    {"path": "/dev/vdd1", "type": "part", "size": 2e10, "fstype": "zfs_member"},
+                    {**gpt, "path": "/dev/vdd9", "parttype": "6A945A3B-1DD2-11B2-99A6-080020736631"}]},
+                {"path": "/dev/vde", "type": "disk", "size": 2e10}]
+        if "NAME" not in cmd[cmd.index("-o") + 1].split(","):
+            tree = [x for d in tree for x in ({k: v for k, v in d.items() if k != "children"}, *d.get("children", []))]
+        return mock.Mock(stdout=json.dumps({"blockdevices": tree}), returncode=0)
+
+    def test_disk_with_partitions(self):
+        """The system disk and a pool's were offered: RAID, LVM, LUKS and the
+        network shares would have written over them."""
+        from modules import luks
+        with mock.patch.object(blockdev.subprocess, "run", side_effect=self.lsblk), \
+                mock.patch.object(blockdev, "exported", return_value={}), \
+                support.make_app().test_request_context():
+            self.assertEqual([f["device"] for f in blockdev.free_devices()], ["/dev/vde"])
+            self.assertEqual([f["path"] for f in blockdev.share_candidates()], ["/dev/vde"])
+            self.assertEqual([f["device"] for f in luks.candidates.__wrapped__().get_json()], ["/dev/vde"])
+
+    def test_partitions_seen_by_sysfs_only(self):
+        sysdir = os.path.join(blockdev.SYS_BLOCK, "sdb", "sdb1")
+        os.makedirs(sysdir)
+        open(os.path.join(sysdir, "partition"), "w").close()
+        with mock.patch.object(blockdev, "_lsblk", return_value=[{"path": "/dev/sdb", "type": "disk", "size": 1e9}]):
+            self.assertEqual(blockdev.free_devices(), [])
+            self.assertEqual(blockdev.share_candidates(), [])
+
+    def test_every_lsblk_tree_asks_for_name(self):
+        """Without NAME, lsblk -J has no "children" (see _lsblk)."""
+        calls = 0
+        for path in glob.glob(os.path.join(ROOT, "modules", "*.py")):
+            with open(path) as f:
+                text = f.read()
+            for m in re.finditer(r'"lsblk", "-J"(.*?)"-o",\s*"([^"]*)', text, re.S):
+                calls += 1
+                if '"-d"' not in m[1] and "children" in text:
+                    with self.subTest(os.path.basename(path), columns=m[2]):
+                        self.assertIn("NAME", m[2].split(","))
+        self.assertGreater(calls, 5)
 
     def test_free(self):
         with mock.patch.object(blockdev, "_lsblk", return_value=self.TREE), \

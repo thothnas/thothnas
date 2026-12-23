@@ -5178,6 +5178,11 @@ def t_d_wipe(ctx):
                        ("wipe", {"pattern": "zero", "size_gib": 0.001})):
         res = c.post(f"/filesystems/api/{path}", {"device": root["path"], **body}, expect=400)
         assert "running system" in res.get("error", ""), f"{path}: {_short(res)}"
+    boot = next((p["path"] for d in c.get("/filesystems/api/devices") if "running system" in (d.get("busy") or "")
+                 for p in d.get("children") or [] if "needed to start" in (p.get("busy") or "")), None)
+    if boot:
+        ctx.step(f"refuse to erase the boot partition {boot}")
+        assert "needed to start" in c.post("/filesystems/api/wipefs", {"device": boot}, expect=400).get("error", "")
     dev, = spare_disks(ctx, 1)
     ctx.step("wipefs")
     _format(ctx, dev, "ext4")

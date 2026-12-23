@@ -411,7 +411,7 @@ msgstr "le délai est de 0 à 1440 minutes"
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "il a été supprimé entre-temps ; rechargez la page"
 
@@ -998,7 +998,7 @@ msgstr "non appliqué : %(options)s (les cibles doivent être des noms de groupe
 msgid "only an empty, unused device can be added"
 msgstr "seul un périphérique vide et inutilisé peut être ajouté"
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "ce périphérique n'existe pas"
 
@@ -1032,7 +1032,7 @@ msgstr "à l'extérieur du système de fichiers"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1058,7 +1058,7 @@ msgstr "le sous-volume doit être sur un système de fichiers bcachefs monté"
 msgid "unknown job kind"
 msgstr "type de tâche inconnu"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
@@ -1066,17 +1066,17 @@ msgstr[0] "%(disks)s est un disque USB. Les disques USB ne peuvent pas être ass
 msgstr[1] "%(disks)s sont des disques USB. Les disques USB ne peuvent pas être associés à d'autres disques : une connexion USB se coupe un instant de temps en temps, et l'ensemble ou le pool considère alors le disque comme défaillant. Branchez-les plutôt à l'intérieur du NAS (SATA ou NVMe)"
 msgstr[2] "%(disks)s sont des disques USB. Les disques USB ne peuvent pas être associés à d'autres disques : une connexion USB se coupe un instant de temps en temps, et l'ensemble ou le pool considère alors le disque comme défaillant. Branchez-les plutôt à l'intérieur du NAS (SATA ou NVMe)"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "%(device)s est monté sur %(path)s"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s est utilisé par %(users)s"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "%(device)s est partagé sur le réseau par %(section)s (%(what)s) ; arrêtez d'abord ce partage là-bas"
@@ -1342,7 +1342,7 @@ msgstr "un autre client a cette clé"
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "aucune clé privée n'est conservée pour ce client : sa clé publique a été collée, la clé privée n'a donc jamais quitté le client"
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "choisir un disque"
 
@@ -1680,7 +1680,7 @@ msgstr "Copiez des dossiers vers Google Drive, Dropbox, S3, Backblaze B2 et d'au
 msgid "rclone obscure failed: %(reason)s"
 msgstr "rclone obscure a échoué : %(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "nom : jusqu'à 64 lettres, chiffres, espaces, points, tirets et tirets bas"
 
@@ -1730,7 +1730,7 @@ msgstr "choisissez le stockage distant"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "sens, type de copie ou choix de notification inconnu"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "choisir un dossier existant sur le NAS"
 
@@ -1752,11 +1752,11 @@ msgstr "les options supplémentaires sont des options rclone comme --transfers=8
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "le commentaire tient sur une ligne"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "il y a déjà une tâche nommée %(name)s"
@@ -1779,7 +1779,7 @@ msgstr "les tâches %(jobs)s l'utilisent ; supprimez-les d'abord"
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "cette tâche n'existe pas"
 
@@ -1863,7 +1863,7 @@ msgstr "Impossible de créer le répertoire: %(error)s"
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1971,7 +1971,7 @@ msgstr "image requise"
 msgid "Not an image name: %(name)s"
 msgstr "Pas un nom d'image : %(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "cible requise"
 
@@ -2727,291 +2727,296 @@ msgstr "Pas un dossier"
 msgid "This folder is too large to measure here"
 msgstr "Ce dossier est trop grand pour être mesuré ici"
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
 msgstr "%(name)s contient le système en cours d'exécution (%(mount)s)"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "%(name)s est nécessaire au démarrage de ce système"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s est utilisé comme swap"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "%(name)s fait partie du pool ZFS importé %(label)s; exportez le pool d'abord"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "Utilisé par le périphérique %(kind)s %(name)s ; supprimez-le ou arrêtez-le d'abord"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "choisissez un test court ou long"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "Installez d'abord la Surveillance de l'état des disques"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "Le disque a refusé le test"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "périphérique et fstype requis"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "Système de fichiers non pris en charge : %(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "le périphérique doit commencer par /dev/"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "Étiquette : lettres, chiffres, _ . - uniquement, 16 caractères au maximum"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "les étiquettes xfs font au plus 12 caractères"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "%(device)s n'est pas un disque ou une partition"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "%(device)s non trouvé"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "Impossible de lire %(device)s"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "%(device)s n'est pas un disque, une partition ou un volume"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "%(mp)s est un montage système"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "Impossible de démonter %(mp)s : %(stderr)s. Arrêtez ce qui l'utilise et réessayez."
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "Ses entrées fstab pour %(mounts)s ont été supprimées."
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "le motif doit être zero ou random"
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "La quantité à effacer doit être un nombre positif de GiB"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s est un montage système et ne peut pas être démonté ici"
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "choisir un disque ou une partition"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "Ce disque fait partie d'un pool ZFS dont ThothNAS ne peut pas lire le nom."
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Vérifiez la grappe dont il fait partie dans Stockage › RAID."
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "Déverrouillez-le et vérifiez le système de fichiers à l'intérieur."
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "Vérifiez plutôt les volumes logiques qu'il contient."
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "un périphérique %(fstype)s"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "un périphérique sans système de fichiers"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "Il n'y a pas de vérification pour %(what)s."
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "périphérique requis"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "point de montage requis pour redimensionner xfs"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "montez d'abord le système de fichiers bcachefs, et indiquez son point de montage"
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s ne contient pas de système de fichiers ext2, ext3 ou ext4"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs ne peut pas lire %(device)s"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "l'espace réservé à root, les montages et les jours sont des nombres"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "l'espace réservé à root va de 0 à 50 pour cent"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "vérifiez tous les 0 à 16000 montages et 0 à 3650 jours (0 signifie jamais)"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "étiquette : jusqu'à 16 lettres, chiffres, points, tirets et tirets bas"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "choisissez ce qui se passe en cas d'erreur"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "tune2fs a échoué"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "les champs doivent tenir sur une ligne"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "périphérique : /dev/..., UUID=..., LABEL=..., un fichier image, hôte:/chemin ou //hôte/partage"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "le point de montage doit être un chemin absolu"
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s est un emplacement système"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "le type de système de fichiers est un seul mot, par exemple ext4"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "options : séparées par des virgules, sans espaces, p. ex. defaults,nofail"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s est un nombre"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s est 0, 1 ou 2"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "il y a déjà une entrée pour %(mountpoint)s"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "point de montage requis"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s est déjà géré sur la page %(section)s"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "l'onglet fstab a déjà une entrée pour %(mp)s"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s n'est pas un montage configuré en dehors de ThothNAS"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s est monté par %(detail)s ; modifiez-le là-bas"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s est un montage bind, qui ne peut pas être repris ; ajoutez-le dans l'onglet fstab"
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s est monté depuis %(source)s ; configurez les partages réseau sur la page Montages distants"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "il ne peut pas être repris: %(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "%(device)s sur %(mp)s a été ajouté à l'onglet fstab ; cliquez sur Appliquer là-bas pour le monter au démarrage."
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "cette ligne ne peut pas être reprise (%(err)s), elle reste donc dans /etc/fstab : %(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab a changé entre-temps ; rechargez et réessayez"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s est maintenant dans l'onglet fstab ; l'ancienne ligne est conservée en commentaire dans /etc/fstab."
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s est maintenant dans l'onglet fstab, mais son application a signalé : %(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "Rien n'a été modifié : %(reason)s"
@@ -3892,102 +3897,102 @@ msgstr "saisissez une phrase de passe ou choisissez un fichier de clé"
 msgid "no LUKS container on %(device)s"
 msgstr "aucun conteneur LUKS sur %(device)s"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "ce périphérique est utilisé ou n'est pas disponible"
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "algorithme de chiffrement inconnu"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "étiquette : jusqu'à 47 lettres, chiffres, point, tiret et tiret bas"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "verrouillez-le d'abord"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "désactivez d'abord le déverrouillage automatique"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "La clé déverrouille ce conteneur"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "La clé ne déverrouille pas ce conteneur"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "la clé actuelle ne déverrouille pas ce conteneur"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "c'est la dernière clé ; le conteneur ne pourrait plus jamais être déverrouillé"
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "cette clé ne déverrouille pas ce conteneur"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "choisir un emplacement de clé"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "cet emplacement n'est pas utilisé"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "choisissez un fichier de sauvegarde d'en-tête"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s n'est pas une sauvegarde d'en-tête LUKS"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "la sauvegarde est celle du conteneur %(backup)s, mais %(device)s est %(uuid)s ; cochez « Forcer » pour l'écrire quand même"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "la sauvegarde est celle du conteneur %(backup)s, mais %(device)s n'est pas lisible ; cochez « Forcer » pour l'écrire quand même"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "le déverrouillage automatique est déjà activé"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "méthode inconnue"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "saisissez l'URL du serveur Tang, p. ex. http://tang.example:7500"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "ce système n'a pas de TPM2"
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "UUID incorrect"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "le déverrouillage automatique n'est pas activé pour ce conteneur"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "le déverrouillage automatique détient la dernière clé ; ajoutez d'abord une phrase de passe"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "impossible de supprimer la clé de déverrouillage automatique : %(reason)s"
@@ -7603,7 +7608,7 @@ msgstr "une règle ne peut pas se terminer par /* ; terminez plutôt un dossier 
 msgid "unknown command"
 msgstr "commande inconnue"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "ce lecteur n'existe pas"
 
@@ -8387,31 +8392,31 @@ msgstr "Branchez une clé ou un disque USB et un dossier y est copié automatiqu
 msgid "the USB ports"
 msgstr "les ports USB"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "choisissez le lecteur (branchez-le pour le voir dans la liste)"
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "sens ou choix de notification inconnu"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "choisissez un dossier sur le NAS, pas sur le lecteur"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "le dossier sur le lecteur est un chemin à l'intérieur de celui-ci, comme Backups/NAS"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "branchez d'abord le lecteur"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "cette page n'a pas monté ce lecteur ; démontez-le dans Stockage › Systèmes de fichiers"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "impossible de le démonter : %(reason)s"

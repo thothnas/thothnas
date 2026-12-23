@@ -169,7 +169,7 @@
               <td translate="no">{{ l.job_name }}</td>
               <td class="text-sm">{{ l.started_at }}</td>
               <td class="text-sm text-muted">
-                {% if l.finished_at %}{{ l.finished_at }}{% else %}—{% endif %}
+                {{ l.duration or "—" }}
               </td>
               <td>
                 {% if l.stopped %}
@@ -729,7 +729,7 @@ async function loadLogs() {
   tbody.innerHTML = logs.map(l => `<tr>
     <td translate="no">${esc(l.job_name)}</td>
     <td class="text-sm">${esc(l.started_at)}</td>
-    <td class="text-sm text-muted">${esc(l.finished_at || '—')}</td>
+    <td class="text-sm text-muted">${esc(l.duration || '—')}</td>
     <td>${l.stopped ? `<span class="badge badge-warning" title="${esc(_('Exit code {rc}', { rc: l.exit_code }))}">${esc(_('Stopped'))}</span>`
       : l.exit_code === 0 ? '<span class="badge badge-success">0</span>'
       : l.exit_code !== null ? `<span class="badge badge-danger">${l.exit_code}</span>`

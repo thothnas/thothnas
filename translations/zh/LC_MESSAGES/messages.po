@@ -411,7 +411,7 @@ msgstr "延迟为 0 到 1440 分钟"
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "它在此期间已被删除；请重新加载页面"
 
@@ -992,7 +992,7 @@ msgstr "未应用：%(options)s（目标必须是已有的组名）"
 msgid "only an empty, unused device can be added"
 msgstr "只能添加空的、未使用的设备"
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "没有这个设备"
 
@@ -1026,7 +1026,7 @@ msgstr "在文件系统之外"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1052,23 +1052,23 @@ msgstr "子卷必须位于已挂载的 bcachefs 文件系统上"
 msgid "unknown job kind"
 msgstr "未知的作业类型"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
 msgstr[0] "%(disks)s 是 USB 磁盘。USB 磁盘不能与其他磁盘组合使用：USB 连接时常会短暂断开，阵列或存储池随即会把该磁盘视为故障。请改为将其接在 NAS 内部（SATA 或 NVMe）"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "%(device)s 挂载在 %(path)s"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s 正被 %(users)s 使用"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "%(device)s 正由“%(section)s”通过网络共享（%(what)s）；请先在那里停止共享"
@@ -1334,7 +1334,7 @@ msgstr "另一个客户端已在使用该密钥"
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "此客户端没有保存私钥：它的公钥是粘贴进来的，所以私钥从未离开过客户端"
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "请选择一个磁盘"
 
@@ -1672,7 +1672,7 @@ msgstr "在 Google Drive、Dropbox、S3、Backblaze B2 等云存储与本机之�
 msgid "rclone obscure failed: %(reason)s"
 msgstr "rclone obscure 失败：%(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "名称：最多 64 个字母、数字、空格、点、连字符和下划线"
 
@@ -1722,7 +1722,7 @@ msgstr "请选择远程存储"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "未知的方向、复制类型或通知选项"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "选择 NAS 上已有的文件夹"
 
@@ -1744,11 +1744,11 @@ msgstr "额外选项是 rclone 选项，例如 --transfers=8（不能是 --confi
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "注释只能有一行"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "已经有名为 %(name)s 的作业"
@@ -1771,7 +1771,7 @@ msgstr "作业 %(jobs)s 正在使用它；请先删除它们"
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "没有这个作业"
 
@@ -1853,7 +1853,7 @@ msgstr "无法创建目录 : %(error)s"
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1961,7 +1961,7 @@ msgstr "需要镜像"
 msgid "Not an image name: %(name)s"
 msgstr "不是镜像名称：%(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "需要的目标"
 
@@ -2717,291 +2717,296 @@ msgstr "不是文件夹"
 msgid "This folder is too large to measure here"
 msgstr "此文件夹太大，无法在这里计算大小"
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
 msgstr "%(name)s 存放着正在运行的系统（%(mount)s）"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "启动此系统需要 %(name)s"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s 正被用作交换空间"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "%(name)s 属于已导入的 ZFS 存储池 %(label)s；请先导出该存储池"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "正被 %(kind)s 设备 %(name)s 使用；请先移除或停止它"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "请选择简短测试或长时间测试"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "请先安装“磁盘健康监测”"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "磁盘拒绝了该测试"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "需要设备和文件系统类型"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "不支持的文件系统：%(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "设备必须以 /dev/ 开头"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "标签：只能包含字母、数字、_ . -，最多 16 个字符"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "xfs 标签最多为 12 个字符"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "%(device)s 不是一个磁盘或分区"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "%(device)s 未找到"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "无法读取 %(device)s"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "%(device)s 不是磁盘、分区或卷"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "%(mp)s 是系统挂载"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "无法卸载 %(mp)s：%(stderr)s。请停止正在使用它的程序后再试。"
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "已删除它在 %(mounts)s 的 fstab 条目。"
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "模式必须是 zero 或 random"
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "要擦除的容量必须是正数（GiB）"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s 是一个系统挂载, 不能在此卸载"
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "选择磁盘或分区"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "此磁盘属于一个 ThothNAS 无法读取名称的 ZFS 存储池。"
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "请在 存储 › RAID 中检查它所属的阵列。"
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "请先解锁，再检查其中的文件系统。"
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "请改为检查其上的逻辑卷。"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "一个 %(fstype)s 设备"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "没有文件系统的设备"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "没有针对 %(what)s 的检查。"
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "需要设备"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "xfs 调整大小所需的挂载点"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "请先挂载 bcachefs 文件系统，并给出它的挂载点"
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s 上没有 ext2、ext3 或 ext4 文件系统"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs 无法读取 %(device)s"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "为 root 保留的空间、挂载次数和天数必须是数字"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "为 root 保留的空间为 0% 到 50%"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "检查间隔为 0 到 16000 次挂载、0 到 3650 天（0 表示从不）"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "标签：最多 16 个字母、数字、点、连字符和下划线"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "请选择出错时的处理方式"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "tune2fs 失败"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "字段必须在同一行中"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "设备：/dev/...、UUID=...、LABEL=...、映像文件、host:/path 或 //host/share"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "挂载点必须是绝对路径"
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s 是系统位置"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "文件系统类型是一个单词，例如 ext4"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "选项：用逗号分隔，不带空格，例如 defaults,nofail"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s 是数字"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s 为 0、1 或 2"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "已经有 %(mountpoint)s 的条目"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "需要挂载点"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s 已在 %(section)s 页面上管理"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "fstab 标签页中已有 %(mp)s 的条目"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s 不是在 ThothNAS 之外设置的挂载"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s 由 %(detail)s 挂载；请在那里修改"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s 是绑定挂载（bind mount），无法接管；请在 fstab 标签页中添加"
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s 从 %(source)s 挂载；请在“远程挂载”页面设置网络共享"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "无法接管：%(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "已将 %(mp)s 上的 %(device)s 添加到 fstab 标签页；在那里点击“应用”即可在启动时挂载。"
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "这一行无法接管（%(err)s），所以它留在 /etc/fstab 中：%(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab 在此期间已更改；请重新加载后再试"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s 现在已在 fstab 标签页中；旧的那一行以注释形式保留在 /etc/fstab 中。"
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s 现在已在 fstab 标签页中，但应用时报告：%(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "没有做任何更改：%(reason)s"
@@ -3878,102 +3883,102 @@ msgstr "请输入密码短语或选择密钥文件"
 msgid "no LUKS container on %(device)s"
 msgstr "%(device)s 上没有 LUKS 容器"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "该设备正在使用或不可用"
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "未知的加密算法"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "标签：最多 47 个字母、数字、点、连字符和下划线"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "请先锁定它"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "先关闭自动解锁"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "此密钥可解锁此容器"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "此密钥无法解锁该容器"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "当前密钥无法解锁此容器"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "这是最后一个密钥；删除后容器将再也无法解锁"
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "该密钥无法解锁此容器"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "选择一个密钥槽"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "该槽未被使用"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "请选择头部备份文件"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s 不是 LUKS 头部备份"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "备份属于容器 %(backup)s，但 %(device)s 是 %(uuid)s；勾选“强制”仍然写入"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "备份属于容器 %(backup)s，但 %(device)s 无法读取；勾选“强制”仍然写入"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "自动解锁已经打开"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "未知的方法"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "请输入 Tang 服务器 URL，例如 http://tang.example:7500"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "该系统没有TPM2"
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "UUID 有误"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "那个容器没有开启自动解锁"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "自动解锁持有最后一个密钥；请先添加密码短语"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "无法删除自动解锁密钥 : %(reason)s"
@@ -7587,7 +7592,7 @@ msgstr "规则不能以 /* 结尾；文件夹请改为以 / 结尾"
 msgid "unknown command"
 msgstr "未知的命令"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "没有这样的驱动器"
 
@@ -8371,31 +8376,31 @@ msgstr "插入 USB 驱动器后，一个文件夹会自动复制过去，完成�
 msgid "the USB ports"
 msgstr "USB 端口"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "请选择驱动器（插入后才会出现在列表中）"
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "未知的方向或通知选项"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "请选择 NAS 上的文件夹，而不是驱动器上的"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "驱动器上的文件夹是它内部的路径，例如 Backups/NAS"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "先插入驱动器"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "这个驱动器不是由本页面挂载的；请在“存储 › 文件系统”中卸载它"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "无法卸载：%(reason)s"

@@ -411,7 +411,7 @@ msgstr "遅延は 0〜1440 分です"
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "その間に削除されました。ページを再読み込みしてください"
 
@@ -992,7 +992,7 @@ msgstr "適用されていません: %(options)s（ターゲットは既存の�
 msgid "only an empty, unused device can be added"
 msgstr "追加できるのは、空で使われていないデバイスだけです"
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "そのようなデバイスはありません"
 
@@ -1026,7 +1026,7 @@ msgstr "ファイルシステムの外です"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1052,23 +1052,23 @@ msgstr "サブボリュームはマウント済みの bcachefs ファイルシ�
 msgid "unknown job kind"
 msgstr "不明なジョブの種類です"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
 msgstr[0] "%(disks)s は USB ディスクです。USB ディスクは他のディスクと組み合わせられません。USB 接続はときどき一瞬切れるため、アレイやプールがそのディスクを故障と見なしてしまいます。代わりに NAS の内部（SATA または NVMe）に接続してください"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "%(device)s は %(path)s にマウントされています"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s は %(users)s が使用中です"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "%(device)s は %(section)s によってネットワークで共有されています（%(what)s）。先にそちらで共有を止めてください"
@@ -1334,7 +1334,7 @@ msgstr "別のクライアントがその鍵を使っています"
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "このクライアントの秘密鍵は保存されていません。公開鍵が貼り付けられたので、秘密鍵はクライアントから出ていません"
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "ディスクを選んでください"
 
@@ -1672,7 +1672,7 @@ msgstr "フォルダーを Google Drive、Dropbox、S3、Backblaze B2 などの�
 msgid "rclone obscure failed: %(reason)s"
 msgstr "rclone obscure に失敗しました: %(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "名前: 64 文字までの英字、数字、空白、ドット、ハイフン、アンダースコア"
 
@@ -1722,7 +1722,7 @@ msgstr "リモートを選んでください"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "不明な方向、コピーの種類、または通知の選択です"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "NAS 上の既存のフォルダーを選んでください"
 
@@ -1744,11 +1744,11 @@ msgstr "追加オプションは --transfers=8 のような rclone のオプシ�
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "コメントは 1 行です"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "%(name)s という名前のジョブはすでにあります"
@@ -1771,7 +1771,7 @@ msgstr "ジョブ %(jobs)s が使っています。先にそれらを削除し�
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "そのようなジョブはありません"
 
@@ -1853,7 +1853,7 @@ msgstr "ディレクトリーを作成できませんでした: %(error)s"
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1961,7 +1961,7 @@ msgstr "イメージが必要です"
 msgid "Not an image name: %(name)s"
 msgstr "イメージ名ではありません: %(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "ターゲットが必要です"
 
@@ -2717,291 +2717,296 @@ msgstr "フォルダーではありません"
 msgid "This folder is too large to measure here"
 msgstr "このフォルダーは大きすぎて、ここでは測れません"
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
 msgstr "%(name)s には実行中のシステム（%(mount)s）があります"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "%(name)s はこのシステムの起動に必要です"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s はスワップとして使用中です"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "%(name)s はインポート済みの ZFS プール %(label)s の一部です。先にプールをエクスポートしてください"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "%(kind)s デバイス %(name)s が使っています。先にそれを削除するか停止してください"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "短時間テストか長時間テストを選んでください"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "先に「ディスクの健康状態の監視」をインストールしてください"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "ディスクがテストを拒否しました"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "デバイスとファイルシステムの種類が必要です"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "未サポートのファイルシステム: %(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "デバイスは /dev/ で始まる必要があります"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "ラベル: 英字、数字、_ . - のみで 16 文字まで"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "xfs のラベルは 12 文字までです"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "%(device)s はディスクでもパーティションでもありません"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "%(device)s が見つかりません"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "%(device)s を読み取れませんでした"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "%(device)s はディスク、パーティション、ボリュームのいずれでもありません"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "%(mp)s はシステムのマウントです"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "%(mp)s をアンマウントできませんでした: %(stderr)s。使っているものを止めてからもう一度お試しください。"
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "%(mounts)s の fstab エントリーを削除しました。"
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "パターンは zero か random です"
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "消去する量は正の GiB 数で指定してください"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s はシステムのマウントなので、ここではアンマウントできません"
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "ディスクかパーティションを選んでください"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "このディスクは、ThothNAS が名前を読み取れない ZFS プールの一部です。"
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "所属するアレイを「ストレージ › RAID」で確認してください。"
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "ロックを解除して、中のファイルシステムをチェックしてください。"
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "代わりにその上の論理ボリュームを確認してください。"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "%(fstype)s デバイス"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "ファイルシステムのないデバイス"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "%(what)s のチェックはありません。"
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "デバイスが必要です"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "xfs のサイズ変更にはマウントポイントが必要です"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "先に bcachefs ファイルシステムをマウントし、そのマウントポイントを指定してください"
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s には ext2、ext3、ext4 のファイルシステムがありません"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs が %(device)s を読み取れません"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "root 用に確保する領域、マウント回数、日数は数値で入力してください"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "root 用に確保する領域は 0〜50 パーセントです"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "確認の間隔はマウント 0〜16000 回、0〜3650 日にしてください（0 は確認しない）"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "ラベル: 英数字、ドット、ハイフン、アンダースコアで 16 文字まで"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "エラー時の動作を選んでください"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "tune2fs が失敗しました"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "各項目は 1 行で入力してください"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "デバイス: /dev/...、UUID=...、LABEL=...、イメージファイル、host:/path、//host/share"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "マウントポイントは絶対パスにしてください"
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s はシステムの場所です"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "ファイルシステムの種類は ext4 のような 1 語です"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "オプション: 空白なしのカンマ区切り（例: defaults,nofail）"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s は数値です"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s は 0、1、2 のいずれかです"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "%(mountpoint)s のエントリーはすでにあります"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "マウントポイントが必要です"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s はすでに「%(section)s」ページで管理されています"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "fstab タブにはすでに %(mp)s のエントリーがあります"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s は ThothNAS 以外で設定されたマウントではありません"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s は %(detail)s がマウントしています。そちらで変更してください"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s はバインドマウントなので引き継げません。fstab タブで追加してください"
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s は %(source)s からマウントされています。ネットワーク共有は「リモートマウント」ページで設定してください"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "引き継げません: %(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "%(mp)s の %(device)s を fstab タブに追加しました。起動時にマウントするには、そこで「適用」してください。"
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "この行は引き継げない（%(err)s）ため、/etc/fstab に残ります: %(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "その間に /etc/fstab が変更されました。再読み込みしてもう一度お試しください"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s は fstab タブに移りました。古い行はコメントとして /etc/fstab に残っています。"
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s は fstab タブに移りましたが、適用時に次の報告がありました: %(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "何も変更されませんでした: %(reason)s"
@@ -3878,102 +3883,102 @@ msgstr "パスフレーズを入力するか、鍵ファイルを選んでくだ
 msgid "no LUKS container on %(device)s"
 msgstr "%(device)s に LUKS コンテナはありません"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "そのデバイスは使用中か、使えません"
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "不明な暗号方式です"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "ラベル: 47 文字までの英字、数字、ドット、ハイフン、アンダースコア"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "先にロックしてください"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "先に自動解除をオフにしてください"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "この鍵でこのコンテナーのロックを解除します"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "その鍵ではこのコンテナのロックを解除できません"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "現在の鍵ではこのコンテナのロックを解除できません"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "それは最後の鍵です。コンテナのロックを二度と解除できなくなります"
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "その鍵ではこのコンテナのロックを解除できません"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "キースロットを選んでください"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "そのスロットは使われていません"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "ヘッダーのバックアップファイルを選んでください"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s は LUKS ヘッダーのバックアップではありません"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "このバックアップはコンテナ %(backup)s のものですが、%(device)s は %(uuid)s です。それでも書き込むには「強制」にチェックを入れてください"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "このバックアップはコンテナ %(backup)s のものですが、%(device)s を読み取れません。それでも書き込むには「強制」にチェックを入れてください"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "自動解除はすでにオンです"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "不明な方法です"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "Tang サーバーの URL を入力してください（例: http://tang.example:7500）"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "このシステムには TPM2 がありません"
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "UUID が正しくありません"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "そのコンテナでは自動解除はオンになっていません"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "自動解除が最後の鍵を持っています。先にパスフレーズを追加してください"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "自動解除の鍵を削除できませんでした: %(reason)s"
@@ -7587,7 +7592,7 @@ msgstr "ルールを /* で終えることはできません。フォルダー�
 msgid "unknown command"
 msgstr "不明なコマンドです"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "そのようなドライブはありません"
 
@@ -8371,31 +8376,31 @@ msgstr "USB ドライブを接続すると、フォルダーが自動でコピ�
 msgid "the USB ports"
 msgstr "USB ポート"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "ドライブを選んでください（接続すると一覧に表示されます）"
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "不明な方向または通知の選択です"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "ドライブ上ではなく、NAS 上のフォルダーを選んでください"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "ドライブ上のフォルダーは、Backups/NAS のようなドライブ内のパスです"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "先にドライブを接続してください"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "このドライブはこのページでマウントしたものではありません。「ストレージ › ファイルシステム」でアンマウントしてください"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "アンマウントできませんでした: %(reason)s"

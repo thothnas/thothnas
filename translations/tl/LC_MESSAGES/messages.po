@@ -411,7 +411,7 @@ msgstr "ang pagkaantala ay 0 hanggang 1440 minuto"
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "ito ay inalis sa pamamagitan ng tank habang ginagawa ito; muling ikarga ang pahina"
 
@@ -995,7 +995,7 @@ msgstr "hindi ikinapit: %(options)s (ang mga tal ay dapat na umiiral na mga pang
 msgid "only an empty, unused device can be added"
 msgstr "Tanging isang walang laman, hindi ginagamit na aparato ang maaaring idagdag"
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "walang gayong aparato"
 
@@ -1029,7 +1029,7 @@ msgstr "sa labas ng talaksangsystem"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1055,24 +1055,24 @@ msgstr "ang subvolume ay dapat nasa isang naka-install na bcachefs filesystem"
 msgid "unknown job kind"
 msgstr "uri ng trabaho na hindi pa natutuklasan"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
 msgstr[0] "Ang %(disks)s ay USB disk. Hindi maaaring pagsamahin ang mga USB disk sa ibang disk: paminsan-minsang napuputol sandali ang koneksyon ng USB, at itinuturing ng array o pool na sira ang disk. Sa halip, ikabit ito sa loob ng NAS (SATA o NVMe)"
 msgstr[1] "Ang %(disks)s ay USB disk. Hindi maaaring pagsamahin ang mga USB disk sa ibang disk: paminsan-minsang napuputol sandali ang koneksyon ng USB, at itinuturing ng array o pool na sira ang disk. Sa halip, ikabit ito sa loob ng NAS (SATA o NVMe)"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "Ang %(device)s ay naka-set sa %(path)s"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s ay ginagamit ng %(users)s"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "Ibinabahagi ng %(section)s ang %(device)s sa network (%(what)s); ihinto muna ang pagbabahagi doon"
@@ -1338,7 +1338,7 @@ msgstr "ang isa pang kliyente ang may gayong susi"
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "walang pribadong susi ang iniingatan para sa kliyenteng ito: ang susi nito sa publiko ay inilakip, kaya ang pribadong susi ay hindi kailanman umalis sa kliyente"
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "Pumili ng disk"
 
@@ -1676,7 +1676,7 @@ msgstr "Kopya ng mga folder sa Google Drive, Dropbox, S3, Backblaze B2 at iba pa
 msgid "rclone obscure failed: %(reason)s"
 msgstr "Bigo ang rclone foul: %(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "Pangalan: hanggang 64 na titik, numero, espasyo, tuldok, gatlang at nagbibigay diin"
 
@@ -1726,7 +1726,7 @@ msgstr "Piliin ang remote"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "Di-kilalang direksiyon, uri ng kopya o pagpili ng notasyon"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "Pumili ng isang nakatayo nang folder sa NAS"
 
@@ -1748,11 +1748,11 @@ msgstr "Ang mga ekstrang opsyon ay rclone opsyon tulad ng --transfers =8 (hindi 
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "ang komento ay isang linya"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "may trabaho na na nagngangalang %(name)s"
@@ -1775,7 +1775,7 @@ msgstr "ang mga trabahong %(jobs)s gamitin ito; i-delete muna ang mga ito"
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "walang gayong trabaho"
 
@@ -1858,7 +1858,7 @@ msgstr "Hindi malikha ang directory: %(error)s"
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1966,7 +1966,7 @@ msgstr "kailangan ng image"
 msgid "Not an image name: %(name)s"
 msgstr "Hindi pangalan ng imahen: %(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "kailangan ang target"
 
@@ -2722,291 +2722,296 @@ msgstr "Hindi isang folder"
 msgid "This folder is too large to measure here"
 msgstr "Ang folder na ito ay napakalaki upang sukatin dito"
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
-msgstr "Ang %(name)s ay humahawak ng sistemang running system ( %(mount)s )"
+msgstr "Nasa %(name)s ang tumatakbong sistema (%(mount)s)"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "Kailangan ang %(name)s para simulan ang sistemang ito"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s ang ginagamit na pamalit"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "Ang %(name)s ay bahagi ng inangkat na ZFS pool %(label)s; ang pagluwas muna ng pool"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "Ginagamit ng %(kind)s device %(name)s; tanggalin o itigil na unang-unang"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "pumili ng maikli o mahabang test"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "I-install muna ang Pagsubaybay sa kalusugan ng disk"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "Tinanggihan ng disk ang test"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "kailangan ang kagamitan at fstype"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "Hindi suportadong talaksansystem: %(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "Kailangang magsimula ang aparato sa /dev /"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "Label: mga titik, numero, _. - lamang, hanggang 16 na karakter"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "Ang mga etiketa ng xfs ay nasa karamihang 12 karakter"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "Ang %(device)s ay hindi isang disk o partisyon"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "Hindi nahanap ang %(device)s"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "Hindi mabasa ang %(device)s"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "Ang %(device)s ay hindi isang disk, partikulong o tomo"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "Ang %(mp)s ay isang sistemang paakyat"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "Hindi mai-unmount ang %(mp)s: %(stderr)s. Ihinto kung ano ang ginagamit ito at subukan muli."
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "Tinanggal ang fstab entry nito para sa %(mounts)s."
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "ang disenyo ay dapat na sero o ala-ala"
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "Ang dami na buburahin ay dapat positibong bilang ng GiB"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "Ang %(target)s ay isang sistemang paakyat at hindi maaaring i-unmount dito"
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "pumili ng disk o partisyon"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "Ang disk na ito ay bahagi ng isang pool ng ZFS na walang pangalang ThothNAS na mababasa."
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Tingnan ang array na pag-aari nito sa Storage › RAID."
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "Buksan ito at tingnan ang filesystem sa loob."
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "Sa halip ay tingnan ang makatuwirang mga tomo rito."
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "isang %(fstype)s device"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "isang aparato na walang filesystem"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "Walang tseke para sa %(what)s."
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "kailangan ang aparato"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "Kailangan ang pag-aayos ng xfs"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "Itaas ang bcachefs filesystem muna, at ibigay ang mount point nito"
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "walang ext2, ext3 o ext4 na filesystem ang %(device)s"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "hindi mabasa ng tune2fs ang %(device)s"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "dapat mga numero ang espasyo para sa root, mga pag-mount at mga araw"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "0 hanggang 50 porsiyento ang espasyong nakalaan sa root"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "suriin tuwing 0 hanggang 16000 pag-mount at 0 hanggang 3650 araw (hindi kailanman ang ibig sabihin ng 0)"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "label: hanggang 16 na titik, numero, tuldok, gitling at underscore"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "piliin kung ano ang mangyayari kapag may error"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "nabigo ang tune2fs"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "dapat na nasa iisang linya"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "device: /dev/... , UUD=..., LABEL=..., isang talaksang imahe, host: /path o / /host/share"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "ang tuktok na bahagi ay dapat na maging isang lubos na landas"
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "Ang %(mp)s ay isang lokasyon ng sistema"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "Ang filesystem type ay isang salitang pang-isahan, e.g. ext4"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "Mga opsyon: comma-breated, walang puwang, e.g. defaults,nofail"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s ay isang numero"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "Ang %(k)s ay 0, 1 o 2"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "Meron nang entry para sa %(mountpoint)s"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "Kailangan ang pag-akyat"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s ay na-serialize na sa pahinang %(section)s"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "Ang fstab tab ay mayroon nang entry para sa %(mp)s"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s ay hindi isang bundok na itinayo sa labas ng ThothNAS"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "Ang %(mp)s ay ini-ere ng %(detail)s; baguhin ito doon"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "Ang %(mp)s ay isang nakabigkis na bundok, na hindi maaaring hawakan; idagdag sa fstab tab"
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "Ang %(mp)s ay naka-set mula sa %(source)s; ang set network ay nag-eebolb sa extrench mounts page"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "Hindi ito maaaring sakupin: %(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "Idagdag ang %(device)s sa %(mp)s sa fstab tab; Pahiran doon upang i-road sa boboin."
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "Ang linyang ito ay hindi maaaring kunin sa (%(err)s), kaya ito ay nananatili sa /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "Ang /etc/fstab ay nagbago ng mean samantalang; muling nagkarga at sumubok muli"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "Ang %(mp)s ay nasa tab ngayon ng fstab; ang lumang linya ay iniingatan sa /etc/fstab bilang komento."
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "Ang %(mp)s ay nasa tab ngayon ng fstab, ngunit ang pagkakapit nito ay nag-ulat: %(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "Walang binago: %(reason)s"
@@ -3885,102 +3890,102 @@ msgstr "Pumasok sa pasprase o pumili ng talaksang susi"
 msgid "no LUKS container on %(device)s"
 msgstr "walang LUKS container sa %(device)s"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "na ginagamit o hindi magagamit"
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "di-kilalang repher"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "Pangalan: hanggang 47 titik, numero, tuldok, gatlang at bigyang diin"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "Ipinid ito muna"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "patayin muna ang auto-unlock"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "Binubuksan ng susi ang lalagyang ito"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "Hindi binubuksan ng susi ang lalagyang ito"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "hindi binubuksan ng kasalukuyang susi ang lalagyang ito"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "iyan ang huling susi; ang sisidlan ay hindi na maaaring buksan pang muli"
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "na hindi binubuksan ng susi ang lalagyang ito"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "Pumili ng susing slot"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "na ang slot ay hindi ginagamit"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "Pumili ng talaksang backup na header"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s ay hindi isang head-up ng LUKS"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "Ang backup ay para sa container %(backup)s, ngunit ang %(device)s ay %(uuid)s; ang Cleck Force upang isulat ito sa paano man"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "Ang backup ay para sa container %(backup)s, ngunit ang %(device)s ay hindi mabasa; ang Cick Force upang isulat ito sa paano man"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "Naka-unlock na ang auto-unlock"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "di-kilalang paraan"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "Pumasok sa Tang server URL, e.g. http://tang.example:7500"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "Ang sistemang ito ay walang TPM2"
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "Masamang UUID"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "Walang auto-unlock para sa lalagyang iyon"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "Ang auto-unlock ang humahawak ng huling susi; magdagdag muna ng passprase"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "Hindi matanggal ang auto-unlock key: %(reason)s"
@@ -7595,7 +7600,7 @@ msgstr "Ang isang tuntunin ay hindi maaaring magtapos sa /* ; wakasan ang isang 
 msgid "unknown command"
 msgstr "di kilalang utos"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "walang ganitong drive"
 
@@ -8379,31 +8384,31 @@ msgstr "Plug sa isang USB drive at isang folder ay kinokopya dito sa sarili, pag
 msgid "the USB ports"
 msgstr "ang mga USB port"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "Piliin ang drive (plugging ito upang makita ito sa talaan)"
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "Di-alam na direksiyon o lugar na hindi tiyak ang lokasyon"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "Pumili ng folder sa NAS, hindi sa drive"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "Ang folder na nasa drive ay isang landas sa loob nito, tulad ng Backups/NAS"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "Patuluin ang drive sa una"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "Hindi pa nai-express ng pahinang ito ang drive; kung walang tumba sa Storage › Filesystems"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "Hindi ma-unmount: %(reason)s"

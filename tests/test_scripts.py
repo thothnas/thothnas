@@ -54,5 +54,16 @@ class ScriptFiles(unittest.TestCase):
         self.assertEqual(self.mode(path), 0o700)
 
 
+class RunHistory(unittest.TestCase):
+    def test_duration(self):
+        for start, end, shown, took in (
+                ("2026-12-23 00:28:14.419627", "2026-12-23 00:28:14.421992", "2026-12-23 00:28:14", "0:00:00"),
+                ("2026-12-23 00:28:14", "2026-12-23 01:30:19.8", "2026-12-23 00:28:14", "1:02:06"),
+                ("2026-12-23 00:28:14", None, "2026-12-23 00:28:14", "")):
+            with self.subTest(end):
+                r = scripts._log_row({"started_at": start, "finished_at": end})
+                self.assertEqual((r["started_at"], r["duration"]), (shown, took))
+
+
 if __name__ == "__main__":
     unittest.main()

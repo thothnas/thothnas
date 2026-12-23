@@ -325,33 +325,9 @@ def list_containers():
 @login_required
 def candidates():
     """Disks and partitions with nothing on them that could hold a container."""
-    rc, out, _x = _run("lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,MODEL,FSTYPE,MOUNTPOINT,RO,PKNAME")
-    try:
-        devs = json.loads(out).get("blockdevices", [])
-    except ValueError:
-        return jsonify([])
-    result = []
     from modules import blockdev
-    shared = blockdev.exported()
-
-    def walk(dev, parent_busy=False):
-        children = dev.get("children") or []
-        busy = bool(dev.get("fstype") or dev.get("mountpoint")) or any(c.get("type") == "crypt" for c in children)
-        name = os.path.basename(os.path.realpath(dev["path"]))
-        holders = os.listdir(f"/sys/class/block/{name}/holders") if os.path.isdir(f"/sys/class/block/{name}/holders") else []
-        usable = (dev.get("type") in ("disk", "part", "raid1", "raid5", "raid6", "raid10", "lvm")
-                  and not busy and not holders and not children and not str(dev.get("ro")) in ("1", "True", "true")
-                  and not name.startswith(("zram", "loop", "zd", "sr")) and name not in shared)
-        if usable:
-            desc = f"{dev['path']} · {int(dev.get('size') or 0) / 1e9:.1f} GB"
-            if dev.get("model"):
-                desc += f" · {dev['model'].strip()}"
-            result.append({"device": dev["path"], "description": desc})
-        for c in children:
-            walk(c)
-    for d in devs:
-        walk(d)
-    return jsonify(sorted(result, key=lambda r: r["device"]))
+    return jsonify([{"device": d["device"], "description": d["description"]} for d in
+                    blockdev.free_devices(("disk", "part", "raid1", "raid5", "raid6", "raid10", "lvm"))])
 
 
 @luks_bp.route("/api/details")

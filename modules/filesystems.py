@@ -33,15 +33,19 @@ def _run(*args, timeout=30, input=None) -> dict:
     return {"ok": rc == 0, "stdout": out.strip(), "stderr": err.strip(), "rc": rc}
 
 
-def _lsblk(device: str = "") -> list:
+def _tree(device: str = "") -> list:
     r = _run("lsblk", "-J", "-o", "NAME,PATH,SIZE,TYPE,FSTYPE,MOUNTPOINT,MOUNTPOINTS,LABEL,UUID,MODEL,VENDOR,"
-             "SERIAL,HOTPLUG,RM,RO,STATE", *([device] if device else []))
+             "SERIAL,HOTPLUG,RM,RO,STATE,PARTTYPE", *([device] if device else []))
     if not r["ok"]:
         return []
     try:
-        devices = json.loads(r["stdout"]).get("blockdevices", [])
+        return json.loads(r["stdout"]).get("blockdevices", [])
     except Exception:
         return []
+
+
+def _lsblk(device: str = "") -> list:
+    devices = _tree(device)
     # zram is memory (swap, the write cache), not storage to format or mount
     devices = [d for d in devices if not (d.get("name") or "").startswith("zram")]
     _drop_stale_signatures(devices)
@@ -71,6 +75,24 @@ def _drop_stale_signatures(devices: list):
 _HOLDER_KINDS = {"lvm": "LVM", "crypt": "encrypted (LUKS)", "dm": "device-mapper", "mpath": "multipath"}
 
 
+# Partitions a computer starts from: BIOS boot, PReP, EFI and extended boot, by
+# GPT type, and PReP and EFI by MBR type. They're often not mounted, and the
+# first two have no filesystem
+_BOOT_PARTS = {"21686148-6449-6e6f-744e-656564454649", "9e1a2d38-c612-4316-aa26-8b49521e5a8b",
+               "c12a7328-f81f-11d2-ba4b-00a0c93ec93b", "bc13c2ff-59e6-4262-a352-b275fd6f7172", "0x41", "0xef"}
+_BOOT_MOUNTS = {"/", "/boot", "/boot/efi", "/efi"}
+
+
+def _is_boot_part(d) -> bool:
+    return d.get("type") == "part" and (d.get("parttype") or "").lower() in _BOOT_PARTS
+
+
+def _own_disk(d) -> list:
+    """The lsblk tree of the disk a partition is on, for one listed by itself."""
+    name = os.path.basename(os.path.dirname(os.path.realpath(os.path.join(SYS_BLOCK, d.get("name") or "-"))))
+    return _tree(f"/dev/{name}") if os.path.exists(os.path.join(SYS_BLOCK, name)) else []
+
+
 def _mark_busy(devices: list):
     """Set "busy" on each device to why it can't be formatted or wiped ("" if
     it can). lsblk lists partitions and whatever sits on top of a device (RAID,
@@ -80,23 +102,39 @@ def _mark_busy(devices: list):
     # A multi-device btrfs or bcachefs shows its mount on one member only, but
     # every member has the filesystem's UUID
     r = _run("findmnt", "-rn", "-o", "UUID,TARGET")
-    mounted = {}
+    mounted, boot_uuids = {}, set()
     for line in r["stdout"].splitlines() if r["ok"] else []:
         uuid, _sep, target = line.partition(" ")
+        if uuid and target in _BOOT_MOUNTS:
+            boot_uuids.add(uuid)
         if uuid and target:
             mounted.setdefault(uuid, target.replace("\\x20", " "))
     r = _run("zpool", "list", "-H", "-o", "name")
     pools = set(r["stdout"].split()) if r["ok"] else set()
+    # lsblk doesn't show what's mounted from a pool, on its disks
+    r = _run("findmnt", "-rn", "-t", "zfs", "-o", "SOURCE,TARGET") if pools else {"ok": False}
+    boot_pools = {line.split("/")[0] for line in r["stdout"].splitlines()
+                  if line.partition(" ")[2] in _BOOT_MOUNTS} if r["ok"] else set()
     from modules import blockdev
     shared = blockdev.exported()
 
-    def own(d, top) -> tuple:
+    def starts(d) -> bool:
+        """Whether the running system is on d or anything on top of it."""
+        return (any(m in _BOOT_MOUNTS for m in d.get("mountpoints") or []) or d.get("uuid") in boot_uuids
+                or d.get("fstype") == "zfs_member" and d.get("label") in boot_pools
+                or any(starts(c) for c in d.get("children") or []))
+
+    def own(d, top, system_disk) -> tuple:
         """(reason, the mount points to unmount for it, or None if that won't do)"""
         name = d.get("path") or d.get("name")
         mps = [m for m in d.get("mountpoints") or [] if m]
         system = [m for m in mps if m != "[SWAP]" and os.path.realpath(m) in SYSTEM_MOUNTS]
         if system:
+            d["system"] = True
             return _("%(name)s holds the running system (%(mount)s)", name=name, mount=system[0]), None
+        # Only of the disk this system is on: another disk's is free to go
+        if system_disk and _is_boot_part(d):
+            return _("%(name)s is needed to start this system", name=name), None
         if "[SWAP]" in mps:
             return _("%(name)s is in use as swap", name=name), None
         # Another machine's disk: formatting it, or mounting what's on it, corrupts it
@@ -115,17 +153,20 @@ def _mark_busy(devices: list):
             return _("Used by the %(kind)s device %(name)s; remove or stop that first", kind=kind, name=name), None
         return "", []
 
-    def walk(d, top) -> tuple:
-        found = [own(d, top)] + [walk(c, False) for c in d.get("children") or []]
+    def walk(d, top, system_disk) -> tuple:
+        children = d.get("children") or []
+        found = [own(d, top, system_disk)] + [walk(c, False, system_disk) for c in children]
         reasons = [r for r, _kind in found]
         # Name the system if it's anywhere below, else the first reason found
-        d["busy"] = next((x for x in reasons if "running system" in x), "") or next((x for x in reasons if x), "")
+        system = next((c["busy"] for c in children if c.get("system")), "") if not d.get("system") else reasons[0]
+        d["system"] = bool(system)
+        d["busy"] = system or next((x for x in reasons if x), "")
         mounts = None if any(m is None for _r, m in found) else sorted({p for _r, m in found for p in m})
         d["mounts"] = mounts if d["busy"] and mounts else []
         return d["busy"], mounts
 
     for d in devices:
-        walk(d, True)
+        walk(d, True, any(starts(x) for x in (_own_disk(d) if _is_boot_part(d) else [d])))
 
 
 # Kernel/virtual filesystems that aren't storage. Only used when findmnt is too

@@ -139,7 +139,10 @@ SHOTS = [
                                             "document.getElementById('e-tangurl').value = 'http://192.168.1.20:7500'"),
                                      ("wait", 1), ("shot", DIALOG)]),
     ("dlg-btrfs-job", "/btrfs/", [("js", "loadFs().then(() => editJob('btrfs-snapshot', null))"), ("wait", 2), ("shot", DIALOG)]),
-    ("dlg-raid-create", "/mdadm/", [("js", "openCreate()"), ("shot", DIALOG)]),
+    # The VM's disks are all in use by then
+    ("dlg-raid-create", "/mdadm/", [("wait", 1), ("js", "st.candidates = ['sdx', 'sdy', 'sdz'].map(n => "
+                                     "({ device: `/dev/${n}`, description: `/dev/${n} · 4000.8 GB · WDC WD40EFRX` })); openCreate()"),
+                                    ("shot", DIALOG)]),
     # Every spare disk is in use by then, so the dialog gets two example ones
     ("dlg-bcachefs-create", "/bcachefs/", [
         ("js", "cands = ['sdx', 'sdy'].map(n => ({device: `/dev/${n}`, path: `/dev/${n}`, size: 4e12, "

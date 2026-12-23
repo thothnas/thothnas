@@ -411,7 +411,7 @@ msgstr "تاخیر 0 تا 14 دقیقه است."
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "در عین حال حذف شد؛ صفحه را دوباره بارگذاری کنید"
 
@@ -995,7 +995,7 @@ msgstr "استفاده نکردن: %(options)s (هدف باید نام های گ
 msgid "only an empty, unused device can be added"
 msgstr "تنها یک دستگاه خالی و بدون استفاده می تواند اضافه شود."
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "چنین دستگاهی"
 
@@ -1029,7 +1029,7 @@ msgstr "خارج از سیستم فایل"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1055,24 +1055,24 @@ msgstr "زیرمجموعه باید روی یک نصب شده باشد bcachefs 
 msgid "unknown job kind"
 msgstr "شغل ناشناخته"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
 msgstr[0] "%(disks)s دیسک USB است. دیسک‌های USB را نمی‌توان با دیسک‌های دیگر ترکیب کرد: اتصال USB گاه‌به‌گاه لحظه‌ای قطع می‌شود و آرایه یا pool آن دیسک را خراب حساب می‌کند. به جای آن، دیسک را داخل NAS وصل کنید (SATA یا NVMe)"
 msgstr[1] "%(disks)s دیسک USB است. دیسک‌های USB را نمی‌توان با دیسک‌های دیگر ترکیب کرد: اتصال USB گاه‌به‌گاه لحظه‌ای قطع می‌شود و آرایه یا pool آن دیسک را خراب حساب می‌کند. به جای آن، دیسک را داخل NAS وصل کنید (SATA یا NVMe)"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "%(device)s نصب شده در %(path)s"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s استفاده از %(users)s"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "%(device)s از طریق %(section)s در شبکه به اشتراک گذاشته شده است (%(what)s)؛ ابتدا اشتراک‌گذاری را در آنجا متوقف کنید"
@@ -1338,7 +1338,7 @@ msgstr "مشتری دیگری هم این کلید را دارد."
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "هیچ کلید خصوصی برای این مشتری باقی نمانده است: کلید عمومی آن در گذشته است، بنابراین کلید خصوصی هرگز مشتری را ترک نکرد."
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "یک دیسک را انتخاب کنید"
 
@@ -1676,7 +1676,7 @@ msgstr "پوشه های کپی را به Google Drive، Dropbox، S3، Backblaze
 msgid "rclone obscure failed: %(reason)s"
 msgstr "rclone شکست های مبهم: %(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "نام: تا 64 نامه، اعداد، فضا، نقاط، خطوط و برجسته ها"
 
@@ -1726,7 +1726,7 @@ msgstr "انتخاب از راه دور"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "جهت ناشناخته، نوع انتخاب کپی یا اعلان"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "یک پوشه موجود را در NAS انتخاب کنید"
 
@@ -1748,11 +1748,11 @@ msgstr "گزینه های اضافی rclone گزینه هایی مانند --tra
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "نظر یک خط است"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "در حال حاضر یک شغل به نام %(name)s"
@@ -1775,7 +1775,7 @@ msgstr "شغل ها %(jobs)s استفاده کنید؛ ابتدا آن ها را
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "چنین شغلی ندارد"
 
@@ -1858,7 +1858,7 @@ msgstr "نمی تواند دایرکتوری ایجاد کند: %(error)s"
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1966,7 +1966,7 @@ msgstr "ایمیج لازم است"
 msgid "Not an image name: %(name)s"
 msgstr "نه یک نام تصویر: %(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "هدف مورد نیاز"
 
@@ -2722,291 +2722,296 @@ msgstr "نه یک پوشه"
 msgid "This folder is too large to measure here"
 msgstr "این پوشه برای اندازه گیری در اینجا بسیار بزرگ است."
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
-msgstr "%(name)s سیستم اجرا (%(mount)s)"
+msgstr "سیستم در حال اجرا روی %(name)s است (%(mount)s)"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "%(name)s برای راه‌اندازی این سیستم لازم است"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s استفاده از آن به عنوان مبادله"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "%(name)s بخشی از واردات ZFS استخر استخر استخر %(label)sصادرات استخر اول"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "استفاده شده توسط %(kind)s دستگاه %(name)sحذف یا متوقف کردن آن اول"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "آزمون کوتاه یا بلند را انتخاب کنید"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "ابتدا نظارت بر سلامت دیسک را نصب کنید"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "دیسک آزمون را نپذیرفت"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "دستگاه و نوع fstype مورد نیاز"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "سیستم فایل پشتیبانی نشده: %(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "دستگاه باید با /dev / شروع شود"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "برچسب: حروف، رقم، - فقط تا 16 کاراکتر"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "برچسب های xfs در بیشتر 12 کاراکتر"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "%(device)s دیسک یا پارتیشن نیست"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "%(device)s پیدا نشد"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "نمی توان خواند %(device)s"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "%(device)s دیسک، پارتیشن یا حجم نیست"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "%(mp)s یک سیستم نصب شده"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "نمی توان بدون هیچ %(mp)s: %(stderr)sآنچه را که استفاده می کند متوقف کنید و دوباره امتحان کنید."
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "حذف ورودی های fstab برای %(mounts)s."
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "الگوی باید صفر یا تصادفی باشد."
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "مقدار پاک‌کردن باید عددی مثبت از GiB باشد"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s یک سیستم نصب شده و نمی تواند در اینجا بدون استفاده باشد."
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "یک دیسک یا پارتیشن را انتخاب کنید"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "این دیسک بخشی از یک ZFS استخر بدون نام ThothNAS می تواند بخواند."
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "آرایه ای را که متعلق به ذخیره سازی است بررسی کنید. » RAID"
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "آن را باز کنید و فایل را در داخل چک کنید."
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "به جای آن حجم منطقی را بررسی کنید."
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "a %(fstype)s دستگاه"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "یک دستگاه بدون فایل سیستم"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "هیچ چکی برای %(what)s."
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "دستگاه مورد نیاز"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "نیاز به Xfs resize"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "ابتدا bcachefs filesystem را نصب کنید و نقطه ی نصب آن را به آن بدهید."
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "روی %(device)s سیستم فایل ext2، ext3 یا ext4 وجود ندارد"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs نمی‌تواند %(device)s را بخواند"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "فضای root، تعداد سوار شدن و روزها باید عدد باشند"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "فضای کنارگذاشته‌شده برای root بین 0 تا 50 درصد است"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "بررسی هر 0 تا 16000 بار سوار شدن و هر 0 تا 3650 روز (0 یعنی هرگز)"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "برچسب: حداکثر 16 حرف، رقم، نقطه، خط تیره و زیرخط"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "انتخاب کنید هنگام خطا چه شود"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "tune2fs ناموفق بود"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "زمینه ها باید در یک خط باشند"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "دستگاه: /dev/...UUID=، آزمایشگاه = ...، یک فایل تصویری، میزبان:/path یا //host/share"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "نقطه ی کوه باید یک مسیر مطلق باشد."
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s یک مکان سیستم"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "نوع فایل یک کلمه واحد است، به عنوان مثال ext4"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "گزینه ها: Comma-separated، بدون فضا، به عنوان مثال پیش فرض،nofail"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s یک عدد"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s 0، 1 یا 2"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "در حال حاضر یک ورودی برای %(mountpoint)s"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "نیاز به کوه"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s در حال حاضر در %(section)s صفحه صفحه صفحه"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "برگه fstab در حال حاضر یک ورودی برای %(mp)s"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s یک کوه که بیرون از آن قرار دارد ThothNAS"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s نصب شده توسط %(detail)sتغییر آن در آن جا"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s یک کوه متصل است که نمی تواند برداشته شود؛ آن را در برگه fstab اضافه کنید."
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s نصب شده از %(source)s• ایجاد اشتراک شبکه در صفحه Remote Mounts"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "نمی توان آن را گرفت: %(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "اضافه اضافه اضافه شده %(device)s در %(mp)s به برگه fstab؛ برای نصب آن در بوت، آن را اعمال کنید."
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "این خط را نمی توان گرفت (%(err)s(و در آن باقی می ماند) /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab در عین حال تغییر کرد؛ بارگذاری مجدد و دوباره امتحان کنید"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s حالا در برگه fstab قرار دارد؛ خط قدیمی در داخل نگه داشته می شود /etc/fstab به عنوان یک نظر."
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s در حال حاضر در زبانه fstab است، اما درخواست آن گزارش شده است: %(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "هیچ چیز تغییر نکرده است: %(reason)s"
@@ -3885,102 +3890,102 @@ msgstr "وارد یک passphrase یا انتخاب یک فایل کلیدی"
 msgid "no LUKS container on %(device)s"
 msgstr "هیچ ظرف LUKS در %(device)s"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "این دستگاه در دسترس است یا در دسترس نیست."
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "ناشناخته | Thecipher"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "برچسب: تا 47 نامه، اعداد، dot، خط و برجسته"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "ابتدا قفلش کنید"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "خودکارسازی خودکار ابتدا خاموش می شود"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "کلید این ظرف را باز می کند"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "کلید این ظرف را باز نمی کند"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "کلید فعلی این ظرف را باز نمی کند"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "این آخرین کلید است؛ ظرف هرگز نمی تواند دوباره باز شود."
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "این کلید این ظرف را باز نمی کند"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "انتخاب یک اسلات کلیدی"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "این اسلات در استفاده نیست"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "گزینه Head Backup file را انتخاب کنید"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s نسخه پشتیبان LUKS نیست"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "پشتیبان گیری برای container %(backup)sاما، اما %(device)s است که است %(uuid)s; نیروی تیک برای نوشتن آن به هر حال"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "پشتیبان گیری برای container %(backup)sاما، اما %(device)s قابل خواندن نیست؛ نیروی تیک برای نوشتن آن به هر حال"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "خودکار قفل در حال حاضر در"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "روش ناشناخته"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "وارد URL سرور Tang شوید، به عنوان مثال http://tang.example:7500"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "این سیستم هیچ TPM2 ندارد."
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "بد UUID"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "خودکار قفل برای آن ظرف نیست"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "خودکار قفل آخرین کلید را دارد؛ ابتدا یک passphrase اضافه کنید"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "نمی تواند کلید خودکار را حذف کند: %(reason)s"
@@ -7595,7 +7600,7 @@ msgstr "یک قانون نمی تواند با /*پایان دادن به یک �
 msgid "unknown command"
 msgstr "فرمان ناشناخته"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "چنین درایوی وجود ندارد"
 
@@ -8379,31 +8384,31 @@ msgstr "پلاگین در یک درایو USB و یک پوشه به تنهایی
 msgid "the USB ports"
 msgstr "درگاه‌های USB"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "گزینه ی (برای دیدن آن در لیست) را انتخاب کنید."
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "مسیر ناشناخته یا انتخاب اعلان"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "یک پوشه را بر روی NAS انتخاب کنید، نه در درایو"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "پوشه روی درایو یک مسیر در داخل آن است، مانند Backups/NAS"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "درایو را در ابتدا وصل کنید"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "این صفحه این درایو را نصب نکرد؛ آن را در انبار کردن قرار ندهید. » Filesystems"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "نمی توان آن را رد کرد: %(reason)s"

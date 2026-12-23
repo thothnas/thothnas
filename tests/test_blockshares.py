@@ -146,8 +146,8 @@ class SharedOnce(Base):
     def test_filesystems_page(self):
         """Neither formatted nor wiped (busy), nor offered or mounted."""
         from modules import filesystems as fs
-        self.sysfs()
         self.share_over_iscsi()
+        self.sysfs()   # partitions the client made since
         devices = [{"name": "sdb", "path": "/dev/sdb", "type": "disk", "children": [
             {"name": "sdb1", "path": "/dev/sdb1", "type": "part", "fstype": "ntfs"}]},
             {"name": "sdc", "path": "/dev/sdc", "type": "disk"}]

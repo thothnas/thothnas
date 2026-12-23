@@ -210,20 +210,25 @@ const MOD_CHECKS = ['enabled', 'readonly', 'writeonly', 'list'];
 let st = null, editing = null, editingModule = null;
 const $ = id => document.getElementById(id);
 
-function actions(buttons) {
+// The buttons of a row, those in more in its "⋯" menu
+function actions(buttons, more = []) {
   const div = document.createElement('div');
   div.className = 'row-actions';
-  buttons.forEach(([icon, title, cls, fn]) => {
+  const make = ([icon, label, cls, fn]) => {
     const b = document.createElement('button');
     // Running a job is operate; the rest changes something (roles, main.css)
     const level = ['fa-play', 'fa-list', 'fa-flask'].includes(icon) ? 'needs-operate' : 'needs-manage';
     b.className = `btn btn-sm ${cls} ${level}`;
-    b.title = title;
-    b.setAttribute('aria-label', title);
-    b.innerHTML = `<i class="fa ${icon}"></i>`;
+    b.innerHTML = `<i class="fa ${icon}"></i> ${esc(label)}`;
     b.onclick = fn;
-    div.appendChild(b);
-  });
+    return b;
+  };
+  div.append(...buttons.map(make));
+  if (more.length) {
+    const hidden = more.map(make);
+    div.insertAdjacentHTML('beforeend', rowMore(hidden.map(b => b.outerHTML).join('')));
+    div.lastElementChild.replaceChildren(...hidden);   // the ones with their onclick
+  }
   return div;
 }
 
@@ -263,11 +268,12 @@ function renderJobs() {
     const td = document.createElement('td');
     td.appendChild(actions([
       ['fa-play', _('Run now'), 'btn-secondary', () => runTask(`/rsync/api/jobs/${j.id}/run`, {}, `rsync: ${j.name}`, load)],
+      ['fa-pencil', _('Edit'), 'btn-secondary', () => editJob(j)],
+    ], [
       ['fa-list', _('Run now, listing each file'), 'btn-secondary',
         () => runTask(`/rsync/api/jobs/${j.id}/run`, { verbose: true }, `rsync: ${j.name}`, load)],
       ['fa-flask', _('Trial run: show what would change'), 'btn-secondary',
         () => runTask(`/rsync/api/jobs/${j.id}/run`, { dryrun: true }, _('rsync (trial run): {name}', { name: j.name }), load)],
-      ['fa-pencil', _('Edit'), 'btn-secondary', () => editJob(j)],
       ['fa-trash', _('Delete'), 'btn-danger', async () => {
         if (!await confirmDialog({
           ask: _('Delete the job {name}? Files already copied stay.', { name: j.name }),

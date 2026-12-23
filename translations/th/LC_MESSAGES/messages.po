@@ -411,7 +411,7 @@ msgstr "หน่วงเป็น 0 ถึง 1440 นาที"
 #: modules/cloudsync.py:403 modules/cloudsync.py:451 modules/ddns.py:466
 #: modules/iperf3.py:155 modules/microvm.py:1169 modules/powersched.py:256
 #: modules/proxy.py:977 modules/roles.py:406 modules/rsync.py:450
-#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:333
+#: modules/s3.py:402 modules/tgt.py:485 modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
 msgstr "มันถูกลบออกไปพร้อมกัน; เรียกหน้าใหม่อีกครั้ง"
 
@@ -992,7 +992,7 @@ msgstr "ไม่ได้รับการปรับใช้: %(options)s (
 msgid "only an empty, unused device can be added"
 msgstr "เพิ่มอุปกรณ์ว่าง, ไม่รวมเข้าไปเท่านั้น"
 
-#: modules/bcachefs.py:1074 modules/luks.py:613
+#: modules/bcachefs.py:1074 modules/luks.py:589
 msgid "no such device"
 msgstr "ไม่มีอุปกรณ์ดังกล่าว"
 
@@ -1026,7 +1026,7 @@ msgstr "ภายนอกระบบแฟ้ม"
 
 #: modules/bcachefs.py:1291 modules/borgbackup.py:879
 #: modules/borgbackup.py:1043 modules/btrfs.py:321 modules/btrfs.py:401
-#: modules/iscsi.py:297 modules/luks.py:567 modules/mdadm.py:441
+#: modules/iscsi.py:297 modules/luks.py:543 modules/mdadm.py:441
 #: modules/microvm.py:635 modules/processes.py:280 modules/remotemount.py:506
 #: modules/restic.py:622 modules/restic.py:697 modules/services.py:202
 #: modules/sysbackup.py:229 modules/zfs.py:740 modules/zfs.py:916
@@ -1052,23 +1052,23 @@ msgstr "ระบบแฟ้มแบบย่อยของฟลอปจะ
 msgid "unknown job kind"
 msgstr "ไม่ทราบชนิดงานพิมพ์"
 
-#: modules/blockdev.py:46
+#: modules/blockdev.py:54
 #, python-format
 msgid "%(disks)s is a USB disk. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect it inside the NAS (SATA or NVMe) instead"
 msgid_plural "%(disks)s are USB disks. USB disks can't be put together with other disks: a USB connection drops for a moment now and then, and the array or pool then counts the disk as failed. Connect them inside the NAS (SATA or NVMe) instead"
 msgstr[0] "%(disks)s เป็นดิสก์ USB ดิสก์ USB ใช้ร่วมกับดิสก์อื่นไม่ได้ เพราะการเชื่อมต่อ USB หลุดไปชั่วขณะเป็นครั้งคราว แล้วอาร์เรย์หรือพูลจะถือว่าดิสก์นั้นเสีย ให้ต่อดิสก์ไว้ภายใน NAS แทน (SATA หรือ NVMe)"
 
-#: modules/blockdev.py:91
+#: modules/blockdev.py:104
 #, python-format
 msgid "%(device)s is mounted at %(path)s"
 msgstr "%(device)s ถูกเมานท์ที่ %(path)s"
 
-#: modules/blockdev.py:94
+#: modules/blockdev.py:107
 #, python-format
 msgid "%(device)s is in use by %(users)s"
 msgstr "%(device)s ใช้โดย %(users)s"
 
-#: modules/blockdev.py:209
+#: modules/blockdev.py:222
 #, python-format
 msgid "%(device)s is shared over the network by %(section)s (%(what)s); stop sharing it there first"
 msgstr "%(section)s กำลังแชร์ %(device)s ผ่านเครือข่าย (%(what)s) ให้หยุดแชร์ที่นั่นก่อน"
@@ -1334,7 +1334,7 @@ msgstr "ลูกค้าคนอื่นมีกุญแจ"
 msgid "no private key is kept for this client: its public key was pasted in, so the private key never left the client"
 msgstr "กุญแจส่วนตัวไม่ได้ถูกเก็บไว้สำหรับลูกค้านี้: กุญแจสาธารณะถูกวางในดังนั้นกุญแจส่วนตัวไม่เคยทิ้งลูกค้า"
 
-#: modules/btrfs.py:254 modules/filesystems.py:462 modules/filesystems.py:479
+#: modules/btrfs.py:254 modules/filesystems.py:503 modules/filesystems.py:520
 msgid "choose a disk"
 msgstr "เลือกแผ่น"
 
@@ -1672,7 +1672,7 @@ msgstr "คัดลอกโฟลเดอร์ไปยัง Google ได�
 msgid "rclone obscure failed: %(reason)s"
 msgstr "rclone คลุมเครือล้มเหลว: %(reason)s"
 
-#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:280
+#: modules/cloudsync.py:178 modules/cloudsync.py:336 modules/usbbackup.py:281
 msgid "name: up to 64 letters, numbers, spaces, dots, dashes and underscores"
 msgstr "ชื่อ: อักษร, ตัวเลข, ช่อง ว่าง, จุด, จุด, และเครื่องหมายเน้น"
 
@@ -1722,7 +1722,7 @@ msgstr "เลือกระยะไกล"
 msgid "unknown direction, kind of copy or notification choice"
 msgstr "ทิศทางที่ไม่รู้จัก, ชนิดของการคัดลอกหรือตัวเลือกการแจ้งเตือน"
 
-#: modules/cloudsync.py:343 modules/usbbackup.py:286
+#: modules/cloudsync.py:343 modules/usbbackup.py:287
 msgid "choose an existing folder on the NAS"
 msgstr "เลือกโฟลเดอร์ที่มีอยู่บน NAS"
 
@@ -1744,11 +1744,11 @@ msgstr "ตัวเลือกพิเศษคือ rclone ตัวเล�
 
 #: modules/cloudsync.py:359 modules/ddns.py:434 modules/iscsi.py:246
 #: modules/powersched.py:221 modules/rsync.py:245 modules/s3.py:387
-#: modules/usbbackup.py:294
+#: modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "ความเห็นคือหนึ่งบรรทัด"
 
-#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:298
+#: modules/cloudsync.py:363 modules/rsync.py:256 modules/usbbackup.py:299
 #, python-format
 msgid "there is already a job named %(name)s"
 msgstr "มีงานอยู่แล้วชื่อ %(name)s"
@@ -1771,7 +1771,7 @@ msgstr "งานพิมพ์ %(jobs)s ใช้มันลบทิ้ง�
 #: modules/microvm.py:1193 modules/restic.py:782 modules/restic.py:816
 #: modules/rsnapshot.py:250 modules/rsnapshot.py:288 modules/rsync.py:444
 #: modules/rsync.py:473 modules/snapshots.py:276 modules/snapshots.py:301
-#: modules/usbbackup.py:327 modules/usbbackup.py:356
+#: modules/usbbackup.py:328 modules/usbbackup.py:357
 msgid "no such job"
 msgstr "ไม่มีงานดังกล่าว"
 
@@ -1853,7 +1853,7 @@ msgstr "ไม่สามารถสร้างไดเรกทอรี: %
 #: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
 #: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
-#: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
+#: modules/scripts.py:383 modules/scripts.py:696 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
 #: modules/wireguard.py:510 modules/wireguard.py:536 modules/wireguard.py:548
 #: modules/wireguard.py:563 modules/wireguard.py:924 modules/wireguard.py:942
@@ -1961,7 +1961,7 @@ msgstr "ต้องระบุอิมเมจ"
 msgid "Not an image name: %(name)s"
 msgstr "ไม่มีชื่อภาพ: %(name)s"
 
-#: modules/compose.py:2023 modules/filesystems.py:949
+#: modules/compose.py:2023 modules/filesystems.py:990
 msgid "target required"
 msgstr "ต้องการเป้าหมาย"
 
@@ -2717,291 +2717,296 @@ msgstr "ไม่ใช่โฟลเดอร์"
 msgid "This folder is too large to measure here"
 msgstr "โฟลเดอร์นี้มีขนาดใหญ่เกินที่จะวัดได้ที่นี่"
 
-#: modules/filesystems.py:99
+#: modules/filesystems.py:134
 #, python-format
 msgid "%(name)s holds the running system (%(mount)s)"
-msgstr "%(name)s รองรับระบบการทำงาน (%(mount)s)"
+msgstr "ระบบที่กำลังทำงานอยู่บน %(name)s (%(mount)s)"
 
-#: modules/filesystems.py:101
+#: modules/filesystems.py:137
+#, python-format
+msgid "%(name)s is needed to start this system"
+msgstr "ต้องใช้ %(name)s ในการเริ่มระบบนี้"
+
+#: modules/filesystems.py:139
 #, python-format
 msgid "%(name)s is in use as swap"
 msgstr "%(name)s ถูกใช้เป็นการแลกเปลี่ยน"
 
-#: modules/filesystems.py:112
+#: modules/filesystems.py:150
 #, python-format
 msgid "%(name)s is part of the imported ZFS pool %(label)s; export the pool first"
 msgstr "%(name)s เป็นส่วนหนึ่งของพูล ZFS ที่นำเข้า %(label)s ให้ส่งออกพูลก่อน"
 
-#: modules/filesystems.py:115
+#: modules/filesystems.py:153
 #, python-format
 msgid "Used by the %(kind)s device %(name)s; remove or stop that first"
 msgstr "ใช้โดยอุปกรณ์ %(kind)s %(name)s; เอาออกหรือหยุดก่อน"
 
-#: modules/filesystems.py:477
+#: modules/filesystems.py:518
 msgid "choose a short or long test"
 msgstr "เลือกการทดสอบแบบสั้นหรือแบบยาว"
 
-#: modules/filesystems.py:481
+#: modules/filesystems.py:522
 msgid "Install Disk health monitoring first"
 msgstr "ติดตั้งการตรวจสอบสุขภาพดิสก์ก่อน"
 
-#: modules/filesystems.py:487
+#: modules/filesystems.py:528
 msgid "The disk refused the test"
 msgstr "ดิสก์ปฏิเสธการทดสอบ"
 
-#: modules/filesystems.py:526
+#: modules/filesystems.py:567
 msgid "device and fstype required"
 msgstr "ต้องการอุปกรณ์และรูปแบบ fstype"
 
-#: modules/filesystems.py:528
+#: modules/filesystems.py:569
 #, python-format
 msgid "Unsupported filesystem: %(fstype)s"
 msgstr "ระบบแฟ้มที่ไม่รองรับ: %(fstype)s"
 
-#: modules/filesystems.py:530
+#: modules/filesystems.py:571
 msgid "device must start with /dev/"
 msgstr "อุปกรณ์ต้องเริ่มด้วย /dev /"
 
-#: modules/filesystems.py:533
+#: modules/filesystems.py:574
 msgid "Label: letters, digits, _ . - only, up to 16 characters"
 msgstr "ป้าย: อักษร, เลข, __ - เพียง 16 ตัวอักษร"
 
-#: modules/filesystems.py:535
+#: modules/filesystems.py:576
 msgid "xfs labels are at most 12 characters"
 msgstr "แถบกำกับค่า xfs มีตัวอักษรอยู่ 12 ตัว"
 
-#: modules/filesystems.py:567
+#: modules/filesystems.py:608
 #, python-format
 msgid "%(device)s is not a disk or partition"
 msgstr "%(device)s ไม่ใช่แผ่นดิสก์หรือพาร์ทิชัน"
 
-#: modules/filesystems.py:569
+#: modules/filesystems.py:610
 #, python-format
 msgid "%(device)s not found"
 msgstr "ไม่พบ %(device)s"
 
-#: modules/filesystems.py:572
+#: modules/filesystems.py:613
 #, python-format
 msgid "Couldn't read %(device)s"
 msgstr "ไม่สามารถอ่าน %(device)s ได้"
 
-#: modules/filesystems.py:574
+#: modules/filesystems.py:615
 #, python-format
 msgid "%(device)s is not a disk, partition or volume"
 msgstr "%(device)s ไม่ใช่ดิสก์, พาร์ทิชัน หรือปริมาตร"
 
-#: modules/filesystems.py:620
+#: modules/filesystems.py:661
 #, python-format
 msgid "%(mp)s is a system mount"
 msgstr "%(mp)s เป็นระบบที่ถูกเมานท์"
 
-#: modules/filesystems.py:623
+#: modules/filesystems.py:664
 #, python-format
 msgid "Couldn't unmount %(mp)s: %(stderr)s. Stop what's using it and try again."
 msgstr "ไม่สามารถยกเลิกการเมานท์ %(mp)s: %(stderr)s ได้ หยุดการใช้มันและลองใหม่อีกครั้ง"
 
-#: modules/filesystems.py:636
+#: modules/filesystems.py:677
 #, python-format
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "ลบรายการของ fstab สำหรับ %(mounts)s"
 
-#: modules/filesystems.py:752
+#: modules/filesystems.py:793
 msgid "pattern must be zero or random"
 msgstr "รูปแบบต้องเป็นศูนย์หรือสุ่ม"
 
-#: modules/filesystems.py:767
+#: modules/filesystems.py:808
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "จำนวนที่จะลบต้องเป็นจำนวน GiB ที่เป็นบวก"
 
-#: modules/filesystems.py:951
+#: modules/filesystems.py:992
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s เป็นจุดเมานท์ของระบบ และไม่สามารถยกเลิกการเมานท์ที่นี่ได้"
 
-#: modules/filesystems.py:968 modules/filesystems.py:1055
+#: modules/filesystems.py:1009 modules/filesystems.py:1096
 msgid "choose a disk or partition"
 msgstr "เลือกพาร์ทิชันดิสก์หรือดิสก์"
 
-#: modules/filesystems.py:992
+#: modules/filesystems.py:1033
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "ดิสก์นี้เป็นส่วนหนึ่งของพูล ZFS ที่ ThothNAS อ่านชื่อไม่ได้"
 
-#: modules/filesystems.py:999
+#: modules/filesystems.py:1040
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Check araphy it at Puble › RAID."
 
-#: modules/filesystems.py:1000
+#: modules/filesystems.py:1041
 msgid "Unlock it and check the filesystem inside."
 msgstr "ปลดล็อคมัน และตรวจสอบระบบไฟล์ภายใน"
 
-#: modules/filesystems.py:1001
+#: modules/filesystems.py:1042
 msgid "Check the logical volumes on it instead."
 msgstr "ลองตรวจจากคอมพิวเตอร์ดูแทน"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "อุปกรณ์ %(fstype)s"
 
-#: modules/filesystems.py:1002
+#: modules/filesystems.py:1043
 msgid "a device with no filesystem"
 msgstr "อุปกรณ์ที่ไม่มีระบบแฟ้ม"
 
-#: modules/filesystems.py:1003
+#: modules/filesystems.py:1044
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "ไม่มีการตรวจสอบสำหรับ %(what)s"
 
-#: modules/filesystems.py:1014 modules/kvm.py:905
+#: modules/filesystems.py:1055 modules/kvm.py:905
 msgid "device required"
 msgstr "อุปกรณ์ที่จำเป็น"
 
-#: modules/filesystems.py:1020
+#: modules/filesystems.py:1061
 msgid "mountpoint required for xfs resize"
 msgstr "วัยไล่ระดับสี"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1075
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "เมานท์ระบบแฟ้มของ bcachefs ก่อน และให้จุดเขา"
 
-#: modules/filesystems.py:1058
+#: modules/filesystems.py:1099
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s ไม่มีระบบไฟล์ ext2, ext3 หรือ ext4"
 
-#: modules/filesystems.py:1065
+#: modules/filesystems.py:1106
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs อ่าน %(device)s ไม่ได้"
 
-#: modules/filesystems.py:1112
+#: modules/filesystems.py:1153
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "พื้นที่สำหรับ root จำนวนครั้งที่เมานต์ และจำนวนวัน ต้องเป็นตัวเลข"
 
-#: modules/filesystems.py:1115
+#: modules/filesystems.py:1156
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "พื้นที่ที่กันไว้ให้ root คือ 0 ถึง 50 เปอร์เซ็นต์"
 
-#: modules/filesystems.py:1117
+#: modules/filesystems.py:1158
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "ตรวจสอบทุก 0 ถึง 16000 ครั้งที่เมานต์ และทุก 0 ถึง 3650 วัน (0 หมายถึงไม่ตรวจเลย)"
 
-#: modules/filesystems.py:1119
+#: modules/filesystems.py:1160
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "ป้ายชื่อ: ตัวอักษร ตัวเลข จุด ขีดกลาง และขีดล่าง ไม่เกิน 16 ตัว"
 
-#: modules/filesystems.py:1121
+#: modules/filesystems.py:1162
 msgid "choose what happens on an error"
 msgstr "เลือกว่าจะทำอย่างไรเมื่อเกิดข้อผิดพลาด"
 
-#: modules/filesystems.py:1129
+#: modules/filesystems.py:1170
 msgid "tune2fs failed"
 msgstr "tune2fs ล้มเหลว"
 
-#: modules/filesystems.py:1162
+#: modules/filesystems.py:1203
 msgid "fields must be on one line"
 msgstr "ฟิลด์ต้องอยู่ในสายหนึ่ง"
 
-#: modules/filesystems.py:1164
+#: modules/filesystems.py:1205
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "อุปกรณ์: /dev/...สืบค้นเมื่อ 7 JuID=. สืบค้นเมื่อ 7 July=./path หรือ //host/share"
 
-#: modules/filesystems.py:1169
+#: modules/filesystems.py:1210
 msgid "the mount point must be an absolute path"
 msgstr "จุดเมานท์ต้องเป็นพาธสัมบูรณ์"
 
-#: modules/filesystems.py:1172
+#: modules/filesystems.py:1213
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s เป็นที่ตั้งของระบบ"
 
-#: modules/filesystems.py:1174
+#: modules/filesystems.py:1215
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "ชนิดของระบบแฟ้มเป็นคำเดียว เช่น ext4"
 
-#: modules/filesystems.py:1176
+#: modules/filesystems.py:1217
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "ตัวเลือก: ไม่มีส่วนช่องว่าง, ค่าปริยาย, ไม่มีเครื่องหมายจุลภาค"
 
-#: modules/filesystems.py:1181
+#: modules/filesystems.py:1222
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s เป็นตัวเลข"
 
-#: modules/filesystems.py:1183
+#: modules/filesystems.py:1224
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s เป็น 0, 1 หรือ 2"
 
-#: modules/filesystems.py:1242 modules/filesystems.py:1256
+#: modules/filesystems.py:1283 modules/filesystems.py:1297
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "มีรายการสำหรับ %(mountpoint)s อยู่แล้ว"
 
-#: modules/filesystems.py:1502
+#: modules/filesystems.py:1543
 msgid "mountpoint required"
 msgstr "ต้องการจุดเมานท์"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1547
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s สามารถจัดการหน้า %(section)s ได้อยู่แล้ว"
 
-#: modules/filesystems.py:1509
+#: modules/filesystems.py:1550
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "แท็บของ fstabb มีรายการสำหรับ %(mp)s"
 
-#: modules/filesystems.py:1515
+#: modules/filesystems.py:1556
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s ไม่ใช่ภูเขาที่ตั้งไว้นอก ThothNAS"
 
-#: modules/filesystems.py:1517
+#: modules/filesystems.py:1558
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s ประกอบด้วย %(detail)s; เปลี่ยนมันที่นี่"
 
-#: modules/filesystems.py:1519
+#: modules/filesystems.py:1560
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s เป็นแนวลูกแบบ mode, ซึ่งไม่สามารถยึดได้; เพิ่มไว้ในแท็บฟสตาบ"
 
-#: modules/filesystems.py:1522
+#: modules/filesystems.py:1563
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s ถูกเมานท์จาก %(source)s; ตั้งค่าการแบ่งหุ้นเครือข่ายบนหน้า mounts ระยะไกล"
 
-#: modules/filesystems.py:1528
+#: modules/filesystems.py:1569
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "มันไม่สามารถยึดได้: %(err)s"
 
-#: modules/filesystems.py:1530
+#: modules/filesystems.py:1571
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "เพิ่ม %(device)s บน %(mp)s ไปยังแท็บฟสตาบ; ปรับใช้ที่นี่เมื่อบูต"
 
-#: modules/filesystems.py:1565
+#: modules/filesystems.py:1606
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "เส้นตรงนี้ไม่สามารถยึดได้%(err)s) ดังนั้นมันอยู่ใน /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1576
+#: modules/filesystems.py:1617
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab มีการเปลี่ยนแปลงในขณะเดียวกัน; เรียกใหม่และลองใหม่อีกครั้ง"
 
-#: modules/filesystems.py:1588
+#: modules/filesystems.py:1629
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s ขณะนี้อยู่บนแท็บฟสตาป; บรรทัดเก่าถูกเก็บไว้ /etc/fstab อย่างการให้ความเห็น"
 
-#: modules/filesystems.py:1591
+#: modules/filesystems.py:1632
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s ตอนนี้อยู่บนแท็บฟสตาบแล้ว แต่เอามาใช้รายงาน: %(reason)s"
 
-#: modules/filesystems.py:1596
+#: modules/filesystems.py:1637
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "ไม่มีการเปลี่ยนแปลง: %(reason)s"
@@ -3878,102 +3883,102 @@ msgstr "ป้อนวลีผ่าน หรือเลือกแฟ้�
 msgid "no LUKS container on %(device)s"
 msgstr "ไม่มีกล่องลูกแบบ LFS บน %(device)s"
 
-#: modules/luks.py:372
+#: modules/luks.py:348
 msgid "that device is in use or not available"
 msgstr "อุปกรณ์นี้อยู่ในการใช้งานหรือไม่อยู่"
 
-#: modules/luks.py:374
+#: modules/luks.py:350
 msgid "unknown cipher"
 msgstr "การเข้ารหัสที่ไม่รู้จัก"
 
-#: modules/luks.py:376
+#: modules/luks.py:352
 msgid "label: up to 47 letters, numbers, dot, dash and underscore"
 msgstr "ป้าย: มีอักษร, ตัวเลข, จุด, จุด และเครื่องหมาย"
 
-#: modules/luks.py:479 modules/luks.py:616
+#: modules/luks.py:455 modules/luks.py:592
 msgid "lock it first"
 msgstr "ล็อคมันก่อน"
 
-#: modules/luks.py:481
+#: modules/luks.py:457
 msgid "turn auto-unlock off first"
 msgstr "ปิดการล็อคอัตโนมัติก่อน"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key unlocks this container"
 msgstr "กุญแจปลดล็อคตู้นี้"
 
-#: modules/luks.py:520
+#: modules/luks.py:496
 msgid "The key does not unlock this container"
 msgstr "กุญแจไม่ได้ปลดล็อคกล่องนี้"
 
-#: modules/luks.py:528
+#: modules/luks.py:504
 msgid "the current key does not unlock this container"
 msgstr "กุญแจในปัจจุบันไม่ได้ปลดล็อคกล่องนี้"
 
-#: modules/luks.py:548 modules/luks.py:564
+#: modules/luks.py:524 modules/luks.py:540
 msgid "that is the last key; the container could never be unlocked again"
 msgstr "นั่นคือกุญแจดอกสุดท้าย; ไม่สามารถปลดล็อคตู้คอนเทนเนอร์ได้"
 
-#: modules/luks.py:550 modules/luks.py:662
+#: modules/luks.py:526 modules/luks.py:638
 msgid "that key does not unlock this container"
 msgstr "กุญแจนั่นไม่ได้ปลดล็อคกล่องนี้"
 
-#: modules/luks.py:560
+#: modules/luks.py:536
 msgid "choose a key slot"
 msgstr "เลือกช่องกุญแจ"
 
-#: modules/luks.py:562
+#: modules/luks.py:538
 msgid "that slot is not in use"
 msgstr "ช่องว่างที่ไม่ได้ใช้งาน"
 
-#: modules/luks.py:611
+#: modules/luks.py:587
 msgid "choose a header backup file"
 msgstr "เลือกแฟ้มสำรองข้อมูลหัวจดหมาย"
 
-#: modules/luks.py:623
+#: modules/luks.py:599
 #, python-format
 msgid "%(name)s is not a LUKS header backup"
 msgstr "%(name)s ไม่ใช่แฟ้มสำรองข้อมูลหัวกระดาษแบบ LKS"
 
-#: modules/luks.py:627
+#: modules/luks.py:603
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is %(uuid)s; tick Force to write it anyway"
 msgstr "สำรองสำหรับบรรจุ %(backup)s แต่ %(device)s คือ %(uuid)s; คลิกบังคับให้เขียนต่อไป"
 
-#: modules/luks.py:629
+#: modules/luks.py:605
 #, python-format
 msgid "the backup is for container %(backup)s, but %(device)s is not readable; tick Force to write it anyway"
 msgstr "สำรองสำหรับบรรจุบรรจุ %(backup)s แต่ %(device)s อ่านไม่ได้ คลิกบังคับให้เขียนต่อไป"
 
-#: modules/luks.py:648
+#: modules/luks.py:624
 msgid "auto-unlock is already on"
 msgstr "เปิด/ ปิด อัตโนมัติ แล้ว"
 
-#: modules/luks.py:650 modules/sysbackup.py:169
+#: modules/luks.py:626 modules/sysbackup.py:169
 msgid "unknown method"
 msgstr "วิธีการที่ไม่รู้จัก"
 
-#: modules/luks.py:653 modules/zfs.py:1502
+#: modules/luks.py:629 modules/zfs.py:1502
 msgid "enter the Tang server URL, e.g. http://tang.example:7500"
 msgstr "ป้อนแม่ข่ายถัง URL, e.g. http://tang.example:7500"
 
-#: modules/luks.py:655 modules/zfs.py:1506
+#: modules/luks.py:631 modules/zfs.py:1506
 msgid "this system has no TPM2"
 msgstr "ระบบนี้ไม่มี TPM2"
 
-#: modules/luks.py:724
+#: modules/luks.py:700
 msgid "bad UUID"
 msgstr "ยูนิเซฟที่ใช้ไม่ได้"
 
-#: modules/luks.py:727
+#: modules/luks.py:703
 msgid "auto-unlock is not on for that container"
 msgstr "ไม่เปิดล็อคอัตโนมัติสำหรับบรรจุบรรจุ"
 
-#: modules/luks.py:735 modules/luks.py:742
+#: modules/luks.py:711 modules/luks.py:718
 msgid "auto-unlock holds the last key; add a passphrase first"
 msgstr "ปลดล็อคอัตโนมัติ ใช้กุญแจตัวสุดท้าย; เพิ่มเครื่องหมาย translphase ก่อน"
 
-#: modules/luks.py:745
+#: modules/luks.py:721
 #, python-format
 msgid "could not remove the auto-unlock key: %(reason)s"
 msgstr "ไม่สามารถลบปุ่มไม่ล็อคอัตโนมัติได้: %(reason)s"
@@ -7587,7 +7592,7 @@ msgstr "กฎไม่สามารถจบการทำงานด้ว
 msgid "unknown command"
 msgstr "คำสั่งที่ไม่รู้จัก"
 
-#: modules/snapraid.py:706 modules/usbbackup.py:368
+#: modules/snapraid.py:706 modules/usbbackup.py:369
 msgid "no such drive"
 msgstr "ไม่มีไดรฟ์ดังกล่าว"
 
@@ -8371,31 +8376,31 @@ msgstr "เสียบปลั๊กในไดรฟ์ USB และคั�
 msgid "the USB ports"
 msgstr "พอร์ต USB"
 
-#: modules/usbbackup.py:282
+#: modules/usbbackup.py:283
 msgid "choose the drive (plug it in to see it in the list)"
 msgstr "เลือกไดรว์ (เสียบปลั๊กเพื่อดูในรายการ)"
 
-#: modules/usbbackup.py:284
+#: modules/usbbackup.py:285
 msgid "unknown direction or notification choice"
 msgstr "ตัวเลือกการแจ้งเตือนหรือไม่รู้จัก"
 
-#: modules/usbbackup.py:288
+#: modules/usbbackup.py:289
 msgid "choose a folder on the NAS, not on the drive"
 msgstr "เลือกโฟลเดอร์บน NSA, ไม่ใช่ในไดรฟ์"
 
-#: modules/usbbackup.py:292
+#: modules/usbbackup.py:293
 msgid "the folder on the drive is a path inside it, such as Backups/NAS"
 msgstr "โฟลเดอร์บนไดรว์เป็นพาธภายใน เช่น สำรองข้อมูล/ naSS"
 
-#: modules/usbbackup.py:358
+#: modules/usbbackup.py:359
 msgid "plug the drive in first"
 msgstr "เสียบปลั๊กไดรฟ์ก่อน"
 
-#: modules/usbbackup.py:371
+#: modules/usbbackup.py:372
 msgid "this page didn't mount that drive; unmount it on Storage › Filesystems"
 msgstr "หน้านี้ไม่ได้เมานท์ไดรฟ์ที่ยกเลิกการเมานท์มันในสื่อจัดเก็บข้อมูล ○ ระบบแฟ้ม"
 
-#: modules/usbbackup.py:375
+#: modules/usbbackup.py:376
 #, python-format
 msgid "couldn't unmount it: %(reason)s"
 msgstr "ไม่สามารถยกเลิกการเมานท์ได้: %(reason)s"

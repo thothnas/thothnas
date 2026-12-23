@@ -73,7 +73,8 @@ def _write(path, text, mode=0o644) -> bool:
 def usb_drives() -> list:
     """[{uuid, label, fstype, size, model, device, mountpoints}] for each
     filesystem on a USB disk plugged in now."""
-    r = subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,UUID,LABEL,FSTYPE,SIZE,TRAN,MODEL,VENDOR,MOUNTPOINTS"],
+    # Without NAME lsblk gives no "children", and only the disk itself has a TRAN
+    r = subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,UUID,LABEL,FSTYPE,SIZE,TRAN,MODEL,VENDOR,MOUNTPOINTS"],
                        capture_output=True, text=True)
     try:
         disks = json.loads(r.stdout or "{}").get("blockdevices", [])

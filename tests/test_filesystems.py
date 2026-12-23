@@ -13,6 +13,7 @@ Runs without root:
     python3 tests/test_filesystems.py
 """
 
+import json
 import os
 import stat
 import unittest
@@ -569,6 +570,84 @@ class Check(unittest.TestCase):
                     r = self.c.post("/filesystems/api/check", json={"device": path, "fstype": "ext4"})
                     self.assertEqual(r.status_code, 400)
         run.assert_not_called()
+
+
+class BootPartitions(unittest.TestCase):
+    """A boot partition is kept on the disk the running system is on, and can
+    be erased on any other (an old system disk to use again)."""
+    BIOS = "21686148-6449-6e6f-744e-656564454649"
+    EFI = "C12A7328-F81F-11D2-BA4B-00A0C93EC93B"
+
+    def disk(self, name, root, boot=BIOS):
+        part = lambda n, **kw: {"name": n, "path": f"/dev/{n}", "type": "part", "mountpoints": [None], **kw}
+        return {"name": name, "path": f"/dev/{name}", "type": "disk", "mountpoints": [None],
+                "children": [part(f"{name}1", **root), part(f"{name}14", parttype=boot)]}
+
+    def busy(self, *disks, alone=None, findmnt="", pools="", zfs=""):
+        """{name: busy} as the page lists them, or of one partition listed by itself."""
+        def run(*cmd, **_kw):
+            if cmd[0] == "lsblk":
+                want = os.path.basename(cmd[-1]) if cmd[-1].startswith("/dev/") else ""
+                found = [d for d in disks if not want or d["name"] == want] \
+                    or [c for d in disks for c in d["children"] if c["name"] == want]
+                return {"ok": True, "stdout": json.dumps({"blockdevices": found}), "stderr": ""}
+            out = pools if cmd[0] == "zpool" else zfs if "zfs" in cmd else findmnt
+            return {"ok": True, "stdout": out, "stderr": ""}
+        sysdir = support.scratch("sys-")
+        for d in disks:
+            for c in d["children"]:
+                os.makedirs(os.path.join(sysdir, "devices", d["name"], c["name"]))
+                os.symlink(os.path.join(sysdir, "devices", d["name"], c["name"]), os.path.join(sysdir, c["name"]))
+            os.symlink(os.path.join(sysdir, "devices", d["name"]), os.path.join(sysdir, d["name"]))
+        with mock.patch.object(fs, "_run", side_effect=run), mock.patch.object(fs, "SYS_BLOCK", sysdir):
+            found = fs._lsblk(f"/dev/{alone}" if alone else "")
+        return {x["name"]: x["busy"] for d in found for x in [d, *d.get("children", [])]}
+
+    def check(self, *disks, kept, free=(), **kw):
+        page = self.busy(*disks, **kw)
+        for name in kept:
+            self.assertEqual(page[name], f"/dev/{name} is needed to start this system")
+            self.assertEqual(self.busy(*disks, alone=name, **kw), {name: page[name]}, "what the server checks")
+        for name in free:
+            self.assertEqual((page[name], self.busy(*disks, alone=name, **kw)), ("", {name: ""}))
+        return page
+
+    def test_plain(self):
+        for boot in (self.BIOS, self.EFI, "0xef"):
+            with self.subTest(boot):
+                page = self.check(self.disk("vda", {"fstype": "ext4", "mountpoints": ["/"]}, boot),
+                                  self.disk("vdb", {"fstype": "ext4"}, boot), kept=["vda14"], free=["vdb14"])
+                self.assertIn("holds the running system (/)", page["vda"])
+                self.assertEqual(page["vdb"], "", "an old system disk can go whole")
+
+    def test_old_disk_in_use(self):
+        """Its filesystem is mounted, as data or as /home: the boot partition isn't needed."""
+        for mp in ("/srv/old", "/home"):
+            with self.subTest(mp):
+                self.check(self.disk("vda", {"mountpoints": ["/"]}), self.disk("vdb", {"mountpoints": [mp]}),
+                           kept=["vda14"], free=["vdb14"])
+
+    def test_mirrors(self):
+        md = {"fstype": "linux_raid_member", "children": [{"name": "md0", "path": "/dev/md0", "type": "raid1",
+                                                          "mountpoints": ["/"]}]}
+        self.check(self.disk("vda", md), self.disk("vdb", md), kept=["vda14", "vdb14"])
+        # btrfs is shown as mounted on one of its disks only
+        btrfs = {"fstype": "btrfs", "uuid": "u1"}
+        self.check(self.disk("vda", {**btrfs, "mountpoints": ["/"]}), self.disk("vdb", btrfs),
+                   self.disk("vdc", {"fstype": "btrfs", "uuid": "u2"}), findmnt="u1 /home\nu1 /\nu2 /srv/a",
+                   kept=["vda14", "vdb14"], free=["vdc14"])
+
+    def test_zfs(self):
+        pool = lambda n: {"fstype": "zfs_member", "label": n}
+        self.check(self.disk("vda", pool("rpool")), self.disk("vdb", pool("rpool")), self.disk("vdc", pool("tank")),
+                   pools="rpool\ntank", zfs="rpool/ROOT/debian /\ntank /tank", kept=["vda14", "vdb14"], free=["vdc14"])
+
+    def test_system_named_in_any_language(self):
+        """The system is the reason given for its disk, whatever comes before it."""
+        d = self.disk("vda", {"mountpoints": ["/"]})
+        d["children"].reverse()
+        with mock.patch.object(fs, "_", side_effect=lambda s, **kw: "xx " + s % kw):
+            self.assertEqual(self.busy(d)["vda"], "xx /dev/vda1 holds the running system (/)")
 
 
 class Wiping(unittest.TestCase):

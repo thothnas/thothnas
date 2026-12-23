@@ -67,7 +67,7 @@ def _root():
 
 
 def _devices():
-    r = subprocess.run(["lsblk", "-J", "-o", "PATH,UUID,FSTYPE,LABEL,SIZE,MOUNTPOINT"], capture_output=True, text=True)
+    r = subprocess.run(["lsblk", "-J", "-o", "NAME,PATH,UUID,FSTYPE,LABEL,SIZE,MOUNTPOINT"], capture_output=True, text=True)
     out, seen = [], set()
 
     def walk(nodes):

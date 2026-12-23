@@ -24,7 +24,16 @@ thothnas (1.0.1~rc14) stable; urgency=medium
     leaving the page without saving asks first.
   * Filesystems: Format, Clear signatures and Secure wipe are in an Erase
     menu, by name. Each shows the disk's size, model and what's on it, and
-    you type the disk's name before it's erased.
+    you type the disk's name before it's erased. The small partitions the
+    system starts from can't be erased on its own disk, only on others.
+  * RAID, LVM, Encryption, iSCSI Targets and NVMe over TCP: disks with
+    partitions, such as the system disk or a ZFS pool's, were offered as
+    unused, and encrypting one erased its partition table. Only empty disks
+    are offered, and small partitions the system needs to start are not.
+  * USB Backup: finds drives that have partitions, as most do, not only those
+    formatted whole.
+  * Scripts: Run History shows how long each run took, instead of when it
+    ended.
   * ZFS, bcachefs and NVIDIA: installing on an older kernel whose headers
     Debian no longer offers says to update the kernel and restart, instead
     of failing with apt's error.

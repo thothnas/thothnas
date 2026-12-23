@@ -11,7 +11,7 @@ import shlex
 import pwd
 import signal
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, jsonify, session
 
 from auth import login_required
@@ -86,7 +86,7 @@ def index():
         "scripts/index.html",
         scripts=[dict(s) for s in script_list],
         jobs=[dict(j) for j in jobs],
-        recent_logs=[dict(l) for l in recent_logs],
+        recent_logs=[_log_row(l) for l in recent_logs],
         history_keep=HISTORY_KEEP,
         scripts_dir=SCRIPTS_DIR,
         # Scripts are files in /etc, so Config changes keeps their versions
@@ -656,6 +656,18 @@ def run_job(job_id):
 
 # --- Logs ---
 
+def _log_row(row) -> dict:
+    """A run for the page: when it started, to the second, and how long it took."""
+    r = dict(row)
+    try:
+        took = datetime.fromisoformat(str(r["finished_at"])) - datetime.fromisoformat(str(r["started_at"]))
+        r["duration"] = str(timedelta(seconds=max(0, round(took.total_seconds()))))
+    except ValueError:   # still running, or stopped by a restart
+        r["duration"] = ""
+    r["started_at"] = str(r["started_at"])[:19]
+    return r
+
+
 @scripts_bp.route("/api/logs")
 @login_required
 def list_logs():
@@ -672,7 +684,7 @@ def list_logs():
                 "SELECT l.*, j.name as job_name FROM script_logs l "
                 "JOIN script_jobs j ON l.job_id = j.id ORDER BY l.started_at DESC LIMIT 100"
             ).fetchall()
-    return jsonify([dict(r) for r in rows])
+    return jsonify([_log_row(r) for r in rows])
 
 
 @scripts_bp.route("/api/logs/<int:log_id>")

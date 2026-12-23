@@ -18,8 +18,16 @@ from i18n import gettext as _, ngettext
 USABLE_TYPES = ("disk", "part", "raid0", "raid1", "raid4", "raid5", "raid6", "raid10", "linear", "lvm", "crypt")
 
 
+# Partitions without a filesystem that are still needed: BIOS boot (GRUB is in
+# it), PowerPC's PReP boot, Microsoft reserved and the one ZFS puts at the end
+RESERVED_PARTS = {"21686148-6449-6e6f-744e-656564454649", "9e1a2d38-c612-4316-aa26-8b49521e5a8b",
+                  "e3c9e316-0b5c-4db8-817d-f92df00215ae", "6a945a3b-1dd2-11b2-99a6-080020736631"}
+
+
 def _lsblk() -> list:
-    r = subprocess.run(["lsblk", "-J", "-b", "-o", "PATH,TYPE,SIZE,MODEL,FSTYPE,MOUNTPOINT,RO"],
+    # NAME has to be there: without it lsblk lists everything flat, with no
+    # "children", and a disk with partitions looks empty
+    r = subprocess.run(["lsblk", "-J", "-b", "-o", "NAME,PATH,TYPE,SIZE,MODEL,FSTYPE,MOUNTPOINT,RO,PARTTYPE"],
                        capture_output=True, text=True)
     try:
         return json.loads(r.stdout).get("blockdevices", [])
@@ -57,6 +65,13 @@ def holders(path) -> list:
     return os.listdir(d) if os.path.isdir(d) else []
 
 
+def _empty(dev) -> bool:
+    """Whether an lsblk entry has nothing on it. What's on top is also asked
+    of sysfs: a disk taken for empty by mistake is erased."""
+    return not (dev.get("fstype") or dev.get("mountpoint") or dev.get("children") or holders(dev["path"])
+                or _above(_kname(dev["path"])) or (dev.get("parttype") or "").lower() in RESERVED_PARTS)
+
+
 def free_devices(types=USABLE_TYPES) -> list:
     """Disks, partitions, arrays and volumes with nothing on them: no
     filesystem or signature, not mounted, no partitions, nothing stacked on
@@ -64,10 +79,8 @@ def free_devices(types=USABLE_TYPES) -> list:
     out, seen, shared = [], set(), exported()
 
     def walk(dev):
-        children = dev.get("children") or []
-        name = os.path.basename(os.path.realpath(dev["path"]))
-        free = (dev.get("type") in types and not dev.get("fstype") and not dev.get("mountpoint")
-                and not children and not holders(dev["path"]) and str(dev.get("ro")) not in ("1", "True", "true")
+        name = _kname(dev["path"])
+        free = (dev.get("type") in types and _empty(dev) and str(dev.get("ro")) not in ("1", "True", "true")
                 and not name.startswith(("zram", "loop", "zd", "sr", "nbd")) and name not in shared)
         if free and dev["path"] not in seen:
             seen.add(dev["path"])
@@ -76,7 +89,7 @@ def free_devices(types=USABLE_TYPES) -> list:
             if (dev.get("model") or "").strip():
                 desc += f" · {dev['model'].strip()}"
             out.append({"device": dev["path"], "size": size, "description": desc, "usb": usb(dev["path"])})
-        for c in children:
+        for c in dev.get("children") or []:
             walk(c)
 
     for d in _lsblk():
@@ -222,17 +235,17 @@ def share_candidates() -> list:
     """Whole disks, partitions, LVM volumes and zvols another machine could be
     given: no filesystem, nothing mounted or built on them, not shared
     already. "device" is the stable name to keep in a configuration."""
-    out, shared = [], exported()
+    out, seen, shared = [], set(), exported()
 
     def walk(d):
-        kids = d.get("children") or []
         name = os.path.basename(d["path"])
-        if d.get("type") in ("disk", "lvm", "part") and not d.get("fstype") and not d.get("mountpoint") \
-                and not kids and not name.startswith(("zram", "loop", "sr")) and _kname(d["path"]) not in shared:
+        if d.get("type") in ("disk", "lvm", "part") and d["path"] not in seen and _empty(d) \
+                and not name.startswith(("zram", "loop", "sr")) and _kname(d["path"]) not in shared:
+            seen.add(d["path"])   # a volume on two disks is listed under both
             out.append({"device": stable_path(d["path"]), "path": d["path"],
                         "description": f"{d['path']} · {int(d.get('size') or 0) / 1e9:.1f} GB"
                         + (f" · {d['model'].strip()}" if (d.get("model") or "").strip() else "")})
-        for k in kids:
+        for k in d.get("children") or []:
             walk(k)
     for d in _lsblk():
         walk(d)
