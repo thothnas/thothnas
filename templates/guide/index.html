@@ -2,22 +2,21 @@
 {% block title %}{{ title or _('User Guide') }}{% endblock %}
 {% block page_title %}{{ _("User Guide") }}{% endblock %}
 
-{% block topbar_actions %}
-{% if pdf_url %}
-<a class="btn btn-sm btn-secondary" href="{{ pdf_url }}" target="_blank" rel="noopener" title="{{ _('The whole guide as one PDF, for reading offline or printing') }}">
-  <i class="fa fa-file-pdf"></i> {{ _("PDF") }}</a>
-{% endif %}
-{% endblock %}
-
 {% block content %}
 {% if missing %}
 <div class="alert alert-info"><i class="fa fa-book" aria-hidden="true"></i>
   <span>{% trans %}The user guide isn't installed on this system.{% endtrans %}</span></div>
 {% else %}
-<div class="guide-search">
-  <input class="form-control" id="guide-q" type="search" placeholder="{{ _('Search the guide') }}" aria-label="{{ _('Search the guide') }}"
-         autocomplete="off" spellcheck="false">
-  <div class="guide-results hidden" id="guide-results" role="listbox"></div>
+<div class="page-bar">
+  <div class="guide-search">
+    <input class="form-control" id="guide-q" type="search" placeholder="{{ _('Search the guide') }}" aria-label="{{ _('Search the guide') }}"
+           autocomplete="off" spellcheck="false">
+    <div class="guide-results hidden" id="guide-results" role="listbox"></div>
+  </div>
+  {% if pdf_url %}
+  <a class="btn btn-sm btn-secondary" href="{{ pdf_url }}" target="_blank" rel="noopener" title="{{ _('The whole guide as one PDF, for reading offline or printing') }}">
+    <i class="fa fa-file-pdf"></i> {{ _("PDF") }}</a>
+  {% endif %}
 </div>
 <div class="guide-layout">
   <nav class="guide-nav card" aria-label="{{ _('Chapters') }}">

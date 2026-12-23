@@ -2,11 +2,6 @@
 {% block title %}{{ _("Users & Groups") }}{% endblock %}
 {% block page_title %}{{ _("Users &amp; Groups") }}{% endblock %}
 
-{% block topbar_actions %}
-<label style="display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--text-muted);cursor:pointer">
-  <input type="checkbox" id="show-system" onchange="toggleSystemAccounts()"> {{ _("Show system accounts") }} </label>
-{% endblock %}
-
 {% block content %}
 <div data-tabs>
   <div class="tabs">
@@ -20,8 +15,12 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("System Users") }}</span>
-        <button class="btn btn-sm btn-primary" onclick="openAddUser()">
-          <i class="fa fa-plus"></i> {{ _("Add User") }} </button>
+        <div class="flex gap-3 items-center" style="flex-wrap:wrap">
+          <label class="flex items-center gap-2 text-sm text-muted" style="cursor:pointer">
+            <input type="checkbox" data-show-system onchange="toggleSystemAccounts(this.checked)"> {{ _("Show system accounts") }} </label>
+          <button class="btn btn-sm btn-primary" onclick="openAddUser()">
+            <i class="fa fa-plus"></i> {{ _("Add User") }} </button>
+        </div>
       </div>
       <div class="table-wrap">
         <table id="users-table">
@@ -74,8 +73,12 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("System Groups") }}</span>
-        <button class="btn btn-sm btn-primary" onclick="openModal('group-modal')">
-          <i class="fa fa-plus"></i> {{ _("Add Group") }} </button>
+        <div class="flex gap-3 items-center" style="flex-wrap:wrap">
+          <label class="flex items-center gap-2 text-sm text-muted" style="cursor:pointer">
+            <input type="checkbox" data-show-system onchange="toggleSystemAccounts(this.checked)"> {{ _("Show system accounts") }} </label>
+          <button class="btn btn-sm btn-primary" onclick="openModal('group-modal')">
+            <i class="fa fa-plus"></i> {{ _("Add Group") }} </button>
+        </div>
       </div>
       <div class="table-wrap">
         <table id="groups-table">
@@ -291,8 +294,9 @@
 <script>
 let currentMgUser = '';
 
-function toggleSystemAccounts() {
-  const show = document.getElementById('show-system').checked;
+// One choice for users and groups, with a box on both tabs
+function toggleSystemAccounts(show) {
+  document.querySelectorAll('[data-show-system]').forEach(b => { b.checked = show; });
   document.querySelectorAll('.system-row').forEach(r => r.style.display = show ? '' : 'none');
 }
 
@@ -415,7 +419,7 @@ function renderUserGroups() {
   el.innerHTML = mgGroups.length
     ? mgGroups.map(g => `<div class="flex items-center justify-between mb-1">
         <span class="badge badge-muted" translate="no">${esc(g)}</span>
-        <button class="btn btn-sm btn-danger btn-icon" data-group="${esc(g)}" onclick="removeFromGroup(this.dataset.group, this)"
+        <button class="btn btn-sm btn-danger btn-icon" data-group="${esc(g)}" onclick="removeFromGroup(this.dataset.group)"
                 title="${esc(_('Remove'))}">
           <i class="fa fa-times"></i>
         </button>
@@ -441,11 +445,10 @@ async function addToGroup() {
   input.focus();
 }
 
-async function removeFromGroup(group, btn) {
-  btn.disabled = true;
+async function removeFromGroup(group) {
   const r = await del(`/users/api/users/${currentMgUser}/groups/${encodeURIComponent(group)}`);
   showToast(r.ok ? _('Removed from {group}', { group }) : r.stderr, r.ok ? 'success' : 'error');
-  if (!r.ok) { btn.disabled = false; return; }
+  if (!r.ok) return;
   mgChanged = true;
   mgGroups = mgGroups.filter(g => g !== group);
   renderUserGroups();

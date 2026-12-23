@@ -36,16 +36,16 @@
 </style>
 {% endblock %}
 
-{% block topbar_actions %}
-<button class="btn btn-sm btn-secondary" onclick="openLayout()"><i class="fa fa-sliders"></i> {{ _("Customize") }}</button>
-{% endblock %}
-
 {% block content %}
 <!-- Shown on a fresh install, until anything is set up -->
 <div class="alert alert-info mb-3 hidden" id="fresh-note">
   {% trans trimmed link=url_for('settings.index') + '#tab-backup' %}<strong>New installation?</strong> If you have a
   configuration backup from before, restore it on the <a href="{{ link }}">Settings</a> page to bring back your
   shares, users, schedules and the rest.{% endtrans %}
+</div>
+
+<div class="page-bar">
+  <button class="btn btn-sm btn-secondary" onclick="openLayout()"><i class="fa fa-sliders"></i> {{ _("Customize") }}</button>
 </div>
 
 <!-- Stat Cards -->

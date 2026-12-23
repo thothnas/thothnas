@@ -51,13 +51,6 @@
 </style>
 {% endblock %}
 
-{% block topbar_actions %}
-<button class="btn btn-sm btn-secondary" onclick="openAppliance()">
-  <i class="fa fa-box-open"></i> {{ _("Install Appliance") }} </button>
-<button class="btn btn-sm btn-primary" onclick="openCreateVM()">
-  <i class="fa fa-plus"></i> {{ _("New VM") }} </button>
-{% endblock %}
-
 {% block content %}
 <div data-tabs>
   <div class="tabs">
@@ -76,7 +69,13 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">{{ _("Virtual Machines") }}</span>
-        <button class="btn btn-sm btn-secondary" onclick="loadVMs()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+        <div class="flex gap-2" style="flex-wrap:wrap">
+          <button class="btn btn-sm btn-secondary" onclick="loadVMs()"><i class="fa fa-refresh"></i> {{ _("Refresh") }}</button>
+          <button class="btn btn-sm btn-secondary" onclick="openAppliance()">
+            <i class="fa fa-box-open"></i> {{ _("Install Appliance") }} </button>
+          <button class="btn btn-sm btn-primary" onclick="openCreateVM()">
+            <i class="fa fa-plus"></i> {{ _("New VM") }} </button>
+        </div>
       </div>
       <div class="table-wrap">
         <table>

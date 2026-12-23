@@ -316,6 +316,9 @@ code, kbd, pre, samp { font-family: var(--font-mono); }
 }
 
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
+/* A page's own actions that belong to no card, above its content */
+.page-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 16px; }
+.page-bar > :first-child:not(:only-child) { margin-inline-end: auto; }
 .topbar-host {
   font-family: var(--font-mono);
   font-size: .85rem;
@@ -633,9 +636,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
   padding: 16px;
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--transition);
+  /* Hidden too, or Tab goes through its fields; once it has faded out */
+  visibility: hidden;
+  transition: opacity var(--transition), visibility 0s 150ms;
 }
-.modal-backdrop.open { opacity: 1; pointer-events: all; }
+.modal-backdrop.open { opacity: 1; pointer-events: all; visibility: visible; transition: opacity var(--transition); }
+.modal:focus { outline: none; }   /* focused as a whole when it opens */
 
 .modal {
   background: var(--surface);
@@ -822,9 +828,13 @@ dialog.confirm-dialog { margin: auto; padding: 0; color: var(--text); max-width:
   .main-content { padding: 16px; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
   .grid-2, .grid-3 { grid-template-columns: 1fr; }
-  .topbar-host { display: none; }
-  .topbar-host.topbar-host-remote { display: inline-flex; }
-  .topbar-via { display: none; }
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The switcher stays as an icon; only another system says its name */
+  span.topbar-host, .topbar-host:not(.topbar-host-remote) > span, .topbar-via { display: none; }
+  .topbar-host { flex: none; margin: 0; }
+  .topbar-host-remote > span { max-width: 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-header { flex-wrap: wrap; }
 }
 
 /* ---- Scrollbar ---- */
@@ -1117,7 +1127,7 @@ input[type="search"]:not(:placeholder-shown) {
 .guide-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 18px; align-items: start; }
 .guide-nav { position: sticky; top: 0; max-height: calc(100vh - var(--topbar-height) - 44px);   /* .main-content scrolls */
   overflow-y: auto; padding: 10px 0; }
-.guide-search { position: relative; max-width: 560px; margin-bottom: 14px; }
+.guide-search { position: relative; flex: 1; max-width: 560px; }
 .guide-ch, .guide-heads a { display: block; padding: 5px 16px; color: var(--text); text-decoration: none; font-size: .9rem; }
 .guide-ch:hover, .guide-heads a:hover { background: var(--surface2); }
 .guide-ch.active { font-weight: 600; color: var(--accent-text); background: var(--accent-soft); }
@@ -1183,11 +1193,11 @@ input[type="search"]:not(:placeholder-shown) {
 .about-sub { font-size: .95rem; font-weight: 600; margin: 4px 0 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .about-sub .fa { color: var(--accent-text); }
 .about-foot { justify-content: space-between; align-items: center; }
-@media (max-width: 480px) { .about-head { flex-direction: column; align-items: center; text-align: center; } .about-facts { text-align: left; } .about-links { justify-content: center; } }
+@media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr; } .about-head { flex-direction: column; align-items: center; text-align: center; } .about-facts { text-align: left; } .about-links { justify-content: center; } }
 
 /* Roles (modules/roles.py): controls above what the person may do on the page */
-body[data-level="view"] .needs-manage, body[data-level="view"] .needs-operate,
-body[data-level="operate"] .needs-manage { display: none !important; }
+[data-level="view"] .needs-manage, [data-level="view"] .needs-operate,
+[data-level="operate"] .needs-manage { display: none !important; }
 
 /* ---- Terminal panel (base.html, static/js/terminal-panel.js) ----
    Dark like the Terminal page, whatever the theme: the terminal itself is */

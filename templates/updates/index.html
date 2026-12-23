@@ -2,9 +2,11 @@
 {% block title %}{{ _("Updates") }}{% endblock %}
 {% block page_title %}{{ _("System Updates") }}{% endblock %}
 
-{% block topbar_actions %}
-<button class="btn btn-sm btn-secondary" onclick="checkUpdates()" id="btn-check">
-  <i class="fa fa-rotate-right"></i> {{ _("Check for Updates") }} </button>
+{% block head %}
+<style>
+  /* Until the first check, the card in the middle has this button */
+  #tab-upgradable:has(#notchecked-card:not([style*="none"])) .page-bar { display: none; }
+</style>
 {% endblock %}
 
 {% block content %}
@@ -23,7 +25,11 @@
   <!-- Available Updates -->
   <div class="tab-panel active" id="tab-upgradable">
 
-    <div class="text-sm text-muted mb-2" id="lists-age" style="display:none"></div>
+    <div class="page-bar">
+      <div class="text-sm text-muted" id="lists-age" style="display:none"></div>
+      <button class="btn btn-sm btn-secondary" onclick="checkUpdates()" id="btn-check">
+        <i class="fa fa-rotate-right"></i> {{ _("Check for Updates") }} </button>
+    </div>
 
     <!-- Summary / actions bar -->
     <div class="card mb-3" id="summary-card" style="display:none">

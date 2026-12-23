@@ -2,19 +2,6 @@
 {% block title %}{{ _("NFS") }}{% endblock %}
 {% block page_title %}{{ _("NFS Shares") }}{% endblock %}
 
-{% block topbar_actions %}
-<div class="flex gap-2">
-  <span id="svc-badge" translate="no" class="badge {% if service_status == 'active' %}badge-live{% else %}badge-danger{% endif %} badge-dot">
-    {{ service_status }}
-  </span>
-  <button class="btn btn-sm btn-success" onclick="svcCmd('start')"><i class="fa fa-play"></i> {{ _("Start") }}</button>
-  <button class="btn btn-sm btn-secondary" onclick="svcCmd('stop')"><i class="fa fa-stop"></i> {{ _("Stop") }}</button>
-  <button class="btn btn-sm btn-secondary" onclick="svcCmd('restart')"><i class="fa fa-rotate-right"></i> {{ _("Restart") }}</button>
-  <button class="btn btn-sm btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import existing") }}</button>
-  <button class="btn btn-sm btn-primary" onclick="newExport()"><i class="fa fa-plus"></i> {{ _("Add Export") }}</button>
-</div>
-{% endblock %}
-
 {% block content %}
 <div data-tabs>
   <div class="tabs">
@@ -27,6 +14,18 @@
 
   <!-- Exports -->
   <div class="tab-panel active" id="tab-exports">
+    <div class="page-bar">
+      <div class="flex gap-2 items-center" style="flex-wrap:wrap">
+        <span id="svc-badge" translate="no" class="badge {% if service_status == 'active' %}badge-live{% else %}badge-danger{% endif %} badge-dot">
+          {{ service_status }}
+        </span>
+        <button class="btn btn-sm btn-success" onclick="svcCmd('start')"><i class="fa fa-play"></i> {{ _("Start") }}</button>
+        <button class="btn btn-sm btn-secondary" onclick="svcCmd('stop')"><i class="fa fa-stop"></i> {{ _("Stop") }}</button>
+        <button class="btn btn-sm btn-secondary" onclick="svcCmd('restart')"><i class="fa fa-rotate-right"></i> {{ _("Restart") }}</button>
+      </div>
+      <button class="btn btn-sm btn-secondary" onclick="openImport()"><i class="fa fa-file-import"></i> {{ _("Import existing") }}</button>
+      <button class="btn btn-sm btn-primary" onclick="newExport()"><i class="fa fa-plus"></i> {{ _("Add Export") }}</button>
+    </div>
     {% if exports %}
     <div class="table-filter" style="padding:0 0 12px">
       <i class="fa fa-magnifying-glass"></i>

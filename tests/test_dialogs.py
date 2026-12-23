@@ -154,6 +154,124 @@ class Unsaved(unittest.TestCase):
             fieldsSaved(null); out.push(hasUnsaved(modal), fieldEdited.size, fieldStart.size);"""), [False, 0, 0])
 
 
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class FollowingTasks(unittest.TestCase):
+    """followTask, with the server's answers given in order."""
+
+    def follow(self, answers):
+        src = read("static/js/main.js")
+        part = src[src.index("const TASK_LOST_MS"):src.index("// POSTs to an endpoint that answers {task: id}")]
+        fakes = """
+        const box = { textContent: '' }, status = [];
+        let now = 0, outputTaskId, outputFollow = 0, done = 0;
+        Date.now = () => now;
+        globalThis.setTimeout = (f, ms) => { now += ms; queueMicrotask(f); };
+        globalThis.document = { getElementById: id => id === 'output-box' ? box : null };
+        const ensureOutputModal = () => {}, renderTaskProgress = ensureOutputModal, openModal = ensureOutputModal,
+          refreshTasks = ensureOutputModal, showToast = ensureOutputModal, trimTaskOutput = (_b, n) => n;
+        const toastedTasks = new Set(), _ = s => s;
+        const appendTaskOutput = (b, t) => { b.textContent += t; }, setOutputStatus = s => status.push(s);
+        const get = async () => { const a = answers.length > 1 ? answers.shift() : answers[0];
+          if (a.error !== undefined) throw Object.assign(new Error('gone'), { status: a.error || undefined }); return a; };
+        """
+        out = subprocess.run(["node", "-e", f"let answers = {json.dumps(answers)};" + fakes + part + """
+            followTask('t', 'Copy', () => { done++; }).then(ok => console.log(JSON.stringify([ok, status, done, now])));"""],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        return json.loads(out.stdout)
+
+    GOING = {"output": "a", "offset": 1, "done": False}
+    DONE = {"output": "b", "offset": 2, "done": True, "rc": 0}
+
+    def test_connection_lost_for_a_moment(self):
+        for lost in (0, 502):      # no answer at all, and a proxy's
+            self.assertEqual(self.follow([self.GOING, {"error": lost}, {"error": lost}, self.DONE])[:3],
+                             [True, ["running", "ok"], 1])
+
+    def test_lost_for_good(self):
+        ok, status, done, waited = self.follow([self.GOING, {"error": 0}])
+        self.assertEqual([ok, status, done], [False, ["running", "error"], 0])
+        self.assertGreater(waited, 50000)
+
+    def test_unknown_task(self):
+        """The server answered: there's nothing to wait for."""
+        self.assertEqual(self.follow([{"error": 404}]), [False, ["running", "error"], 0, 0])
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class UncaughtErrors(unittest.TestCase):
+    def test_shown_when_the_user_asked(self):
+        """A refused change, or what a click asked for; never a page's polling."""
+        src = read("static/js/main.js")
+        part = src[src.index("let lastClick = 0;"):src.index("const get  = url")]
+        out = subprocess.run(["node", "-e", """
+        const on = {}, toasts = [], tnLeaving = false; let now = 1e6; Date.now = () => now;
+        globalThis.document = { addEventListener(t, f) { on[t] = f; }, getElementById: () => null };
+        globalThis.window = { addEventListener(t, f) { on[t] = f; } };
+        const showToast = m => toasts.push(m), setOutputStatus = () => {};
+        globalThis.fetch = async (url) => { if (url === '/off') throw new TypeError('offline');
+          return { ok: false, status: 403, json: async () => ({ error: url }) }; };
+        """ + part + """
+        const go = (m, u) => api(m, u).catch(e => on.unhandledrejection({ reason: e }));
+        (async () => {
+          await go('GET', 'poll'); await go('DELETE', 'refused'); await go('POST', '/off');
+          on.click(); await go('GET', 'clicked'); now += 5000; await go('GET', 'later');
+          on.unhandledrejection({ reason: new Error('a bug') }); on.unhandledrejection({});
+          console.log(JSON.stringify(toasts));
+        })();"""], capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), ["refused", "offline", "clicked"])
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class Names(unittest.TestCase):
+    def test_labels_tied_to_fields(self):
+        src = read("static/js/main.js")
+        fn = re.search(r"^function nameFields\(.*?^}", src, re.S | re.M).group(0)
+        out = subprocess.run(["node", "-e", """
+        let fieldCount = 0; const _ = s => s;
+        const field = (id, o = {}) => ({ id, labels: [], attrs: {}, matches: s => s.startsWith('input'), closest: () => null,
+          querySelector: () => null, hasAttribute(k) { return k in this.attrs; }, setAttribute(k, v) { this.attrs[k] = v; }, ...o });
+        const chain = els => els.forEach((e, i) => { e.nextElementSibling = els[i + 1] || null; });
+        const label = t => ({ tagName: 'LABEL', textContent: t, control: null, matches: s => s === '.form-label' });
+        const a = label('Port'), b = label('Days'), c = label('Size');
+        const port = field('port'), day = field('mon', { labels: [{}] }), size = field(''), unit = field('unit');
+        chain([a, port]); chain([b, day]); chain([c, size, unit]);
+        const close = field('x');
+        const cell = { contains: () => false, innerText: 'Backups\\nJob results' };
+        const inRow = field('ev', { closest: x => x === 'tr' ? { cells: [cell] } : null });
+        globalThis.document = { querySelectorAll: s => s.startsWith('.form-label') ? [a, b, c] : s.startsWith('main') ? [inRow] : [close] };
+        """ + fn + """
+        nameFields();
+        console.log(JSON.stringify([a.htmlFor, b.htmlFor ?? null, c.htmlFor, size.id, unit.attrs, close.attrs, inRow.attrs]));"""],
+                             capture_output=True, text=True, timeout=30)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(json.loads(out.stdout), ["port", None, "field-1", "field-1", {"aria-label": "Size"},
+                                                  {"aria-label": "Close"}, {"aria-label": "Backups"}],
+                         "a checkbox's own label isn't replaced")
+
+    def test_closed_dialogs_are_hidden(self):
+        """Transparent alone, Tab goes through their fields."""
+        css = read("static/css/main.css")
+        self.assertRegex(css, r"\.modal-backdrop \{[^}]*visibility: hidden")
+        self.assertRegex(css, r"\.modal-backdrop\.open \{[^}]*visibility: visible")
+
+    def test_opened_and_closed_in_one_place(self):
+        """showModal and hideModal move the focus; a dialog opened by its class alone doesn't."""
+        src = read("static/js/main.js")
+        self.assertEqual(len(re.findall(r"\bel\.classList\.add\('open'\)", src)), 1)
+        self.assertEqual(len(re.findall(r"\bel\.classList\.remove\('open'\)", src)), 1)
+
+
+class TitleBar(unittest.TestCase):
+    def test_no_page_buttons(self):
+        """They don't fit there on a phone, and belong beside what they act on."""
+        for d, _, files in os.walk(os.path.join(support.REPO, "templates")):
+            for f in files:
+                with self.subTest(f), open(os.path.join(d, f)) as fh:
+                    self.assertNotIn("topbar_actions", fh.read())
+
+
 class Questions(unittest.TestCase):
     def pages(self):
         for folder in ("templates", "static/js"):

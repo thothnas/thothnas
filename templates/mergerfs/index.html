@@ -2,18 +2,17 @@
 {% block title %}{{ _("MergerFS") }}{% endblock %}
 {% block page_title %}{{ _("MergerFS Pools") }}{% endblock %}
 
-{% block topbar_actions %}
-<button class="needs-manage btn btn-sm btn-primary" onclick="newPool()">
-  <i class="fa fa-plus"></i> {{ _("Add Pool") }} </button>
-{% endblock %}
-
 {% block content %}
 <div class="card">
   <div class="card-header">
     <span class="card-title">{{ _("Pools") }}</span>
-    <button class="needs-manage btn btn-sm btn-secondary" onclick="location.reload()" title="{{ _('Refresh') }}">
-      <i class="fa fa-refresh"></i>
-    </button>
+    <div class="flex gap-2">
+      <button class="needs-manage btn btn-sm btn-secondary" onclick="location.reload()" title="{{ _('Refresh') }}">
+        <i class="fa fa-refresh"></i>
+      </button>
+      <button class="needs-manage btn btn-sm btn-primary" onclick="newPool()">
+        <i class="fa fa-plus"></i> {{ _("Add Pool") }} </button>
+    </div>
   </div>
   <div class="table-wrap">
     <table>

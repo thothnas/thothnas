@@ -328,11 +328,37 @@ function openModal(id) {
   el.querySelectorAll('input[data-genpass-ready]').forEach(i => setPasswordShown(i, false));
   fieldsSaved(el);
   el.querySelectorAll('.form-error').forEach(d => d.remove());
-  el.classList.add('open');
+  showModal(el);
 }
 function closeModal(id) {
   const el = document.getElementById(id);
-  if (el) el.classList.remove('open');
+  if (el) hideModal(el);
+}
+
+// The keyboard and screen readers follow: into the dialog when it opens, back
+// to what opened it when it closes. The dialog gets the focus, not its first
+// field, which would bring up a phone's keyboard.
+let modalCount = 0;
+function showModal(el) {
+  const box = el.querySelector('.modal'), title = box?.querySelector('.modal-title');
+  if (box) {
+    box.tabIndex = -1;
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    if (title && !box.hasAttribute('aria-labelledby')) {
+      title.id ||= `modal-title-${++modalCount}`;
+      box.setAttribute('aria-labelledby', title.id);
+    }
+  }
+  if (!el.classList.contains('open')) el.returnTo = document.activeElement;
+  el.classList.add('open');
+  if (box && !el.contains(document.activeElement)) box.focus({ preventScroll: true });
+}
+function hideModal(el) {
+  const now = document.activeElement;
+  el.classList.remove('open');
+  if ((el.contains(now) || now === document.body) && el.returnTo?.isConnected) el.returnTo.focus({ preventScroll: true });
+  el.returnTo = null;
 }
 
 // ---- Unsaved changes in dialogs ----
@@ -467,7 +493,7 @@ async function dismissModal(modal) {
     return;
   }
   if (hasUnsaved(modal) && !await confirmDiscard()) return;
-  modal.classList.remove('open');
+  hideModal(modal);
 }
 
 // Close on a click outside. The press has to start there too: selecting text
@@ -551,6 +577,65 @@ document.addEventListener('keydown', e => {
   dismissModal(modal);
 });
 
+// Tab goes round in the dialog on top, not on to the page behind it
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Tab' || e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+  const modal = topModal(), now = document.activeElement;
+  // Something else in front has the focus: a question, or a menu
+  if (!modal || (now !== document.body && !modal.contains(now))) return;
+  const all = [...modal.querySelectorAll('a[href], button, input, select, textarea, iframe, [tabindex]')]
+    .filter(x => !x.disabled && x.tabIndex >= 0 && x.offsetParent);
+  const first = all[0], last = all[all.length - 1];
+  if (!first) { e.preventDefault(); return; }
+  if (e.shiftKey ? now === first || !all.includes(now) : now === last || now === document.body) {
+    e.preventDefault();
+    (e.shiftKey ? last : first).focus();
+  }
+});
+
+// ---- Names for fields and buttons ----
+// A label beside its field gets tied to it: clicking the label then goes to the
+// field, and screen readers say what the field is. Done here for every page, and
+// again for what pages draw later. A field in a label of its own is left alone,
+// so the heading over a row of checkboxes doesn't tick the first one.
+let fieldCount = 0;
+function nameFields() {
+  document.querySelectorAll('.form-label:not([for])').forEach(label => {
+    if (label.tagName !== 'LABEL' || label.control) return;
+    const fields = [];
+    for (let el = label.nextElementSibling; el && !el.matches('.form-label'); el = el.nextElementSibling) {
+      if (el.querySelector('.form-label')) break;      // another field's
+      fields.push(...(el.matches('input, select, textarea') ? [el] : el.querySelectorAll('input, select, textarea')));
+    }
+    const own = fields.filter(f => f.type !== 'hidden' && !f.labels?.length && !f.closest('.CodeMirror'));
+    own.forEach((f, i) => {
+      if (!i) {
+        f.id ||= `field-${++fieldCount}`;
+        label.htmlFor = f.id;
+      } else if (!f.title && !f.hasAttribute('aria-label')) f.setAttribute('aria-label', label.textContent.trim());
+    });
+  });
+  // One without a label is named after its row, or the card or dialog it's in
+  document.querySelectorAll('main select, main input, main textarea, .modal select, .modal input, .modal textarea').forEach(f => {
+    if (f.type === 'hidden' || f.labels?.length || f.title || f.placeholder || f.hasAttribute('aria-label')
+        || f.hasAttribute('aria-labelledby') || f.closest('.CodeMirror')) return;
+    const cell = f.closest('tr')?.cells[0], near = cell && !cell.contains(f) ? cell
+      : f.closest('.card, .modal')?.querySelector('.card-title, .modal-title');
+    const name = (near?.innerText || near?.textContent || '').trim().split('\n')[0];
+    if (name) f.setAttribute('aria-label', name);
+  });
+  document.querySelectorAll('.modal-close:not([aria-label]):not([title])').forEach(b => b.setAttribute('aria-label', _('Close')));
+}
+(() => {
+  let queued = false;
+  new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; nameFields(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', nameFields);
+})();
+
 // ---- Console dialog ----
 // A page with a live session (a container shell, a VM console) in a dialog,
 // with full screen and a button that moves it to a tab of its own. However
@@ -606,7 +691,23 @@ window.addEventListener('beforeunload', () => {
   setTimeout(() => { tnLeaving = false; }, 10000);
 });
 
+// An error nobody caught is shown when it's from something the user did: a
+// change, or what a click asked for. A page's own polling stays quiet.
+let lastClick = 0;
+document.addEventListener('click', () => { lastClick = Date.now(); }, true);
+window.addEventListener('unhandledrejection', e => {
+  const message = e.reason?.message || '';
+  const el = document.getElementById('output-status');
+  // Otherwise the output dialog's spinner would go on forever
+  if (el && el.dataset.state === 'running') {
+    setOutputStatus('error');
+    if (message) document.getElementById('output-box')?.append(`\n${message}\n`);
+  }
+  if (e.reason?.asked) showToast(message, 'error');
+});
+
 async function api(method, url, body) {
+  const asked = method !== 'GET' || Date.now() - lastClick < 1000;
   const opts = { method };
   if (body !== undefined) {
     opts.headers = { 'Content-Type': 'application/json' };
@@ -617,6 +718,7 @@ async function api(method, url, body) {
   catch (e) {
     // Never settles: the page is going, and its callers needn't say anything
     if (tnLeaving) return new Promise(() => {});
+    e.asked = asked;
     throw e;
   }
   const data = await res.json().catch(() => ({}));
@@ -625,6 +727,7 @@ async function api(method, url, body) {
     const err = new Error(data.error || `HTTP ${res.status}`);
     err.data = data;
     err.status = res.status;
+    err.asked = asked;
     throw err;
   }
   return data;
@@ -645,6 +748,28 @@ function poll(fn, ms) {
   document.addEventListener('visibilitychange', onShow);
   return () => { clearInterval(timer); document.removeEventListener('visibilitychange', onShow); };
 }
+
+// The Install button of features/_missing_card.html
+async function installMissing(btn) {
+  const { name, note, packages, url } = btn.dataset;
+  if (!await confirmDialog({
+    ask: _('Install {name}? This installs: {packages}', { name, packages }) + (note ? `\n\n${note}` : ''),
+    confirm: _('Install'),
+  })) return;
+  // Reload on success so the section itself appears
+  runTask(url, {}, _('Install {name}', { name }), ok => { if (ok) setTimeout(() => location.reload(), 1200); });
+}
+
+// A link running below what both ends support usually means a bad cable, a
+// slow port or a card in the wrong slot, so it's worth pointing out.
+function linkSpeed(cur, max, warn = true) {
+  if (!cur) return '–';
+  if (!max || max === cur) return esc(cur);
+  return (warn ? `<span style="color:var(--warning)">${esc(cur)} <i class="fa fa-triangle-exclamation"></i></span>` : esc(cur))
+    + `<div class="text-muted text-sm">${esc(_('can do {speed}', { speed: max }))}</div>`;
+}
+
+const DISK_BUS = { sata: 'SATA', sas: 'SAS', nvme: 'NVMe', usb: 'USB', virtio: 'Virtio', spi: 'SCSI', ata: 'ATA' };
 
 // Show an action's error as a toast: tryToast(() => put(...)).
 async function tryToast(fn) {
@@ -1398,13 +1523,6 @@ async function stopTask(taskId) {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
-// A request that throws while the output modal is running would otherwise
-// leave the spinner going forever.
-window.addEventListener('unhandledrejection', () => {
-  const el = document.getElementById('output-status');
-  if (el && el.dataset.state === 'running') setOutputStatus('error');
-});
-
 // Task currently shown in #output-modal; an older followTask loop whose
 // modal was reused by a newer one (or by the same task reopened from the
 // tasks list) stops writing to it.
@@ -1482,6 +1600,10 @@ function renderTaskProgress(box, items) {
   for (const row of [...panel.children]) if (!keep.has(row.dataset.key)) row.remove();
 }
 
+// How long a task is still asked for while the server can't be reached: the task
+// runs on there, and a phone that slept or a restarted network soon answers again
+const TASK_LOST_MS = 60000;
+
 async function followTask(taskId, title, onDone) {
   ensureOutputModal();
   const titleEl = document.getElementById('output-title');
@@ -1495,12 +1617,18 @@ async function followTask(taskId, title, onDone) {
   setOutputStatus('running');
   refreshTasks();
   const owns = () => outputFollow === follow;
-  let offset = 0, shown = 0;
+  let offset = 0, shown = 0, lostAt = 0;
   for (;;) {
     let t;
     try {
       t = await get(`/tasks/api/${taskId}?offset=${offset}`);
+      lostAt = 0;
     } catch (e) {
+      lostAt ||= Date.now();
+      if ((!e.status || [502, 503, 504].includes(e.status)) && Date.now() - lostAt < TASK_LOST_MS) {
+        await new Promise(r => setTimeout(r, 2000));
+        continue;
+      }
       if (owns()) {
         appendTaskOutput(box, `\n${e.message}\n`);
         setOutputStatus('error');
@@ -1732,7 +1860,7 @@ function buildPathPicker() {
   const state = { dir: '/', entries: [], picked: null, opts: {}, resolve: null };
 
   const finish = value => {
-    el.classList.remove('open');
+    hideModal(el);
     const resolve = state.resolve;
     state.resolve = null;
     resolve?.(value);
@@ -1822,7 +1950,7 @@ function buildPathPicker() {
       q('ok').textContent = opts.type === 'file' ? _('Select') : _('Select this folder');
       q('all-wrap').classList.toggle('hidden', !(opts.type === 'file' && opts.extensions?.length));
       q('all').checked = false;
-      el.classList.add('open');
+      showModal(el);
       // open the first candidate folder that exists; for files, select it
       for (const c of startCandidates) {
         if (await load(c.dir)) {
@@ -2063,7 +2191,7 @@ function buildAccountPicker() {
   const key = c => `${c.kind}:${c.name}`;
 
   const finish = value => {
-    el.classList.remove('open');
+    hideModal(el);
     const resolve = state.resolve;
     state.resolve = null;
     resolve?.(value);
@@ -2136,7 +2264,7 @@ function buildAccountPicker() {
       q('search').value = '';
       q('system').checked = false;
       q('list').innerHTML = `<div class="pp-empty">${esc(_('Loading…'))}</div>`;
-      el.classList.add('open');
+      showModal(el);
       q('search').focus();
       try {
         state.accounts = await get('/users/api/accounts');
