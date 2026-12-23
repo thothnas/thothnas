@@ -76,6 +76,10 @@ def record_request_error(response):
     data = response.get_json(silent=True)
     if not isinstance(data, dict):
         return response
+    # A section whose feature isn't installed (features.py): the page offers
+    # to install it, and nothing went wrong
+    if response.status_code == 409 and data.get("feature"):
+        return response
     title = f"{request.method} {request.path}"
     if response.status_code >= 400 and data.get("error"):
         record("request", f"{title} ({response.status_code})", data["error"], username=session.get("username"))

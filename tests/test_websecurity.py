@@ -202,6 +202,20 @@ class OtherSites(Base):
             titles = [row[0] for row in conn.execute("SELECT title FROM error_log")]
         self.assertEqual(titles, ["POST /change (403)"], "a signed-in administrator's refusal is still kept")
 
+    def test_missing_feature_is_no_error(self):
+        """A section asked about before its feature is installed answers 409
+        for the page to offer the install; other 409s are still kept."""
+        with db.get_db() as conn:
+            conn.execute("DELETE FROM error_log")
+        for body in ({"error": "Timeshift is not installed.", "feature": "timeshift"}, {"error": "busy"}):
+            with self.app.test_request_context("/timeshift/api/state"):
+                session["username"] = "alice"
+                with mock.patch.object(auth, "is_admin", return_value=True):
+                    errors.record_request_error(self.app.make_response((jsonify(body), 409)))
+        with db.get_db() as conn:
+            messages = [row[0] for row in conn.execute("SELECT message FROM error_log")]
+        self.assertEqual(messages, ["busy"])
+
     def test_login_form_too(self):
         """Logging someone in to the attacker's account (login CSRF)."""
         c = self.app.test_client()
