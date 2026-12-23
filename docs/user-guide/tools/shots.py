@@ -34,12 +34,26 @@ MAX_HEIGHT = 1600     # a full-width shot this tall still fits on a PDF page
 #                         demo-data.py steps that only that shot wants
 # Shots with steps don't get a shot of each tab.
 DIALOG = ".modal-backdrop.open .modal"
+# The VM's virtual disks have no health, temperature or model to show
+EXAMPLE_DISKS = """
+api = async () => ({have_smartctl: true, disks: [
+  {name: 'nvme0n1', model: 'Samsung SSD 980 500GB', serial: 'EXAMPLE0001', size: 500107862016, rotational: false,
+   health: {state: 'ok', wear: 4}, temp: 41, bus: 'nvme', port: '', link: '', link_max: '',
+   controller: 'Samsung NVMe SSD Controller 980', controller_addr: '0000:01:00.0'},
+  ...[['sda', 'WDC WD40EFRX-68N32N0', 'ok', 0, 34, '6.0 Gb/s'], ['sdb', 'WDC WD40EFRX-68N32N0', 'ok', 0, 35, '3.0 Gb/s'],
+      ['sdc', 'ST4000VN008-2DR166', 'warn', 8, 38, '6.0 Gb/s'], ['sdd', 'ST4000VN008-2DR166', 'ok', 0, null, '6.0 Gb/s']]
+    .map(([name, model, state, bad_sectors, temp, link], i) => ({
+      name, model, serial: `EXAMPLE000${i + 2}`, size: 4000787030016, rotational: true, health: {state, bad_sectors},
+      temp, asleep: temp === null, bus: 'sata', port: `ata${i + 1}`, link, link_max: '6.0 Gb/s',
+      controller: 'Intel Corporation SATA Controller [AHCI mode]', controller_addr: '0000:00:17.0'})),
+]});
+loadDisks()"""
 SHOTS = [
     ("login", "/login", []),
     ("dashboard", "/", [("wait", 4)]),
     ("features", "/features/", []),
     ("settings", "/settings/", []),
-    ("disks", "/disks/", []),
+    ("disks", "/disks/", [("js", EXAMPLE_DISKS), ("wait", 1)]),
     ("filesystems", "/filesystems/", []),
     ("btrfs", "/btrfs/", []),
     ("zfs", "/zfs/", []),

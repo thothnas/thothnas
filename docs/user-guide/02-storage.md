@@ -50,6 +50,8 @@ Every disk with its size, health, temperature, connection and controller. A link
 running slower than the disk can go is marked: it usually means a bad cable or a
 slow port. Sleeping disks aren't woken: they show the health they reported last.
 
+![The disks and their health](images/disks.png)
+
 **Health** says:
 
 - **OK**: the disk reports no problem.
