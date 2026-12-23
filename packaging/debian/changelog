@@ -9,24 +9,28 @@ thothnas (1.0.1~rc15) stable; urgency=medium
     now /disks/api/smart/ instead of /filesystems/api/smart/.
   * Virtual machines: creating an LXC container from an image works again. The
     image server changed its addresses, so every download failed.
-  * Downloads are checked against their publisher's checksum before they're
-    used: Firecracker and its images, LXC images, and the Home Assistant,
-    OpenMediaVault, IPFire and Redox installers. A download cut off halfway is
-    no longer taken for a finished ISO.
+  * Downloads are checked against a known checksum before they're used:
+    Firecracker and its images, LXC images, and the Home Assistant,
+    OpenMediaVault, IPFire and Redox installers. One that doesn't match is
+    deleted. Not checked: Talos, whose checksums are only for paying customers,
+    and Home Assistant versions that have none (the installer says so). A
+    download cut off halfway is no longer taken for a finished ISO.
   * Passwords and tokens stay out of the process list, where other accounts on
     the NAS could see them: password hashes while a configuration backup is
     restored, and SnapRAID's Healthchecks and Apprise addresses.
   * System Backup: extra options are only split into words, so a "$(command)"
     in them is no longer run, and wildcards and variables are passed on as
-    typed. A quote that isn't closed is refused.
+    typed. A quote that isn't closed is refused, and a backup whose saved
+    options have one stops with a message instead of running without them.
   * SnapRAID: a long report sent with Apprise is no longer readable by other
     accounts while it's sent.
   * Errors: opening a page with a part that isn't installed, such as
     Timeshift on System Backup, is no longer listed as an error.
   * WireGuard: deleting a client cuts it off right away. Until now its key kept
     working until the tunnel's config was written again. Deleting a tunnel
-    stops it: it kept running, and started again at boot. If you deleted a
-    tunnel before this version, check for it with "wg show" and stop it with
+    stops it: it kept running, and started again at boot. So did the old one
+    after changing a tunnel's interface name. If you did either before this
+    version, check for the old tunnel with "wg show" and stop it with
     "systemctl disable --now wg-quick@wg0" (with its interface's name).
   * Buttons such as Add Pool, New Script, New VM and Add Export moved from the
     bar at the top into the page, beside what they add to. On a phone, some of
