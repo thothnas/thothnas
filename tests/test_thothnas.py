@@ -492,7 +492,7 @@ def t_auth_session(ctx):
 
 PAGES = ["/", "/db/", "/borgbackup/", "/kvm/", "/compose/", "/mergerfs/", "/scripts/",
          "/wireguard/", "/nfs/", "/filesystems/", "/users/", "/terminal/", "/filebrowser/", "/network/",
-         "/updates/", "/features/", "/tempmon/", "/hardware/", "/minidlna/", "/sftp/",
+         "/updates/", "/features/", "/tempmon/", "/hardware/", "/disks/", "/minidlna/", "/sftp/",
          "/tgt/", "/nvmet/", "/samba/", "/tftp/", "/mdadm/", "/lvm/", "/nut/", "/clamav/", "/microvm/",
          "/services/", "/processes/", "/errors/", "/notifications/", "/writecache/", "/systems/",
          "/aptrepos/", "/aptmirror/", "/acme/", "/proxy/", "/iscsi/", "/usbbackup/", "/cloudsync/",
@@ -3139,6 +3139,30 @@ def t_wg_up_down(ctx):
     assert need(c.get("/wireguard/api/tunnels"), id=tid)["active"] is False
 
 
+@test("wireguard", "disposable")
+def t_wg_deleted(ctx):
+    """a deleted client is cut off, a deleted tunnel taken down"""
+    c = ctx.c
+    tun = _wg_tunnel(ctx)
+    tid, conf = tun["id"], f"/etc/wireguard/{SHORT}.conf"
+    ctx.cleanup(ctx.rm, conf)
+    c.ok("POST", "/wireguard/api/clients", {"name": PREFIX, "tunnel_id": tid, "address": "10.251.77.2"})
+    cl = need(c.get(f"/wireguard/api/clients?tunnel_id={tid}"), name=PREFIX)
+    res = c.post(f"/wireguard/api/tunnels/{tid}/apply", timeout=300)
+    assert res["success"], _tail(res["stdout"] + res["stderr"])
+    c.ok("POST", f"/wireguard/api/tunnels/{tid}/command", {"command": "up"})
+    assert cl["public_key"] in ctx.sh(f"wg show {SHORT} peers")
+    c.ok("DELETE", f"/wireguard/api/clients/{cl['id']}")
+    assert cl["public_key"] not in ctx.sh(f"wg show {SHORT} peers"), "its key still works"
+    assert cl["public_key"] not in ctx.sh(f"cat {conf}")
+    ctx.step("tunnel")
+    ctx.sh(f"systemctl enable wg-quick@{SHORT}")
+    c.ok("DELETE", f"/wireguard/api/tunnels/{tid}")
+    assert SHORT not in ctx.sh("wg show interfaces").split(), "still up"
+    assert "enabled" not in ctx.sh(f"systemctl is-enabled wg-quick@{SHORT}", check=False)
+    ctx.sh(f"test ! -e {conf}")
+
+
 @test("wireguard", "crud")
 def t_wg_remote_parse(ctx):
     """read a provider's .conf into connection fields"""
@@ -3301,7 +3325,7 @@ def t_fs_read(ctx):
     disk = next((d for d in devs if d.get("type") == "disk"), None)
     if disk:
         ctx.step(f"smart {disk.get('name')}")
-        res = c.get(f"/filesystems/api/smart/dev/{disk['name']}")
+        res = c.get(f"/disks/api/smart/dev/{disk['name']}")
         assert "output" in res or "error" in res
     ext = next((m for m in mounts if m["fstype"] in ("ext2", "ext3", "ext4") and m["source"].startswith("/dev/")), None)
     if ext:
@@ -4881,6 +4905,16 @@ def t_kvm_vm(ctx):
         assert part in cxml, f"{part} missing from the container:\n{cxml}"
     assert need(c.get("/kvm/api/lxc"), name=ct)
     c.ok("DELETE", f"/kvm/api/lxc/{ct}?rootfs=true")
+    ctx.step("LXC container from the smallest image (internet, not started)")
+    r = c.request("GET", "/kvm/api/lxc/images", expect=None)
+    image = max((i["id"] for i in (r.json() if r.status_code == 200 else []) if i["id"].startswith("alpine;3.")),
+                key=lambda i: int(re.sub(r"\D", "", i.split(";")[1][2:]) or 0), default=None)
+    if image:
+        c.ok("POST", "/kvm/api/lxc", {"name": ct, "rootfs": f"{ctx.scratch}/ct-image", "memory": 128,
+                                      "network": net, "image": image}, timeout=600)
+        ctx.cleanup(c.request, "DELETE", f"/kvm/api/lxc/{ct}?rootfs=true", expect=None)
+        assert ctx.sh(f"test -f {ctx.scratch}/ct-image/etc/alpine-release && echo yes").strip() == "yes"
+        c.ok("DELETE", f"/kvm/api/lxc/{ct}?rootfs=true")
     c.put(f"/kvm/api/vms/{vm}/xml", {"xml": "<domain"}, expect=400)
     c.put(f"/kvm/api/vms/{vm}/xml", {"xml": xml.replace(f"<name>{vm}", f"<name>{vm}x")}, expect=400)
     c.ok("PUT", f"/kvm/api/vms/{vm}/xml", {"xml": xml})
@@ -8654,6 +8688,25 @@ def t_d_microvm(ctx):
 
 # --------------------------------------------------------------------------- disk power, disk speed, dynamic DNS,
 # power schedule, API tokens, S3 storage
+
+@test("disks", "read")
+def t_disks_read(ctx):
+    """Disks: the page, every disk with its health, and the old pages' addresses"""
+    c = ctx.c
+    st = c.get("/disks/api/disks")
+    assert st["disks"], "no disks found"
+    for d in st["disks"]:
+        assert d["name"] and d["size"] > 0, d
+        if st["have_smartctl"]:
+            assert d["health"]["state"] in ("ok", "warn", "failed", ""), d
+    page = c.request("GET", "/disks/").text
+    for path, tab in (("/spindown/", "tab-power"), ("/diskbench/", "tab-speed")):
+        assert f'data-tab="{tab}"' in page, tab
+        to = c.request("GET", path, expect=302).headers["Location"]
+        assert to.endswith(f"/disks/#{tab}"), to
+    c.get("/disks/api/smart/etc/shadow", expect=400)
+    c.post("/disks/api/smart/test", {"device": "/dev/null", "kind": "short"}, expect=400)
+
 
 @test("spindown", "read")
 def t_spindown_read(ctx):

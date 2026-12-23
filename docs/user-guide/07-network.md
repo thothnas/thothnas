@@ -153,18 +153,22 @@ anywhere, through an encrypted tunnel, as if you were at home.
 
    ![WireGuard clients](images/wireguard-clients.png)
 
-4. Install the **WireGuard** app on the phone or laptop. On a phone, click the
+4. On the **Tunnels** tab, choose **Write config & reload** from the tunnel's
+   **⋯** menu, then click **Up**. Do the first again whenever you add a client or
+   change the tunnel.
+5. Install the **WireGuard** app on the phone or laptop. On a phone, click the
    **QR code** button and scan it with the app. On a laptop, use the
    **download** button and import the file into the app.
 
    ![A client's QR code](images/dlg-wireguard-qr.png)
 
-5. Turn the tunnel on in the app. You can now reach the NAS at its VPN address
+6. Turn the tunnel on in the app. You can now reach the NAS at its VPN address
    (here `10.8.0.1`).
 
 > **Careful:** The QR code and the downloaded file each hold a secret key. Anyone
 > with them can join your VPN. Don't share them, and delete a client here if a
-> device is lost.
+> device is lost: it's cut off right away. Deleting a tunnel stops it and cuts off
+> all its clients.
 
 ### Connecting out
 

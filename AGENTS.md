@@ -109,11 +109,15 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
 - `modules/metrics.py`: a thread in the server samples CPU, memory, load, network
   and disk once a minute into `metrics_samples` for the dashboard graphs
   (`static/js/charts.js`).
-- `modules/spindown.py`: Storage › Disk power. `bin/tn-spindown` (`thothnas-spindown.service`)
+- `modules/disks.py`: Storage › Disks. Its Overview tab lists every disk with its
+  health and opens the SMART report. Its Power and Speed tabs are `modules/spindown.py`
+  and `modules/diskbench.py`, still features and role sections of their own (each tab
+  has its own `data-level`); their old addresses lead to the tabs.
+- `modules/spindown.py`: Storage › Disks › Power. `bin/tn-spindown` (`thothnas-spindown.service`)
   gives disks their APM/AAM/write cache/standby settings with smartctl, again after a
   replug or resume, and sends standby itself to idle disks that ignore their timer,
   never waking one (it reads `/sys/block/*/stat`). SIGHUP gives only changed disks theirs.
-  `modules/diskbench.py`: Storage › Disk speed (fio; a disk is only ever read).
+  `modules/diskbench.py`: Storage › Disks › Speed (fio; a disk is only ever read).
 - `modules/ddns.py`: Network › Dynamic DNS, a thread in the server (no packages)
   that updates names when the public address changes, backs off on failures and
   stops for good on a refusal until the entry is saved.
@@ -153,6 +157,8 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   `templates/base.html`.
 - `static/js/main.js`: shared frontend helpers (`get/post/put/del`, `showToast`,
   `openModal`, `confirmDialog`, `esc`, `runTask`, `pickPath`, ...). Plain JS with no build step.
+  A page's own buttons go in the page, in the header of the card they act on (or a
+  `.page-bar` above the content), never in the title bar.
   Fields for user or group names get `data-account` (the account picker), new
   passwords `data-genpass` (show and random-password buttons).
 - `modules/guide.py`: the user guide (`docs/user-guide/`) in the web UI, its
@@ -223,6 +229,20 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   config file or playbook.
 - Routes return JSON and errors as `{"error": "..."}` with a 4xx/5xx status.
   The `api()` helper in the frontend throws that message.
+- Never pipe a download into a shell or unpack it as it arrives. Download to a file over
+  HTTPS and check it against a published checksum or signature before using it
+  (`bin/tn-verify-download` in scripts); where there is none, say so in a comment. The
+  one-line install (`packaging/install.sh`) is the only exception.
+- Secrets (passwords and their hashes, keys, tokens, addresses that hold one) never go in
+  command-line arguments, which everyone can see in `ps`, or in logs, task output or error
+  messages. Pass them on stdin, in the environment or in a root-only file
+  (`svc.write_file(..., 0o600)`). A page shows one only to the person it's for, such as a
+  new API token.
+- Temporary files come from `tempfile` or `mktemp`, never a fixed name in `/tmp`.
+- Shell scripts quote their variables, check their arguments, and never `eval` text from
+  outside. They use `set -e`, or check each command that matters when the script has to
+  carry on after a failure.
+- New files and folders get the narrowest permissions that work, never 777.
 - Docstrings and comments are short and explain *why*. Match the style of the
   surrounding code. Don't add frameworks or JS build tooling.
 - Root's work in folders other people can write to (the file browser) goes through
@@ -276,7 +296,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   addresses, a replaced card, the network fixed for now or taken over), `test_twofactor.py` (codes, recovery codes, login
   steps, the lockout), `test_regular_users.py` (regular users' sign-in, access check,
   tasks, share links and folders; also `modules/asuser.py` when run as root),
-  `test_dockerpull.py` (the image download bars), `test_scripts.py` (script files root's alone), `test_kernel_headers.py`
+  `test_downloads.py` (downloads checked against their checksum, secrets kept out of command
+  lines), `test_dockerpull.py` (the image download bars), `test_scripts.py` (script files root's alone), `test_kernel_headers.py`
   (`bin/tn-kernel-headers`: the headers package DKMS builds with, for Debian,
   Proxmox, Armbian and Raspberry Pi kernels), `test_imageupdates.py` (newer Docker
   images, against a fake registry), `test_confighistory.py` (Config changes on a
@@ -309,7 +330,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   `test_kvm.py` (virt-install arguments, VM names, backup jobs), `test_containerd.py`
   (moving containerd's folder, going back on failure, its drop-in), `test_compose.py`
   (stack files, placeholders, deleting a stack's folder, the global env file),
-  `test_spindown.py` (Disk power and `bin/tn-spindown`'s loop), `test_diskbench.py`,
+  `test_diskpage.py` (Storage › Disks: health, SMART reports and self-tests, which tabs a role
+  gets), `test_spindown.py` (Disk power and `bin/tn-spindown`'s loop), `test_diskbench.py`,
   `test_ddns.py` (what each provider is sent, when an update happens), `test_powersched.py`
   (wake times, waiting while busy, never off without a needed alarm), `test_apitokens.py`
   (token logins, read-only tokens, revoking), `test_terminal.py` (shells kept after the page

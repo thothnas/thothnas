@@ -39,6 +39,103 @@ other computers' shares as if they were local folders.
 | Disks of different sizes, mostly films and photos that rarely change | **MergerFS** to join them into one folder, plus **SnapRAID** for protection |
 | A disk with private papers | **Encryption** under the filesystem |
 
+## Disks
+
+*Storage › Disks* is about the disks themselves: how they are, when they sleep
+and how fast they are. What's on them is on [Filesystems](#filesystems).
+
+### Overview
+
+Every disk with its size, health, temperature, connection and controller. A link
+running slower than the disk can go is marked: it usually means a bad cable or a
+slow port. Sleeping disks aren't woken: they show the health they reported last.
+
+**Health** says:
+
+- **OK**: the disk reports no problem.
+- **Wearing out**: it still works, but it has sectors it couldn't read or had to
+  replace, or an SSD has used up most of its life. Check that your backups work,
+  and plan to replace it. A number that keeps rising is a bad sign.
+- **Failing**: the disk itself says it's about to fail. Back up what's on it now
+  and replace it.
+- **unknown**: the disk doesn't report its health (many USB sticks and SD cards),
+  or it has been asleep since ThothNAS started.
+
+**Details** opens the disk's **SMART** report: its own record of errors,
+temperature and hours of use, and its past self-tests. **Run short test** (a
+couple of minutes) or **Run long test** (hours on a big disk; the report says how
+long) has the disk test itself now, on top of the tests the **smart** feature
+schedules. The disk stays usable meanwhile. Open it again to see how far it got
+and, once it ends, the result; **Stop test** cancels it.
+
+Health needs the **smart** feature (see
+[Notifications](08-system.md#notifications)). With it, the NAS also checks the
+disks by itself and warns you.
+
+### Power
+
+The **Power** tab (the **spindown** feature) lets hard disks go to sleep when
+nothing uses them. A sleeping disk is quiet, stays cooler and uses a few
+watts less. The tab lists the SATA, SAS and USB disks. NVMe drives and SD
+cards look after their own power, so they aren't listed.
+
+Click **Edit** next to a disk and choose:
+
+- **Put to sleep after**: how long the disk may go without being read or
+  written before it sleeps. *Never* keeps it awake.
+- **Power level (APM)**: how hard the disk itself tries to save power. Levels
+  below 128 also let it sleep by itself. Leave it as it is unless you have a
+  reason to change it.
+- **Noise level (AAM)**: quieter, slower seeks or louder, faster ones. Most newer
+  disks ignore it.
+- **Write cache**: on is faster. Without a UPS, a power cut can lose what was
+  still in the disk's cache.
+
+ThothNAS gives the disk these settings, and gives them again when the disk is
+plugged in again or the NAS wakes from sleep, since disks forget them when they
+lose power. It also watches each disk without waking it, and puts it to sleep
+itself when it has been idle for its time. Some disks (WD Red, for example)
+ignore their own timer, and this makes them sleep too.
+
+The **Now** column shows whether each disk is asleep, or how long until it
+sleeps. **Sleep now** puts a disk to sleep straight away. **Remove**
+removes a disk's settings. The disk then keeps what it has until it next loses
+power.
+
+If a disk never goes to sleep, something keeps using it: Docker apps or
+virtual machines with data on it, a media server scanning its library,
+computers browsing a share, or ZFS with `atime=on`. Keep app data on an SSD
+and use the hard disks for files. A sleeping disk takes 5 to 15 seconds to
+wake, and waking it many times a day wears it, so choose a longer time (an hour
+or more) for disks used every few minutes.
+
+### Speed
+
+The **Speed** tab (the **diskbench** feature) measures how fast disks read and
+write. Use it to compare disks, to check a new disk or cable, or to see
+what a RAID, pool or cache setting changes.
+
+![Disk speed results](images/diskbench.png)
+
+- **A folder** tests the disks under that folder, with their filesystem, RAID or
+  pool, the way your files see them. It writes a test file there (choose its
+  size; there must be that much free space) and removes it afterwards.
+- **A whole disk** tests the disk itself. It only reads, so it's safe on a disk
+  that has data on it.
+
+Four tests run in turn: **sequential** read and write in large pieces (like
+copying videos), and **random 4K** read and write in small pieces in random
+places (like apps, databases and folders of many small files). Sequential
+results are in MB/s. Random results are in IOPS (requests per second), and
+higher is better for both.
+
+Every result is kept in the table, so you can compare. A result marked
+*includes memory cache* came from a filesystem that can't bypass the memory
+cache (ZFS before 2.3, or a folder in the write cache), so it's higher than
+the disks alone. Other work on the NAS at the same time lowers the results.
+Running write tests often adds a little wear to SSDs, so don't run them in a
+loop.
+
 ## Filesystems
 
 *Storage › Filesystems* is always there; it needs no feature. It has three tabs.
@@ -66,12 +163,7 @@ The **⋯** menu after it has:
 
 - **Check FS** checks the filesystem for errors and repairs them. It has to be
   unmounted first.
-- **Disk health (SMART)** shows the disk's own health report (see
-  [Hardware](08-system.md#hardware)) and its past self-tests. **Run short test**
-  (a couple of minutes) or **Run long test** (hours on a big disk; the report says
-  how long) has the disk test itself now, on top of the tests the **smart**
-  feature schedules. The disk stays usable meanwhile. Open it again to see
-  how far it got and, once it ends, the result; **Stop test** cancels it.
+- **Disk health (SMART)** opens the disk's health report on the [Disks](#disks) page.
 
 Greyed-out buttons mean the disk is in use, for example by the running system,
 and can't be changed.
@@ -608,70 +700,6 @@ rarely changes, often together with MergerFS.
 To bring back a disk's files after it fails, put in a new disk, mount it where
 the old one was, and run **fix** for that drive from its **Run…** menu. The
 **Log** tab shows each run's output.
-
-## Disk power
-
-*Storage › Disk power* (the **spindown** feature) lets hard disks go to sleep
-when nothing uses them. A sleeping disk is quiet, stays cooler and uses a few
-watts less. The page lists the SATA, SAS and USB disks. NVMe drives and SD
-cards look after their own power, so they aren't listed.
-
-Click **Edit** next to a disk and choose:
-
-- **Put to sleep after**: how long the disk may go without being read or
-  written before it sleeps. *Never* keeps it awake.
-- **Power level (APM)**: how hard the disk itself tries to save power. Levels
-  below 128 also let it sleep by itself. Leave it as it is unless you have a
-  reason to change it.
-- **Noise level (AAM)**: quieter, slower seeks or louder, faster ones. Most newer
-  disks ignore it.
-- **Write cache**: on is faster. Without a UPS, a power cut can lose what was
-  still in the disk's cache.
-
-ThothNAS gives the disk these settings, and gives them again when the disk is
-plugged in again or the NAS wakes from sleep, since disks forget them when they
-lose power. It also watches each disk without waking it, and puts it to sleep
-itself when it has been idle for its time. Some disks (WD Red, for example)
-ignore their own timer, and this makes them sleep too.
-
-The **Now** column shows whether each disk is asleep, or how long until it
-sleeps. **Sleep now** puts a disk to sleep straight away. **Remove**
-removes a disk's settings. The disk then keeps what it has until it next loses
-power.
-
-If a disk never goes to sleep, something keeps using it: Docker apps or
-virtual machines with data on it, a media server scanning its library,
-computers browsing a share, or ZFS with `atime=on`. Keep app data on an SSD
-and use the hard disks for files. A sleeping disk takes 5 to 15 seconds to
-wake, and waking it many times a day wears it, so choose a longer time (an hour
-or more) for disks used every few minutes.
-
-## Disk speed
-
-*Storage › Disk speed* (the **diskbench** feature) measures how fast disks read
-and write. Use it to compare disks, to check a new disk or cable, or to see
-what a RAID, pool or cache setting changes.
-
-![Disk speed results](images/diskbench.png)
-
-- **A folder** tests the disks under that folder, with their filesystem, RAID or
-  pool, the way your files see them. It writes a test file there (choose its
-  size; there must be that much free space) and removes it afterwards.
-- **A whole disk** tests the disk itself. It only reads, so it's safe on a disk
-  that has data on it.
-
-Four tests run in turn: **sequential** read and write in large pieces (like
-copying videos), and **random 4K** read and write in small pieces in random
-places (like apps, databases and folders of many small files). Sequential
-results are in MB/s. Random results are in IOPS (requests per second), and
-higher is better for both.
-
-Every result is kept in the table, so you can compare. A result marked
-*includes memory cache* came from a filesystem that can't bypass the memory
-cache (ZFS before 2.3, or a folder in the write cache), so it's higher than
-the disks alone. Other work on the NAS at the same time lowers the results.
-Running write tests often adds a little wear to SSDs, so don't run them in a
-loop.
 
 ## Remote Mounts
 

@@ -111,8 +111,8 @@ copies to delete.
 
 ## Hardware
 
-*System › Hardware* describes the machine, in four tabs. **Copy as text**
-copies all of them, handy when asking for help. The screenshot is of the
+*System › Hardware* describes the machine, in three tabs. **Copy as text**
+copies all of them and the disks, handy when asking for help. The screenshot is of the
 example NAS, which is itself a virtual machine.
 
 ![Hardware](images/hardware.png)
@@ -120,19 +120,8 @@ example NAS, which is itself a virtual machine.
 ### Overview
 
 The maker and model, the processor (and whether it can run virtual machines
-and speed up encryption), and the memory, slot by slot.
-
-### Disks
-
-Each **disk** with its model, size, temperature and connection. A link running
-slower than the disk can go is marked: it usually means a bad cable or a slow
-port.
-
-**Disk health** shows each disk's **SMART** report: the disk's own record of
-errors, temperature and hours of use. Watch for *reallocated* or *pending
-sectors*: a disk with a rising count is wearing out. With the **smart** feature
-(see [Notifications](#notifications)), the NAS checks this by itself and warns
-you.
+and speed up encryption), and the memory, slot by slot. The disks are on
+[Storage › Disks](02-storage.md#disks).
 
 ### Network
 

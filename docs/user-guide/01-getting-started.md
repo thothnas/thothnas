@@ -160,7 +160,7 @@ Every page has the same parts:
 **User Guide** at the bottom of the sidebar has this whole guide, with its
 pictures, so you can read it even when the NAS has no internet. Pick a chapter
 on the left, or type in **Search the guide** to find every section that
-mentions something (try *snapshot* or *Samba password*). **PDF** in the top bar
+mentions something (try *snapshot* or *Samba password*). **PDF** beside it
 downloads the guide as one file for printing.
 
 ### Restarting or shutting down

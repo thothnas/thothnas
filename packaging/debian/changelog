@@ -1,7 +1,45 @@
 thothnas (1.0.1~rc15) stable; urgency=medium
 
+  * New page Storage > Disks, for everything about the disks themselves: each
+    one's health, temperature, connection and SMART report, when it sleeps and
+    how fast it is. It replaces the Disks tab of Hardware and the pages Disk
+    power and Disk speed; their old addresses lead to it. Roles that could see
+    the disks on Hardware or Filesystems can see this page.
+  * Scripts that read a disk's SMART report with an API token: its address is
+    now /disks/api/smart/ instead of /filesystems/api/smart/.
+  * Virtual machines: creating an LXC container from an image works again. The
+    image server changed its addresses, so every download failed.
+  * Downloads are checked against their publisher's checksum before they're
+    used: Firecracker and its images, LXC images, and the Home Assistant,
+    OpenMediaVault, IPFire and Redox installers. A download cut off halfway is
+    no longer taken for a finished ISO.
+  * Passwords and tokens stay out of the process list, where other accounts on
+    the NAS could see them: password hashes while a configuration backup is
+    restored, and SnapRAID's Healthchecks and Apprise addresses.
+  * System Backup: extra options are only split into words, so a "$(command)"
+    in them is no longer run, and wildcards and variables are passed on as
+    typed. A quote that isn't closed is refused.
+  * SnapRAID: a long report sent with Apprise is no longer readable by other
+    accounts while it's sent.
   * Errors: opening a page with a part that isn't installed, such as
     Timeshift on System Backup, is no longer listed as an error.
+  * WireGuard: deleting a client cuts it off right away. Until now its key kept
+    working until the tunnel's config was written again. Deleting a tunnel
+    stops it: it kept running, and started again at boot. If you deleted a
+    tunnel before this version, check for it with "wg show" and stop it with
+    "systemctl disable --now wg-quick@wg0" (with its interface's name).
+  * Buttons such as Add Pool, New Script, New VM and Add Export moved from the
+    bar at the top into the page, beside what they add to. On a phone, some of
+    them and the account menu didn't fit on the screen.
+  * Actions the server refuses always say why. Some, such as deleting a tunnel
+    or removing someone from a group, did nothing and said nothing.
+  * Tasks: a short loss of the connection no longer shows a running task as
+    failed.
+  * Keyboard and screen readers: Tab stays in the open dialog and no longer
+    goes through closed ones, clicking a field's label goes to the field, and
+    fields and close buttons have names.
+  * Docker: the file with the global variables is never readable by others, not
+    even while it's written.
 
  -- Aaron Murray <aaron@thothnas.org>  Wed, 23 Dec 2026 15:20:32 +0000
 

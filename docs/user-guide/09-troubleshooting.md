@@ -51,7 +51,7 @@ already asked. ThothNAS remembers which chat you picked.
 | Problem | Where to look |
 |---|---|
 | A share, backup or app stopped working | **Errors**, then *Services & Logs*: is its service running? Its **logs** button shows its messages. |
-| A disk or array has a problem | *Storage › RAID* or *ZFS*, and **Disk health** on *Hardware* |
+| A disk or array has a problem | *Storage › Disks*, and *Storage › RAID* or *ZFS* |
 | The NAS is slow | *Processes*: sort by CPU or memory. *Disk activity*: is a disk 100% busy? The dashboard graphs show when it started. |
 | A feature misbehaves after an update | *Features* › **Repair** on that feature |
 | People can't open or save files in a share | *Files › Permissions* (see [Permissions](08-system.md#permissions)) |

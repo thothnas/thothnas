@@ -168,7 +168,7 @@ Tool("backup_jobs",
 | `problems` | | `/notifications/api/state` | Problems going on now (space, RAID, services, updates...) |
 | `recent_errors` | `days` (1-30) | `/errors/api/errors` | Failed requests, tasks and cron jobs |
 | `disks` | | `/hardware/api/info`, `/filesystems/api/devices` | Disks, sizes, models, temperatures |
-| `disk_health` | `device` (from `disks`) | `/filesystems/api/smart/<device>` | SMART attributes and self-test results |
+| `disk_health` | `device` (from `disks`) | `/disks/api/smart/<device>` | SMART attributes and self-test results |
 | `filesystems` | | `/filesystems/api/mounts` | Mounts, use, free space |
 | `raid` | | `/mdadm/api/state` | Arrays, their state and resync progress |
 | `zfs_pools` | | `/zfs/api/pools` | Pools, health, scrubs, errors |
