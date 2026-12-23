@@ -123,6 +123,19 @@ class Smart(unittest.TestCase):
             with mock.patch.object(disks, "_run", return_value={"rc": 0, "stdout": out, "stderr": ""}):
                 self.assertEqual(disks._selftest_status("/dev/sda"), want)
 
+    def test_scsi_selftest_in_progress(self):
+        active = {"code": {"string": "Background long"},
+                  "result": {"value": 15, "string": "Self test in progress ..."}, "self_test_in_progress": True}
+        previous = {"code": {"string": "Background short"},
+                    "result": {"value": 0, "string": "Completed"}, "power_on_time": {"hours": 50}}
+        last = {"type": "Background short", "result": "Completed", "passed": True, "hours": 50}
+        for data, expected in (
+                ({"scsi_self_test_0": active}, {"running": True}),
+                ({"scsi_self_test_0": active, "scsi_self_test_1": previous}, {"running": True, "last": last}),
+                ({"scsi_self_test_0": previous}, {"last": last})):
+            with self.subTest(data=data), mock.patch.object(disks, "_run", return_value={"stdout": json.dumps(data)}):
+                self.assertEqual(disks._selftest_status("/dev/sda"), expected)
+
     def test_last_selftest(self):
         """The newest log entry, shown above the report whose end it would be at."""
         ata = {"ata_smart_self_test_log": {"standard": {"table": [
@@ -158,7 +171,18 @@ class Smart(unittest.TestCase):
             self.assertIn("command failed", r.get_json()["error"])
         with mock.patch.object(disks, "_run") as run:
             r = c.post("/disks/api/smart/test", json={"device": "/etc/shadow", "kind": "long"})
-        self.assertEqual(r.status_code, 400)
+            self.assertEqual(r.status_code, 400)
+            run.assert_not_called()
+
+    def test_rejects_wrong_selftest_input_types(self):
+        c = support.client(support.make_app((disks.disks_bp, "/disks")))
+        with mock.patch.object(disks, "_run") as run:
+            for body in (["short"], {"device": "/dev/sda", "kind": []}, {"device": 123, "kind": "short"},
+                         {"device": "/dev/sda\0", "kind": "short"}):
+                with self.subTest(body=body):
+                    response = c.post("/disks/api/smart/test", json=body)
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn("error", response.get_json())
         run.assert_not_called()
 
     def test_no_smartctl(self):

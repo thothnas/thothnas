@@ -61,6 +61,7 @@ function loadOnShow(id, load) {
 {% if "disks" in levels %}
 <script>
 let disks = [];
+let smartRequest = 0, smartTimer;
 
 // Hard disks are happiest under about 45 °C and SSDs under about 60 °C
 function tempCell(d) {
@@ -102,16 +103,23 @@ async function loadDisks() {
 }
 
 async function showSmart(device, refresh) {
+  const modal = document.getElementById('output-modal');
+  const title = document.getElementById('output-title');
+  const box = document.getElementById('output-box');
+  const label = `SMART: ${device}`;
+  const isOpen = () => modal.classList.contains('open') && title.textContent === label;
+  if (refresh && !isOpen()) return;
+
+  clearTimeout(smartTimer);
+  const current = ++smartRequest;
   if (!refresh) {
-    document.getElementById('output-title').textContent = `SMART: ${device}`;
-    document.getElementById('output-box').textContent = _('Loading…');
+    title.textContent = label;
+    box.textContent = _('Loading…');
     openModal('output-modal');
   }
   let r;
   try { r = await get(`/disks/api/smart${device}`); } catch (e) { r = { error: e.message }; }
-  const box = document.getElementById('output-box');
-  if (refresh && !(document.getElementById('output-modal').classList.contains('open') &&
-                   document.getElementById('output-title').textContent === `SMART: ${device}`)) return;
+  if (current !== smartRequest || !isOpen()) return;
   box.textContent = r.output || r.error;
   if (r.output) box.prepend(smartTestBar(device, r.selftest || {}));
   if (r.feature) {
@@ -119,16 +127,15 @@ async function showSmart(device, refresh) {
     const btn = document.createElement('button');
     btn.className = 'needs-manage btn btn-sm btn-primary';
     btn.style.cssText = 'display:block;margin-top:12px';
-    const title = _('Install {name}', { name: _('Disk health monitoring') });
-    btn.innerHTML = `<i class="fa fa-download"></i> ${esc(title)}`;
+    const installTitle = _('Install {name}', { name: _('Disk health monitoring') });
+    btn.innerHTML = `<i class="fa fa-download"></i> ${esc(installTitle)}`;
     btn.onclick = () => runTask(`/features/api/features/${encodeURIComponent(r.feature)}/install`, {},
-                                title, ok => { if (ok) showSmart(device); });
+                                installTitle, ok => { if (ok) showSmart(device); });
     box.append(btn);
   }
 }
 
 // Self-tests by hand, on top of smartd's schedule (System › Notifications)
-let smartTimer;
 function smartTestBar(device, st) {
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-family:var(--font, sans-serif)';
@@ -151,13 +158,12 @@ function smartTestBar(device, st) {
     bar.append(last);
   }
   // Refresh while a test runs, so the result shows without reopening the dialog
-  clearTimeout(smartTimer);
   if (st.running) smartTimer = setTimeout(() => showSmart(device, true), 15000);
   bar.querySelectorAll('button').forEach(b => b.onclick = async () => {
     try {
       await post('/disks/api/smart/test', { device, kind: b.dataset.kind });
       showToast(b.dataset.kind === 'stop' ? _('Self-test stopped') : _('Self-test started. The disk stays usable meanwhile; the result shows here when it ends.'), 'success');
-      showSmart(device);
+      showSmart(device, true);
     } catch (e) { showToast(e.message, 'error'); }
   });
   return bar;

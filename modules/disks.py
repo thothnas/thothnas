@@ -27,6 +27,7 @@ disks_bp = Blueprint("disks", __name__)
 TABS = {"spindown": "tab-power", "diskbench": "tab-speed"}
 # ATA attributes that count sectors the disk couldn't read or had to replace
 BAD_SECTORS = (5, 197, 198)
+SCSI_TEST_RUNNING = 0xf
 
 # {serial or name: health}: a sleeping disk isn't woken to be asked, so the
 # page shows what it said last
@@ -120,6 +121,9 @@ def _selftest_status(device: str) -> dict:
         done = nvme.get("current_self_test_completion_percent")
         if done is not None:
             out["remaining"] = 100 - done
+    scsi = data.get("scsi_self_test_0") or {}
+    if (scsi.get("result") or {}).get("value") == SCSI_TEST_RUNNING:
+        out["running"] = True
     if minutes:
         out["long_minutes"] = minutes
     last = _last_selftest(data)
@@ -143,6 +147,9 @@ def _last_selftest(data: dict) -> dict:
         return {"type": (t.get("self_test_code") or {}).get("string", ""), "result": res.get("string", ""),
                 "passed": res.get("value") == 0 if "value" in res else None, "hours": t.get("power_on_hours")}
     scsi = data.get("scsi_self_test_0") or {}
+    if (scsi.get("result") or {}).get("value") == SCSI_TEST_RUNNING:
+        # The active test occupies the first slot; show the previous result.
+        scsi = data.get("scsi_self_test_1") or {}
     if scsi.get("code"):
         res = scsi.get("result") or {}
         return {"type": scsi["code"].get("string", ""), "result": res.get("string", ""),
@@ -208,9 +215,11 @@ SMART_TESTS = {"short": "short", "long": "long", "stop": None}
 def smart_test():
     """Start a self-test by hand, besides smartd's schedule, or stop one. The
     disk runs it itself while staying in use; the result lands in its log."""
-    d = request.json or {}
-    device, kind = d.get("device") or "", d.get("kind")
-    if kind not in SMART_TESTS:
+    d = request.get_json(silent=True)
+    if not isinstance(d, dict):
+        return jsonify({"error": _("Send a JSON object")}), 400
+    device, kind = d.get("device"), d.get("kind")
+    if not isinstance(kind, str) or kind not in SMART_TESTS:
         return jsonify({"error": _("choose a short or long test")}), 400
     if not smart_device(device):
         return jsonify({"error": _("choose a disk")}), 400
@@ -229,10 +238,12 @@ def smart_device(path) -> bool:
     """Whether path is a disk smartctl may be pointed at: a block device in
     /dev, or an NVMe or SCSI generic controller (character devices), never
     any other file root can open (someone with a role can view this)."""
-    real = os.path.realpath(path)
+    if not isinstance(path, str) or not path:
+        return False
     try:
+        real = os.path.realpath(path)
         mode = os.stat(real).st_mode
-    except OSError:
+    except (OSError, ValueError):
         return False
     if not real.startswith("/dev/"):
         return False
