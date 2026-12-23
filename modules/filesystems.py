@@ -404,70 +404,6 @@ def _findmnt() -> list:
         return []
 
 
-def _smart_info(device: str) -> dict:
-    if not shutil.which("smartctl"):
-        # Not a dependency: it comes with a feature (Ubuntu's minimal image has none)
-        return {"error": "Reading SMART needs smartmontools, which comes with \"Disk health monitoring\". "
-                         "It also warns you when a disk starts to fail.", "feature": "smart"}
-    r = _run("smartctl", "-H", "-i", "-A", "-l", "selftest", device, timeout=15)
-    # No "ok": smartctl's exit code is a set of flags, set for a device with no
-    # SMART (flash chips, many USB bridges) too, and the text says it all.
-    # Disk trouble is reported by smartd (Notifications), not by viewing it.
-    return {"output": r["stdout"] + "\n" + r["stderr"], "selftest": _selftest_status(device)}
-
-
-def _selftest_status(device: str) -> dict:
-    """The self-test running now, if any, and how long a long one takes:
-    smartctl's text puts these far apart, its JSON names them."""
-    r = _run("smartctl", "-j", "-c", "-l", "selftest", device, timeout=15)
-    try:
-        data = json.loads(r["stdout"])
-    except ValueError:
-        return {}
-    out = {}
-    ata = (data.get("ata_smart_data") or {})
-    status = (ata.get("self_test") or {}).get("status") or {}
-    if status.get("remaining_percent") is not None:
-        out["running"] = True
-        out["remaining"] = status["remaining_percent"]
-    minutes = ((ata.get("self_test") or {}).get("polling_minutes") or {}).get("extended")
-    nvme = data.get("nvme_self_test_log") or {}
-    if nvme.get("current_self_test_operation", {}).get("value"):
-        out["running"] = True
-        done = nvme.get("current_self_test_completion_percent")
-        if done is not None:
-            out["remaining"] = 100 - done
-    if minutes:
-        out["long_minutes"] = minutes
-    last = _last_selftest(data)
-    if last:
-        out["last"] = last
-    return out
-
-
-def _last_selftest(data: dict) -> dict:
-    """The newest entry of the disk's self-test log (ATA, NVMe or SCSI), which
-    the text report puts at its very end."""
-    ata = (((data.get("ata_smart_self_test_log") or {}).get("standard") or {}).get("table") or [])
-    if ata:
-        t = ata[0]
-        return {"type": (t.get("type") or {}).get("string", ""), "result": (t.get("status") or {}).get("string", ""),
-                "passed": (t.get("status") or {}).get("passed"), "hours": t.get("lifetime_hours")}
-    nvme = (data.get("nvme_self_test_log") or {}).get("table") or []
-    if nvme:
-        t = nvme[0]
-        res = t.get("self_test_result") or {}
-        return {"type": (t.get("self_test_code") or {}).get("string", ""), "result": res.get("string", ""),
-                "passed": res.get("value") == 0 if "value" in res else None, "hours": t.get("power_on_hours")}
-    scsi = data.get("scsi_self_test_0") or {}
-    if scsi.get("code"):
-        res = scsi.get("result") or {}
-        return {"type": scsi["code"].get("string", ""), "result": res.get("string", ""),
-                "passed": res.get("value") == 0 if "value" in res else None,
-                "hours": (scsi.get("power_on_time") or {}).get("hours")}
-    return {}
-
-
 # --- Routes ---
 
 @filesystems_bp.route("/")
@@ -492,55 +428,6 @@ def list_mounts():
 @login_required
 def list_unmounted_outside():
     return jsonify(_unmounted_outside())
-
-
-@filesystems_bp.route("/api/smart/<path:device>")
-@login_required
-def smart_info(device):
-    if not device.startswith("/"):
-        device = "/" + device
-    if not smart_device(device):
-        return jsonify({"error": _("choose a disk")}), 400
-    return jsonify(_smart_info(device))
-
-
-SMART_TESTS = {"short": "short", "long": "long", "stop": None}
-
-
-@filesystems_bp.route("/api/smart/test", methods=["POST"])
-@login_required
-def smart_test():
-    """Start a self-test by hand, besides smartd's schedule, or stop one. The
-    disk runs it itself while staying in use; the result lands in its log."""
-    d = request.json or {}
-    device, kind = d.get("device") or "", d.get("kind")
-    if kind not in SMART_TESTS:
-        return jsonify({"error": _("choose a short or long test")}), 400
-    if not smart_device(device):
-        return jsonify({"error": _("choose a disk")}), 400
-    if not shutil.which("smartctl"):
-        return jsonify({"error": _("Install Disk health monitoring first")}), 400
-    args = ["-X"] if kind == "stop" else ["-t", SMART_TESTS[kind]]
-    r = _run("smartctl", *args, device, timeout=30)
-    # Bits 0-2 of the exit code mean the command didn't reach the disk or it refused
-    if r["rc"] & 7:
-        return jsonify({"error": (r["stdout"] + "\n" + r["stderr"]).strip()
-                        or _("The disk refused the test")}), 500
-    return jsonify({"ok": True, "output": r["stdout"]})
-
-
-def smart_device(path) -> bool:
-    """Whether path is a disk smartctl may be pointed at: a block device in
-    /dev, or an NVMe or SCSI generic controller (character devices), never
-    any other file root can open (someone with a role can view this)."""
-    real = os.path.realpath(path)
-    try:
-        mode = os.stat(real).st_mode
-    except OSError:
-        return False
-    if not real.startswith("/dev/"):
-        return False
-    return stat.S_ISBLK(mode) or (stat.S_ISCHR(mode) and bool(re.fullmatch(r"/dev/(nvme\d+|sg\d+)", real)))
 
 
 def _block_device(path) -> bool:

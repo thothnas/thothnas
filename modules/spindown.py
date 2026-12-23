@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
-"""Storage › Disk power: when each hard disk goes to sleep, and its power,
+"""Storage › Disks › Power: when each hard disk goes to sleep, and its power,
 noise and write-cache settings. bin/tn-spindown (thothnas-spindown.service)
 gives the disks their settings and puts disks that ignore their own sleep
 timer to sleep itself, without ever waking one. Settings are kept by the
@@ -13,7 +13,7 @@ import os
 import subprocess
 import sys
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, redirect, request, url_for
 
 from auth import login_required
 from db import get_db, get_row
@@ -51,7 +51,7 @@ ID_PREFIXES = ("ata-", "scsi-SATA_", "usb-", "scsi-", "wwn-")
 def _in_use() -> str:
     with get_db() as conn:
         n = conn.execute("SELECT COUNT(*) FROM spindown_disks").fetchone()[0]
-    return f"{n} disk(s) have power settings; reset them on the Disk power page first" if n else ""
+    return f"{n} disk(s) have power settings; remove them in Storage › Disks › Power first" if n else ""
 
 
 FEATURE = register(Feature(
@@ -59,10 +59,11 @@ FEATURE = register(Feature(
     description=N_("Let hard disks sleep when they aren't used, and set their power and noise levels."),
     packages=["smartmontools"],
     install_recommends=False,
+    lives_on=N_("Storage › Disks"),
     host_only=N_("the disks themselves"),
     in_use=_in_use,
 ))
-guard_blueprint(spindown_bp, "spindown")
+guard_blueprint(spindown_bp, "spindown", api_only=True)
 
 
 def _rows() -> list:
@@ -194,7 +195,8 @@ def _values(d) -> dict:
 @spindown_bp.route("/")
 @login_required
 def index():
-    return render_template("spindown/index.html")
+    """The page is a tab of Storage › Disks now; old links still work."""
+    return redirect(url_for("disks.index") + "#tab-power")
 
 
 @spindown_bp.route("/api/state")

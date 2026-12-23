@@ -285,7 +285,8 @@ def _pcie_link(addr):
     return (f"{cur} x{cw}" if cur and cw else cur), (f"{mx} x{mw}" if mx and mw else mx)
 
 
-def _disks():
+def disks() -> list:
+    """Every disk with its link, controller and temperature, without waking one."""
     try:
         devs = json.loads(_run(["lsblk", "-J", "-b", "-d", "-o",
                                 "NAME,MODEL,SERIAL,SIZE,ROTA,TRAN,TYPE,HCTL,REV"]) or "{}").get("blockdevices", [])
@@ -538,5 +539,5 @@ def index():
 @login_required
 def info():
     _pci_names.clear()   # a card may have been swapped since the last look
-    return jsonify({"have_smartctl": bool(shutil.which("smartctl")), "system": _system(), "cpu": _cpu(), "memory": _memory(), "disks": _disks(),
+    return jsonify({"have_smartctl": bool(shutil.which("smartctl")), "system": _system(), "cpu": _cpu(), "memory": _memory(), "disks": disks(),
                     "nics": _nics(), "npus": _npus(), "pci": _pci(), "usb": _usb()})

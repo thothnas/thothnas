@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   {% block head %}{% endblock %}
 </head>
-<body data-level="{{ section_level() if section_level is defined else 'manage' }}" data-user="{{ session.get('username', '') }}" data-mode="{{ ui_mode or '' }}" data-help-page="{{ help_page }}" data-os="{{ os_name }}">
+<body data-level="{% block page_level %}{{ section_level() if section_level is defined else 'manage' }}{% endblock %}" data-user="{{ session.get('username', '') }}" data-mode="{{ ui_mode or '' }}" data-help-page="{{ help_page }}" data-os="{{ os_name }}">
 
 <!-- Sidebar -->
 <nav class="sidebar">
@@ -70,8 +70,12 @@
         {{ _("Storage") }} <i class="fa fa-chevron-down nav-section-chevron"></i>
       </div>
       <div class="nav-section-items" id="section-storage">
-        <a href="{{ url_for('filesystems.index') }}" class="nav-item {% if request.blueprint == 'filesystems' %}active{% endif %}" data-item="filesystems">
+        <a href="{{ url_for('disks.index') }}" class="nav-item {% if request.blueprint == 'disks' %}active{% endif %}" data-item="disks">
           <i class="fa fa-hard-drive nav-icon"></i>
+          <span>{{ _("Disks") }}</span>
+        </a>
+        <a href="{{ url_for('filesystems.index') }}" class="nav-item {% if request.blueprint == 'filesystems' %}active{% endif %}" data-item="filesystems">
+          <i class="fa fa-folder nav-icon"></i>
           <span>{{ _("Filesystems") }}</span>
         </a>
         <a href="{{ url_for('btrfs.index') }}" class="nav-item {% if request.blueprint == 'btrfs' %}active{% endif %}" data-item="btrfs"{% if not btrfs_in_use() %} data-optin{% endif %}>
@@ -105,14 +109,6 @@
         <a href="{{ url_for('snapraid.index') }}" class="nav-item {% if request.blueprint == 'snapraid' %}active{% endif %}" data-item="snapraid"{{ nav_feature('snapraid') }}>
           <i class="fa fa-shield nav-icon"></i>
           <span translate="no">SnapRAID</span>
-        </a>
-        <a href="{{ url_for('spindown.index') }}" class="nav-item {% if request.blueprint == 'spindown' %}active{% endif %}" data-item="spindown"{{ nav_feature('spindown') }}>
-          <i class="fa fa-moon nav-icon"></i>
-          <span>{{ _("Disk power") }}</span>
-        </a>
-        <a href="{{ url_for('diskbench.index') }}" class="nav-item {% if request.blueprint == 'diskbench' %}active{% endif %}" data-item="diskbench"{{ nav_feature('diskbench') }}>
-          <i class="fa fa-gauge-high nav-icon"></i>
-          <span>{{ _("Disk speed") }}</span>
         </a>
         <a href="{{ url_for('remotemount.index') }}" class="nav-item {% if request.blueprint == 'remotemount' %}active{% endif %}" data-item="remotemount"{{ nav_feature('remotemount') }}>
           <i class="fa fa-network-wired nav-icon"></i>
@@ -422,7 +418,6 @@
         <i class="fa fa-chevron-down topbar-host-chevron" aria-hidden="true"></i>
       </button>
       {% endif %}
-      {% block topbar_actions %}{% endblock %}
       <button class="theme-toggle tasks-btn" id="tasks-btn" onclick="openTasks()" title="{{ _("Recent tasks") }}" style="display:none">
         <i class="fa fa-list-check"></i><span class="tasks-count"></span>
       </button>

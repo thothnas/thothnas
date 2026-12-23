@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
-"""Storage › Disk speed: measures how fast a folder's filesystem or a whole
+"""Storage › Disks › Speed: measures how fast a folder's filesystem or a whole
 disk reads and writes, with fio. A folder test writes a scratch file there
 and removes it afterwards; a disk test only reads, so it's safe on a disk in
 use. Results are kept so disks, filesystems and settings can be compared."""
@@ -13,7 +13,7 @@ import re
 import secrets
 from datetime import datetime
 
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, redirect, request, url_for
 
 from auth import is_admin, login_required
 from db import get_db
@@ -48,8 +48,9 @@ FEATURE = register(Feature(
     description=N_("Measure how fast disks and folders read and write."),
     packages=["fio"],
     install_recommends=False,
+    lives_on=N_("Storage › Disks"),
 ))
-guard_blueprint(diskbench_bp, "diskbench")
+guard_blueprint(diskbench_bp, "diskbench", api_only=True)
 
 
 def disks() -> list:
@@ -248,7 +249,8 @@ def _history() -> list:
 @diskbench_bp.route("/")
 @login_required
 def index():
-    return render_template("diskbench/index.html")
+    """The page is a tab of Storage › Disks now; old links still work."""
+    return redirect(url_for("disks.index") + "#tab-speed")
 
 
 @diskbench_bp.route("/api/state")

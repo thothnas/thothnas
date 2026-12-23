@@ -43,6 +43,7 @@ NAME_RE = re.compile(r"^[^\x00-\x1f<>]{1,40}$")
 # one as they're checked; why each open one is safe:
 #   hardware, tempmon: only read (Temperatures' sensors are root shell
 #     scripts, so changing them stays with administrators)
+#   disks: only read; self-tests stay with administrators
 #   errors: a role sees only errors from its own requests and tasks
 #   spindown: choices from lists, disks from the machine's own list
 #   diskbench: a role tests only the data folders; a disk test only reads
@@ -68,6 +69,7 @@ NAME_RE = re.compile(r"^[^\x00-\x1f<>]{1,40}$")
 #     the other commands need manage); its hook commands are hidden
 SECTIONS = {
     # Storage
+    "disks": (N_("Disks"), N_("Storage"), "view"),
     "filesystems": (N_("Filesystems"), N_("Storage"), "view"),
     "btrfs": (N_("Btrfs"), N_("Storage"), "operate"),
     "zfs": (N_("ZFS"), N_("Storage"), "operate"),
@@ -162,6 +164,10 @@ SECTIONS = {
 }
 
 
+# Sections whose page is a tab of Storage › Disks (modules/disks.py)
+DISKS_TABS = ("spindown", "diskbench")
+
+
 def grantable(section) -> Optional[str]:
     entry = SECTIONS.get(section)
     return entry[2] if entry else None
@@ -232,20 +238,33 @@ BUILTIN = {
                          "cloudsync": "operate", "usbbackup": "operate", "sysbackup": "operate",
                          "timeshift": "view", "errors": "view"}),
     "Storage watcher": ("Sees disks, storage, temperatures and alerts; changes nothing.",
-                        {s: "view" for s in ("hardware", "tempmon", "spindown", "filesystems", "mdadm", "lvm",
+                        {s: "view" for s in ("hardware", "tempmon", "disks", "spindown", "filesystems", "mdadm", "lvm",
                                              "mergerfs", "zfs", "btrfs", "bcachefs", "snapraid", "notifications",
                                              "errors")}),
     "Viewer": ("Sees every page a role can be given; changes nothing.",
-               {s: "view" for s in ("hardware", "tempmon", "errors", "notifications", "spindown", "diskbench",
+               {s: "view" for s in ("hardware", "tempmon", "errors", "notifications", "disks", "spindown", "diskbench",
                                     "ddns", "powersched", "iperf3", "borgbackup", "restic", "rsync", "rsnapshot",
                                     "cloudsync", "usbbackup", "sysbackup", "timeshift", "filesystems", "mdadm",
                                     "lvm", "mergerfs", "zfs", "btrfs", "bcachefs", "snapraid")}),
 }
 
 
+def _grant_disks_once():
+    """Storage › Disks took over the disk list from Hardware and the SMART
+    reports from Filesystems: roles that could see those keep them."""
+    from db import get_setting, set_setting
+    if get_setting("roles_disks_granted"):
+        return
+    with get_db() as conn:
+        conn.execute("INSERT OR IGNORE INTO role_grants (role_id, section, level) SELECT DISTINCT role_id, 'disks', "
+                     "'view' FROM role_grants WHERE section IN ('hardware', 'filesystems')")
+    set_setting("roles_disks_granted", "1")
+
+
 def seed_builtin():
     """Add the built-in roles not made before (at startup)."""
     from db import get_setting, set_setting
+    _grant_disks_once()
     done = set((get_setting("roles_builtin_made") or "").split("\n")) - {""}
     for name, (desc, grants) in BUILTIN.items():
         if name in done:
@@ -289,6 +308,10 @@ def inject_roles():
         out = []
         for sid, (label, group, cap) in SECTIONS.items():
             if cap and level(user, sid):
+                if sid in DISKS_TABS:
+                    if any(p["id"] == "disks" for p in out):
+                        continue
+                    sid, label = "disks", SECTIONS["disks"][0]
                 try:
                     out.append({"id": sid, "label": _(label), "url": url_for(f"{sid}.index"),
                                 "active": request.blueprint == sid})

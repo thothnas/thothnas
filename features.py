@@ -316,18 +316,19 @@ def added(feature_id: str) -> bool:
     return feature_status(FEATURES[feature_id])["state"] in ("installed", "outdated")
 
 
-def guard_blueprint(bp: Blueprint, feature_id: str, page_also: tuple = ()):
+def guard_blueprint(bp: Blueprint, feature_id: str, page_also: tuple = (), api_only: bool = False):
     """Put a whole section behind its feature: while it isn't installed, the
     section's pages show an install card and its API answers 409, rather
     than failing on missing commands. Features in page_also have a tab on
-    the section's page, so it opens when one of them is installed."""
+    the section's page, so it opens when one of them is installed. With
+    api_only the page always opens: it leads to a tab with its own install card."""
     @bp.before_request
     def _feature_guard():
         # Logged-out requests go on to login_required's redirect
         if not session.get("username") or is_installed(feature_id):
             return None
         feature = FEATURES[feature_id]
-        if "/api/" not in request.path and any(is_installed(f) for f in page_also):
+        if "/api/" not in request.path and (api_only or any(is_installed(f) for f in page_also)):
             return None
         if "/api/" in request.path:
             return jsonify({"error": _("%(name)s is not installed. Install it from the Features page.",
@@ -660,6 +661,7 @@ _HOST_PAGES = {
     "filesystems": N_("Formatting, partitioning, checking and SMART need the disks themselves, which belong to "
                       "the host. Folders the host passes in still show here."),
     "hardware": N_("This shows the host's processor and memory, but only the disks and network ports passed in."),
+    "disks": N_("Only the disks passed in show here."),
     "kernel": N_("The kernel belongs to the host: a kernel installed here is never booted."),
     "nvmet": N_("NVMe over TCP runs in the kernel, which belongs to the host, so it can't be set up from here."),
     "tempmon": N_("Temperature sensors usually belong to the host, so readings here may be missing."),

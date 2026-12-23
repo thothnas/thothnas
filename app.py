@@ -72,6 +72,7 @@ from modules.anacron import anacron_bp
 from modules.fail2ban import fail2ban_bp
 from modules.firewall import firewall_bp, start_watcher as start_firewall_watcher
 from modules.iperf3 import iperf3_bp
+from modules.disks import disks_bp
 from modules.spindown import spindown_bp
 from modules.diskbench import diskbench_bp
 from modules.ddns import ddns_bp, start_updater as start_ddns
@@ -219,6 +220,7 @@ app.register_blueprint(anacron_bp, url_prefix="/anacron")
 app.register_blueprint(fail2ban_bp, url_prefix="/fail2ban")
 app.register_blueprint(firewall_bp, url_prefix="/firewall")
 app.register_blueprint(iperf3_bp, url_prefix="/iperf3")
+app.register_blueprint(disks_bp, url_prefix="/disks")
 app.register_blueprint(spindown_bp, url_prefix="/spindown")
 app.register_blueprint(diskbench_bp, url_prefix="/diskbench")
 app.register_blueprint(ddns_bp, url_prefix="/ddns")
