@@ -13,6 +13,8 @@ by bash here), and Timeshift's JSON and cron files. Runs without root:
 
 import json
 import os
+import re
+import shutil
 import subprocess
 import unittest
 from unittest import mock
@@ -105,7 +107,7 @@ class SystemBackup(unittest.TestCase):
             self.assertEqual(c.put("/sysbackup/api/settings", json=ok).status_code, 200)
             for d, why in (({"dest": "/no/such"}, "existing folder"), ({"method": "tar"}, "unknown method"),
                            ({"keepmode": "forever"}, "keep mode"), ({"keep": "all"}, "a number"),
-                           ({"extraoptions": "a\nb"}, "one line"), ({"enabled": True, "cron": "daily"}, "cron"),
+                           ({"extraoptions": "a\nb"}, "one line"), ({"extraoptions": "-e '/srv"}, "unbalanced"), ({"enabled": True, "cron": "daily"}, "cron"),
                            ({"root": "/no/such/device"}, "does not exist")):
                 with self.subTest(d):
                     r = c.put("/sysbackup/api/settings", json={**ok, **d})
@@ -154,6 +156,40 @@ class Timeshift(unittest.TestCase):
         with open(self.conf) as f:
             cfg = json.load(f)
         self.assertEqual((cfg["btrfs_mode"], cfg["backup_device_uuid"]), ("true", "ROOT-UUID"))
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class ExtraOptions(unittest.TestCase):
+    """bin/tn-backup splits the extra options itself; the shell never runs them."""
+
+    def split(self, text):
+        with open(os.path.join(support.REPO, "bin", "tn-backup")) as f:
+            function = re.search(r"^gen_opts_array\(\) {\n.*?^}$", f.read(), re.S | re.M)[0]
+        d = support.scratch("opts-")
+        open(os.path.join(d, "a.tmp"), "w").close()
+        r = subprocess.run(["bash", "-c", '_log_error() { echo "$*" >&2; }\n' + function + """
+declare -a extra; gen_opts_array extra "$1"; [ ${#extra[@]} -eq 0 ] || printf '%s\\0' "${extra[@]}\"""", "bash", text],
+                           capture_output=True, text=True, timeout=20, cwd=d)
+        return r, r.stdout.split("\0")[:-1], sorted(os.listdir(d))
+
+    def test_split(self):
+        for text, want in (("", []), ("--one --two=2", ["--one", "--two=2"]),
+                           ("--exclude='/My Files' -e \"a b\"", ["--exclude=/My Files", "-e", "a b"]),
+                           ("--exclude=*.tmp *.tmp", ["--exclude=*.tmp", "*.tmp"]),
+                           ("$(touch p) `touch p` $HOME; touch p", None)):
+            with self.subTest(text):
+                r, words, files = self.split(text)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(files, ["a.tmp"], "something in the options was run")
+                if want is None:
+                    self.assertIn("$HOME;", words)
+                else:
+                    self.assertEqual(words, want)
+
+    def test_open_quote_stops(self):
+        r, words, _files = self.split("--exclude='/srv")
+        self.assertEqual((r.returncode, words), (12, []))
+        self.assertIn("isn't closed", r.stderr)
 
 
 if __name__ == "__main__":

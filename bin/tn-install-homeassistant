@@ -86,6 +86,19 @@ echo ""
 echo "Downloading ${FILENAME}..."
 wget --progress=dot:giga --output-document="$COMPRESSED_PATH" "$URL"
 
+# GitHub keeps the checksum of each file of a release, though not of old ones
+DIGEST=$(curl -fsSL --retry 3 --max-time 60 "https://api.github.com/repos/home-assistant/operating-system/releases/tags/${VERSION}" \
+    | python3 -c 'import json, sys
+print(next((a.get("digest") or "none" for a in json.load(sys.stdin)["assets"] if a["name"] == sys.argv[1]), "none"))' "$FILENAME") || {
+    echo "Error: Could not get the checksum from GitHub. Try again later."
+    exit 1
+}
+if [ "$DIGEST" = none ]; then
+    echo "GitHub has no checksum for this version, so the download wasn't checked."
+else
+    "$(dirname "$0")/tn-verify-download" "$COMPRESSED_PATH" sha256 "${DIGEST#sha256:}"
+fi
+
 echo ""
 echo "Decompressing..."
 xz --decompress --keep "$COMPRESSED_PATH"

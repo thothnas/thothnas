@@ -101,16 +101,17 @@
       set_fact:
         nvidia_keyring_deb: "{{ nvidia_index.content | regex_findall('cuda-keyring_[0-9][A-Za-z0-9.+~-]*_all\\.deb') | unique | sort | last }}"
 
+    # Not in /tmp: a file someone put there first would stay theirs to change
     - name: Download the keyring package
       get_url:
         url: "{{ nvidia_repo }}/{{ nvidia_keyring_deb }}"
-        dest: "/tmp/{{ nvidia_keyring_deb }}"
+        dest: "/var/cache/apt/archives/{{ nvidia_keyring_deb }}"
         mode: '0644'
         force: true
 
     - name: Install NVIDIA's repository keyring
       apt:
-        deb: "/tmp/{{ nvidia_keyring_deb }}"
+        deb: "/var/cache/apt/archives/{{ nvidia_keyring_deb }}"
       environment:
         DEBIAN_FRONTEND: noninteractive
 
@@ -122,7 +123,7 @@
   always:
     - name: Remove the downloaded keyring package
       file:
-        path: "/tmp/{{ nvidia_keyring_deb }}"
+        path: "/var/cache/apt/archives/{{ nvidia_keyring_deb }}"
         state: absent
       when: nvidia_keyring_deb is defined
 

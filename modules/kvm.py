@@ -2328,6 +2328,43 @@ def list_lxc():
     return jsonify(containers)
 
 
+_LXC_IMAGES = "https://images.linuxcontainers.org"
+
+
+def _lxc_open(url, timeout=60):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "ThothNAS/1.0"}), timeout=timeout)
+
+
+def _lxc_index() -> list:
+    """The image server's list: [distro, release, arch, variant, build, folder]."""
+    with _lxc_open(f"{_LXC_IMAGES}/meta/1.0/index-system", timeout=10) as r:
+        rows = [line.strip().split(";") for line in r.read().decode().splitlines()]
+    return [p for p in rows if len(p) >= 6]
+
+
+def _lxc_download(image, folder):
+    """An image's newest root filesystem archive as an open, unnamed file in
+    folder, checked against its published checksum before root unpacks it."""
+    path = next((p[5] for p in _lxc_index() if p[:4] == image), "")
+    if not re.fullmatch(r"/images/[\w./:+-]+/", path) or ".." in path:
+        raise ValueError("the image server doesn't have this image any more")
+    with _lxc_open(f"{_LXC_IMAGES}{path}SHA256SUMS") as r:
+        sums = dict(reversed(line.split(None, 1)) for line in r.read().decode().splitlines() if " " in line)
+    archive, digest = tempfile.TemporaryFile(dir=folder), hashlib.sha256()
+    try:
+        with _lxc_open(f"{_LXC_IMAGES}{path}rootfs.tar.xz") as r:
+            while chunk := r.read(1 << 20):
+                digest.update(chunk)
+                archive.write(chunk)
+        if digest.hexdigest() != sums.get("rootfs.tar.xz"):
+            raise ValueError("the download doesn't match its published checksum")
+        archive.seek(0)
+    except BaseException:
+        archive.close()
+        raise
+    return archive
+
+
 @kvm_bp.route("/api/lxc", methods=["POST"])
 @login_required
 def create_lxc():
@@ -2362,12 +2399,9 @@ def create_lxc():
     if image and image != "none":
         parts = image.split(";")
         if len(parts) >= 4:
-            distro, release, arch, variant = parts[0], parts[1], parts[2], parts[3]
-            url = (f"https://images.linuxcontainers.org/images/"
-                   f"{distro}/{release}/{arch}/{variant}/current/rootfs.tar.xz")
             try:
-                with urllib.request.urlopen(url, timeout=60) as resp:
-                    r = subprocess.run(["tar", "xJ", "-C", rootfs], stdin=resp,
+                with _lxc_download(parts[:4], os.path.dirname(rootfs)) as archive:
+                    r = subprocess.run(["tar", "xJ", "-C", rootfs], stdin=archive,
                                        capture_output=True, timeout=600)
                 if r.returncode != 0:
                     return jsonify({"error": _("Image extract failed: %(error)s", error=r.stderr.decode())}), 500
@@ -2530,16 +2564,9 @@ def lxc_images():
     arch_map = {"x86_64": "amd64", "aarch64": "arm64", "armv7l": "armhf", "i686": "i386"}
     arch = arch_map.get(_ARCH, "amd64")
     try:
-        req = urllib.request.Request(
-            "https://images.linuxcontainers.org/meta/1.0/index-system",
-            headers={"User-Agent": "ThothNAS/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=10) as r:
-            content = r.read().decode()
         seen, images = set(), []
-        for line in content.splitlines():
-            parts = line.strip().split(";")
-            if len(parts) >= 4 and parts[2] == arch and parts[3] == "default":
+        for parts in _lxc_index():
+            if parts[2] == arch and parts[3] == "default":
                 img_id = f"{parts[0]};{parts[1]};{parts[2]};{parts[3]}"
                 if img_id not in seen:
                     seen.add(img_id)

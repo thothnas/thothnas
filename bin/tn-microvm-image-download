@@ -18,13 +18,16 @@
 # which is exactly what this script does too, so everything else only ever
 # deals with a single ext4 file.
 #
-# Usage: tn-microvm-image-download <dest-dir> <kernel-url> <rootfs-url>
+# Usage: tn-microvm-image-download <dest-dir> <kernel-url> <rootfs-url> [kernel-sha256] [rootfs-sha256]
+# The catalog has the checksums; addresses typed by hand come without.
 
 set -euo pipefail
 
 DEST_DIR="${1:?usage: tn-microvm-image-download <dest-dir> <kernel-url> <rootfs-url>}"
 KERNEL_URL="${2:?missing kernel-url}"
 ROOTFS_URL="${3:?missing rootfs-url}"
+KERNEL_SHA="${4:-}"
+ROOTFS_SHA="${5:-}"
 
 _log() {
     echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*"
@@ -38,14 +41,15 @@ trap cleanup EXIT
 _fetch() {
     # No live progress meter: its redraws would flood the task output
     curl -fL --retry 3 --no-progress-meter -o "$2" "$1"
+    if [ -n "$3" ]; then "$(dirname "$0")/tn-verify-download" "$2" sha256 "$3"; fi
 }
 
 _log "Downloading kernel from ${KERNEL_URL} ..."
-_fetch "$KERNEL_URL" "${TMP_DIR}/vmlinux"
+_fetch "$KERNEL_URL" "${TMP_DIR}/vmlinux" "$KERNEL_SHA"
 
 if [[ "$ROOTFS_URL" == *.squashfs ]]; then
     _log "Downloading squashfs rootfs from ${ROOTFS_URL} ..."
-    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.squashfs"
+    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.squashfs" "$ROOTFS_SHA"
 
     _log "Unpacking squashfs image ..."
     unsquashfs -d "${TMP_DIR}/rootfs-root" -f "${TMP_DIR}/rootfs.squashfs" >/dev/null
@@ -60,7 +64,7 @@ if [[ "$ROOTFS_URL" == *.squashfs ]]; then
     mkfs.ext4 -q -F -d "${TMP_DIR}/rootfs-root" "${TMP_DIR}/rootfs.ext4"
 else
     _log "Downloading rootfs from ${ROOTFS_URL} ..."
-    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.ext4"
+    _fetch "$ROOTFS_URL" "${TMP_DIR}/rootfs.ext4" "$ROOTFS_SHA"
 fi
 
 mkdir -p "$DEST_DIR"

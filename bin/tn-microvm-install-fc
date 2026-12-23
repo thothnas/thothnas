@@ -44,6 +44,7 @@ URL="https://github.com/firecracker-microvm/firecracker/releases/download/v${FC_
 
 echo "Downloading Firecracker v${FC_VERSION} (${FC_ARCH})..."
 curl -fL --retry 3 --no-progress-meter -o "${TMPDIR}/firecracker.tgz" "$URL"
+"$(dirname "$0")/tn-verify-download" "${TMPDIR}/firecracker.tgz" sha256 "${URL}.sha256.txt" "$(basename "$URL")"
 
 tar -xzf "${TMPDIR}/firecracker.tgz" -C "$TMPDIR"
 

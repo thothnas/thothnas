@@ -240,6 +240,17 @@ class Routes(Base):
                     self.assertIn(r.status_code, (400, 404))
                     self.assertIn(why, r.get_json()["error"])
 
+    def test_catalog_images_are_checked(self):
+        """The catalog's checksums go with its addresses, never with typed ones."""
+        entry = mvm.CATALOG[0]
+        typed = {"name": "own", "arch": "x86_64", "kernel_url": "https://k", "rootfs_url": "https://r",
+                 "kernel_sha256": "x"}
+        for body, sums in (({"catalog": 0}, [entry["kernel_sha256"], entry["rootfs_sha256"]]), (typed, [])):
+            with self.subTest(body), support.InlineTasks(mvm), \
+                    mock.patch.object(mvm, "run_command", return_value=1) as run:
+                self.c.post("/microvm/api/images", json=body)
+                self.assertEqual(run.call_args.args[1][4:], sums)
+
 
 if __name__ == "__main__":
     unittest.main()

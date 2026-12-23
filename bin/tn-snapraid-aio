@@ -52,6 +52,17 @@ FORCE_SYNC=false
 SYNC_MARKER="SYNC -"
 SCRUB_MARKER="SCRUB -"
 
+# ThothNAS: notification addresses hold a token or password, and a command's
+# arguments show in ps, so they're read from a pipe instead.
+curl_secret() {
+  local url="${1//\\/\\\\}"; shift
+  curl -fsS -m 5 --retry 3 -o /dev/null -K <(printf 'url = "%s"\n' "${url//\"/\\\"}") "$@"
+}
+apprise_secret() {
+  local url="$1"; shift
+  "$APPRISE_BIN" "$@" -c <(printf '%s\n' "$url")
+}
+
 ####################
 #   MAIN SCRIPT    #
 ####################
@@ -127,28 +138,26 @@ main(){
     # invoke notification services if configured
     if [ "$HEALTHCHECKS" -eq 1 ]; then
       echo "Healthchecks.io notification is enabled. Notifications sent to $HEALTHCHECKS_URL."
-      curl -fsS -m 5 --retry 3 -o /dev/null "$HEALTHCHECKS_URL$HEALTHCHECKS_ID"/start
+      curl_secret "$HEALTHCHECKS_URL$HEALTHCHECKS_ID/start"
     fi
     if [ "$TELEGRAM" -eq 1 ]; then
       echo "Telegram notification is enabled."
-      curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+      curl_secret "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -X POST \
       -H 'Content-Type: application/json' \
-      -d '{"chat_id": "'$TELEGRAM_CHAT_ID'", "text": "SnapRAID Script Job started"}' \
-      https://api.telegram.org/bot"$TELEGRAM_TOKEN"/sendMessage
+      -d '{"chat_id": "'$TELEGRAM_CHAT_ID'", "text": "SnapRAID Script Job started"}'
     fi
     if [ "$DISCORD" -eq 1 ]; then
       echo "Discord notification is enabled."
-      curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+      curl_secret "$DISCORD_WEBHOOK_URL" -X POST \
       -H 'Content-Type: application/json' \
-      -d '{"content": "SnapRAID Script Job started"}' \
-      "$DISCORD_WEBHOOK_URL"
+      -d '{"content": "SnapRAID Script Job started"}'
     fi
     if [ "$APPRISE" -eq 1 ] || [ "$APPRISE_EMAIL" -eq 1 ] ; then
       echo "Apprise service notification is enabled."
       check_and_install_apprise
       if [ "$APPRISE" -eq 1 ] ; then
       for APPRISE_URL_U in "${APPRISE_URL[@]}"; do
-      "$APPRISE_BIN" -b "SnapRAID Script Job started" "$APPRISE_URL_U"
+      apprise_secret "$APPRISE_URL_U" -b "SnapRAID Script Job started"
       done
       fi
     fi  
@@ -932,20 +941,18 @@ SUMMARY: Equal [$EQ_COUNT] - Added [$ADD_COUNT] - Deleted [$DEL_COUNT] - Moved [
 
 notify_success(){
   if [ "$HEALTHCHECKS" -eq 1 ]; then
-    curl -fsS -m 5 --retry 3 -o /dev/null "$HEALTHCHECKS_URL$HEALTHCHECKS_ID"/0 --data-raw "$NOTIFY_OUTPUT"
+    curl_secret "$HEALTHCHECKS_URL$HEALTHCHECKS_ID/0" --data-raw "$NOTIFY_OUTPUT"
   fi
   if [ "$TELEGRAM" -eq 1 ]; then
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -X POST \
     -H 'Content-Type: application/json' \
-    -d '{"chat_id": "'"$TELEGRAM_CHAT_ID"'", "text": "'"$NOTIFY_OUTPUT"'"}' \
-    https://api.telegram.org/bot"$TELEGRAM_TOKEN"/sendMessage
+    -d '{"chat_id": "'"$TELEGRAM_CHAT_ID"'", "text": "'"$NOTIFY_OUTPUT"'"}'
   fi
   if [ "$DISCORD" -eq 1 ]; then
   DISCORD_SUBJECT=$(echo "$NOTIFY_OUTPUT" | jq -Rs | cut -c 2- | rev | cut -c 2- | rev)
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "$DISCORD_WEBHOOK_URL" -X POST \
     -H 'Content-Type: application/json' \
-    -d '{"content": "'"$DISCORD_SUBJECT"'"}' \
-    "$DISCORD_WEBHOOK_URL"
+    -d '{"content": "'"$DISCORD_SUBJECT"'"}'
   fi
   
 if [ "$APPRISE" -eq 1 ]; then
@@ -955,7 +962,7 @@ if [ "$APPRISE" -eq 1 ]; then
     APPRISE_BODY="${NOTIFY_OUTPUT//\\n/$'\n'}"
 
       for APPRISE_URL_U in "${APPRISE_URL[@]}"; do
-      "$APPRISE_BIN" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY" "$APPRISE_URL_U"
+      apprise_secret "$APPRISE_URL_U" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY"
       done
   fi
 
@@ -970,22 +977,20 @@ notify_warning(){
   local MODE="${1:-nonfatal}"  # default to nonfatal if not specified
 
   if [ "$HEALTHCHECKS" -eq 1 ]; then
-    curl -fsS -m 5 --retry 3 -o /dev/null "$HEALTHCHECKS_URL$HEALTHCHECKS_ID"/fail --data-raw "$NOTIFY_OUTPUT"
+    curl_secret "$HEALTHCHECKS_URL$HEALTHCHECKS_ID/fail" --data-raw "$NOTIFY_OUTPUT"
   fi
 
   if [ "$TELEGRAM" -eq 1 ]; then
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -X POST \
     -H 'Content-Type: application/json' \
-    -d '{"chat_id": "'"$TELEGRAM_CHAT_ID"'", "text": "'"$NOTIFY_OUTPUT"'"}' \
-    https://api.telegram.org/bot"$TELEGRAM_TOKEN"/sendMessage
+    -d '{"chat_id": "'"$TELEGRAM_CHAT_ID"'", "text": "'"$NOTIFY_OUTPUT"'"}'
   fi
 
   if [ "$DISCORD" -eq 1 ]; then
     DISCORD_SUBJECT=$(echo "$NOTIFY_OUTPUT" | jq -Rs | cut -c 2- | rev | cut -c 2- | rev)
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "$DISCORD_WEBHOOK_URL" -X POST \
     -H 'Content-Type: application/json' \
-    -d '{"content": "'"$DISCORD_SUBJECT"'"}' \
-    "$DISCORD_WEBHOOK_URL"
+    -d '{"content": "'"$DISCORD_SUBJECT"'"}'
   fi
 
 if [ "$APPRISE" -eq 1 ]; then
@@ -996,9 +1001,9 @@ if [ "$APPRISE" -eq 1 ]; then
 
     for APPRISE_URL_U in "${APPRISE_URL[@]}"; do
       if [ "$APPRISE_ATTACH" -eq 1 ]; then
-        "$APPRISE_BIN" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY" -a "$TMP_OUTPUT" "$APPRISE_URL_U"
+        apprise_secret "$APPRISE_URL_U" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY" -a "$TMP_OUTPUT"
       else
-        "$APPRISE_BIN" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY" "$APPRISE_URL_U"
+        apprise_secret "$APPRISE_URL_U" -t "SnapRAID on $(hostname)" -b "$APPRISE_BODY"
       fi
     done
   fi
@@ -1029,7 +1034,7 @@ show_snapraid_info() {
 
 notify_snapraid_info() {
   if [ "$TELEGRAM" -eq 1 ]; then
-   curl -fsS -m 5 --retry 3 -o /dev/null -X POST "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" \
+   curl_secret "https://api.telegram.org/bot$TELEGRAM_TOKEN/sendMessage" -X POST \
    -d chat_id="$TELEGRAM_CHAT_ID" \
    -d text="$INFO_MESSAGE" \
    -d parse_mode="markdown"
@@ -1037,26 +1042,27 @@ notify_snapraid_info() {
   
 if [ "$DISCORD" -eq 1 ]; then
   if [ "${#INFO_MESSAGE_DISCORD}" -gt 2000 ]; then
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "$DISCORD_WEBHOOK_URL" -X POST \
       -H 'Content-Type: application/json' \
-      -d "{\"content\": \"⚠️ SnapRAID output exceeds Discord's 2000 character limit and was not posted. \"}" \
-      "$DISCORD_WEBHOOK_URL"
+      -d "{\"content\": \"⚠️ SnapRAID output exceeds Discord's 2000 character limit and was not posted. \"}"
   else
     INFO_MESSAGE_ESCAPED=$(echo "$INFO_MESSAGE_DISCORD" | jq -Rs | cut -c 2- | rev | cut -c 2- | rev)
-    curl -fsS -m 5 --retry 3 -o /dev/null -X POST \
+    curl_secret "$DISCORD_WEBHOOK_URL" -X POST \
       -H 'Content-Type: application/json' \
-      -d "{\"content\": \"\`\`\`\n${INFO_MESSAGE_ESCAPED}\n\`\`\`\"}" \
-      "$DISCORD_WEBHOOK_URL"
+      -d "{\"content\": \"\`\`\`\n${INFO_MESSAGE_ESCAPED}\n\`\`\`\"}"
   fi
 fi
   
 if [ "$APPRISE" -eq 1 ]; then
   # Create temp file to attach if needed
   if [ "${#INFO_MESSAGE}" -gt 2000 ]; then
-    echo "$INFO_MESSAGE" > /tmp/snapraid_info_msg.txt
-    APPRISE_ATTACHMENT="-a /tmp/snapraid_info_msg.txt"
+    # ThothNAS: a private file, not a fixed name in /tmp
+    INFO_FILE=$(mktemp --suffix=.txt)
+    echo "$INFO_MESSAGE" > "$INFO_FILE"
+    APPRISE_ATTACHMENT="-a $INFO_FILE"
     APPRISE_BODY="⚠️ SnapRAID output exceeds 2000 characters. The output is attached."
   else
+    INFO_FILE=""
     APPRISE_ATTACHMENT=""
     APPRISE_BODY="$INFO_MESSAGE"
   fi
@@ -1064,16 +1070,16 @@ if [ "$APPRISE" -eq 1 ]; then
     for APPRISE_URL_U in "${APPRISE_URL[@]}"; do
         if [[ "$APPRISE_URL_U" == *"discord://"* ]]; then
             # For Discord, use the URL without format (markdown) parameter
-            "$APPRISE_BIN" -v -b "$APPRISE_BODY" $APPRISE_ATTACHMENT "$APPRISE_URL_U"
+            apprise_secret "$APPRISE_URL_U" -v -b "$APPRISE_BODY" $APPRISE_ATTACHMENT
         else
             # For all other services, use markdown formatting
             APPRISE_URL_FORMAT="${APPRISE_URL_U}?format=markdown"
-            "$APPRISE_BIN" -v -b "$APPRISE_BODY" $APPRISE_ATTACHMENT "$APPRISE_URL_FORMAT"
+            apprise_secret "$APPRISE_URL_FORMAT" -v -b "$APPRISE_BODY" $APPRISE_ATTACHMENT
         fi
     done
 
   # Clean up temp file if it was used
-  [ -f /tmp/snapraid_info_msg.txt ] && rm /tmp/snapraid_info_msg.txt
+  if [ -n "$INFO_FILE" ]; then rm -f "$INFO_FILE"; fi
   
   fi
 }
@@ -1119,9 +1125,9 @@ if [ -x "$HOOK_NOTIFICATION" ]; then
 elif [ "$APPRISE_EMAIL" -eq 1 ]; then
   echo "Sending email report using Apprise service."
   if [ "$APPRISE_EMAIL_ATTACH" -eq 1 ] && [ "$APPRISE_EMAIL_ATTACH_DO" -eq 1 ]; then
-    "$APPRISE_BIN" -vv -i "html" -t "$SUBJECT" -b "$body" -a "$TMP_OUTPUT" "$APPRISE_EMAIL_URL"
+    apprise_secret "$APPRISE_EMAIL_URL" -vv -i "html" -t "$SUBJECT" -b "$body" -a "$TMP_OUTPUT"
     else
-    "$APPRISE_BIN" -vv -i "html" -t "$SUBJECT" -b "$body" "$APPRISE_EMAIL_URL"
+    apprise_secret "$APPRISE_EMAIL_URL" -vv -i "html" -t "$SUBJECT" -b "$body"
   fi
 elif [ "$EMAIL_ADDRESS" ]; then
   echo -e "Email address is set. Sending email report to **$EMAIL_ADDRESS** [$(date)]"

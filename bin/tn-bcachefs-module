@@ -197,6 +197,8 @@ install_prebuilt() {
     # shellcheck disable=SC2064
     trap "rm -rf '$tmp'" RETURN
 
+    # The mirror publishes no checksums or signatures: HTTPS is all that vouches
+    # for the module (BCACHEFS_MODULE_BUILD=container builds it here instead)
     dl="$tmp/$file"
     if ! curl -fsSL --max-time 180 -o "$dl" "$url$file"; then
         log "download failed: $url$file"

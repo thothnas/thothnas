@@ -80,11 +80,15 @@ echo ""
 
 if [ ! -f "$ISO_PATH" ]; then
     echo "Downloading ${URL}..."
-    if ! wget --progress=dot:giga --output-document="$ISO_PATH" "$URL"; then
-        rm -f "$ISO_PATH"
+    # Under another name until it's complete, so one cut off isn't taken for the ISO next time
+    if ! wget --progress=dot:giga --output-document="${ISO_PATH}.part" "$URL"; then
+        rm -f "${ISO_PATH}.part"
         echo "Error: Download failed. Check that Talos version '${VERSION}' exists."
         exit 1
     fi
+    # The image factory builds this ISO on request and gives checksums only to its
+    # paying users, so HTTPS is all that vouches for it
+    mv "${ISO_PATH}.part" "$ISO_PATH"
     chown libvirt-qemu:kvm "$ISO_PATH" 2>/dev/null || true
     chmod 660 "$ISO_PATH"
 else

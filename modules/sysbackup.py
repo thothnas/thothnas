@@ -173,6 +173,10 @@ def put_settings():
         return jsonify({"error": _("%(path)s does not exist", path=new['root'])}), 400
     if re.search(r"[\r\n]", new["extraoptions"]):
         return jsonify({"error": _("extra options must be one line")}), 400
+    try:
+        shlex.split(new["extraoptions"])
+    except ValueError:
+        return jsonify({"error": _("extra options: unbalanced quotes")}), 400
     if new["enabled"] == "1" and not valid_cron(new["cron"]):
         return jsonify({"error": _("the schedule is not a valid cron expression")}), 400
     passwd = d.get("passwd")

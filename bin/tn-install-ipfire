@@ -81,11 +81,14 @@ echo ""
 if [ "$ARCH" = "amd64" ]; then
     if [ ! -f "$ISO_PATH" ]; then
         echo "Downloading ${FILENAME}..."
-        if ! wget --progress=dot:giga --output-document="$ISO_PATH" "$URL"; then
-            rm -f "$ISO_PATH"
+        # Under another name until it's complete, so one cut off isn't taken for the ISO next time
+        if ! wget --progress=dot:giga --output-document="${ISO_PATH}.part" "$URL"; then
+            rm -f "${ISO_PATH}.part"
             echo "Error: Download failed."
             exit 1
         fi
+        "$(dirname "$0")/tn-verify-download" "${ISO_PATH}.part" b2 "${URL}.b2" "$FILENAME"
+        mv "${ISO_PATH}.part" "$ISO_PATH"
         chown libvirt-qemu:kvm "$ISO_PATH" 2>/dev/null || true
         chmod 660 "$ISO_PATH"
     else
@@ -133,6 +136,7 @@ else
         echo "Error: Download failed."
         exit 1
     fi
+    "$(dirname "$0")/tn-verify-download" "$COMPRESSED_PATH" b2 "${URL}.b2"
 
     echo "Decompressing..."
     xz --decompress --keep "$COMPRESSED_PATH"

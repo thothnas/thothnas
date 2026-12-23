@@ -639,7 +639,14 @@ def _restore_users(m, write):
                 rc = 1
                 continue
             created = True
-            _run("usermod", "-p", u["hash"], u["name"])
+            # On stdin: arguments show in ps. A line break would start another line
+            if not re.search(r"[:\s]", u["hash"]):
+                r, _, err = _run("chpasswd", "-e", input=f"{u['name']}:{u['hash']}\n")
+            else:
+                r, err = 1, "its password isn't valid"
+            if r:
+                write(f"User {u['name']}: created without its password ({err.strip()})\n")
+                rc = 1
         groups = [g for g in u["groups"] if _group_exists(g)]
         if groups:
             _run("usermod", "-aG", ",".join(groups), u["name"])

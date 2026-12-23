@@ -90,11 +90,22 @@ purgeOld()
   fi
 }
 
+# Split options into an array the way a shell reads quotes, but without running
+# or expanding anything in them. On stdin, as options can hold a password.
 gen_opts_array() {
   local -n opts_array="$1"
-  local input="$2"
-  eval set -- $input
-  opts_array=("$@")
+  mapfile -d '' -t opts_array < <(printf '%s' "$2" | python3 -I -c '
+import shlex, sys
+try:
+    words = shlex.split(sys.stdin.read())
+except ValueError:
+    sys.exit(1)
+sys.stdout.write("".join(w + "\0" for w in words))')
+  # Without its excludes a backup could fill the disk, so stop instead
+  if ! wait $!; then
+    _log_error "The extra options have a quote that isn't closed. Exiting."
+    exit 12
+  fi
 }
 
 _log "Starting backup ..."

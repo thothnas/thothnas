@@ -1,0 +1,45 @@
+#!/bin/bash
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Check a downloaded file against its checksum. Deletes the file and fails
+# when they differ, or when the checksum can't be fetched.
+# Usage: tn-verify-download <file> <sha256|b2> <checksum | https address> [published name]
+# An address is a file of checksums as sha256sum or b2sum write them; the
+# published name picks its line (default: the file's own name).
+set -euo pipefail
+
+FILE="${1:?usage: tn-verify-download <file> <sha256|b2> <checksum | https address> [published name]}"
+ALGO="${2:?missing sha256 or b2}"
+EXPECTED="${3:?missing checksum}"
+NAME="${4:-$(basename "$FILE")}"
+
+fail() {
+    rm -f -- "$FILE"
+    echo "Error: $*. The download was deleted." >&2
+    exit 1
+}
+
+case "$ALGO" in
+    sha256) LENGTH=64 ;;
+    b2) LENGTH=128 ;;
+    *) fail "unknown checksum type '$ALGO'" ;;
+esac
+
+if [[ "$EXPECTED" == https://* ]]; then
+    LIST=$(curl -fsSL --retry 3 --max-time 60 "$EXPECTED") || fail "couldn't fetch the checksum from $EXPECTED"
+    EXPECTED=$(awk -v name="$NAME" '{ f = $2; sub(/^\*/, "", f); sub(/^.*\//, "", f) } f == name { print $1; exit }' <<< "$LIST")
+    [ -n "$EXPECTED" ] || fail "no checksum is published for $NAME"
+fi
+EXPECTED="${EXPECTED,,}"
+[[ "$EXPECTED" =~ ^[0-9a-f]+$ && ${#EXPECTED} -eq $LENGTH ]] || fail "the published checksum of $NAME isn't one"
+
+echo "Checking the download..."
+ACTUAL=$("${ALGO}sum" < "$FILE")
+[ "${ACTUAL%% *}" = "$EXPECTED" ] || fail "$NAME doesn't match its published checksum"
+echo "The checksum matches."

@@ -114,6 +114,7 @@ if ! wget --progress=dot:giga --output-document="$DOWNLOADED_PATH" "$DOWNLOAD_UR
     echo "Error: Download failed."
     exit 1
 fi
+"$(dirname "$0")/tn-verify-download" "$DOWNLOADED_PATH" sha256 "${BASE_URL}SHA256SUM"
 
 # Decompress if needed
 if [[ "$LATEST_FILE" == *.zst ]]; then

@@ -69,15 +69,21 @@ ARCHES = ("x86_64", "aarch64")
 
 # Firecracker's CI quickstart images. Its CI bucket only publishes rootfs
 # images as squashfs since v1.12; tn-microvm-image-download repacks them.
+# It publishes no checksums: these were taken from the files on 2026-12-23,
+# so a file changed since then is refused.
 CATALOG = [
     {"name": "ubuntu-24.04", "arch": "x86_64", "version": "fc1.15-5.10.245",
      "description": "Ubuntu 24.04 minimal (Firecracker CI quickstart image)",
      "kernel_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/x86_64/vmlinux-5.10.245",
-     "rootfs_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/x86_64/ubuntu-24.04.squashfs"},
+     "rootfs_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/x86_64/ubuntu-24.04.squashfs",
+     "kernel_sha256": "c453f36520d2f2792ab8e4532a814e4a647a4a41a4c94d4e9083a502800159b1",
+     "rootfs_sha256": "68321e0482baeb3844dafe8a6b08a6902401a7afc41fbfd8c3d9ea08aadd244f"},
     {"name": "ubuntu-24.04", "arch": "aarch64", "version": "fc1.15-5.10.245",
      "description": "Ubuntu 24.04 minimal (Firecracker CI quickstart image)",
      "kernel_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/aarch64/vmlinux-5.10.245",
-     "rootfs_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/aarch64/ubuntu-24.04.squashfs"},
+     "rootfs_url": "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.15/aarch64/ubuntu-24.04.squashfs",
+     "kernel_sha256": "f88e4f934b8d9c3f3a58a4df24c3cef4e6d94976d34a9360525c008e7e5df0a7",
+     "rootfs_sha256": "0efb6a3ff2982baa6ca7e3d940966516ba7ddd2df5deb3e6c2161d369a15d608"},
 ]
 
 
@@ -858,9 +864,10 @@ def download_image():
         return jsonify({"error": str(e)}), 400
     ref = _image_ref(img)
     dest = _image_dir(ref, storage)
+    sums = [d["kernel_sha256"], d["rootfs_sha256"]] if d in CATALOG else []
 
     def job(task):
-        rc = run_command(task, [f"{BIN_DIR}/tn-microvm-image-download", dest, kernel_url, rootfs_url])
+        rc = run_command(task, [f"{BIN_DIR}/tn-microvm-image-download", dest, kernel_url, rootfs_url, *sums])
         if rc:
             return rc
         size = sum(os.path.getsize(f"{dest}/{f}") for f in ("vmlinux", "rootfs.ext4"))
