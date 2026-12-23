@@ -1,0 +1,30 @@
+<section class="card needs-manage">
+  <div class="card-header"><span class="card-title">{{ _("New test") }}</span></div>
+  <div class="card-body">
+    <div class="flex gap-4 mb-3">
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="radio" name="kind" value="folder" checked onchange="showSpeedKind()"> {{ _("A folder (reads and writes)") }}</label>
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="radio" name="kind" value="disk" onchange="showSpeedKind()"> {{ _("A whole disk (only reads)") }}</label>
+    </div>
+    <div class="grid-2">
+      <div class="form-group" id="g-folder"><label class="form-label">{{ _("Folder") }}</label>
+        <input class="form-control font-mono" id="t-folder" data-pick="dir" placeholder="/srv/disk1" translate="no">
+        <div class="text-muted text-sm mt-1">{{ _("Measures the disks under this folder with their filesystem, RAID or pool, as your files see them. A test file is written there and removed afterwards.") }}</div></div>
+      <div class="form-group" id="g-disk" style="display:none"><label class="form-label">{{ _("Disk") }}</label>
+        <select class="form-control" id="t-disk"></select>
+        <div class="text-muted text-sm mt-1">{% trans %}Measures the disk itself. Nothing is written, so it's safe on a disk with data.{% endtrans %}</div></div>
+      <div class="grid-2">
+        <div class="form-group" id="g-size"><label class="form-label">{{ _("Test file size") }}</label><select class="form-control" id="t-size"></select></div>
+        <div class="form-group"><label class="form-label">{{ _("Seconds per test") }}</label><select class="form-control" id="t-seconds"></select></div>
+      </div>
+    </div>
+    <p class="text-muted text-sm">{{ _("Four tests run in turn: large files read and written in order (like copying videos), and small 4 KB pieces in random places (like apps, databases and many small files). Other work on the NAS slows the results.") }}</p>
+    <button class="btn btn-primary" onclick="runSpeedTest()"><i class="fa fa-play"></i> {{ _("Run test") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Results") }}</span></div>
+  <div class="table-wrap"><table>
+    <thead id="speed-head"></thead>
+    <tbody id="speed-history"><tr><td class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+</section>

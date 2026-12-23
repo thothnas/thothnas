@@ -10,7 +10,6 @@
   .facts dd { margin: 0; overflow-wrap: anywhere; }
   .hw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: start; }
   .hw-slow { color: var(--warning); }
-  .hw-hot { color: var(--danger); }
   .hw-sub { color: var(--text-muted); font-size: .8rem; }
   td.nowrap { white-space: nowrap; }
 </style>
@@ -24,12 +23,10 @@
 <div data-tabs>
   <div class="tabs">
     <button class="tab active" data-tab="tab-overview">{{ _("Overview") }}</button>
-    <button class="tab" data-tab="tab-disks">{{ _("Disks") }}</button>
     <button class="tab" data-tab="tab-network">{{ _("Network") }}</button>
     <button class="tab" data-tab="tab-devices">{{ _("Devices") }}</button>
   </div>
   <div class="tab-panel active" id="tab-overview"><div class="text-muted">{{ _("Loading…") }}</div></div>
-  <div class="tab-panel" id="tab-disks"></div>
   <div class="tab-panel" id="tab-network"></div>
   <div class="tab-panel" id="tab-devices"></div>
 </div>
@@ -37,9 +34,10 @@
 
 {% block scripts %}
 <script>
-let hw = null;
+// The disks had a tab here
+if (location.hash === '#tab-disks') location.replace(tnUrl('/disks/'));
 
-const BUS = { sata: 'SATA', sas: 'SAS', nvme: 'NVMe', usb: 'USB', virtio: 'Virtio', spi: 'SCSI', ata: 'ATA' };
+let hw = null;
 
 function facts(rows) {
   return `<dl class="facts">` + rows.filter(r => r[1]).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${v}</dd>`).join('') + `</dl>`;
@@ -55,31 +53,14 @@ function cpuSpeed(c) {
   return c.mhz_max ? _('{now} now, up to {max}', { now: ghz(c.mhz_now), max: ghz(c.mhz_max) }) : `${ghz(c.mhz_now)} now`;
 }
 
-// Hard disks are happiest under about 45 °C and SSDs under about 60 °C
-function diskTemp(d) {
-  if (d.asleep) return `<span class="text-muted">${esc(_('asleep'))}</span>`;
-  if (d.temp === null) return '–';
-  const hot = d.temp >= (d.rotational ? 50 : 70), warm = d.temp >= (d.rotational ? 45 : 60);
-  return `<span class="${hot ? 'hw-hot' : warm ? 'hw-slow' : ''}">${esc(String(d.temp))} °C</span>`;
-}
-
 function yesNo(v) { return v ? `<span class="badge badge-success">${esc(_('Yes'))}</span>` : `<span class="badge badge-muted">No</span>`; }
-
-// A link running below what both ends support usually means a bad cable, a
-// slow port or a card in the wrong slot, so it's worth pointing out.
-function link(cur, max, warn = true) {
-  if (!cur) return '–';
-  if (!max || max === cur) return esc(cur);
-  return (warn ? `<span class="hw-slow">${esc(cur)} <i class="fa fa-triangle-exclamation"></i></span>` : esc(cur))
-    + `<div class="hw-sub">${esc(_('can do {speed}', { speed: max }))}</div>`;
-}
 
 // PCIe devices drop their speed when idle to save power, and bridges always run
 // below their maximum, so only fewer lanes than a device supports is a warning.
 function pciLink(p) {
   if (/bridge/i.test(p.class)) return esc(p.link || '–');
   const lanes = l => (l.match(/x\d+$/) || [''])[0];
-  return link(p.link, p.link_max, lanes(p.link) !== lanes(p.link_max));
+  return linkSpeed(p.link, p.link_max, lanes(p.link) !== lanes(p.link_max));
 }
 
 function npuState(n) {
@@ -126,22 +107,8 @@ function render() {
     : (m.have_dmidecode ? '' : `<p class="hw-sub mt-3">${esc(_('Install dmidecode to see each memory slot.'))}</p>`)) + `</div>`);
   html += `</div>`;
   html += `<p class="hw-sub mt-4">${esc(_('Temperature history, fans and notifications are on the {link} page.')).replace('{link}', `<a href="/tempmon/">${esc(_('Temperatures'))}</a>`)}</p>`;
+  html += `<p class="hw-sub mt-2">${esc(_("The disks, with their health, temperature and link speed, are on the {link} page.")).replace('{link}', `<a href="/disks/">${esc(_('Disks'))}</a>`)}</p>`;
   panel('tab-overview', html);
-
-  panel('tab-disks', card(_('Disks'), `<div class="table-wrap"><table>
-    <thead><tr><th>${esc(_('Disk'))}</th><th>${esc(_('Model'))}</th><th>${esc(_('Size'))}</th><th>${esc(_('Temperature'))}</th><th>${esc(_('Connection'))}</th><th>${esc(_('Link speed'))}</th><th>${esc(_('Controller'))}</th></tr></thead><tbody>` +
-    (hw.disks.map(d => `<tr>
-      <td class="font-mono">${esc(d.name)}</td>
-      <td>${esc(d.model || '–')}<div class="hw-sub">${esc([d.serial && 'S/N ' + d.serial, d.firmware && 'firmware ' + d.firmware].filter(Boolean).join(', '))}</div></td>
-      <td class="nowrap">${esc(fmtBytes(d.size))}<div class="hw-sub">${d.bus === 'nvme' || !d.rotational ? 'SSD' : 'spinning'}</div></td>
-      <td class="nowrap">${diskTemp(d)}</td>
-      <td>${esc(BUS[d.bus] || d.bus.toUpperCase() || '–')}<div class="hw-sub">${esc(d.port)}</div></td>
-      <td class="nowrap">${link(d.link, d.link_max)}</td>
-      <td>${esc(d.controller || '–')}<div class="hw-sub font-mono">${esc(d.controller_addr)}</div></td></tr>`).join('')
-      || `<tr><td colspan="7" class="text-muted">${esc(_('No disks found'))}</td></tr>`) +
-    `</tbody></table></div>` + (hw.have_smartctl || hw.disks.every(d => d.temp !== null) ? '' :
-      `<p class="hw-sub mt-3">${esc(_("Some disks show no temperature: turn on {feature} on the {link} page to read every disk's."))
-        .replace('{feature}', `<b>${esc(_('Disk health monitoring'))}</b>`).replace('{link}', `<a href="/features/">${esc(_('Features'))}</a>`)}</p>`), `<a class="btn btn-sm btn-secondary" href="/filesystems/">${esc(_('Disk health'))}</a>`));
 
   panel('tab-network', card(_('Network ports'), `<div class="table-wrap"><table>
     <thead><tr><th>${esc(_('Port'))}</th><th>${esc(_('Link'))}</th><th>${esc(_('Fastest'))}</th><th>${esc(_('Controller'))}</th><th>${esc(_('Driver'))}</th><th>${esc(_('MAC address'))}</th></tr></thead><tbody>` +
@@ -209,7 +176,7 @@ function summary() {
   line('Memory', fmtBytes(m.total) + (m.ecc ? `, ECC ${m.ecc}` : ''));
   m.dimms.filter(d => d.size).forEach(d => line(`  ${d.slot}`, [d.size, d.type, d.speed, d.maker, d.part].filter(Boolean).join(' ')));
   L.push('Disks:');
-  hw.disks.forEach(d => L.push(`  ${d.name}: ${d.model || '?'}, ${fmtBytes(d.size)}, ${BUS[d.bus] || d.bus || '?'}`
+  hw.disks.forEach(d => L.push(`  ${d.name}: ${d.model || '?'}, ${fmtBytes(d.size)}, ${DISK_BUS[d.bus] || d.bus || '?'}`
     + (d.temp !== null ? `, ${d.temp} °C` : '')
     + (d.link ? `, link ${d.link}` + (d.link_max && d.link_max !== d.link ? ` (can do ${d.link_max})` : '') : '')
     + (d.controller ? ` on ${d.controller}` : '')));

@@ -1,0 +1,107 @@
+<script>
+let power = null, powerDisk = null;
+
+const choiceLabel = (list, v) => (list.find(c => String(c[0]) === String(v)) || [v, String(v)])[1];
+
+function fmtIdle(s) {
+  return s < 60 ? _('{n} s', { n: s }) : s < 5400 ? _('{n} min', { n: Math.round(s / 60) }) : _('{n} h', { n: (s / 3600).toFixed(1) });
+}
+const AAM_SHORT = { 128: _('quiet'), 254: _('fast') };
+
+function powerCell(d) {
+  if (!d.connected) return `<span class="badge badge-muted">${esc(_('not connected'))}</span>`;
+  const s = d.status;
+  if (d.power === 'asleep') {
+    const since = s && s.last_standby ? ` <span class="text-muted text-sm">${esc(_('since {time}', { time: new Date(s.last_standby * 1000).toLocaleTimeString() }))}</span>` : '';
+    return `<span class="badge badge-muted"><i class="fa fa-moon"></i> ${esc(_('asleep'))}</span>${since}`;
+  }
+  if (s && s.state === 'failed') return `<span class="badge badge-danger">${esc(_("couldn't put it to sleep"))}</span>`;
+  if (s && s.timeout && s.idle != null) {
+    const left = s.timeout - s.idle;
+    return `<span class="badge badge-dot badge-success">${esc(_('awake'))}</span> <span class="text-muted text-sm">${esc(
+      left > 0 ? _('idle {idle}, sleeps in {left}', { idle: fmtIdle(s.idle), left: fmtIdle(left) }) : _('going to sleep'))}</span>`;
+  }
+  if (d.power === 'awake') return `<span class="badge badge-dot badge-success">${esc(_('awake'))}</span>`;
+  return `<span class="text-muted">${esc(_('unknown'))}</span>`;
+}
+
+async function loadPower() {
+  try { power = await get('/spindown/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  document.getElementById('power-status').innerHTML = power.active
+    ? `<span class="badge badge-dot badge-success">${esc(_('watching'))}</span>` : `<span class="badge badge-muted">${esc(_('not running'))}</span>`;
+  const c = power.choices, tb = document.getElementById('power-disks');
+  tb.innerHTML = power.disks.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('No SATA, SAS or USB disks found.'))}</td></tr>`;
+  power.disks.forEach(d => {
+    const s = d.settings, tr = document.createElement('tr');
+    const other = s ? [s.apm ? _('power {level}', { level: +s.apm === 255 ? _('off') : s.apm }) : '',
+                       s.aam ? _('noise {level}', { level: AAM_SHORT[s.aam] || s.aam }) : '',
+                       s.wcache ? (s.wcache === 'on' ? _('write cache on') : _('write cache off')) : ''].filter(Boolean).join(', ') : '';
+    tr.innerHTML = `<td><div class="d-name" translate="no"></div><div class="text-muted text-sm d-info"></div></td>
+      <td>${s ? esc(choiceLabel(c.standby, s.standby)) : `<span class="text-muted">${esc(_('not set'))}</span>`}</td>
+      <td class="text-sm">${other ? esc(other) : '<span class="text-muted">—</span>'}${s && d.status && d.status.apply_failed
+        ? ` <span class="badge badge-warning" title="${esc(_("This disk doesn't support some of these settings; see the log"))}">${esc(_('some unsupported'))}</span>` : ''}</td>
+      <td>${powerCell(d)}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        ${d.connected ? `<button class="btn btn-sm btn-secondary z needs-manage" title="${esc(_('Put to sleep now'))}"><i class="fa fa-moon"></i> ${esc(_('Sleep now'))}</button>` : ''}
+        ${d.connected ? `<button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>` : ''}
+        ${s ? `<button class="btn btn-sm btn-danger r needs-manage" title="${esc(_('Remove its settings'))}"><i class="fa fa-rotate-left"></i> ${esc(_('Remove'))}</button>` : ''}</div></td>`;
+    tr.querySelector('.d-name').textContent = d.model || d.devicefile;
+    tr.querySelector('.d-info').textContent = d.connected
+      ? [d.path, fmtBytes(d.size), d.rotational ? _('hard disk') : 'SSD', d.usb ? 'USB' : ''].filter(Boolean).join(' · ')
+      : d.devicefile;
+    tr.querySelector('.e')?.addEventListener('click', () => editPower(d));
+    tr.querySelector('.z')?.addEventListener('click', () => sleepNow(d));
+    tr.querySelector('.r')?.addEventListener('click', () => resetPower(d));
+    tb.appendChild(tr);
+  });
+  const log = document.getElementById('power-log');
+  setCode(log, power.log || _('Nothing yet.'), 'log');
+  log.scrollTop = log.scrollHeight;
+}
+
+function fillSelect(id, list, value) {
+  const el = document.getElementById(id);
+  el.innerHTML = '';
+  list.forEach(([v, text]) => el.add(new Option(text, v)));
+  el.value = String(value);
+}
+
+function editPower(d) {
+  powerDisk = d;
+  const s = d.settings || { standby: d.rotational ? 241 : 0, apm: 0, aam: 0, wcache: '' };
+  document.getElementById('power-title').textContent = d.model || d.devicefile;
+  fillSelect('d-standby', power.choices.standby, s.standby);
+  fillSelect('d-apm', power.choices.apm, s.apm);
+  fillSelect('d-aam', power.choices.aam, s.aam);
+  fillSelect('d-wcache', power.choices.wcache, s.wcache);
+  openModal('power-modal');
+}
+
+async function savePower() {
+  const body = { devicefile: powerDisk.devicefile, ...readForm('d-', ['standby', 'apm', 'aam', 'wcache']) };
+  try {
+    const r = await put('/spindown/api/disks', body);
+    closeModal('power-modal');
+    followTask(r.task, _('Disk power settings'), loadPower);
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function resetPower(d) {
+  if (!await confirmDialog({
+    ask: _('Remove the power settings of {disk}? The disk keeps the ones it has until it next loses power.', { disk: d.model || d.devicefile }),
+    confirm: _('Remove'), danger: true,
+  })) return;
+  try { const r = await del(`/spindown/api/disks/${d.settings.id}`); followTask(r.task, _('Disk power settings'), loadPower); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+async function sleepNow(d) {
+  try { const r = await post('/spindown/api/sleep', { devicefile: d.devicefile }); showToast(r.message, 'success'); loadPower(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+// The countdown moves; the loop checks the disks every 30 seconds
+poll(() => { if (power && tabOpen('tab-power') && !document.querySelector('.modal-backdrop.open')) loadPower(); }, 30000);
+
+loadOnShow('tab-power', loadPower);
+</script>

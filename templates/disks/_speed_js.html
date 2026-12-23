@@ -1,0 +1,60 @@
+<script>
+let speed = null;
+
+const speedKind = () => document.querySelector('input[name="kind"]:checked').value;
+
+function showSpeedKind() {
+  const folder = speedKind() === 'folder';
+  document.getElementById('g-folder').style.display = folder ? '' : 'none';
+  document.getElementById('g-size').style.display = folder ? '' : 'none';
+  document.getElementById('g-disk').style.display = folder ? 'none' : '';
+}
+
+function fmtSpeed(r, mode) {
+  if (!r) return '<span class="text-muted">—</span>';
+  return mode === 'iops' ? `${r.iops.toLocaleString()} <span class="text-muted text-sm">IOPS</span>`
+    : `${r.mbps.toLocaleString()} <span class="text-muted text-sm">MB/s</span>`;
+}
+
+async function loadSpeed() {
+  try { speed = await get('/diskbench/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  const sel = (id, list, fmt, value) => {
+    const el = document.getElementById(id), keep = el.value;
+    el.innerHTML = '';
+    list.forEach(v => el.add(new Option(fmt(v), v.path ?? v)));
+    if (keep || value) el.value = keep || value;
+  };
+  sel('t-size', speed.sizes, v => v >= 1024 ? `${v / 1024} GB` : `${v} MB`, 1024);
+  sel('t-seconds', speed.durations, v => _n('{n} second', '{n} seconds', v), 15);
+  sel('t-disk', speed.disks, d => [d.path, d.model, fmtBytes(d.size), d.rotational ? _('hard disk') : 'SSD', d.usb ? 'USB' : '']
+    .filter(Boolean).join(' · '), '');
+  document.getElementById('speed-head').innerHTML = `<tr><th>${esc(_('When'))}</th><th>${esc(_('Tested'))}</th>${
+    speed.patterns.map(p => `<th>${esc(p.label)}</th>`).join('')}<th></th></tr>`;
+  const tb = document.getElementById('speed-history');
+  tb.innerHTML = speed.history.length ? '' : `<tr><td colspan="${speed.patterns.length + 3}" class="text-muted">${esc(_('No tests yet.'))}</td></tr>`;
+  speed.history.forEach(h => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td class="text-sm"></td><td><div class="font-mono t" translate="no"></div><div class="text-muted text-sm d"></div></td>${
+      speed.patterns.map(p => `<td>${fmtSpeed(h.results[p.key], p.key.startsWith('rand') ? 'iops' : 'mbps')}</td>`).join('')}
+      <td><button class="btn btn-sm btn-danger needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></td>`;
+    tr.children[0].textContent = h.created;
+    tr.querySelector('.t').textContent = h.target;
+    tr.querySelector('.d').textContent = [h.kind === 'disk' ? _('disk, read only')
+        : _('folder, {size} file', { size: h.size_mb >= 1024 ? h.size_mb / 1024 + ' GB' : h.size_mb + ' MB' }),
+      h.description, _('{n} s each', { n: h.seconds }), h.cached ? _('includes memory cache') : ''].filter(Boolean).join(' · ');
+    tr.querySelector('button').onclick = async () => {
+      try { await del(`/diskbench/api/results/${h.id}`); loadSpeed(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+function runSpeedTest() {
+  const k = speedKind();
+  const body = { kind: k, target: document.getElementById(k === 'folder' ? 't-folder' : 't-disk').value,
+                 size_mb: document.getElementById('t-size').value, seconds: document.getElementById('t-seconds').value };
+  runTask('/diskbench/api/run', body, _('Speed test'), loadSpeed);
+}
+
+loadOnShow('tab-speed', loadSpeed);
+</script>

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Disks") }}{% endblock %}
+{% block page_title %}{{ _("Disks") }}{% endblock %}
+{# Each tab is a section of its own to a role, so each has its own level #}
+{% block page_level %}{% endblock %}
+
+{% set first = "disks" if "disks" in levels else "spindown" if "spindown" in levels else "diskbench" %}
+{% block content %}
+<div data-tabs>
+  <div class="tabs">
+    {% if "disks" in levels %}<button class="tab{% if first == 'disks' %} active{% endif %}" data-tab="tab-overview">{{ _("Overview") }}</button>{% endif %}
+    {% if "spindown" in levels %}<button class="tab{% if first == 'spindown' %} active{% endif %}" data-tab="tab-power">{{ _("Power") }}</button>{% endif %}
+    {% if "diskbench" in levels %}<button class="tab{% if first == 'diskbench' %} active{% endif %}" data-tab="tab-speed">{{ _("Speed") }}</button>{% endif %}
+  </div>
+
+  {% if "disks" in levels %}
+  <div class="tab-panel{% if first == 'disks' %} active{% endif %}" id="tab-overview" data-level="{{ levels.disks }}">
+    <section class="card">
+      <div class="card-header"><span class="card-title">{{ _("Disks") }}</span>
+        <button class="btn btn-sm btn-secondary" onclick="loadDisks()"><i class="fa fa-rotate"></i> {{ _("Refresh") }}</button></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>{{ _("Disk") }}</th><th>{{ _("Size") }}</th><th>{{ _("Health") }}</th><th>{{ _("Temperature") }}</th><th>{{ _("Connection") }}</th><th>{{ _("Controller") }}</th><th>{{ _("Actions") }}</th></tr></thead>
+        <tbody id="disk-rows"><tr><td colspan="7" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
+      <div class="card-body text-muted text-sm" id="disks-note" style="display:none"></div>
+    </section>
+  </div>
+  {% endif %}
+
+  {% for section, tab in (("spindown", "power"), ("diskbench", "speed")) if section in levels %}
+  <div class="tab-panel{% if first == section %} active{% endif %}" id="tab-{{ tab }}" data-level="{{ levels[section] }}">
+    {% if missing[section] %}
+    {% with feature = missing[section].feature, status = missing[section].status, unavailable = missing[section].unavailable %}
+    {% include "features/_missing_card.html" %}
+    {% endwith %}
+    {% else %}
+    {% include "disks/_" ~ tab ~ ".html" %}
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="modal-backdrop" id="output-modal" data-level="{{ levels.disks or 'manage' }}">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header"><span class="modal-title" id="output-title">{{ _("Output") }}</span>
+      <button class="modal-close" onclick="closeModal('output-modal')">&times;</button></div>
+    <div class="modal-body"><div class="output-box" id="output-box" style="max-height:520px;overflow:auto;white-space:pre-wrap"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const tabOpen = id => !!document.getElementById(id)?.classList.contains('active');
+
+// A tab loads when it's opened, so a page left on Overview doesn't ask every disk twice
+function loadOnShow(id, load) {
+  document.getElementById(id).addEventListener('tabshow', load);
+  if (tabOpen(id)) load();
+}
+</script>
+{% if "disks" in levels %}
+<script>
+let disks = [];
+
+// Hard disks are happiest under about 45 °C and SSDs under about 60 °C
+function tempCell(d) {
+  if (d.asleep) return `<span class="badge badge-muted"><i class="fa fa-moon"></i> ${esc(_('asleep'))}</span>`;
+  if (d.temp === null) return '–';
+  const color = d.temp >= (d.rotational ? 50 : 70) ? 'var(--danger)' : d.temp >= (d.rotational ? 45 : 60) ? 'var(--warning)' : '';
+  return `<span${color ? ` style="color:${color}"` : ''}>${esc(String(d.temp))} °C</span>`;
+}
+
+function healthCell(d) {
+  const h = d.health;
+  if (!h || !h.state) return `<span class="text-muted">${esc(_('unknown'))}</span>`;
+  const badge = h.state === 'failed' ? `<span class="badge badge-danger">${esc(_('Failing'))}</span>`
+    : h.state === 'warn' ? `<span class="badge badge-warning">${esc(_('Wearing out'))}</span>`
+    : `<span class="badge badge-success">${esc(_('OK'))}</span>`;
+  const why = [h.bad_sectors ? _('Bad sectors: {n}', { n: h.bad_sectors }) : '',
+               h.wear != null ? _('Wear: {pct}%', { pct: h.wear }) : ''].filter(Boolean).join(', ');
+  return badge + (why ? `<div class="text-muted text-sm">${esc(why)}</div>` : '');
+}
+
+async function loadDisks() {
+  let r;
+  try { r = await get('/disks/api/disks'); } catch (e) { showToast(e.message, 'error'); return; }
+  disks = r.disks;
+  const sub = text => text ? `<div class="text-muted text-sm">${esc(text)}</div>` : '';
+  document.getElementById('disk-rows').innerHTML = disks.map(d => `<tr>
+      <td><span translate="no">${esc(d.model || d.name)}</span>${sub([d.name, d.serial && 'S/N ' + d.serial].filter(Boolean).join(' · '))}</td>
+      <td style="white-space:nowrap">${esc(fmtBytes(d.size))}${sub(d.rotational ? _('hard disk') : 'SSD')}</td>
+      <td>${healthCell(d)}</td>
+      <td style="white-space:nowrap">${tempCell(d)}</td>
+      <td>${esc([DISK_BUS[d.bus] || d.bus.toUpperCase(), d.port].filter(Boolean).join(' · ') || '–')}${d.link ? `<div>${linkSpeed(d.link, d.link_max)}</div>` : ''}</td>
+      <td>${esc(d.controller || '–')}${sub(d.controller_addr)}</td>
+      <td><button class="btn btn-sm btn-secondary" onclick="showSmart(${jsq('/dev/' + d.name)})"><i class="fa fa-heart-pulse"></i> ${esc(_('Details'))}</button></td></tr>`).join('')
+    || `<tr><td colspan="7" class="text-muted">${esc(_('No disks found'))}</td></tr>`;
+  const note = document.getElementById('disks-note');
+  note.style.display = r.have_smartctl ? 'none' : '';
+  note.innerHTML = esc(_('To see the health of every disk, install {feature} on the {link} page.'))
+    .replace('{feature}', `<b>${esc(_('Disk health monitoring'))}</b>`).replace('{link}', `<a href="/features/">${esc(_('Features'))}</a>`);
+}
+
+async function showSmart(device, refresh) {
+  if (!refresh) {
+    document.getElementById('output-title').textContent = `SMART: ${device}`;
+    document.getElementById('output-box').textContent = _('Loading…');
+    openModal('output-modal');
+  }
+  let r;
+  try { r = await get(`/disks/api/smart${device}`); } catch (e) { r = { error: e.message }; }
+  const box = document.getElementById('output-box');
+  if (refresh && !(document.getElementById('output-modal').classList.contains('open') &&
+                   document.getElementById('output-title').textContent === `SMART: ${device}`)) return;
+  box.textContent = r.output || r.error;
+  if (r.output) box.prepend(smartTestBar(device, r.selftest || {}));
+  if (r.feature) {
+    // In the box, so the install task's output (same dialog) replaces it
+    const btn = document.createElement('button');
+    btn.className = 'needs-manage btn btn-sm btn-primary';
+    btn.style.cssText = 'display:block;margin-top:12px';
+    const title = _('Install {name}', { name: _('Disk health monitoring') });
+    btn.innerHTML = `<i class="fa fa-download"></i> ${esc(title)}`;
+    btn.onclick = () => runTask(`/features/api/features/${encodeURIComponent(r.feature)}/install`, {},
+                                title, ok => { if (ok) showSmart(device); });
+    box.append(btn);
+  }
+}
+
+// Self-tests by hand, on top of smartd's schedule (System › Notifications)
+let smartTimer;
+function smartTestBar(device, st) {
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-family:var(--font, sans-serif)';
+  const note = st.running
+    ? (st.remaining != null ? _('A self-test is running: {pct}% left.', { pct: st.remaining }) : _('A self-test is running.'))
+    : (st.long_minutes ? _('A long test takes about {minutes} minutes.', { minutes: st.long_minutes }) : '');
+  const btn = (kind, icon, label, cls) =>
+    `<button class="needs-manage btn btn-sm ${cls}" data-kind="${kind}"><i class="fa ${icon}"></i> ${esc(label)}</button>`;
+  bar.innerHTML = (st.running ? btn('stop', 'fa-stop', _('Stop test'), 'btn-secondary')
+                   : btn('short', 'fa-play', _('Run short test'), 'btn-secondary') +
+                     btn('long', 'fa-play', _('Run long test'), 'btn-secondary'))
+    + (note ? `<span class="text-muted text-sm">${esc(note)}</span>` : '');
+  if (st.last) {
+    const ok = st.last.passed === true, bad = st.last.passed === false;
+    const last = document.createElement('div');
+    last.style.cssText = 'flex-basis:100%';
+    last.innerHTML = `<span class="text-sm">${esc(_('Last self-test:'))}</span> <span translate="no">${esc(st.last.type)}</span>, `
+      + `<span class="badge ${ok ? 'badge-success' : bad ? 'badge-danger' : 'badge-muted'}" translate="no">${esc(st.last.result)}</span>`
+      + (st.last.hours != null ? ` <span class="text-muted text-sm">${esc(_('at {hours} power-on hours', { hours: st.last.hours }))}</span>` : '');
+    bar.append(last);
+  }
+  // Refresh while a test runs, so the result shows without reopening the dialog
+  clearTimeout(smartTimer);
+  if (st.running) smartTimer = setTimeout(() => showSmart(device, true), 15000);
+  bar.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    try {
+      await post('/disks/api/smart/test', { device, kind: b.dataset.kind });
+      showToast(b.dataset.kind === 'stop' ? _('Self-test stopped') : _('Self-test started. The disk stays usable meanwhile; the result shows here when it ends.'), 'success');
+      showSmart(device);
+    } catch (e) { showToast(e.message, 'error'); }
+  });
+  return bar;
+}
+
+loadOnShow('tab-overview', loadDisks);
+
+// Filesystems links here with a disk to open
+{
+  const disk = new URLSearchParams(location.search).get('disk');
+  if (disk) {
+    history.replaceState(history.state, '', location.pathname);
+    showSmart(`/dev/${disk}`);
+  }
+}
+</script>
+{% endif %}
+{% if "spindown" in levels and not missing.spindown %}
+{% include "disks/_power_js.html" %}
+{% endif %}
+{% if "diskbench" in levels and not missing.diskbench %}
+{% include "disks/_speed_js.html" %}
+{% endif %}
+{% endblock %}

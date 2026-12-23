@@ -14,6 +14,7 @@ import ast
 import html.parser
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -125,8 +126,7 @@ CONVERTED = [
     ("remotemount/index.html", {"default_options": {"cifs": "vers=3.0"}}),
     ("bcachefs/index.html", {"compression": ["none", "lz4"], "checksums": ["crc32c"], "states": ["rw", "ro"]}),
     ("zfs/index.html", {"compression": ["lz4", "zstd"], "recordsizes": ["", "1M"], "ciphers": ["aes-256-gcm"]}),
-    ("spindown/index.html", {}),
-    ("diskbench/index.html", {}),
+    ("disks/index.html", {"levels": {"disks": "manage", "spindown": "manage", "diskbench": "manage"}, "missing": {}}),
     ("luks/index.html", {"ciphers": ["aes-xts-plain64"]}),
     ("snapraid/index.html", {"aio_defaults": {}, "array_commands": {"sync": "Sync"}, "drive_commands": {"fix": "Fix"}}),
     ("mergerfs/index.html", {"pools": [{"id": 1, "name": "media", "mountpoint": "/srv/mergerfs/media", "branches": ["/srv/a", "/srv/b"],
@@ -466,6 +466,14 @@ class Extracting(unittest.TestCase):
         self.assertNotIn(".html.js", js)
         self.assertIn('msgid "{percent}% free"', js)
         self.assertNotIn("javascript-format", js)
+
+    def test_scripts_in_included_templates(self):
+        """JavaScript is read from <script> blocks only: an included file needs its own tags."""
+        for d, _dirs, files in os.walk(os.path.join(support.REPO, "templates")):
+            for name in (f for f in files if f.startswith("_") and f.endswith(".html")):
+                with open(os.path.join(d, name)) as f:
+                    rest = re.sub(r"<script.*?</script>", "", f.read(), flags=re.S)
+                self.assertNotRegex(rest, r"(?m)^(async )?function |^(let|const) ", name)
 
     def test_stray_percent_in_a_template(self):
         """Jinja %-formats every string, so a lone % would fail on the page."""

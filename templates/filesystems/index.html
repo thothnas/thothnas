@@ -336,7 +336,7 @@ function renderDeviceTree(devices, depth=0) {
         <i class="fa fa-stethoscope"></i>
       </button>` : ''}
       ${EXT_TYPES.includes(d.fstype) ? extButton(d.path || `/dev/${d.name}`) : ''}
-      ${d.type === 'disk' ? `<button class="btn btn-sm btn-secondary" onclick="showSmart('/dev/${d.name}')" title="${esc(_('Disk health (SMART)'))}">
+      ${d.type === 'disk' ? `<button class="btn btn-sm btn-secondary" onclick="location.href = tnUrl('/disks/?disk=${encodeURIComponent(d.name)}')" title="${esc(_('Disk health (SMART)'))}">
         <i class="fa fa-heart-pulse"></i>
       </button>` : ''}`)}` : '';
     const row = `<tr>
@@ -544,67 +544,6 @@ async function saveExt(e) {
     showToast(_('Saved'), 'success');
     loadDevices(); loadMounts();
   } catch (err) { showToast(err.message, 'error'); }
-}
-
-async function showSmart(device, refresh) {
-  if (!refresh) {
-    document.getElementById('output-title').textContent = `SMART: ${device}`;
-    document.getElementById('output-box').textContent = _('Loading…');
-    openModal('output-modal');
-  }
-  const r = await get(`/filesystems/api/smart${device}`);
-  const box = document.getElementById('output-box');
-  if (refresh && !(document.getElementById('output-modal').classList.contains('open') &&
-                   document.getElementById('output-title').textContent === `SMART: ${device}`)) return;
-  box.textContent = r.output || r.error;
-  if (r.output) box.prepend(smartTestBar(device, r.selftest || {}));
-  if (r.feature) {
-    // In the box, so the install task's output (same dialog) replaces it
-    const btn = document.createElement('button');
-    btn.className = 'needs-manage btn btn-sm btn-primary';
-    btn.style.cssText = 'display:block;margin-top:12px';
-    const title = _('Install {name}', { name: _('Disk health monitoring') });
-    btn.innerHTML = `<i class="fa fa-download"></i> ${esc(title)}`;
-    btn.onclick = () => runTask(`/features/api/features/${encodeURIComponent(r.feature)}/install`, {},
-                                title, ok => { if (ok) showSmart(device); });
-    box.append(btn);
-  }
-}
-
-// Self-tests by hand, on top of smartd's schedule (System › Notifications)
-let smartTimer;
-function smartTestBar(device, st) {
-  const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-family:var(--font, sans-serif)';
-  const note = st.running
-    ? (st.remaining != null ? _('A self-test is running: {pct}% left.', { pct: st.remaining }) : _('A self-test is running.'))
-    : (st.long_minutes ? _('A long test takes about {minutes} minutes.', { minutes: st.long_minutes }) : '');
-  const btn = (kind, icon, label, cls) =>
-    `<button class="needs-manage btn btn-sm ${cls}" data-kind="${kind}"><i class="fa ${icon}"></i> ${esc(label)}</button>`;
-  bar.innerHTML = (st.running ? btn('stop', 'fa-stop', _('Stop test'), 'btn-secondary')
-                   : btn('short', 'fa-play', _('Run short test'), 'btn-secondary') +
-                     btn('long', 'fa-play', _('Run long test'), 'btn-secondary'))
-    + (note ? `<span class="text-muted text-sm">${esc(note)}</span>` : '');
-  if (st.last) {
-    const ok = st.last.passed === true, bad = st.last.passed === false;
-    const last = document.createElement('div');
-    last.style.cssText = 'flex-basis:100%';
-    last.innerHTML = `<span class="text-sm">${esc(_('Last self-test:'))}</span> <span translate="no">${esc(st.last.type)}</span>, `
-      + `<span class="badge ${ok ? 'badge-success' : bad ? 'badge-danger' : 'badge-muted'}" translate="no">${esc(st.last.result)}</span>`
-      + (st.last.hours != null ? ` <span class="text-muted text-sm">${esc(_('at {hours} power-on hours', { hours: st.last.hours }))}</span>` : '');
-    bar.append(last);
-  }
-  // Refresh while a test runs, so the result shows without reopening the dialog
-  clearTimeout(smartTimer);
-  if (st.running) smartTimer = setTimeout(() => showSmart(device, true), 15000);
-  bar.querySelectorAll('button').forEach(b => b.onclick = async () => {
-    try {
-      await post('/filesystems/api/smart/test', { device, kind: b.dataset.kind });
-      showToast(b.dataset.kind === 'stop' ? _('Self-test stopped') : _('Self-test started. The disk stays usable meanwhile; the result shows here when it ends.'), 'success');
-      showSmart(device);
-    } catch (e) { showToast(e.message, 'error'); }
-  });
-  return bar;
 }
 
 // ---- Mounts ----
