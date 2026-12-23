@@ -594,7 +594,7 @@ msgid "%(name)s is being updated; wait until it finishes"
 msgstr "%(name)s wird gerade aktualisiert; warten Sie, bis es fertig ist"
 
 #: modules/aptmirror.py:626 modules/borgbackup.py:1041 modules/btrfs.py:489
-#: modules/btrfs.py:651 modules/compose.py:1079 modules/filetools.py:145
+#: modules/btrfs.py:651 modules/compose.py:1121 modules/filetools.py:145
 #: modules/kvm.py:889 modules/kvm.py:2225 modules/tgt.py:521
 #, python-format
 msgid "%(path)s already exists"
@@ -1085,7 +1085,7 @@ msgstr "eine Sicherung läuft oder ein Repository ist eingehängt; warten Sie da
 #: modules/roles.py:101 modules/roles.py:102 modules/roles.py:103
 #: modules/rsnapshot.py:43 modules/rsync.py:75 modules/sysbackup.py:51
 #: modules/timeshift.py:46 modules/usbbackup.py:57 templates/base.html:178
-#: templates/compose/index.html:859 templates/settings/index.html:77
+#: templates/compose/index.html:864 templates/settings/index.html:77
 #: templates/sysbackup/index.html:139
 msgid "Backup"
 msgstr "Sicherung"
@@ -1530,23 +1530,26 @@ msgid "Move to quarantine"
 msgstr "In Quarantäne verschieben"
 
 #: modules/clamav.py:58 templates/compose/index.html:224
-#: templates/compose/index.html:287 templates/filebrowser/index.html:291
-#: templates/kvm/index.html:187 templates/mergerfs/index.html:67
-#: templates/nfs/index.html:59 templates/nfs/index.html:78
-#: templates/settings/index.html:303 templates/users/index.html:60
-#: templates/users/index.html:102 templates/users/index.html:248
+#: templates/compose/index.html:287 templates/compose/index.html:328
+#: templates/filebrowser/index.html:291 templates/kvm/index.html:187
+#: templates/mergerfs/index.html:67 templates/nfs/index.html:57
+#: templates/nfs/index.html:72 templates/scripts/index.html:81
+#: templates/scripts/index.html:128 templates/scripts/index.html:187
+#: templates/settings/index.html:303 templates/users/index.html:54
+#: templates/users/index.html:99 templates/users/index.html:243
+#: templates/wireguard/index.html:50 templates/wireguard/index.html:93
 msgid "Delete"
 msgstr "Löschen"
 
 #: modules/clamav.py:59 modules/spindown.py:36
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
-#: templates/cloudsync/index.html:121 templates/compose/index.html:876
+#: templates/cloudsync/index.html:121 templates/compose/index.html:881
 #: templates/kvm/index.html:1024 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
-#: templates/rsync/index.html:123 templates/scripts/index.html:360
+#: templates/rsync/index.html:123 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "Never"
 msgstr "Nie"
@@ -1808,50 +1811,50 @@ msgstr "Docker Engine und das Compose-Plugin aus der Distribution (das eigene Re
 msgid "Most app images (Jellyfin, Immich, Nextcloud...) aren't built for this processor, so pulling them fails. Base images such as debian, ubuntu and alpine work, and so do images you build yourself."
 msgstr "Die meisten App-Images (Jellyfin, Immich, Nextcloud …) sind für diesen Prozessor nicht gebaut, ihr Herunterladen schlägt also fehl. Basis-Images wie debian, ubuntu und alpine funktionieren, ebenso selbst gebaute Images."
 
-#: modules/compose.py:347 modules/filebrowser.py:452
+#: modules/compose.py:351 modules/filebrowser.py:452
 msgid "Invalid file name"
 msgstr "Ungültiger Dateiname"
 
-#: modules/compose.py:433
+#: modules/compose.py:438
 msgid "Images pulled at a time must be a number from 1 to 20"
 msgstr "Die Zahl der gleichzeitig heruntergeladenen Images muss zwischen 1 und 20 liegen"
 
-#: modules/compose.py:462
+#: modules/compose.py:441 modules/compose.py:562 modules/containerd.py:58
+msgid "Absolute path required"
+msgstr "Absoluter Pfad erforderlich"
+
+#: modules/compose.py:479
 #, python-format
 msgid "Cannot parse %(file)s: %(error)s"
 msgstr "%(file)s kann nicht gelesen werden: %(error)s"
 
-#: modules/compose.py:504
+#: modules/compose.py:546
 msgid "Unparseable docker info"
 msgstr "docker info nicht lesbar"
 
-#: modules/compose.py:520
-msgid "Absolute path required"
-msgstr "Absoluter Pfad erforderlich"
-
-#: modules/compose.py:546 modules/compose.py:1126
+#: modules/compose.py:588 modules/compose.py:1168
 #, python-format
 msgid "A stack named '%(name)s' already exists"
 msgstr "Es gibt schon einen Stack namens '%(name)s'"
 
-#: modules/compose.py:576
+#: modules/compose.py:618
 msgid "name is required"
 msgstr "der Name wird benötigt"
 
-#: modules/compose.py:580
+#: modules/compose.py:622
 #, python-format
 msgid "Could not create stack: %(error)s"
 msgstr "Stack konnte nicht angelegt werden: %(error)s"
 
-#: modules/compose.py:592
+#: modules/compose.py:634
 #, python-format
 msgid "Could not create directory: %(error)s"
 msgstr "Verzeichnis konnte nicht angelegt werden: %(error)s"
 
-#: modules/compose.py:607 modules/compose.py:652 modules/compose.py:666
-#: modules/compose.py:688 modules/compose.py:726 modules/compose.py:740
-#: modules/compose.py:758 modules/compose.py:808 modules/compose.py:872
-#: modules/compose.py:1288 modules/compose.py:1732 modules/compose.py:1818
+#: modules/compose.py:649 modules/compose.py:694 modules/compose.py:708
+#: modules/compose.py:730 modules/compose.py:768 modules/compose.py:782
+#: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
+#: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
 #: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
@@ -1861,129 +1864,129 @@ msgstr "Verzeichnis konnte nicht angelegt werden: %(error)s"
 msgid "Not found"
 msgstr "Nicht gefunden"
 
-#: modules/compose.py:763
+#: modules/compose.py:805
 msgid "Refusing to delete the compose file"
 msgstr "Die Compose-Datei wird nicht gelöscht"
 
-#: modules/compose.py:818 modules/compose.py:828 modules/compose.py:879
-#: modules/compose.py:1871 modules/kvm.py:530 modules/kvm.py:1900
+#: modules/compose.py:860 modules/compose.py:870 modules/compose.py:921
+#: modules/compose.py:1913 modules/kvm.py:530 modules/kvm.py:1900
 #: modules/kvm.py:2042 modules/kvm.py:2228 modules/kvm.py:2396
 #: modules/wireguard.py:438 modules/wireguard.py:957
 #, python-format
 msgid "Unknown command: %(name)s"
 msgstr "Unbekannter Befehl: %(name)s"
 
-#: modules/compose.py:896
+#: modules/compose.py:938
 #, python-format
 msgid "Could not fetch example list: %(error)s"
 msgstr "Beispielliste konnte nicht geladen werden: %(error)s"
 
-#: modules/compose.py:913
+#: modules/compose.py:955
 msgid "example and name required"
 msgstr "Beispiel und Name erforderlich"
 
-#: modules/compose.py:921
+#: modules/compose.py:963
 msgid "This example keeps its data in the data directory: set one under Settings first"
 msgstr "Dieses Beispiel legt seine Daten im Datenverzeichnis ab: Legen Sie zuerst eines unter Einstellungen fest"
 
-#: modules/compose.py:935
+#: modules/compose.py:977
 msgid "http(s) URL and name required"
 msgstr "http(s)-URL und Name erforderlich"
 
-#: modules/compose.py:1035
+#: modules/compose.py:1077
 msgid "container and name required"
 msgstr "Container und Name erforderlich"
 
-#: modules/compose.py:1049 modules/compose.py:1768
+#: modules/compose.py:1091 modules/compose.py:1810
 #, python-format
 msgid "%(path)s is not a directory"
 msgstr "%(path)s ist kein Verzeichnis"
 
-#: modules/compose.py:1067
+#: modules/compose.py:1109
 msgid "names may use letters, digits, '.', '_' and '-'"
 msgstr "Namen dürfen Buchstaben, Ziffern, '.', '_' und '-' enthalten"
 
-#: modules/compose.py:1077
+#: modules/compose.py:1119
 #, python-format
 msgid "can't copy %(path)s into a folder inside itself"
 msgstr "%(path)s kann nicht in einen Ordner in sich selbst kopiert werden"
 
-#: modules/compose.py:1123
+#: modules/compose.py:1165
 msgid "no compose file found"
 msgstr "keine Compose-Datei gefunden"
 
-#: modules/compose.py:1144
+#: modules/compose.py:1186
 msgid "Valid variable name required"
 msgstr "Gültiger Variablenname erforderlich"
 
-#: modules/compose.py:1146
+#: modules/compose.py:1188
 msgid "the value is one line"
 msgstr "der Wert ist eine Zeile"
 
-#: modules/compose.py:1441 modules/kvm.py:3083
+#: modules/compose.py:1483 modules/kvm.py:3083
 msgid "Backup not found"
 msgstr "Sicherung nicht gefunden"
 
-#: modules/compose.py:1593
+#: modules/compose.py:1635
 msgid "name and at least one action required"
 msgstr "Name und mindestens eine Aktion erforderlich"
 
-#: modules/compose.py:1595 modules/kvm.py:3022
+#: modules/compose.py:1637 modules/kvm.py:3022
 msgid "Invalid cron schedule"
 msgstr "Ungültiger Cron-Zeitplan"
 
-#: modules/compose.py:1656 modules/scripts.py:651
+#: modules/compose.py:1698 modules/scripts.py:651
 msgid "Job not found"
 msgstr "Auftrag nicht gefunden"
 
-#: modules/compose.py:1711 modules/compose.py:1727
+#: modules/compose.py:1753 modules/compose.py:1769
 msgid "Name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "Der Name muss aus Kleinbuchstaben, Ziffern, '.', '_' oder '-' bestehen"
 
-#: modules/compose.py:1791
+#: modules/compose.py:1833
 msgid "name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "der Name muss aus Kleinbuchstaben, Ziffern, '.', '_' oder '-' bestehen"
 
-#: modules/compose.py:1793
+#: modules/compose.py:1835
 msgid "no Dockerfile found"
 msgstr "kein Dockerfile gefunden"
 
-#: modules/compose.py:1796
+#: modules/compose.py:1838
 msgid "a Dockerfile with that name already exists"
 msgstr "es gibt schon ein Dockerfile mit diesem Namen"
 
-#: modules/compose.py:1955 modules/compose.py:1966
+#: modules/compose.py:1997 modules/compose.py:2008
 msgid "image required"
 msgstr "Image erforderlich"
 
-#: modules/compose.py:1957
+#: modules/compose.py:1999
 #, python-format
 msgid "Not an image name: %(name)s"
 msgstr "Kein Image-Name: %(name)s"
 
-#: modules/compose.py:1981 modules/filesystems.py:925
+#: modules/compose.py:2023 modules/filesystems.py:949
 msgid "target required"
 msgstr "ein Ziel ist nötig"
 
-#: modules/compose.py:2029 modules/compose.py:2119 modules/kvm.py:332
+#: modules/compose.py:2071 modules/compose.py:2161 modules/kvm.py:332
 #: modules/kvm.py:1822 modules/kvm.py:1961 modules/kvm.py:2140
 #: modules/scripts.py:124
 msgid "name required"
 msgstr "ein Name ist nötig"
 
-#: modules/compose.py:2068
+#: modules/compose.py:2110
 msgid "container required"
 msgstr "Container erforderlich"
 
-#: modules/compose.py:2197
+#: modules/compose.py:2239
 msgid "username and password required"
 msgstr "Benutzername und Passwort erforderlich"
 
-#: modules/compose.py:2213
+#: modules/compose.py:2255
 msgid "Not logged in to this registry"
 msgstr "Bei dieser Registry nicht angemeldet"
 
-#: modules/compose.py:2359
+#: modules/compose.py:2401
 #, python-format
 msgid "Unknown prune target: %(name)s"
 msgstr "Unbekanntes Aufräumziel: %(name)s"
@@ -2048,7 +2051,7 @@ msgid "Encrypted device"
 msgstr "Verschlüsseltes Gerät"
 
 #: modules/configbackup.py:505 templates/filesystems/index.html:34
-#: templates/filesystems/index.html:180 templates/mergerfs/index.html:55
+#: templates/filesystems/index.html:186 templates/mergerfs/index.html:55
 #: templates/mergerfs/index.html:56
 msgid "Mount"
 msgstr "Einhängepunkt"
@@ -2136,6 +2139,31 @@ msgstr "diese Verbindung ist bereits beendet"
 #, python-format
 msgid "couldn't end the connection: %(reason)s"
 msgstr "die Verbindung konnte nicht beendet werden: %(reason)s"
+
+#: modules/containerd.py:61
+#, python-format
+msgid "containerd can't keep its data in %(path)s"
+msgstr "containerd kann seine Daten nicht in %(path)s ablegen"
+
+#: modules/containerd.py:82
+#, python-format
+msgid "%(path)s and the current folder, %(current)s, can't be inside each other"
+msgstr "%(path)s und der aktuelle Ordner %(current)s dürfen nicht ineinander liegen"
+
+#: modules/containerd.py:85
+#, python-format
+msgid "%(path)s is on %(fs)s, which containers can't run from; choose a folder on a disk formatted as ext4, XFS, Btrfs or ZFS"
+msgstr "%(path)s liegt auf %(fs)s, von dem aus Container nicht laufen können; wählen Sie einen Ordner auf einem mit ext4, XFS, Btrfs oder ZFS formatierten Laufwerk"
+
+#: modules/containerd.py:89
+#, python-format
+msgid "%(path)s isn't a folder"
+msgstr "%(path)s ist kein Ordner"
+
+#: modules/containerd.py:92
+#, python-format
+msgid "%(path)s isn't empty; choose an empty folder"
+msgstr "%(path)s ist nicht leer; wählen Sie einen leeren Ordner"
 
 #: modules/cpupower.py:49
 msgid "CPU power settings are applied at boot; turn them off first"
@@ -2241,7 +2269,7 @@ msgstr "DynHost-Benutzername"
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:191
 #: templates/samba/index.html:145 templates/settings/index.html:161
-#: templates/systems/index.html:48 templates/users/index.html:191
+#: templates/systems/index.html:48 templates/users/index.html:186
 msgid "Password"
 msgstr "Passwort"
 
@@ -2780,203 +2808,203 @@ msgstr "%(mp)s konnte nicht ausgehängt werden: %(stderr)s. Beenden Sie, was es 
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "Seine fstab-Einträge für %(mounts)s wurden entfernt."
 
-#: modules/filesystems.py:728
+#: modules/filesystems.py:752
 msgid "pattern must be zero or random"
 msgstr "das Muster muss zero oder random sein"
 
-#: modules/filesystems.py:743
+#: modules/filesystems.py:767
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "Die zu löschende Menge muss eine positive Zahl von GiB sein"
 
-#: modules/filesystems.py:927
+#: modules/filesystems.py:951
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s ist eine Systemeinhängung und kann hier nicht ausgehängt werden"
 
-#: modules/filesystems.py:944 modules/filesystems.py:1031
+#: modules/filesystems.py:968 modules/filesystems.py:1055
 msgid "choose a disk or partition"
 msgstr "wählen Sie eine Festplatte oder Partition"
 
-#: modules/filesystems.py:968
+#: modules/filesystems.py:992
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "Diese Festplatte gehört zu einem ZFS-Pool, dessen Namen ThothNAS nicht lesen kann."
 
-#: modules/filesystems.py:975
+#: modules/filesystems.py:999
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Prüfen Sie das Array, zu dem sie gehört, unter Speicher › RAID."
 
-#: modules/filesystems.py:976
+#: modules/filesystems.py:1000
 msgid "Unlock it and check the filesystem inside."
 msgstr "Entsperren Sie es und prüfen Sie das Dateisystem darin."
 
-#: modules/filesystems.py:977
+#: modules/filesystems.py:1001
 msgid "Check the logical volumes on it instead."
 msgstr "Prüfen Sie stattdessen die logischen Volumes darauf."
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "ein %(fstype)s-Gerät"
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 msgid "a device with no filesystem"
 msgstr "ein Gerät ohne Dateisystem"
 
-#: modules/filesystems.py:979
+#: modules/filesystems.py:1003
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "Für %(what)s gibt es keine Prüfung."
 
-#: modules/filesystems.py:990 modules/kvm.py:905
+#: modules/filesystems.py:1014 modules/kvm.py:905
 msgid "device required"
 msgstr "ein Gerät ist nötig"
 
-#: modules/filesystems.py:996
+#: modules/filesystems.py:1020
 msgid "mountpoint required for xfs resize"
 msgstr "für die Größenänderung von xfs ist ein Einhängepunkt nötig"
 
-#: modules/filesystems.py:1010
+#: modules/filesystems.py:1034
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "hängen Sie das bcachefs-Dateisystem zuerst ein und geben Sie seinen Einhängepunkt an"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1058
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s enthält kein ext2-, ext3- oder ext4-Dateisystem"
 
-#: modules/filesystems.py:1041
+#: modules/filesystems.py:1065
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs kann %(device)s nicht lesen"
 
-#: modules/filesystems.py:1088
+#: modules/filesystems.py:1112
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "der für root reservierte Platz, die Einhängevorgänge und die Tage sind Zahlen"
 
-#: modules/filesystems.py:1091
+#: modules/filesystems.py:1115
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "der für root reservierte Platz liegt zwischen 0 und 50 Prozent"
 
-#: modules/filesystems.py:1093
+#: modules/filesystems.py:1117
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "prüfen Sie alle 0 bis 16000 Einhängevorgänge und 0 bis 3650 Tage (0 heißt nie)"
 
-#: modules/filesystems.py:1095
+#: modules/filesystems.py:1119
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "Bezeichnung: bis zu 16 Buchstaben, Ziffern, Punkte, Binde- und Unterstriche"
 
-#: modules/filesystems.py:1097
+#: modules/filesystems.py:1121
 msgid "choose what happens on an error"
 msgstr "wählen Sie, was bei einem Fehler geschieht"
 
-#: modules/filesystems.py:1105
+#: modules/filesystems.py:1129
 msgid "tune2fs failed"
 msgstr "tune2fs ist fehlgeschlagen"
 
-#: modules/filesystems.py:1138
+#: modules/filesystems.py:1162
 msgid "fields must be on one line"
 msgstr "die Felder müssen in einer Zeile stehen"
 
-#: modules/filesystems.py:1140
+#: modules/filesystems.py:1164
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "Gerät: /dev/..., UUID=..., LABEL=..., eine Abbilddatei, host:/pfad oder //host/freigabe"
 
-#: modules/filesystems.py:1145
+#: modules/filesystems.py:1169
 msgid "the mount point must be an absolute path"
 msgstr "der Einhängepunkt muss ein absoluter Pfad sein"
 
-#: modules/filesystems.py:1148
+#: modules/filesystems.py:1172
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s ist ein Systemort"
 
-#: modules/filesystems.py:1150
+#: modules/filesystems.py:1174
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "der Dateisystemtyp ist ein einzelnes Wort, z. B. ext4"
 
-#: modules/filesystems.py:1152
+#: modules/filesystems.py:1176
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "Optionen: durch Kommas getrennt, ohne Leerzeichen, z. B. defaults,nofail"
 
-#: modules/filesystems.py:1157
+#: modules/filesystems.py:1181
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s ist eine Zahl"
 
-#: modules/filesystems.py:1159
+#: modules/filesystems.py:1183
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s ist 0, 1 oder 2"
 
-#: modules/filesystems.py:1218 modules/filesystems.py:1232
+#: modules/filesystems.py:1242 modules/filesystems.py:1256
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "für %(mountpoint)s gibt es schon einen Eintrag"
 
-#: modules/filesystems.py:1478
+#: modules/filesystems.py:1502
 msgid "mountpoint required"
 msgstr "ein Einhängepunkt ist nötig"
 
-#: modules/filesystems.py:1482
+#: modules/filesystems.py:1506
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s wird schon auf der Seite %(section)s verwaltet"
 
-#: modules/filesystems.py:1485
+#: modules/filesystems.py:1509
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "der fstab-Reiter hat schon einen Eintrag für %(mp)s"
 
-#: modules/filesystems.py:1491
+#: modules/filesystems.py:1515
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s ist keine außerhalb von ThothNAS eingerichtete Einhängung"
 
-#: modules/filesystems.py:1493
+#: modules/filesystems.py:1517
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s wird von %(detail)s eingehängt; ändern Sie es dort"
 
-#: modules/filesystems.py:1495
+#: modules/filesystems.py:1519
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s ist eine Bind-Einhängung, die nicht übernommen werden kann; fügen Sie sie auf dem fstab-Reiter hinzu"
 
-#: modules/filesystems.py:1498
+#: modules/filesystems.py:1522
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s wird von %(source)s eingehängt; richten Sie Netzwerkfreigaben auf der Seite Entfernte Einhängungen ein"
 
-#: modules/filesystems.py:1504
+#: modules/filesystems.py:1528
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "es kann nicht übernommen werden: %(err)s"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1530
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "%(device)s auf %(mp)s wurde zum fstab-Reiter hinzugefügt; wenden Sie es dort an, damit es beim Start eingehängt wird."
 
-#: modules/filesystems.py:1541
+#: modules/filesystems.py:1565
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "diese Zeile kann nicht übernommen werden (%(err)s), deshalb bleibt sie in /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1552
+#: modules/filesystems.py:1576
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab hat sich inzwischen geändert; laden Sie neu und versuchen Sie es noch einmal"
 
-#: modules/filesystems.py:1564
+#: modules/filesystems.py:1588
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s ist jetzt auf dem fstab-Reiter; die alte Zeile bleibt als Kommentar in /etc/fstab."
 
-#: modules/filesystems.py:1567
+#: modules/filesystems.py:1591
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s ist jetzt auf dem fstab-Reiter, aber beim Anwenden wurde gemeldet: %(reason)s"
 
-#: modules/filesystems.py:1572
+#: modules/filesystems.py:1596
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "Nichts wurde geändert: %(reason)s"
@@ -3097,7 +3125,7 @@ msgstr "die Firewall ist an; schalten Sie sie zuerst aus"
 
 #: modules/firewall.py:97 modules/roles.py:116 templates/base.html:267
 #: templates/firewall/index.html:2 templates/firewall/index.html:3
-#: templates/firewall/index.html:20
+#: templates/firewall/index.html:21
 msgid "Firewall"
 msgstr "Firewall"
 
@@ -5610,12 +5638,12 @@ msgstr "Absenderadresse (leer: der Benutzername)"
 #: templates/aptmirror/index.html:57 templates/borgbackup/index.html:96
 #: templates/cloudsync/index.html:60 templates/iperf3/index.html:18
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
-#: templates/minidlna/index.html:8 templates/nfs/index.html:140
+#: templates/minidlna/index.html:8 templates/nfs/index.html:132
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
 #: templates/s3/index.html:8 templates/samba/index.html:60
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
-#: templates/tftp/index.html:7 templates/wireguard/index.html:123
+#: templates/tftp/index.html:7 templates/wireguard/index.html:116
 msgid "Server"
 msgstr "Server"
 
@@ -6394,8 +6422,8 @@ msgid "LVM"
 msgstr "LVM"
 
 #: modules/roles.py:76 templates/bcachefs/index.html:2
-#: templates/bcachefs/index.html:3 templates/filesystems/index.html:84
-#: templates/filesystems/index.html:213
+#: templates/bcachefs/index.html:3 templates/filesystems/index.html:85
+#: templates/filesystems/index.html:219
 msgid "bcachefs"
 msgstr "bcachefs"
 
@@ -6602,7 +6630,7 @@ msgid "Users & Groups"
 msgstr "Benutzer & Gruppen"
 
 #: modules/roles.py:142 templates/users/index.html:15
-#: templates/users/index.html:121
+#: templates/users/index.html:116
 msgid "Roles"
 msgstr "Rollen"
 
@@ -7446,9 +7474,9 @@ msgstr "Unterschiede"
 #: templates/mdadm/index.html:24 templates/mergerfs/index.html:22
 #: templates/notifications/index.html:154 templates/nut/index.html:53
 #: templates/processes/index.html:88 templates/remotemount/index.html:24
-#: templates/scripts/index.html:107 templates/systems/index.html:21
+#: templates/scripts/index.html:106 templates/systems/index.html:21
 #: templates/users/index.html:31 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:123
+#: templates/wireguard/index.html:116
 msgid "Status"
 msgstr "Status"
 
@@ -7459,7 +7487,7 @@ msgstr "Prüfen"
 
 #: modules/snapraid.py:105 modules/snapraid.py:116
 #: templates/aptrepos/index.html:19 templates/ddns/index.html:8
-#: templates/filesystems/index.html:244 templates/restic/index.html:57
+#: templates/filesystems/index.html:250 templates/restic/index.html:57
 msgid "Check"
 msgstr "Prüfen"
 
@@ -8888,8 +8916,8 @@ msgid "For"
 msgstr "Für"
 
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
-#: templates/connections/index.html:17 templates/firewall/index.html:74
-#: templates/nfs/index.html:116 templates/rsync/index.html:28
+#: templates/connections/index.html:17 templates/firewall/index.html:77
+#: templates/nfs/index.html:108 templates/rsync/index.html:28
 #: templates/samba/index.html:52 templates/zfs/index.html:247
 msgid "From"
 msgstr "Von"
@@ -8991,7 +9019,7 @@ msgid "One <span class=\"font-mono\">NAME=value</span> per line, from the list a
 msgstr "Eine Zeile <span class=\"font-mono\">NAME=Wert</span> je Einstellung, aus der Liste oben. Gespeicherte Werte werden nicht wieder angezeigt: lassen Sie einen Wert leer, um ihn zu behalten."
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
-#: templates/connections/index.html:17 templates/firewall/index.html:53
+#: templates/connections/index.html:17 templates/firewall/index.html:54
 #: templates/network/index.html:162 templates/processes/index.html:89
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
@@ -9019,27 +9047,27 @@ msgstr "Selbst erneuern"
 #: templates/btrfs/index.html:228 templates/clamav/index.html:35
 #: templates/clamav/index.html:95 templates/cloudsync/index.html:90
 #: templates/cloudsync/index.html:130 templates/compose/index.html:370
-#: templates/compose/index.html:425 templates/compose/index.html:582
-#: templates/compose/index.html:608 templates/compose/index.html:819
-#: templates/compose/index.html:887 templates/cpupower/index.html:34
+#: templates/compose/index.html:430 templates/compose/index.html:587
+#: templates/compose/index.html:613 templates/compose/index.html:824
+#: templates/compose/index.html:892 templates/cpupower/index.html:34
 #: templates/db_editor.html:99 templates/ddns/index.html:53
 #: templates/fail2ban/index.html:21 templates/fail2ban/index.html:63
 #: templates/filebrowser/index.html:196 templates/filebrowser/index.html:255
-#: templates/filebrowser/index.html:386 templates/filebrowser/index.html:440
-#: templates/filesystems/index.html:225 templates/filesystems/index.html:286
-#: templates/firewall/index.html:33 templates/firewall/index.html:57
-#: templates/firewall/index.html:94 templates/iperf3/index.html:65
+#: templates/filebrowser/index.html:377 templates/filebrowser/index.html:431
+#: templates/filesystems/index.html:231 templates/filesystems/index.html:292
+#: templates/firewall/index.html:34 templates/firewall/index.html:58
+#: templates/firewall/index.html:97 templates/iperf3/index.html:65
 #: templates/iscsi/index.html:61 templates/kvm/index.html:239
 #: templates/kvm/index.html:252 templates/kvm/index.html:825
-#: templates/kvm/index.html:1044 templates/mergerfs/index.html:143
+#: templates/kvm/index.html:1044 templates/mergerfs/index.html:144
 #: templates/microvm/index.html:105 templates/microvm/index.html:142
 #: templates/microvm/index.html:168 templates/microvm/index.html:197
 #: templates/microvm/index.html:321 templates/minidlna/index.html:29
 #: templates/network/index.html:98 templates/network/index.html:112
 #: templates/network/index.html:149 templates/network/index.html:182
 #: templates/network/index.html:198 templates/network/index.html:252
-#: templates/network/index.html:279 templates/nfs/index.html:159
-#: templates/nfs/index.html:191 templates/nfs/index.html:248
+#: templates/network/index.html:279 templates/nfs/index.html:151
+#: templates/nfs/index.html:183 templates/nfs/index.html:240
 #: templates/notifications/index.html:72 templates/notifications/index.html:111
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
@@ -9052,8 +9080,8 @@ msgstr "Selbst erneuern"
 #: templates/rsync/index.html:135 templates/rsync/index.html:178
 #: templates/rsync/index.html:195 templates/s3/index.html:18
 #: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:270
-#: templates/scripts/index.html:367 templates/scripts/index.html:406
+#: templates/samba/index.html:133 templates/scripts/index.html:259
+#: templates/scripts/index.html:356 templates/scripts/index.html:395
 #: templates/settings/index.html:325 templates/settings/index.html:505
 #: templates/sftp/index.html:21 templates/snapraid/index.html:84
 #: templates/snapraid/index.html:141 templates/snapraid/index.html:272
@@ -9064,9 +9092,9 @@ msgstr "Selbst erneuern"
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
 #: templates/updates/index.html:237 templates/updates/index.html:319
 #: templates/updates/index.html:337 templates/usbbackup/index.html:68
-#: templates/users/index.html:149 templates/users/index.html:204
-#: templates/wireguard/index.html:226 templates/wireguard/index.html:287
-#: templates/wireguard/index.html:349 templates/writecache/index.html:52
+#: templates/users/index.html:144 templates/users/index.html:199
+#: templates/wireguard/index.html:219 templates/wireguard/index.html:280
+#: templates/wireguard/index.html:342 templates/writecache/index.html:52
 #: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Speichern"
@@ -9084,49 +9112,59 @@ msgid "Log"
 msgstr "Protokoll"
 
 #: templates/acme/index.html:80 templates/bcachefs/index.html:117
-#: templates/borgbackup/index.html:77 templates/btrfs/index.html:91
-#: templates/btrfs/index.html:137 templates/cloudsync/index.html:43
+#: templates/borgbackup/index.html:55 templates/borgbackup/index.html:77
+#: templates/btrfs/index.html:91 templates/btrfs/index.html:137
+#: templates/clamav/index.html:73 templates/cloudsync/index.html:43
 #: templates/compose/index.html:80 templates/compose/index.html:138
 #: templates/compose/index.html:154 templates/compose/index.html:177
 #: templates/compose/index.html:192 templates/compose/index.html:245
 #: templates/compose/index.html:258 templates/compose/index.html:304
 #: templates/confighistory/index.html:86 templates/connections/index.html:13
-#: templates/cpupower/index.html:40 templates/filebrowser/index.html:39
+#: templates/cpupower/index.html:40 templates/db_editor.html:60
+#: templates/fail2ban/index.html:26 templates/filebrowser/index.html:39
+#: templates/filebrowser/index.html:158 templates/filesystems/index.html:18
+#: templates/filesystems/index.html:32 templates/firewall/index.html:75
 #: templates/hardware/index.html:21 templates/kernel/index.html:36
 #: templates/kvm/index.html:79 templates/kvm/index.html:100
 #: templates/kvm/index.html:123 templates/kvm/index.html:137
 #: templates/kvm/index.html:154 templates/kvm/index.html:201
-#: templates/mergerfs/index.html:14 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
-#: templates/nfs/index.html:114 templates/processes/index.html:38
-#: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
-#: templates/scripts/index.html:216 templates/services/index.html:42
+#: templates/luks/index.html:22 templates/lvm/index.html:17
+#: templates/mdadm/index.html:18 templates/mergerfs/index.html:14
+#: templates/network/index.html:37 templates/network/index.html:121
+#: templates/network/index.html:159 templates/nfs/index.html:96
+#: templates/nfs/index.html:106 templates/nfs/index.html:119
+#: templates/notifications/index.html:150 templates/nut/index.html:54
+#: templates/processes/index.html:38 templates/remotemount/index.html:18
+#: templates/restic/index.html:65 templates/restic/index.html:129
+#: templates/rsnapshot/index.html:47 templates/rsync/index.html:81
+#: templates/samba/index.html:50 templates/scripts/index.html:159
+#: templates/scripts/index.html:205 templates/services/index.html:42
 #: templates/snapraid/index.html:92 templates/sysbackup/index.html:126
 #: templates/updates/index.html:245 templates/updates/index.html:343
 #: templates/updates/index.html:356 templates/usbbackup/index.html:28
-#: templates/zfs/index.html:117
+#: templates/writecache/index.html:62 templates/zfs/index.html:36
+#: templates/zfs/index.html:48 templates/zfs/index.html:117
 msgid "Refresh"
 msgstr "Aktualisieren"
 
 #: templates/acme/index.html:86 templates/aptmirror/index.html:116
 #: templates/aptrepos/index.html:231 templates/bcachefs/index.html:290
 #: templates/borgbackup/index.html:288 templates/clamav/index.html:103
-#: templates/cloudsync/index.html:138 templates/compose/index.html:896
+#: templates/cloudsync/index.html:138 templates/compose/index.html:901
 #: templates/cpupower/index.html:55 templates/diskbench/index.html:39
 #: templates/fail2ban/index.html:71 templates/features/index.html:71
-#: templates/features/missing.html:41 templates/filebrowser/index.html:457
-#: templates/filesystems/index.html:297 templates/iperf3/index.html:73
+#: templates/features/missing.html:41 templates/filebrowser/index.html:448
+#: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
 #: templates/kvm/index.html:1252 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
-#: templates/mergerfs/index.html:202 templates/microvm/index.html:343
+#: templates/mergerfs/index.html:203 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:59 templates/remotemount/index.html:109
 #: templates/restic/index.html:295 templates/rsnapshot/index.html:93
 #: templates/s3/index.html:78 templates/samba/index.html:158
-#: templates/scripts/index.html:376 templates/settings/index.html:551
+#: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/spindown/index.html:56 templates/ssh/index.html:60
 #: templates/sysbackup/index.html:156 templates/tftp/index.html:32
@@ -9168,7 +9206,7 @@ msgstr "Spiegel"
 #: templates/kvm/index.html:597 templates/kvm/index.html:624
 #: templates/minidlna/index.html:41 templates/network/index.html:120
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
-#: templates/systems/index.html:55 templates/users/index.html:264
+#: templates/systems/index.html:55 templates/users/index.html:259
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
 #: templates/zfs/index.html:70 templates/zfs/index.html:77
 #: templates/zfs/index.html:84 templates/zfs/index.html:220
@@ -9187,7 +9225,7 @@ msgstr "Hinzufügen"
 #: templates/dashboard.html:125 templates/ddns/index.html:19
 #: templates/ddns/index.html:25 templates/ddns/index.html:31
 #: templates/fail2ban/index.html:47 templates/filebrowser/index.html:70
-#: templates/firewall/index.html:65 templates/firewall/index.html:83
+#: templates/firewall/index.html:68 templates/firewall/index.html:86
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/lvm/index.html:23
 #: templates/lvm/index.html:36 templates/mergerfs/index.html:22
@@ -9209,16 +9247,16 @@ msgstr "Hinzufügen"
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:147 templates/samba/index.html:29
 #: templates/samba/index.html:103 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:155
-#: templates/scripts/index.html:389 templates/settings/index.html:251
+#: templates/scripts/index.html:106 templates/scripts/index.html:148
+#: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
 #: templates/snapraid/index.html:117 templates/systems/index.html:21
 #: templates/systems/index.html:30 templates/systems/index.html:66
 #: templates/tempmon/index.html:79 templates/tgt/index.html:17
 #: templates/tgt/index.html:33 templates/usbbackup/index.html:19
-#: templates/usbbackup/index.html:44 templates/users/index.html:142
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123 templates/zfs/index.html:51
+#: templates/usbbackup/index.html:44 templates/users/index.html:137
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116 templates/zfs/index.html:51
 #: templates/zfs/index.html:130 templates/zfs/index.html:263
 msgid "Name"
 msgstr "Name"
@@ -9260,7 +9298,7 @@ msgstr "Größe"
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
 #: templates/powersched/index.html:31 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
-#: templates/rsync/index.html:28 templates/scripts/index.html:107
+#: templates/rsync/index.html:28 templates/scripts/index.html:106
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 msgid "Schedule"
@@ -9388,11 +9426,11 @@ msgstr "Zeitplan (cron, leer = nur von Hand)"
 #: templates/btrfs/index.html:70 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:120
-#: templates/compose/index.html:274 templates/compose/index.html:874
+#: templates/compose/index.html:274 templates/compose/index.html:879
 #: templates/kvm/index.html:1022 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:264
-#: templates/rsync/index.html:122 templates/scripts/index.html:358
+#: templates/rsync/index.html:122 templates/scripts/index.html:347
 #: templates/usbbackup/index.html:61 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 #: templates/zfs/index.html:400
@@ -9402,7 +9440,7 @@ msgstr "Benachrichtigen"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
 #: templates/cloudsync/index.html:122 templates/microvm/index.html:315
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "When it fails"
 msgstr "Wenn er fehlschlägt"
@@ -9415,11 +9453,11 @@ msgstr "Nach jeder Aktualisierung"
 #: templates/btrfs/index.html:224 templates/clamav/index.html:91
 #: templates/cloudsync/index.html:87 templates/cloudsync/index.html:126
 #: templates/ddns/index.html:49 templates/iperf3/index.html:58
-#: templates/iscsi/index.html:57 templates/nfs/index.html:179
+#: templates/iscsi/index.html:57 templates/nfs/index.html:171
 #: templates/powersched/index.html:47 templates/proxy/index.html:98
 #: templates/rsync/index.html:128 templates/rsync/index.html:148
 #: templates/s3/index.html:67 templates/samba/index.html:108
-#: templates/scripts/index.html:399 templates/sysbackup/index.html:42
+#: templates/scripts/index.html:388 templates/sysbackup/index.html:42
 #: templates/usbbackup/index.html:64 templates/zfs/index.html:403
 msgid "Comment"
 msgstr "Kommentar"
@@ -9439,21 +9477,21 @@ msgstr "Geplante Aktualisierungen an"
 #: templates/btrfs/index.html:107 templates/btrfs/index.html:155
 #: templates/btrfs/index.html:172 templates/btrfs/index.html:227
 #: templates/cloudsync/index.html:89 templates/cloudsync/index.html:129
-#: templates/compose/index.html:424 templates/compose/index.html:456
-#: templates/compose/index.html:490 templates/compose/index.html:522
-#: templates/compose/index.html:547 templates/compose/index.html:607
-#: templates/compose/index.html:677 templates/compose/index.html:711
-#: templates/compose/index.html:745 templates/compose/index.html:775
-#: templates/compose/index.html:818 templates/compose/index.html:886
+#: templates/compose/index.html:429 templates/compose/index.html:461
+#: templates/compose/index.html:495 templates/compose/index.html:527
+#: templates/compose/index.html:552 templates/compose/index.html:612
+#: templates/compose/index.html:682 templates/compose/index.html:716
+#: templates/compose/index.html:750 templates/compose/index.html:780
+#: templates/compose/index.html:823 templates/compose/index.html:891
 #: templates/confighistory/index.html:102 templates/db_editor.html:98
 #: templates/ddns/index.html:52 templates/fail2ban/index.html:62
-#: templates/features/index.html:61 templates/filebrowser/index.html:329
-#: templates/filebrowser/index.html:351 templates/filebrowser/index.html:368
-#: templates/filebrowser/index.html:439 templates/filebrowser/index.html:509
-#: templates/filebrowser/index.html:531 templates/filesystems/index.html:93
-#: templates/filesystems/index.html:137 templates/filesystems/index.html:179
-#: templates/filesystems/index.html:224 templates/filesystems/index.html:251
-#: templates/filesystems/index.html:285 templates/firewall/index.html:93
+#: templates/features/index.html:61 templates/filebrowser/index.html:320
+#: templates/filebrowser/index.html:342 templates/filebrowser/index.html:359
+#: templates/filebrowser/index.html:430 templates/filebrowser/index.html:500
+#: templates/filebrowser/index.html:522 templates/filesystems/index.html:98
+#: templates/filesystems/index.html:143 templates/filesystems/index.html:185
+#: templates/filesystems/index.html:230 templates/filesystems/index.html:257
+#: templates/filesystems/index.html:291 templates/firewall/index.html:96
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:398
@@ -9464,16 +9502,16 @@ msgstr "Geplante Aktualisierungen an"
 #: templates/kvm/index.html:1067 templates/kvm/index.html:1086
 #: templates/kvm/index.html:1158 templates/kvm/index.html:1225
 #: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
+#: templates/mdadm/index.html:41 templates/mergerfs/index.html:143
+#: templates/mergerfs/index.html:166 templates/mergerfs/index.html:193
 #: templates/microvm/index.html:141 templates/microvm/index.html:167
 #: templates/microvm/index.html:196 templates/microvm/index.html:219
 #: templates/microvm/index.html:235 templates/microvm/index.html:279
 #: templates/microvm/index.html:296 templates/microvm/index.html:320
 #: templates/network/index.html:181 templates/network/index.html:197
 #: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:190 templates/nfs/index.html:208
-#: templates/nfs/index.html:247 templates/notifications/index.html:178
+#: templates/nfs/index.html:182 templates/nfs/index.html:200
+#: templates/nfs/index.html:239 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
 #: templates/powersched/index.html:50 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
@@ -9481,8 +9519,8 @@ msgstr "Geplante Aktualisierungen an"
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:134
 #: templates/rsync/index.html:177 templates/rsync/index.html:194
 #: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:269
-#: templates/scripts/index.html:366 templates/scripts/index.html:405
+#: templates/samba/index.html:148 templates/scripts/index.html:258
+#: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
 #: templates/snapraid/index.html:271 templates/spindown/index.html:47
@@ -9491,10 +9529,10 @@ msgstr "Geplante Aktualisierungen an"
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
 #: templates/updates/index.html:395 templates/usbbackup/index.html:67
-#: templates/users/index.html:148 templates/users/index.html:203
-#: templates/users/index.html:227 templates/users/index.html:247
-#: templates/users/index.html:288 templates/wireguard/index.html:225
-#: templates/wireguard/index.html:286 templates/wireguard/index.html:348
+#: templates/users/index.html:143 templates/users/index.html:198
+#: templates/users/index.html:222 templates/users/index.html:242
+#: templates/users/index.html:283 templates/wireguard/index.html:218
+#: templates/wireguard/index.html:279 templates/wireguard/index.html:341
 #: templates/zfs/index.html:159 templates/zfs/index.html:219
 #: templates/zfs/index.html:233 templates/zfs/index.html:249
 #: templates/zfs/index.html:294 templates/zfs/index.html:358
@@ -9515,11 +9553,11 @@ msgid "On each machine that should use it, run as root:"
 msgstr "Führen Sie auf jedem Rechner, der ihn verwenden soll, als root aus:"
 
 #: templates/aptmirror/index.html:98 templates/cloudsync/index.html:104
-#: templates/filebrowser/index.html:346 templates/filebrowser/index.html:352
-#: templates/iscsi/index.html:20 templates/nvidia/index.html:65
-#: templates/rsync/index.html:94 templates/settings/index.html:220
-#: templates/settings/index.html:244 templates/updates/index.html:407
-#: templates/usbbackup/index.html:48
+#: templates/filebrowser/index.html:326 templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:343 templates/iscsi/index.html:20
+#: templates/nvidia/index.html:65 templates/rsync/index.html:94
+#: templates/settings/index.html:220 templates/settings/index.html:244
+#: templates/updates/index.html:407 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Kopieren"
 
@@ -9576,7 +9614,7 @@ msgstr "Jede Änderung wird von apt geprüft, bevor sie behalten wird; was apt n
 msgid "Which repository a package comes from"
 msgstr "Aus welcher Paketquelle ein Paket kommt"
 
-#: templates/aptrepos/index.html:37 templates/firewall/index.html:63
+#: templates/aptrepos/index.html:37 templates/firewall/index.html:66
 msgid "Add rule"
 msgstr "Regel hinzufügen"
 
@@ -9615,7 +9653,7 @@ msgstr "Paketquelle"
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Address"
 msgstr "Adresse"
 
@@ -9627,7 +9665,7 @@ msgstr "Priorität"
 #: templates/aptrepos/index.html:56 templates/bcachefs/index.html:33
 #: templates/btrfs/index.html:29 templates/compose/index.html:167
 #: templates/compose/index.html:249 templates/compose/index.html:261
-#: templates/compose/index.html:376 templates/compose/index.html:439
+#: templates/compose/index.html:376 templates/compose/index.html:444
 #: templates/confighistory/index.html:89 templates/ddns/index.html:20
 #: templates/diskbench/index.html:34 templates/errors/index.html:38
 #: templates/features/index.html:49 templates/hardware/index.html:31
@@ -9638,12 +9676,12 @@ msgstr "Priorität"
 #: templates/mdadm/index.html:25 templates/powersched/index.html:25
 #: templates/processes/index.html:57 templates/processes/index.html:92
 #: templates/processes/index.html:115 templates/processes/index.html:124
-#: templates/remotemount/index.html:25 templates/scripts/index.html:156
+#: templates/remotemount/index.html:25 templates/scripts/index.html:149
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/spindown/index.html:13
 #: templates/sysbackup/index.html:122 templates/tempmon/index.html:55
 #: templates/updates/index.html:184 templates/updates/index.html:364
-#: templates/users/index.html:130 templates/wireguard/index.html:125
+#: templates/users/index.html:125 templates/wireguard/index.html:118
 #: templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Wird geladen …"
@@ -9653,7 +9691,7 @@ msgstr "Wird geladen …"
 msgid "Changes"
 msgstr "Änderungen"
 
-#: templates/aptrepos/index.html:66 templates/firewall/index.html:74
+#: templates/aptrepos/index.html:66 templates/firewall/index.html:77
 #: templates/notifications/index.html:154 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "When"
@@ -9820,7 +9858,7 @@ msgstr "Neue Adresse"
 msgid "Change"
 msgstr "Ändern"
 
-#: templates/aptrepos/index.html:179 templates/firewall/index.html:80
+#: templates/aptrepos/index.html:179 templates/firewall/index.html:83
 msgid "Rule"
 msgstr "Regel"
 
@@ -9990,7 +10028,7 @@ msgstr "Administrator"
 
 #: templates/base.html:457 templates/borgbackup/index.html:97
 #: templates/btrfs/index.html:198 templates/cloudsync/index.html:63
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/nut/index.html:29 templates/processes/index.html:66
 #: templates/processes/index.html:81 templates/processes/index.html:123
 #: templates/rsync/index.html:63 templates/s3/index.html:58
@@ -10072,8 +10110,8 @@ msgid "About ThothNAS"
 msgstr "Über ThothNAS"
 
 #: templates/base.html:537 templates/base.html:577
-#: templates/compose/index.html:581 templates/filebrowser/index.html:385
-#: templates/filebrowser/index.html:486 templates/scripts/index.html:300
+#: templates/compose/index.html:586 templates/filebrowser/index.html:376
+#: templates/filebrowser/index.html:477 templates/scripts/index.html:289
 #: templates/zfs/index.html:175
 msgid "Close"
 msgstr "Schließen"
@@ -10187,10 +10225,10 @@ msgstr "Vergrößern"
 msgid "Device"
 msgstr "Gerät"
 
-#: templates/bcachefs/index.html:48 templates/compose/index.html:735
-#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:402
+#: templates/bcachefs/index.html:48 templates/compose/index.html:740
+#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:393
 #: templates/lvm/index.html:36 templates/tempmon/index.html:80
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "Group"
 msgstr "Gruppe"
 
@@ -10298,7 +10336,7 @@ msgstr "Ein bcachefs-Dateisystem erstellen"
 msgid "Everything on the chosen devices is erased."
 msgstr "Alles auf den gewählten Geräten wird gelöscht."
 
-#: templates/bcachefs/index.html:131 templates/filesystems/index.html:269
+#: templates/bcachefs/index.html:131 templates/filesystems/index.html:275
 #: templates/luks/index.html:28 templates/sysbackup/index.html:144
 msgid "Label"
 msgstr "Bezeichnung"
@@ -10339,7 +10377,7 @@ msgstr "Beispiel: auf eine SSD-Gruppe schreiben und dort zwischenspeichern, Date
 msgid "Compression"
 msgstr "Komprimierung"
 
-#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:410
+#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:401
 msgid "Checksum"
 msgstr "Prüfsumme"
 
@@ -10395,10 +10433,10 @@ msgstr "und beim Hochfahren"
 msgid "Erase and create"
 msgstr "Löschen und erstellen"
 
-#: templates/bcachefs/index.html:191 templates/filesystems/index.html:172
-#: templates/filesystems/index.html:218 templates/mergerfs/index.html:132
+#: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
+#: templates/filesystems/index.html:224 templates/mergerfs/index.html:133
 #: templates/microvm/index.html:44 templates/network/index.html:57
-#: templates/nfs/index.html:68 templates/nfs/index.html:232
+#: templates/nfs/index.html:64 templates/nfs/index.html:224
 #: templates/remotemount/index.html:88
 msgid "Options"
 msgstr "Optionen"
@@ -10447,7 +10485,7 @@ msgstr "Auf fehlende Geräte warten (s)"
 msgid "Changes apply straight away; existing data is moved to match in the background."
 msgstr "Änderungen gelten sofort; vorhandene Daten werden im Hintergrund passend verschoben."
 
-#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:408
+#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:399
 #: templates/kvm/index.html:444 templates/kvm/index.html:1087
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
@@ -10482,15 +10520,15 @@ msgid "In folder"
 msgstr "Im Ordner"
 
 #: templates/bcachefs/index.html:247 templates/btrfs/index.html:173
-#: templates/compose/index.html:457 templates/compose/index.html:491
-#: templates/compose/index.html:523 templates/compose/index.html:566
-#: templates/compose/index.html:678 templates/compose/index.html:712
-#: templates/compose/index.html:746 templates/filebrowser/index.html:510
+#: templates/compose/index.html:462 templates/compose/index.html:496
+#: templates/compose/index.html:528 templates/compose/index.html:571
+#: templates/compose/index.html:683 templates/compose/index.html:717
+#: templates/compose/index.html:751 templates/filebrowser/index.html:501
 #: templates/kvm/index.html:399 templates/kvm/index.html:682
 #: templates/kvm/index.html:805 templates/kvm/index.html:879
 #: templates/kvm/index.html:927 templates/kvm/index.html:1226
 #: templates/kvm/index.html:1242 templates/tgt/index.html:77
-#: templates/users/index.html:289 templates/zfs/index.html:160
+#: templates/users/index.html:284 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
 msgstr "Erstellen"
@@ -10498,7 +10536,7 @@ msgstr "Erstellen"
 #: templates/bcachefs/index.html:256 templates/btrfs/index.html:181
 #: templates/cloudsync/index.html:98 templates/restic/index.html:212
 #: templates/rsnapshot/index.html:55 templates/rsync/index.html:89
-#: templates/scripts/index.html:172 templates/usbbackup/index.html:41
+#: templates/scripts/index.html:165 templates/usbbackup/index.html:41
 #: templates/zfs/index.html:367
 msgid "Job"
 msgstr "Auftrag"
@@ -10575,21 +10613,21 @@ msgstr "immer"
 #: templates/bcachefs/index.html:279 templates/borgbackup/index.html:210
 #: templates/btrfs/index.html:225 templates/clamav/index.html:18
 #: templates/cloudsync/index.html:127 templates/compose/index.html:274
-#: templates/compose/index.html:883 templates/fail2ban/index.html:10
-#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:437
-#: templates/firewall/index.html:91 templates/iperf3/index.html:61
+#: templates/compose/index.html:888 templates/fail2ban/index.html:10
+#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:428
+#: templates/firewall/index.html:94 templates/iperf3/index.html:61
 #: templates/kvm/index.html:173 templates/kvm/index.html:1035
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:50
-#: templates/nfs/index.html:185 templates/nut/index.html:10
+#: templates/nfs/index.html:177 templates/nut/index.html:10
 #: templates/nvmet/index.html:56 templates/powersched/index.html:48
 #: templates/proxy/index.html:99 templates/restic/index.html:80
 #: templates/restic/index.html:165 templates/restic/index.html:263
 #: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
 #: templates/rsync/index.html:130 templates/rsync/index.html:169
 #: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:121 templates/scripts/index.html:365
-#: templates/scripts/index.html:402 templates/sftp/index.html:10
+#: templates/scripts/index.html:120 templates/scripts/index.html:354
+#: templates/scripts/index.html:391 templates/sftp/index.html:10
 #: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
 #: templates/tftp/index.html:9 templates/tgt/index.html:55
 #: templates/zfs/index.html:404
@@ -10609,7 +10647,7 @@ msgstr "Archive"
 msgid "Serve"
 msgstr "Bereitstellen"
 
-#: templates/borgbackup/index.html:28 templates/compose/index.html:105
+#: templates/borgbackup/index.html:28 templates/compose/index.html:107
 #: templates/services/index.html:28 templates/zfs/index.html:29
 msgid "Logs"
 msgstr "Protokolle"
@@ -10680,7 +10718,7 @@ msgstr "Meldet sich an als"
 #: templates/borgbackup/index.html:230 templates/borgbackup/index.html:257
 #: templates/clamav/index.html:55 templates/clamav/index.html:82
 #: templates/cloudsync/index.html:76 templates/diskbench/index.html:14
-#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:158
+#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:159
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:150 templates/samba/index.html:29
@@ -10795,7 +10833,7 @@ msgstr "Nur Segmente, die mindestens so viel %% frei haben"
 
 #: templates/borgbackup/index.html:137 templates/borgbackup/index.html:212
 #: templates/borgbackup/index.html:277 templates/cloudsync/index.html:122
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:62
 msgid "After every run"
 msgstr "Nach jeder Ausführung"
@@ -10834,7 +10872,7 @@ msgid "/srv/data/documents"
 msgstr "/srv/data/documents"
 
 #: templates/borgbackup/index.html:164 templates/filebrowser/index.html:241
-#: templates/mergerfs/index.html:108 templates/restic/index.html:222
+#: templates/mergerfs/index.html:109 templates/restic/index.html:222
 msgid "Add a folder"
 msgstr "Ordner hinzufügen"
 
@@ -11174,7 +11212,7 @@ msgstr "Prüfung anhalten"
 msgid "Start scrub"
 msgstr "Prüfung starten"
 
-#: templates/btrfs/index.html:149 templates/mergerfs/index.html:103
+#: templates/btrfs/index.html:149 templates/mergerfs/index.html:104
 msgid "Add a disk"
 msgstr "Eine Festplatte hinzufügen"
 
@@ -11211,7 +11249,7 @@ msgid "Into the folder"
 msgstr "In den Ordner"
 
 #: templates/btrfs/index.html:197 templates/kvm/index.html:861
-#: templates/nfs/index.html:68 templates/proxy/index.html:55
+#: templates/nfs/index.html:64 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:379
 msgid "Host"
 msgstr "Host"
@@ -11308,7 +11346,7 @@ msgstr "Scan beim Zugriff"
 msgid "Files in these folders are scanned when they are opened or saved."
 msgstr "Dateien in diesen Ordnern werden beim Öffnen oder Speichern gescannt."
 
-#: templates/clamav/index.html:79 templates/compose/index.html:539
+#: templates/clamav/index.html:79 templates/compose/index.html:544
 msgid "Scan"
 msgstr "Scan"
 
@@ -11466,8 +11504,8 @@ msgid "Dockerfiles"
 msgstr "Dockerfiles"
 
 #: templates/compose/index.html:65 templates/fail2ban/index.html:50
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:85 templates/nvmet/index.html:18
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:88 templates/nvmet/index.html:18
 #: templates/nvmet/index.html:22
 msgid "Ports"
 msgstr "Ports"
@@ -11522,37 +11560,48 @@ msgstr "Kein Stack passt zum Filter."
 msgid "Up -d"
 msgstr "Up -d"
 
-#: templates/compose/index.html:101 templates/wireguard/index.html:43
-msgid "Down"
-msgstr "Beenden"
+#: templates/compose/index.html:100 templates/filebrowser/index.html:36
+#: templates/wireguard/index.html:40
+msgid "Up"
+msgstr "Nach oben"
 
-#: templates/compose/index.html:102 templates/mergerfs/index.html:63
-#: templates/nfs/index.html:12
-msgid "Restart"
-msgstr "Neu starten"
-
-#: templates/compose/index.html:103
+#: templates/compose/index.html:101
 msgid "Update (pull + up)"
 msgstr "Aktualisieren (pull + up)"
 
-#: templates/compose/index.html:104
+#: templates/compose/index.html:101 templates/compose/index.html:867
+msgid "Update"
+msgstr "Aktualisieren"
+
+#: templates/compose/index.html:102
 msgid "Edit files"
 msgstr "Dateien bearbeiten"
 
-#: templates/compose/index.html:107 templates/mergerfs/index.html:62
-msgid "More…"
-msgstr "Mehr…"
+#: templates/compose/index.html:103 templates/mergerfs/index.html:59
+#: templates/scripts/index.html:73 templates/users/index.html:48
+#: templates/wireguard/index.html:42
+msgid "More"
+msgstr "Mehr"
+
+#: templates/compose/index.html:105 templates/wireguard/index.html:41
+msgid "Down"
+msgstr "Beenden"
+
+#: templates/compose/index.html:106 templates/mergerfs/index.html:63
+#: templates/nfs/index.html:12
+msgid "Restart"
+msgstr "Neu starten"
 
 #: templates/compose/index.html:108
 msgid "Pull images"
 msgstr "Images herunterladen"
 
 #: templates/compose/index.html:109 templates/compose/index.html:222
-#: templates/compose/index.html:863
+#: templates/compose/index.html:868
 msgid "Build"
 msgstr "Bauen"
 
-#: templates/compose/index.html:110 templates/compose/index.html:860
+#: templates/compose/index.html:110 templates/compose/index.html:865
 #: templates/nfs/index.html:11 templates/snapraid/index.html:239
 msgid "Stop"
 msgstr "Anhalten"
@@ -11588,7 +11637,7 @@ msgstr "Angehaltene aufräumen"
 msgid "Click Refresh to load"
 msgstr "Zum Laden auf Aktualisieren klicken"
 
-#: templates/compose/index.html:153 templates/compose/index.html:861
+#: templates/compose/index.html:153 templates/compose/index.html:866
 msgid "Pull"
 msgstr "Herunterladen"
 
@@ -11613,40 +11662,40 @@ msgstr "Build-Cache aufräumen"
 msgid "Registries"
 msgstr "Registrys"
 
-#: templates/compose/index.html:165 templates/compose/index.html:776
+#: templates/compose/index.html:165 templates/compose/index.html:781
 msgid "Log in"
 msgstr "Anmelden"
 
-#: templates/compose/index.html:178 templates/compose/index.html:617
+#: templates/compose/index.html:178 templates/compose/index.html:622
 #: templates/kvm/index.html:124 templates/kvm/index.html:724
 msgid "New Network"
 msgstr "Neues Netzwerk"
 
-#: templates/compose/index.html:193 templates/compose/index.html:687
+#: templates/compose/index.html:193 templates/compose/index.html:692
 #: templates/kvm/index.html:157 templates/kvm/index.html:888
 msgid "New Volume"
 msgstr "Neues Volume"
 
-#: templates/compose/index.html:194 templates/compose/index.html:721
+#: templates/compose/index.html:194 templates/compose/index.html:726
 msgid "Create host directory"
 msgstr "Host-Verzeichnis anlegen"
 
 #: templates/compose/index.html:208 templates/scripts/index.html:20
-#: templates/scripts/index.html:301
+#: templates/scripts/index.html:290
 msgid "Import"
 msgstr "Importieren"
 
-#: templates/compose/index.html:209 templates/compose/index.html:785
+#: templates/compose/index.html:209 templates/compose/index.html:790
 msgid "New Dockerfile"
 msgstr "Neues Dockerfile"
 
-#: templates/compose/index.html:214 templates/compose/index.html:419
-#: templates/compose/index.html:451 templates/compose/index.html:485
-#: templates/compose/index.html:796 templates/nut/index.html:18
+#: templates/compose/index.html:214 templates/compose/index.html:424
+#: templates/compose/index.html:456 templates/compose/index.html:490
+#: templates/compose/index.html:801 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:65
-#: templates/scripts/index.html:63 templates/scripts/index.html:260
+#: templates/scripts/index.html:63 templates/scripts/index.html:249
 #: templates/settings/index.html:297 templates/updates/index.html:123
-#: templates/updates/index.html:163 templates/users/index.html:145
+#: templates/updates/index.html:163 templates/users/index.html:140
 msgid "Description"
 msgstr "Beschreibung"
 
@@ -11658,20 +11707,20 @@ msgstr "Zusätzliche Dateien"
 #: templates/compose/index.html:320 templates/filebrowser/index.html:74
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/mergerfs/index.html:22
-#: templates/nfs/index.html:68 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:172
-#: templates/scripts/index.html:226 templates/services/index.html:47
-#: templates/users/index.html:31 templates/users/index.html:86
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123
+#: templates/nfs/index.html:64 templates/scripts/index.html:63
+#: templates/scripts/index.html:106 templates/scripts/index.html:165
+#: templates/scripts/index.html:215 templates/services/index.html:47
+#: templates/users/index.html:31 templates/users/index.html:83
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116
 msgid "Actions"
 msgstr "Aktionen"
 
 #: templates/compose/index.html:223 templates/compose/index.html:286
-#: templates/kvm/index.html:186 templates/mergerfs/index.html:58
-#: templates/nfs/index.html:56 templates/nfs/index.html:75
-#: templates/scripts/index.html:74 templates/scripts/index.html:130
-#: templates/users/index.html:46
+#: templates/compose/index.html:327 templates/kvm/index.html:186
+#: templates/mergerfs/index.html:58 templates/nfs/index.html:56
+#: templates/nfs/index.html:71 templates/scripts/index.html:72
+#: templates/scripts/index.html:127 templates/users/index.html:46
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -11687,8 +11736,8 @@ msgstr "Veröffentlichte Ports"
 msgid "Find free ports from"
 msgstr "Freie Ports suchen ab"
 
-#: templates/compose/index.html:244 templates/filesystems/index.html:157
-#: templates/filesystems/index.html:199
+#: templates/compose/index.html:244 templates/filesystems/index.html:163
+#: templates/filesystems/index.html:205
 msgid "Find"
 msgstr "Suchen"
 
@@ -11701,12 +11750,12 @@ msgid "Backs up the stack directory and every bind-mounted host path (rsync) to 
 msgstr "Sichert das Stack-Verzeichnis und jeden per Bind eingehängten Host-Pfad (rsync) in das unter Einstellungen gewählte Sicherungsverzeichnis. Pfade über der Größengrenze werden übersprungen. Laufende Stacks werden während der Sicherung angehalten."
 
 #: templates/compose/index.html:269 templates/scripts/index.html:29
-#: templates/scripts/index.html:101
+#: templates/scripts/index.html:100
 msgid "Scheduled Jobs"
 msgstr "Geplante Aufträge"
 
-#: templates/compose/index.html:270 templates/compose/index.html:828
-#: templates/kvm/index.html:169 templates/scripts/index.html:103
+#: templates/compose/index.html:270 templates/compose/index.html:833
+#: templates/kvm/index.html:169 templates/scripts/index.html:102
 msgid "Add Job"
 msgstr "Auftrag hinzufügen"
 
@@ -11716,7 +11765,7 @@ msgid "except %(exclude)s"
 msgstr "außer %(exclude)s"
 
 #: templates/compose/index.html:285 templates/kvm/index.html:185
-#: templates/scripts/index.html:127 templates/updates/index.html:268
+#: templates/scripts/index.html:126 templates/updates/index.html:268
 msgid "Run now"
 msgstr "Jetzt ausführen"
 
@@ -11740,7 +11789,7 @@ msgstr "Variable hinzufügen"
 msgid "Available for <code>${VAR}</code> interpolation in every stack (passed with <code>--env-file</code> before the stack's own env file)."
 msgstr "Für <code>${VAR}</code>-Ersetzung in jedem Stack verfügbar (mit <code>--env-file</code> vor der eigenen env-Datei des Stacks übergeben)."
 
-#: templates/compose/index.html:320 templates/compose/index.html:602
+#: templates/compose/index.html:320 templates/compose/index.html:607
 #: templates/zfs/index.html:247
 msgid "Value"
 msgstr "Wert"
@@ -11789,283 +11838,287 @@ msgstr "Docker-Dienst"
 msgid "Docker storage (data-root)"
 msgstr "Docker-Speicher (data-root)"
 
-#: templates/compose/index.html:383
+#: templates/compose/index.html:382
+msgid "containerd storage"
+msgstr "containerd-Speicher"
+
+#: templates/compose/index.html:384
+msgid "Newer Docker installs keep images and containers here. Use a folder on a disk formatted as ext4, XFS, Btrfs or ZFS, not on a MergerFS pool or a network share. What's there now is copied to the new folder, and containerd waits for its disk when the NAS starts."
+msgstr "Neuere Docker-Installationen legen Abbilder und Container hier ab. Verwenden Sie einen Ordner auf einem mit ext4, XFS, Btrfs oder ZFS formatierten Laufwerk, nicht auf einem MergerFS-Pool oder einer Netzwerkfreigabe. Der jetzige Inhalt wird in den neuen Ordner kopiert, und containerd wartet beim Start des NAS auf das Laufwerk."
+
+#: templates/compose/index.html:388
 msgid "Container log max size (MB, 0 = unlimited)"
 msgstr "Höchstgröße des Container-Protokolls (MB, 0 = unbegrenzt)"
 
-#: templates/compose/index.html:387
+#: templates/compose/index.html:392
 msgid "Live restore"
 msgstr "Live restore"
 
-#: templates/compose/index.html:391
+#: templates/compose/index.html:396
 msgid "Save &amp; apply (restarts docker)"
 msgstr "Speichern &amp; anwenden (startet docker neu)"
 
-#: templates/compose/index.html:392
+#: templates/compose/index.html:397
 msgid "Restart docker"
 msgstr "docker neu starten"
 
-#: templates/compose/index.html:394
+#: templates/compose/index.html:399
 msgid "Changing data-root does not move existing images or volumes."
 msgstr "Ein Ändern von data-root verschiebt vorhandene Images und Volumes nicht."
 
-#: templates/compose/index.html:405
+#: templates/compose/index.html:410
 msgid "Add Stack"
 msgstr "Stack hinzufügen"
 
-#: templates/compose/index.html:411
+#: templates/compose/index.html:416
 msgid "Stack Name *"
 msgstr "Stack-Name *"
 
-#: templates/compose/index.html:415
+#: templates/compose/index.html:420
 msgid "Directory (contains the compose file) *"
 msgstr "Verzeichnis (enthält die Compose-Datei) *"
 
-#: templates/compose/index.html:434
+#: templates/compose/index.html:439
 msgid "New stack from example"
 msgstr "Neuer Stack aus Beispiel"
 
-#: templates/compose/index.html:438
+#: templates/compose/index.html:443
 msgid "Search examples…"
 msgstr "Beispiele durchsuchen…"
 
-#: templates/compose/index.html:442 templates/compose/index.html:476
-#: templates/compose/index.html:510
+#: templates/compose/index.html:447 templates/compose/index.html:481
+#: templates/compose/index.html:515
 msgid "Stack name *"
 msgstr "Stack-Name *"
 
-#: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:846
+#: templates/compose/index.html:451 templates/compose/index.html:485
+#: templates/compose/index.html:520 templates/kvm/index.html:846
 msgid "Directory"
 msgstr "Verzeichnis"
 
-#: templates/compose/index.html:466
+#: templates/compose/index.html:471
 msgid "New stack from URL"
 msgstr "Neuer Stack von URL"
 
-#: templates/compose/index.html:471
+#: templates/compose/index.html:476
 msgid "Raw compose file URL *"
 msgstr "URL der rohen Compose-Datei *"
 
-#: templates/compose/index.html:500
+#: templates/compose/index.html:505
 msgid "New stack from container"
 msgstr "Neuer Stack aus Container"
 
-#: templates/compose/index.html:506
+#: templates/compose/index.html:511
 msgid "Container"
 msgstr "Container"
 
-#: templates/compose/index.html:518
+#: templates/compose/index.html:523
 msgid "Generated compose file (editable)"
 msgstr "Erzeugte Compose-Datei (bearbeitbar)"
 
-#: templates/compose/index.html:532
+#: templates/compose/index.html:537
 msgid "Import existing stacks"
 msgstr "Vorhandene Stacks importieren"
 
-#: templates/compose/index.html:543
+#: templates/compose/index.html:548
 msgid "Copy each folder into <span class=\"mono\" id=\"import-copy-dest\"></span> (the original is left as it is)"
 msgstr "Jeden Ordner nach <span class=\"mono\" id=\"import-copy-dest\"></span> kopieren (das Original bleibt, wie es ist)"
 
-#: templates/compose/index.html:548 templates/nfs/index.html:209
+#: templates/compose/index.html:553 templates/nfs/index.html:201
 msgid "Import selected"
 msgstr "Ausgewählte importieren"
 
-#: templates/compose/index.html:557
+#: templates/compose/index.html:562
 msgid "Edit stack"
 msgstr "Stack bearbeiten"
 
-#: templates/compose/index.html:565
+#: templates/compose/index.html:570
 msgid "new file name"
 msgstr "neuer Dateiname"
 
-#: templates/compose/index.html:568
+#: templates/compose/index.html:573
 msgid "Quick add: <a href=\"#\" onclick=\"openStackFile('.env');return false\">.env</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">override</a>"
 msgstr "Schnell hinzufügen: <a href=\"#\" onclick=\"openStackFile('.env');return false\">.env</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">override</a>"
 
-#: templates/compose/index.html:578
+#: templates/compose/index.html:583
 msgid "Delete file"
 msgstr "Datei löschen"
 
-#: templates/compose/index.html:580
+#: templates/compose/index.html:585
 msgid "Validate"
 msgstr "Prüfen"
 
-#: templates/compose/index.html:583
+#: templates/compose/index.html:588
 msgid "Save &amp; up"
 msgstr "Speichern &amp; starten"
 
-#: templates/compose/index.html:592
+#: templates/compose/index.html:597
 msgid "Add Environment Variable"
 msgstr "Umgebungsvariable hinzufügen"
 
-#: templates/compose/index.html:598 templates/compose/index.html:623
-#: templates/compose/index.html:693 templates/compose/index.html:835
+#: templates/compose/index.html:603 templates/compose/index.html:628
+#: templates/compose/index.html:698 templates/compose/index.html:840
 #: templates/kvm/index.html:271 templates/kvm/index.html:730
 #: templates/kvm/index.html:840 templates/kvm/index.html:897
-#: templates/kvm/index.html:1174 templates/mergerfs/index.html:94
-#: templates/scripts/index.html:247 templates/wireguard/index.html:153
-#: templates/wireguard/index.html:241
+#: templates/kvm/index.html:1174 templates/mergerfs/index.html:95
+#: templates/scripts/index.html:236 templates/wireguard/index.html:146
+#: templates/wireguard/index.html:234
 msgid "Name *"
 msgstr "Name *"
 
-#: templates/compose/index.html:627 templates/compose/index.html:697
+#: templates/compose/index.html:632 templates/compose/index.html:702
 #: templates/kvm/index.html:617 templates/nvidia/index.html:24
 #: templates/nvidia/index.html:48
 msgid "Driver"
 msgstr "Treiber"
 
-#: templates/compose/index.html:635
+#: templates/compose/index.html:640
 msgid "Parent interface"
 msgstr "Übergeordnete Schnittstelle"
 
-#: templates/compose/index.html:639 templates/compose/index.html:739
-#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:403
+#: templates/compose/index.html:644 templates/compose/index.html:744
+#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:394
 #: templates/kvm/index.html:173 templates/kvm/index.html:756
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "Modus"
 
-#: templates/compose/index.html:645 templates/microvm/index.html:159
+#: templates/compose/index.html:650 templates/microvm/index.html:159
 msgid "Subnet"
 msgstr "Subnetz"
 
-#: templates/compose/index.html:649
+#: templates/compose/index.html:654
 msgid "Gateway"
 msgstr "Gateway"
 
-#: templates/compose/index.html:655
+#: templates/compose/index.html:660
 msgid "IP range"
 msgstr "IP-Bereich"
 
-#: templates/compose/index.html:659
+#: templates/compose/index.html:664
 msgid "Aux addresses (host=ip, comma separated)"
 msgstr "Zusatzadressen (host=ip, durch Kommas getrennt)"
 
-#: templates/compose/index.html:663
+#: templates/compose/index.html:668
 msgid "Enable IPv6"
 msgstr "IPv6 einschalten"
 
-#: templates/compose/index.html:666
+#: templates/compose/index.html:671
 msgid "IPv6 subnet"
 msgstr "IPv6-Subnetz"
 
-#: templates/compose/index.html:670
+#: templates/compose/index.html:675
 msgid "IPv6 gateway"
 msgstr "IPv6-Gateway"
 
-#: templates/compose/index.html:674
+#: templates/compose/index.html:679
 msgid "Internal (no external connectivity)"
 msgstr "Intern (keine Verbindung nach außen)"
 
-#: templates/compose/index.html:702
+#: templates/compose/index.html:707
 msgid "Bind to host directory (optional)"
 msgstr "An Host-Verzeichnis binden (optional)"
 
-#: templates/compose/index.html:706
+#: templates/compose/index.html:711
 msgid "Driver options (key=value, comma separated)"
 msgstr "Treiberoptionen (Schlüssel=Wert, durch Kommas getrennt)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:857
+#: templates/compose/index.html:731 templates/kvm/index.html:857
 msgid "Path *"
 msgstr "Pfad *"
 
-#: templates/compose/index.html:731 templates/filebrowser/index.html:401
+#: templates/compose/index.html:736 templates/filebrowser/index.html:392
 #: templates/s3/index.html:47 templates/writecache/index.html:98
 msgid "Owner"
 msgstr "Besitzer"
 
-#: templates/compose/index.html:755
+#: templates/compose/index.html:760
 msgid "Registry login"
 msgstr "Anmeldung bei Registry"
 
-#: templates/compose/index.html:760
+#: templates/compose/index.html:765
 msgid "Server (blank = Docker Hub)"
 msgstr "Server (leer = Docker Hub)"
 
-#: templates/compose/index.html:765 templates/users/index.html:166
+#: templates/compose/index.html:770 templates/users/index.html:161
 msgid "Username *"
 msgstr "Benutzername *"
 
-#: templates/compose/index.html:769
+#: templates/compose/index.html:774
 msgid "Password / token *"
 msgstr "Passwort / Token *"
 
-#: templates/compose/index.html:792
+#: templates/compose/index.html:797
 msgid "Name (image name) *"
 msgstr "Name (Image-Name) *"
 
-#: templates/compose/index.html:801
+#: templates/compose/index.html:806
 msgid "Dockerfile"
 msgstr "Dockerfile"
 
-#: templates/compose/index.html:806
+#: templates/compose/index.html:811
 msgid "Script file name (optional)"
 msgstr "Name der Skriptdatei (optional)"
 
-#: templates/compose/index.html:811
+#: templates/compose/index.html:816
 msgid "Config file name (optional)"
 msgstr "Name der Konfigurationsdatei (optional)"
 
-#: templates/compose/index.html:839
+#: templates/compose/index.html:844
 msgid "Stack"
 msgstr "Stack"
 
-#: templates/compose/index.html:841
+#: templates/compose/index.html:846
 msgid "Filter by name…"
 msgstr "Nach Name filtern…"
 
-#: templates/compose/index.html:848
+#: templates/compose/index.html:853
 msgid "Name filter (glob, comma separated – * = all enabled stacks)"
 msgstr "Namensfilter (glob, durch Kommas getrennt – * = alle eingeschalteten Stacks)"
 
-#: templates/compose/index.html:852
+#: templates/compose/index.html:857
 msgid "Leave out (glob, comma separated)"
 msgstr "Auslassen (glob, durch Kommas getrennt)"
 
-#: templates/compose/index.html:857
+#: templates/compose/index.html:862
 msgid "Actions (run in this order per stack; prune runs once at the end)"
 msgstr "Aktionen (pro Stack in dieser Reihenfolge; Aufräumen läuft einmal am Ende)"
 
-#: templates/compose/index.html:862
+#: templates/compose/index.html:867
 msgid "Pull, then recreate stacks that are running"
 msgstr "Herunterladen, dann laufende Stacks neu erstellen"
 
-#: templates/compose/index.html:862
-msgid "Update"
-msgstr "Aktualisieren"
-
-#: templates/compose/index.html:864
+#: templates/compose/index.html:869
 msgid "Start (up -d)"
 msgstr "Starten (up -d)"
 
-#: templates/compose/index.html:865
+#: templates/compose/index.html:870
 msgid "Prune images"
 msgstr "Images aufräumen"
 
-#: templates/compose/index.html:870
+#: templates/compose/index.html:875
 msgid "Cron schedule (blank = manual)"
 msgstr "Cron-Zeitplan (leer = von Hand)"
 
-#: templates/compose/index.html:871
+#: templates/compose/index.html:876
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * * 0  oder  @weekly"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1025
+#: templates/compose/index.html:882 templates/kvm/index.html:1025
 msgid "On error"
 msgstr "Bei Fehler"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1026
+#: templates/compose/index.html:883 templates/kvm/index.html:1026
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
 msgid "Always"
 msgstr "Immer"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Images built from a Dockerfile here aren't in any registry, so pulling them fails"
 msgstr "Hier aus einem Dockerfile gebaute Images liegen in keiner Registry, daher scheitert das Herunterladen"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Pull and Update skip images built on this NAS"
 msgstr "Herunterladen und Aktualisieren überspringen auf diesem NAS gebaute Images"
 
@@ -12134,7 +12187,7 @@ msgstr "Ausschalten und löschen"
 msgid "Turn off, keep history"
 msgstr "Ausschalten, Verlauf behalten"
 
-#: templates/connections/index.html:7 templates/nfs/index.html:113
+#: templates/connections/index.html:7 templates/nfs/index.html:105
 #: templates/samba/index.html:49
 msgid "Connected now"
 msgstr "Jetzt verbunden"
@@ -12147,12 +12200,12 @@ msgstr "Alle Dienste"
 msgid "Refresh by itself"
 msgstr "Selbst aktualisieren"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Using"
 msgstr "Verwendet"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Since"
 msgstr "Seit"
@@ -12374,7 +12427,7 @@ msgstr "Am vollsten"
 msgid "Least free"
 msgstr "Am wenigsten frei"
 
-#: templates/dashboard.html:124 templates/mergerfs/index.html:185
+#: templates/dashboard.html:124 templates/mergerfs/index.html:186
 msgid "Largest"
 msgstr "Am größten"
 
@@ -12385,7 +12438,7 @@ msgstr "Einhängungen"
 #: templates/dashboard.html:131 templates/dashboard.html:147
 #: templates/dashboard.html:164 templates/dashboard.html:181
 #: templates/dashboard.html:198 templates/dashboard.html:228
-#: templates/dashboard.html:239 templates/scripts/index.html:228
+#: templates/dashboard.html:239 templates/scripts/index.html:217
 msgid "Loading..."
 msgstr "Wird geladen …"
 
@@ -12546,7 +12599,7 @@ msgstr "Direkte SQL-Abfrage (nur SELECT)"
 msgid "SELECT * FROM borg_repos LIMIT 10"
 msgstr "SELECT * FROM borg_repos LIMIT 10"
 
-#: templates/db_editor.html:46 templates/mergerfs/index.html:193
+#: templates/db_editor.html:46 templates/mergerfs/index.html:194
 #: templates/scripts/index.html:50 templates/scripts/index.html:71
 msgid "Run"
 msgstr "Ausführen"
@@ -12558,6 +12611,14 @@ msgstr "Wählen Sie eine Tabelle"
 #: templates/db_editor.html:59
 msgid "Add Row"
 msgstr "Zeile hinzufügen"
+
+#: templates/db_editor.html:69
+msgid "Previous page"
+msgstr "Vorherige Seite"
+
+#: templates/db_editor.html:73
+msgid "Next page"
+msgstr "Nächste Seite"
 
 #: templates/db_editor.html:82
 msgid "Select a table from the left"
@@ -12686,7 +12747,7 @@ msgstr "Alle kopieren"
 
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:53
-#: templates/scripts/index.html:220 templates/terminal/index.html:104
+#: templates/scripts/index.html:209 templates/terminal/index.html:104
 #: templates/updates/index.html:376
 msgid "Clear"
 msgstr "Leeren"
@@ -12845,10 +12906,6 @@ msgstr "Symbolische Links"
 msgid "Permissions"
 msgstr "Berechtigungen"
 
-#: templates/filebrowser/index.html:36 templates/wireguard/index.html:40
-msgid "Up"
-msgstr "Nach oben"
-
 #: templates/filebrowser/index.html:42 templates/filebrowser/index.html:216
 msgid "What takes up space here"
 msgstr "Was hier Platz belegt"
@@ -12869,12 +12926,12 @@ msgstr "Neue Datei"
 msgid "New folder"
 msgstr "Neuer Ordner"
 
-#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:498
+#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:489
 msgid "New Folder"
 msgstr "Neuer Ordner"
 
 #: templates/filebrowser/index.html:51 templates/filebrowser/index.html:52
-#: templates/filebrowser/index.html:488 templates/iperf3/index.html:54
+#: templates/filebrowser/index.html:479 templates/iperf3/index.html:54
 msgid "Upload"
 msgstr "Hochladen"
 
@@ -13198,138 +13255,138 @@ msgstr "Alle gezeigten Gruppen auswählen"
 msgid "Show more"
 msgstr "Mehr zeigen"
 
-#: templates/filebrowser/index.html:316
+#: templates/filebrowser/index.html:307
 msgid "Share <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 msgstr "<span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span> teilen"
 
-#: templates/filebrowser/index.html:321
+#: templates/filebrowser/index.html:312
 msgid "Expires after (days)"
 msgstr "Läuft ab nach (Tagen)"
 
-#: templates/filebrowser/index.html:322
+#: templates/filebrowser/index.html:313
 msgid "0 = never"
 msgstr "0 = nie"
 
-#: templates/filebrowser/index.html:323
+#: templates/filebrowser/index.html:314
 msgid "Downloads allowed"
 msgstr "Erlaubte Downloads"
 
-#: templates/filebrowser/index.html:324
+#: templates/filebrowser/index.html:315
 msgid "0 = no limit"
 msgstr "0 = unbegrenzt"
 
-#: templates/filebrowser/index.html:326
+#: templates/filebrowser/index.html:317
 msgid "Password (optional)"
 msgstr "Passwort (optional)"
 
-#: templates/filebrowser/index.html:327
+#: templates/filebrowser/index.html:318
 msgid "Note for yourself"
 msgstr "Notiz für Sie selbst"
 
-#: templates/filebrowser/index.html:330
+#: templates/filebrowser/index.html:321
 msgid "Create link"
 msgstr "Link erstellen"
 
-#: templates/filebrowser/index.html:336
+#: templates/filebrowser/index.html:327
 msgid "The share link server is off, so the link won't open yet."
 msgstr "Der Server für Freigabelinks ist aus, der Link öffnet sich also noch nicht."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "Turn it on in the Share links tab."
 msgstr "Schalten Sie ihn im Reiter Freigabelinks ein."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "An administrator can turn it on."
 msgstr "Ein Administrator kann ihn einschalten."
 
-#: templates/filebrowser/index.html:349
+#: templates/filebrowser/index.html:340
 msgid "Into folder"
 msgstr "In den Ordner"
 
-#: templates/filebrowser/index.html:361 templates/filebrowser/index.html:369
+#: templates/filebrowser/index.html:352 templates/filebrowser/index.html:360
 #: templates/kvm/index.html:664 templates/kvm/index.html:1036
 msgid "Compress"
 msgstr "Komprimieren"
 
-#: templates/filebrowser/index.html:364
+#: templates/filebrowser/index.html:355
 msgid "Archive name"
 msgstr "Archivname"
 
-#: templates/filebrowser/index.html:365 templates/filesystems/index.html:95
+#: templates/filebrowser/index.html:356 templates/filesystems/index.html:100
 #: templates/kvm/index.html:325 templates/kvm/index.html:502
 #: templates/kvm/index.html:917
 msgid "Format"
 msgstr "Format"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "ZIP (opens anywhere)"
 msgstr "ZIP (lässt sich überall öffnen)"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "tar.gz (keeps owners and permissions)"
 msgstr "tar.gz (behält Besitzer und Berechtigungen)"
 
-#: templates/filebrowser/index.html:384
+#: templates/filebrowser/index.html:375
 msgid "Ctrl+S saves"
 msgstr "Strg+S speichert"
 
-#: templates/filebrowser/index.html:395 templates/zfs/index.html:242
+#: templates/filebrowser/index.html:386 templates/zfs/index.html:242
 msgid "Properties"
 msgstr "Eigenschaften"
 
-#: templates/filebrowser/index.html:399
+#: templates/filebrowser/index.html:390
 msgid "Owner and permissions"
 msgstr "Besitzer und Berechtigungen"
 
-#: templates/filebrowser/index.html:407
+#: templates/filebrowser/index.html:398
 msgid "Everything inside too"
 msgstr "Auch alles darin"
 
-#: templates/filebrowser/index.html:420
+#: templates/filebrowser/index.html:411
 msgid "Sizes in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 msgstr "Größen in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:429
+#: templates/filebrowser/index.html:420
 msgid "Symlink"
 msgstr "Symbolischer Link"
 
-#: templates/filebrowser/index.html:432
+#: templates/filebrowser/index.html:423
 msgid "Points to (existing file or folder)"
 msgstr "Zeigt auf (vorhandene Datei oder vorhandener Ordner)"
 
-#: templates/filebrowser/index.html:434
+#: templates/filebrowser/index.html:425
 msgid "Link to create"
 msgstr "Zu erstellender Link"
 
-#: templates/filebrowser/index.html:436
+#: templates/filebrowser/index.html:427
 msgid "Must not exist yet"
 msgstr "Darf noch nicht existieren"
 
-#: templates/filebrowser/index.html:449
+#: templates/filebrowser/index.html:440
 msgid "Import existing symlinks"
 msgstr "Vorhandene symbolische Links übernehmen"
 
-#: templates/filebrowser/index.html:467
+#: templates/filebrowser/index.html:458
 msgid "Upload Files"
 msgstr "Dateien hochladen"
 
-#: templates/filebrowser/index.html:476
+#: templates/filebrowser/index.html:467
 msgid "Drop files here or <strong>click to browse</strong>"
 msgstr "Dateien hier ablegen oder <strong>zum Auswählen klicken</strong>"
 
-#: templates/filebrowser/index.html:503
+#: templates/filebrowser/index.html:494
 msgid "Folder Name *"
 msgstr "Ordnername *"
 
-#: templates/filebrowser/index.html:504
+#: templates/filebrowser/index.html:495
 msgid "new-folder"
 msgstr "neuer-ordner"
 
-#: templates/filebrowser/index.html:519 templates/filebrowser/index.html:532
+#: templates/filebrowser/index.html:510 templates/filebrowser/index.html:523
 msgid "Rename"
 msgstr "Umbenennen"
 
-#: templates/filebrowser/index.html:525
+#: templates/filebrowser/index.html:516
 msgid "New Name *"
 msgstr "Neuer Name *"
 
@@ -13369,294 +13426,298 @@ msgstr "Festplatte formatieren —"
 msgid "<strong>WARNING:</strong> Formatting will permanently erase all data on this device."
 msgstr "<strong>WARNUNG:</strong> Beim Formatieren werden alle Daten auf diesem Gerät endgültig gelöscht."
 
-#: templates/filesystems/index.html:79 templates/filesystems/index.html:168
+#: templates/filesystems/index.html:80 templates/filesystems/index.html:174
 msgid "Filesystem Type"
 msgstr "Dateisystemtyp"
 
-#: templates/filesystems/index.html:81 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:82 templates/filesystems/index.html:218
 #: templates/sysbackup/index.html:143
 msgid "ext4"
 msgstr "ext4"
 
-#: templates/filesystems/index.html:82 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:83 templates/filesystems/index.html:218
 msgid "xfs"
 msgstr "xfs"
 
-#: templates/filesystems/index.html:83 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:84 templates/filesystems/index.html:218
 msgid "btrfs"
 msgstr "btrfs"
 
-#: templates/filesystems/index.html:88
+#: templates/filesystems/index.html:89
 msgid "Label (optional)"
 msgstr "Bezeichnung (optional)"
 
-#: templates/filesystems/index.html:89
+#: templates/filesystems/index.html:90
 msgid "data"
 msgstr "data"
 
-#: templates/filesystems/index.html:104
+#: templates/filesystems/index.html:93
+msgid "Type <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> to confirm"
+msgstr "Zur Bestätigung <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> eingeben"
+
+#: templates/filesystems/index.html:109
 msgid "Secure Wipe —"
 msgstr "Sicher löschen —"
 
-#: templates/filesystems/index.html:110
+#: templates/filesystems/index.html:115
 msgid "<strong>WARNING:</strong> This overwrites the data on the device. It can't be undone or recovered."
 msgstr "<strong>WARNUNG:</strong> Dies überschreibt die Daten auf dem Gerät. Das kann nicht rückgängig gemacht oder wiederhergestellt werden."
 
-#: templates/filesystems/index.html:113 templates/kernel/index.html:78
+#: templates/filesystems/index.html:119 templates/kernel/index.html:78
 #: templates/sysbackup/index.html:148
 msgid "Write"
 msgstr "Schreiben"
 
-#: templates/filesystems/index.html:115
+#: templates/filesystems/index.html:121
 msgid "Zeros"
 msgstr "Nullen"
 
-#: templates/filesystems/index.html:116
+#: templates/filesystems/index.html:122
 msgid "Random data"
 msgstr "Zufallsdaten"
 
-#: templates/filesystems/index.html:120
+#: templates/filesystems/index.html:126
 msgid "How much"
 msgstr "Wie viel"
 
-#: templates/filesystems/index.html:122
+#: templates/filesystems/index.html:128
 msgid "The whole device"
 msgstr "Das ganze Gerät"
 
-#: templates/filesystems/index.html:123
+#: templates/filesystems/index.html:129
 msgid "Only the start of the device"
 msgstr "Nur den Anfang des Geräts"
 
-#: templates/filesystems/index.html:125
+#: templates/filesystems/index.html:131
 msgid "A whole disk can take many hours. You can stop it from the tasks list."
 msgstr "Eine ganze Festplatte kann viele Stunden dauern. Sie können es in der Aufgabenliste stoppen."
 
-#: templates/filesystems/index.html:128
+#: templates/filesystems/index.html:134
 msgid "GiB to wipe from the start"
 msgstr "GiB, die ab dem Anfang gelöscht werden"
 
-#: templates/filesystems/index.html:132
+#: templates/filesystems/index.html:138
 msgid "Type <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> to confirm"
 msgstr "Geben Sie zur Bestätigung <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> ein"
 
-#: templates/filesystems/index.html:139
+#: templates/filesystems/index.html:145
 msgid "Wipe"
 msgstr "Überschreiben"
 
-#: templates/filesystems/index.html:148
+#: templates/filesystems/index.html:154
 msgid "Mount Filesystem"
 msgstr "Dateisystem einhängen"
 
-#: templates/filesystems/index.html:153
+#: templates/filesystems/index.html:159
 msgid "Device or image file *"
 msgstr "Gerät oder Abbilddatei *"
 
-#: templates/filesystems/index.html:155 templates/filesystems/index.html:197
+#: templates/filesystems/index.html:161 templates/filesystems/index.html:203
 msgid "/dev/sdb1, UUID=... or /srv/disk.img"
 msgstr "/dev/sdb1, UUID=... oder /srv/disk.img"
 
-#: templates/filesystems/index.html:156 templates/filesystems/index.html:198
+#: templates/filesystems/index.html:162 templates/filesystems/index.html:204
 msgid "Find a device"
 msgstr "Ein Gerät suchen"
 
-#: templates/filesystems/index.html:160 templates/filesystems/index.html:202
+#: templates/filesystems/index.html:166 templates/filesystems/index.html:208
 msgid "Use a /dev/disk/by-id name, which stays the same after a reboot (/dev/sdb1 can become /dev/sdc1)"
 msgstr "Einen Namen aus /dev/disk/by-id verwenden, der nach einem Neustart gleich bleibt (aus /dev/sdb1 kann /dev/sdc1 werden)"
 
-#: templates/filesystems/index.html:163 templates/filesystems/index.html:205
+#: templates/filesystems/index.html:169 templates/filesystems/index.html:211
 msgid "Mountpoint *"
 msgstr "Einhängepunkt *"
 
-#: templates/filesystems/index.html:164 templates/filesystems/index.html:206
+#: templates/filesystems/index.html:170 templates/filesystems/index.html:212
 msgid "/mnt/data"
 msgstr "/mnt/data"
 
-#: templates/filesystems/index.html:169 templates/filesystems/index.html:214
+#: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:508 templates/kvm/index.html:576
-#: templates/kvm/index.html:783 templates/users/index.html:284
+#: templates/kvm/index.html:783 templates/users/index.html:279
 msgid "auto"
 msgstr "auto"
 
-#: templates/filesystems/index.html:176
+#: templates/filesystems/index.html:182
 msgid "Also mount at boot (adds it to /etc/fstab)"
 msgstr "Auch beim Start einhängen (fügt es zu /etc/fstab hinzu)"
 
-#: templates/filesystems/index.html:189
+#: templates/filesystems/index.html:195
 msgid "Add fstab Entry"
 msgstr "fstab-Eintrag hinzufügen"
 
-#: templates/filesystems/index.html:195
+#: templates/filesystems/index.html:201
 msgid "Device, UUID or image file *"
 msgstr "Gerät, UUID oder Abbilddatei *"
 
-#: templates/filesystems/index.html:210
+#: templates/filesystems/index.html:216
 msgid "Filesystem *"
 msgstr "Dateisystem *"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "zfs"
 msgstr "zfs"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "nfs"
 msgstr "nfs"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "nfs4"
 msgstr "nfs4"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "vfat"
 msgstr "vfat"
 
-#: templates/filesystems/index.html:234
+#: templates/filesystems/index.html:240
 msgid "Move Mount Point"
 msgstr "Einhängepunkt verschieben"
 
-#: templates/filesystems/index.html:239
+#: templates/filesystems/index.html:245
 msgid "Mounts <span class=\"font-mono\" id=\"move-old\"></span> somewhere else, and changes everything in ThothNAS that uses folders on it (shares, backups, jobs...) to the new place."
 msgstr "Hängt <span class=\"font-mono\" id=\"move-old\"></span> woanders ein und stellt alles in ThothNAS, was Ordner darauf verwendet (Freigaben, Sicherungen, Aufträge...), auf den neuen Ort um."
 
-#: templates/filesystems/index.html:241
+#: templates/filesystems/index.html:247
 msgid "New mount point *"
 msgstr "Neuer Einhängepunkt *"
 
-#: templates/filesystems/index.html:243
+#: templates/filesystems/index.html:249
 msgid "/srv/media"
 msgstr "/srv/media"
 
-#: templates/filesystems/index.html:247
+#: templates/filesystems/index.html:253
 msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps working"
 msgstr "Am alten Ort einen Link lassen, damit außerhalb von ThothNAS Eingerichtetes weiter funktioniert"
 
-#: templates/filesystems/index.html:252 templates/kvm/index.html:675
+#: templates/filesystems/index.html:258 templates/kvm/index.html:675
 #: templates/kvm/index.html:947
 msgid "Move"
 msgstr "Verschieben"
 
-#: templates/filesystems/index.html:261
+#: templates/filesystems/index.html:267
 msgid "Filesystem settings"
 msgstr "Dateisystemeinstellungen"
 
-#: templates/filesystems/index.html:266
+#: templates/filesystems/index.html:272
 #, python-format
 msgid "Space kept for root (%%)"
 msgstr "Für root reservierter Platz (%%)"
 
-#: templates/filesystems/index.html:272
+#: templates/filesystems/index.html:278
 msgid "Check at boot every … mounts"
 msgstr "Beim Hochfahren prüfen alle … Einhängevorgänge"
 
-#: templates/filesystems/index.html:274
+#: templates/filesystems/index.html:280
 msgid "… or every … days"
 msgstr "… oder alle … Tage"
 
-#: templates/filesystems/index.html:278
+#: templates/filesystems/index.html:284
 msgid "On an error"
 msgstr "Bei einem Fehler"
 
-#: templates/filesystems/index.html:280
+#: templates/filesystems/index.html:286
 msgid "Carry on"
 msgstr "Weitermachen"
 
-#: templates/filesystems/index.html:281
+#: templates/filesystems/index.html:287
 msgid "Make it read-only"
 msgstr "Nur noch lesbar machen"
 
-#: templates/filesystems/index.html:282
+#: templates/filesystems/index.html:288
 msgid "Stop the system (panic)"
 msgstr "System anhalten (panic)"
 
-#: templates/firewall/index.html:22
+#: templates/firewall/index.html:23
 msgid "Turn the firewall on"
 msgstr "Die Firewall einschalten"
 
-#: templates/firewall/index.html:23
+#: templates/firewall/index.html:24
 msgid "Connections to this NAS are refused unless the services below allow them. Answers to connections it makes itself, and the containers and VMs inside it, always get through."
 msgstr "Verbindungen zu diesem NAS werden abgelehnt, wenn die Dienste unten sie nicht erlauben. Antworten auf Verbindungen, die es selbst aufbaut, und die Container und VMs darin kommen immer durch."
 
-#: templates/firewall/index.html:24
+#: templates/firewall/index.html:25
 msgid "Ping from"
 msgstr "Ping von"
 
-#: templates/firewall/index.html:26 templates/firewall/index.html:39
+#: templates/firewall/index.html:27 templates/firewall/index.html:40
 msgid "The local network"
 msgstr "Das lokale Netzwerk"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Anyone"
 msgstr "Alle"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Nobody"
 msgstr "Niemand"
 
-#: templates/firewall/index.html:28
+#: templates/firewall/index.html:29
 msgid "Block these addresses completely"
 msgstr "Diese Adressen ganz sperren"
 
-#: templates/firewall/index.html:30
+#: templates/firewall/index.html:31
 msgid "Keep a list of refused connections"
 msgstr "Eine Liste abgelehnter Verbindungen führen"
 
-#: templates/firewall/index.html:31
+#: templates/firewall/index.html:32
 msgid "Your address (<span class=\"font-mono\" id=\"me\"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is."
 msgstr "Ihre Adresse (<span class=\"font-mono\" id=\"me\"></span>) darf diese Seite mit den gespeicherten Einstellungen nicht erreichen. Nach einer Änderung hätten Sie 90 Sekunden, um sie von einer erlaubten Adresse aus zu behalten."
 
-#: templates/firewall/index.html:34
+#: templates/firewall/index.html:35
 msgid "Show the rules"
 msgstr "Die Regeln zeigen"
 
-#: templates/firewall/index.html:41
+#: templates/firewall/index.html:42
 msgid "\"The local network\" means private addresses (like 192.168.x.x) and the networks this NAS is connected to, which includes IPv6 addresses from your provider. WireGuard clients count too."
 msgstr "„Das lokale Netzwerk“ bedeutet private Adressen (wie 192.168.x.x) und die Netzwerke, mit denen dieses NAS verbunden ist, einschließlich der IPv6-Adressen Ihres Anbieters. WireGuard-Clients zählen auch dazu."
 
-#: templates/firewall/index.html:43
+#: templates/firewall/index.html:44
 msgid "Also count these networks as local"
 msgstr "Diese Netzwerke auch als lokal zählen"
 
-#: templates/firewall/index.html:51
+#: templates/firewall/index.html:52
 msgid "Who can connect to each service"
 msgstr "Wer sich mit welchem Dienst verbinden darf"
 
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:89
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:92
 msgid "Who can connect"
 msgstr "Wer sich verbinden darf"
 
-#: templates/firewall/index.html:56
+#: templates/firewall/index.html:57
 msgid "Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them."
 msgstr "Dienste erscheinen hier, sobald ihre Funktion installiert ist, und die Regeln folgen, wenn Sie den Port eines Dienstes ändern. Ports, die Container veröffentlichen (Compose), und VMs mit eigener Adresse im Netzwerk sind nicht erfasst: Ihre eigenen Einstellungen bestimmen, wer sie erreicht."
 
-#: templates/firewall/index.html:62
+#: templates/firewall/index.html:65
 msgid "Other ports"
 msgstr "Andere Ports"
 
-#: templates/firewall/index.html:67
+#: templates/firewall/index.html:70
 msgid "For programs ThothNAS doesn't know about, such as one you installed yourself."
 msgstr "Für Programme, die ThothNAS nicht kennt, etwa eines, das Sie selbst installiert haben."
 
-#: templates/firewall/index.html:71
+#: templates/firewall/index.html:74
 msgid "Refused recently"
 msgstr "Kürzlich abgelehnt"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "To port"
 msgstr "Zu Port"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "Network card"
 msgstr "Netzwerkkarte"
 
-#: templates/firewall/index.html:86
+#: templates/firewall/index.html:89
 msgid "Protocol"
 msgstr "Protokoll"
 
-#: templates/firewall/index.html:87
+#: templates/firewall/index.html:90
 msgid "Both"
 msgstr "Beide"
 
-#: templates/firewall/index.html:102
+#: templates/firewall/index.html:105
 msgid "The rules (nftables)"
 msgstr "Die Regeln (nftables)"
 
@@ -13769,7 +13830,7 @@ msgstr "Test"
 
 #: templates/iperf3/index.html:54 templates/kvm/index.html:982
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
-#: templates/settings/index.html:483
+#: templates/settings/index.html:483 templates/wireguard/index.html:91
 msgid "Download"
 msgstr "Herunterladen"
 
@@ -14149,7 +14210,7 @@ msgstr "Netzwerk &amp; Anzeige"
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:63
-#: templates/scripts/index.html:251 templates/sysbackup/index.html:45
+#: templates/scripts/index.html:240 templates/sysbackup/index.html:45
 msgid "Type"
 msgstr "Typ"
 
@@ -14564,7 +14625,7 @@ msgstr "Überschreiben, falls vorhanden"
 msgid "Add Backup Job"
 msgstr "Sicherungsauftrag hinzufügen"
 
-#: templates/kvm/index.html:998 templates/scripts/index.html:315
+#: templates/kvm/index.html:998 templates/scripts/index.html:304
 msgid "Job Name *"
 msgstr "Name des Auftrags *"
 
@@ -14808,7 +14869,7 @@ msgstr "Level"
 msgid "A new array can be used straight away while it syncs. Create a filesystem on it on the Filesystems page, or use it for LVM or encryption. Only disks and partitions with nothing on them are offered. A monthly check of every array is run by the system."
 msgstr "Ein neuer Verbund kann sofort verwendet werden, während er synchronisiert. Erstellen Sie auf der Seite Dateisysteme ein Dateisystem darauf oder verwenden Sie ihn für LVM oder Verschlüsselung. Angeboten werden nur Festplatten und Partitionen, auf denen nichts ist. Das System prüft jeden Verbund einmal im Monat."
 
-#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:88
+#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:89
 msgid "Add Pool"
 msgstr "Pool hinzufügen"
 
@@ -14820,7 +14881,7 @@ msgstr "Pools"
 msgid "Mount point"
 msgstr "Einhängepunkt"
 
-#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:112
+#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:113
 msgid "Create policy"
 msgstr "Anlege-Regel"
 
@@ -14868,6 +14929,10 @@ msgstr "beim Hochfahren"
 msgid "Unmount"
 msgstr "Aushängen"
 
+#: templates/mergerfs/index.html:62
+msgid "More…"
+msgstr "Mehr…"
+
 #: templates/mergerfs/index.html:64
 msgid "Remove a folder…"
 msgstr "Einen Ordner entfernen…"
@@ -14880,120 +14945,120 @@ msgstr "Duplikate entfernen…"
 msgid "(in use)"
 msgstr "(in Verwendung)"
 
-#: templates/mergerfs/index.html:76
+#: templates/mergerfs/index.html:77
 msgid "No pools yet. Add one to join the folders of several disks into one."
 msgstr "Noch keine Pools. Fügen Sie einen hinzu, um die Ordner mehrerer Festplatten zu einem zusammenzufassen."
 
-#: templates/mergerfs/index.html:95 templates/users/index.html:280
+#: templates/mergerfs/index.html:96 templates/users/index.html:275
 msgid "media"
 msgstr "media"
 
-#: templates/mergerfs/index.html:98
+#: templates/mergerfs/index.html:99
 msgid "Mount point *"
 msgstr "Einhängepunkt *"
 
-#: templates/mergerfs/index.html:100
+#: templates/mergerfs/index.html:101
 msgid "Where the joined folder appears. Share this folder, not the separate disks."
 msgstr "Wo der zusammengefasste Ordner erscheint. Geben Sie diesen Ordner frei, nicht die einzelnen Festplatten."
 
-#: templates/mergerfs/index.html:107
+#: templates/mergerfs/index.html:108
 msgid "Folders *"
 msgstr "Ordner *"
 
-#: templates/mergerfs/index.html:109
+#: templates/mergerfs/index.html:110
 msgid "One folder per line. A pattern such as /srv/disk* takes every matching folder."
 msgstr "Ein Ordner pro Zeile. Ein Muster wie /srv/disk* nimmt jeden passenden Ordner."
 
-#: templates/mergerfs/index.html:114
+#: templates/mergerfs/index.html:115
 #, python-format
 msgid "%(policy)s (%(name)s)"
 msgstr "%(policy)s (%(name)s)"
 
-#: templates/mergerfs/index.html:116
+#: templates/mergerfs/index.html:117
 msgid "Which disk new files go to. Percentage free random distribution (pfrd) fills the disks evenly."
 msgstr "Auf welche Festplatte neue Dateien kommen. Zufällig nach freiem Anteil (pfrd) füllt die Festplatten gleichmäßig."
 
-#: templates/mergerfs/index.html:120
+#: templates/mergerfs/index.html:121
 msgid "Minimum free space"
 msgstr "Minimaler freier Platz"
 
-#: templates/mergerfs/index.html:124 templates/tempmon/index.html:88
+#: templates/mergerfs/index.html:125 templates/tempmon/index.html:88
 msgid "Unit"
 msgstr "Einheit"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Kilobytes"
 msgstr "Kilobyte"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Megabytes"
 msgstr "Megabyte"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Gigabytes"
 msgstr "Gigabyte"
 
-#: templates/mergerfs/index.html:130
+#: templates/mergerfs/index.html:131
 msgid "A disk with less free space than this gets no new files until every disk is that full."
 msgstr "Eine Festplatte mit weniger freiem Platz bekommt keine neuen Dateien, bis jede Festplatte so voll ist."
 
-#: templates/mergerfs/index.html:134
+#: templates/mergerfs/index.html:135
 msgid "mergerfs mount options, separated by commas."
 msgstr "mergerfs-Einhängeoptionen, durch Kommas getrennt."
 
-#: templates/mergerfs/index.html:137 templates/remotemount/index.html:93
+#: templates/mergerfs/index.html:138 templates/remotemount/index.html:93
 msgid "Mount at boot"
 msgstr "Beim Hochfahren einhängen"
 
-#: templates/mergerfs/index.html:138
+#: templates/mergerfs/index.html:139
 msgid "Mounts the pool now and every time the system starts, after its disks."
 msgstr "Hängt den Pool jetzt und bei jedem Systemstart ein, nach seinen Festplatten."
 
-#: templates/mergerfs/index.html:152
+#: templates/mergerfs/index.html:153
 msgid "Remove a folder from"
 msgstr "Einen Ordner entfernen aus"
 
-#: templates/mergerfs/index.html:160
+#: templates/mergerfs/index.html:161
 msgid "The folder leaves the pool and its files are copied back into the pool, which spreads them over the other folders. Use this before taking a disk out."
 msgstr "Der Ordner verlässt den Pool, und seine Dateien werden zurück in den Pool kopiert, der sie auf die anderen Ordner verteilt. Verwenden Sie das, bevor Sie eine Festplatte herausnehmen."
 
-#: templates/mergerfs/index.html:162
+#: templates/mergerfs/index.html:163
 msgid "Delete each file from the removed folder once it is copied"
 msgstr "Jede Datei im entfernten Ordner löschen, sobald sie kopiert ist"
 
-#: templates/mergerfs/index.html:166
+#: templates/mergerfs/index.html:167
 msgid "Remove and copy"
 msgstr "Entfernen und kopieren"
 
-#: templates/mergerfs/index.html:175
+#: templates/mergerfs/index.html:176
 msgid "Remove duplicates from"
 msgstr "Duplikate entfernen aus"
 
-#: templates/mergerfs/index.html:180
+#: templates/mergerfs/index.html:181
 msgid "Finds files that exist on more than one disk of the pool and keeps one copy."
 msgstr "Findet Dateien, die auf mehr als einer Festplatte des Pools liegen, und behält eine Kopie."
 
-#: templates/mergerfs/index.html:182
+#: templates/mergerfs/index.html:183
 msgid "Keep the copy that is"
 msgstr "Die Kopie behalten, die"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Newest"
 msgstr "am neuesten ist"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Oldest"
 msgstr "am ältesten ist"
 
-#: templates/mergerfs/index.html:185
+#: templates/mergerfs/index.html:186
 msgid "Smallest"
 msgstr "am kleinsten ist"
 
-#: templates/mergerfs/index.html:186
+#: templates/mergerfs/index.html:187
 msgid "On the disk with the most free space"
 msgstr "auf der Festplatte mit dem meisten freien Platz liegt"
 
-#: templates/mergerfs/index.html:189
+#: templates/mergerfs/index.html:190
 msgid "Practice run: only list what would be removed"
 msgstr "Probelauf: nur auflisten, was entfernt würde"
 
@@ -15320,8 +15385,8 @@ msgstr "Adressen"
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:217
-#: templates/wireguard/index.html:265
+#: templates/network/index.html:39 templates/wireguard/index.html:210
+#: templates/wireguard/index.html:258
 msgid "MTU"
 msgstr "MTU"
 
@@ -15377,7 +15442,7 @@ msgstr "Domain (optional)"
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:324
+#: templates/network/index.html:103 templates/wireguard/index.html:317
 msgid "DNS"
 msgstr "DNS"
 
@@ -15601,7 +15666,7 @@ msgstr "netplan-Datei (/etc/netplan/10-thothnas.yaml)"
 msgid "NFS"
 msgstr "NFS"
 
-#: templates/nfs/index.html:14 templates/nfs/index.html:169
+#: templates/nfs/index.html:14 templates/nfs/index.html:161
 msgid "Add Export"
 msgstr "Export hinzufügen"
 
@@ -15618,7 +15683,7 @@ msgstr "Aktive Exporte"
 msgid "Connected"
 msgstr "Verbunden"
 
-#: templates/nfs/index.html:24 templates/nfs/index.html:126
+#: templates/nfs/index.html:24 templates/nfs/index.html:118
 msgid "Preview /etc/exports"
 msgstr "Vorschau /etc/exports"
 
@@ -15638,101 +15703,101 @@ msgstr "eingeschaltet"
 msgid "disabled"
 msgstr "ausgeschaltet"
 
-#: templates/nfs/index.html:52 templates/scripts/index.html:123
+#: templates/nfs/index.html:52 templates/scripts/index.html:122
 msgid "Disabled"
 msgstr "Deaktiviert"
 
-#: templates/nfs/index.html:88
+#: templates/nfs/index.html:80
 msgid "No clients yet, so this folder isn't shared. Click <strong>+ Client</strong> to choose who may connect."
 msgstr "Noch keine Clients, daher ist dieser Ordner nicht freigegeben. Klicken Sie auf <strong>+ Client</strong>, um zu wählen, wer sich verbinden darf."
 
-#: templates/nfs/index.html:94
+#: templates/nfs/index.html:86
 msgid "No NFS exports configured. Click <strong>Add Export</strong> to create one."
 msgstr "Keine NFS-Exporte eingerichtet. Klicken Sie auf <strong>Export hinzufügen</strong>, um einen anzulegen."
 
-#: templates/nfs/index.html:103
+#: templates/nfs/index.html:95
 msgid "Currently Active Exports (exportfs -v)"
 msgstr "Derzeit aktive Exporte (exportfs -v)"
 
-#: templates/nfs/index.html:119
+#: templates/nfs/index.html:111
 #, python-format
 msgid "NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "NFSv3 führt keine Liste seiner Clients. Daher werden dafür nur die Adressen mit einer offenen Verbindung angezeigt, und sie können nicht getrennt werden. Ein getrennter Client verbindet sich von selbst wieder, solange der Export es erlaubt. Alle Verbundenen aller Dienste finden Sie unter <a href=\"%(url)s\">Verbindungen</a>."
 
-#: templates/nfs/index.html:132
+#: templates/nfs/index.html:124
 msgid "ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is."
 msgstr "ThothNAS schreibt nur die Zeilen zwischen seinen BEGIN- und END-Marken; der Rest der Datei bleibt, wie er ist."
 
-#: templates/nfs/index.html:143 templates/processes/index.html:86
+#: templates/nfs/index.html:135 templates/processes/index.html:86
 msgid "Threads"
 msgstr "Threads"
 
-#: templates/nfs/index.html:145
+#: templates/nfs/index.html:137
 msgid "How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time."
 msgstr "Wie viele Anfragen der Server gleichzeitig bearbeitet. 8 reicht für ein Heimnetz; erhöhen Sie es nur, wenn viele Computer die Freigaben gleichzeitig stark nutzen."
 
-#: templates/nfs/index.html:148
+#: templates/nfs/index.html:140
 msgid "NFS versions"
 msgstr "NFS-Versionen"
 
-#: templates/nfs/index.html:155
+#: templates/nfs/index.html:147
 msgid "Computers connect with the newest version both sides have. Turn off version 3 if every computer can use version 4, which needs only one port through a firewall."
 msgstr "Computer verbinden sich mit der neuesten Version, die beide Seiten haben. Schalten Sie Version 3 aus, wenn jeder Computer Version 4 kann; diese braucht nur einen Port durch eine Firewall."
 
-#: templates/nfs/index.html:158
+#: templates/nfs/index.html:150
 msgid "Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on."
 msgstr "Speichern startet den NFS-Server neu, wenn sich diese geändert haben. Verbundene Computer halten kurz an und machen dann weiter."
 
-#: templates/nfs/index.html:175
+#: templates/nfs/index.html:167
 msgid "Export Path *"
 msgstr "Exportpfad *"
 
-#: templates/nfs/index.html:180
+#: templates/nfs/index.html:172
 msgid "Media share"
 msgstr "Medienfreigabe"
 
-#: templates/nfs/index.html:200
+#: templates/nfs/index.html:192
 msgid "Import existing exports"
 msgstr "Vorhandene Exporte importieren"
 
-#: templates/nfs/index.html:204
+#: templates/nfs/index.html:196
 msgid "These folders are shared in <code>/etc/exports</code> by something other than this page. Importing one moves it here, with the same clients and options, so you can change it on this page."
 msgstr "Diese Ordner werden in <code>/etc/exports</code> von etwas anderem als dieser Seite freigegeben. Importieren verschiebt einen hierher, mit denselben Clients und Optionen, damit Sie ihn auf dieser Seite ändern können."
 
-#: templates/nfs/index.html:218 templates/wireguard/index.html:77
-#: templates/wireguard/index.html:296
+#: templates/nfs/index.html:210 templates/wireguard/index.html:76
+#: templates/wireguard/index.html:289
 msgid "Add Client"
 msgstr "Client hinzufügen"
 
-#: templates/nfs/index.html:225
+#: templates/nfs/index.html:217
 msgid "Host / Network *"
 msgstr "Host / Netzwerk *"
 
-#: templates/nfs/index.html:227
+#: templates/nfs/index.html:219
 msgid "192.168.1.0/24  or  *.local  or  client.home"
 msgstr "192.168.1.0/24  oder  *.local  oder  client.home"
 
-#: templates/nfs/index.html:228
+#: templates/nfs/index.html:220
 msgid "An address, a network (<code>192.168.1.0/24</code>), a name (wildcards such as <code>*.lan</code> work), or <code>*</code> for everyone. <span id=\"client-host-many\">To add several with the same options, separate them with spaces.</span>"
 msgstr "Eine Adresse, ein Netzwerk (<code>192.168.1.0/24</code>), ein Name (Platzhalter wie <code>*.lan</code> gehen) oder <code>*</code> für alle. <span id=\"client-host-many\">Um mehrere mit denselben Optionen hinzuzufügen, trennen Sie sie durch Leerzeichen.</span>"
 
-#: templates/nfs/index.html:237
+#: templates/nfs/index.html:229
 msgid "Quick option presets:"
 msgstr "Schnelle Optionsvorgaben:"
 
-#: templates/nfs/index.html:239
+#: templates/nfs/index.html:231
 msgid "Read-Write"
 msgstr "Lesen und Schreiben"
 
-#: templates/nfs/index.html:240
+#: templates/nfs/index.html:232
 msgid "Read-Only"
 msgstr "Nur lesen"
 
-#: templates/nfs/index.html:241
+#: templates/nfs/index.html:233
 msgid "RW + no_root_squash"
 msgstr "RW + no_root_squash"
 
-#: templates/nfs/index.html:242
+#: templates/nfs/index.html:234
 msgid "RW Async"
 msgstr "RW asynchron"
 
@@ -15760,7 +15825,7 @@ msgstr "Alle testen"
 msgid "Add channel"
 msgstr "Kanal hinzufügen"
 
-#: templates/notifications/index.html:36 templates/wireguard/index.html:123
+#: templates/notifications/index.html:36 templates/wireguard/index.html:116
 #: templates/zfs/index.html:86
 msgid "Sends"
 msgstr "Sendungen"
@@ -16251,7 +16316,7 @@ msgstr "Angehalten"
 msgid "All users"
 msgstr "Alle Benutzer"
 
-#: templates/processes/index.html:69
+#: templates/processes/index.html:69 templates/scripts/index.html:186
 msgid "View"
 msgstr "Ansicht"
 
@@ -16296,8 +16361,8 @@ msgstr "Schreibrate"
 msgid "-20 runs first, 19 runs last"
 msgstr "-20 läuft zuerst, 19 zuletzt"
 
-#: templates/processes/index.html:90 templates/scripts/index.html:172
-#: templates/scripts/index.html:226
+#: templates/processes/index.html:90 templates/scripts/index.html:165
+#: templates/scripts/index.html:215
 msgid "Started"
 msgstr "Gestartet"
 
@@ -17369,11 +17434,11 @@ msgstr "Zusätzliche Freigabe-Optionen"
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:49
+#: templates/samba/index.html:149 templates/users/index.html:47
 msgid "Set password"
 msgstr "Passwort setzen"
 
-#: templates/scripts/index.html:22 templates/scripts/index.html:240
+#: templates/scripts/index.html:22 templates/scripts/index.html:229
 msgid "New Script"
 msgstr "Neues Skript"
 
@@ -17381,7 +17446,7 @@ msgstr "Neues Skript"
 msgid "Run History"
 msgstr "Ausführungsverlauf"
 
-#: templates/scripts/index.html:31 templates/scripts/index.html:214
+#: templates/scripts/index.html:31 templates/scripts/index.html:203
 msgid "Command History"
 msgstr "Befehlsverlauf"
 
@@ -17405,222 +17470,222 @@ msgstr "systemctl status libvirtd --no-pager"
 msgid "Ctrl+Enter"
 msgstr "Strg+Eingabe"
 
-#: templates/scripts/index.html:78
+#: templates/scripts/index.html:76
 msgid "Changes to this script"
 msgstr "Änderungen an diesem Skript"
 
-#: templates/scripts/index.html:89
+#: templates/scripts/index.html:88
 msgid "No scripts"
 msgstr "Keine Skripte"
 
-#: templates/scripts/index.html:107 templates/scripts/index.html:319
+#: templates/scripts/index.html:106 templates/scripts/index.html:308
 msgid "Runs"
 msgstr "Führt aus"
 
-#: templates/scripts/index.html:107
+#: templates/scripts/index.html:106
 msgid "As"
 msgstr "Als"
 
-#: templates/scripts/index.html:115
+#: templates/scripts/index.html:114
 msgid "(script deleted)"
 msgstr "(Skript gelöscht)"
 
-#: templates/scripts/index.html:139
+#: templates/scripts/index.html:132
 msgid "No jobs"
 msgstr "Keine Aufträge"
 
-#: templates/scripts/index.html:151
+#: templates/scripts/index.html:144
 msgid "Anacron tasks"
 msgstr "Anacron-Aufgaben"
 
-#: templates/scripts/index.html:152
+#: templates/scripts/index.html:145
 msgid "Add task"
 msgstr "Aufgabe hinzufügen"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:391
+#: templates/scripts/index.html:148 templates/scripts/index.html:380
 msgid "Every"
 msgstr "Alle"
 
-#: templates/scripts/index.html:155
+#: templates/scripts/index.html:148
 msgid "Delay"
 msgstr "Verzögerung"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:398
+#: templates/scripts/index.html:148 templates/scripts/index.html:387
 #: templates/tempmon/index.html:82
 msgid "Command"
 msgstr "Befehl"
 
-#: templates/scripts/index.html:158
+#: templates/scripts/index.html:151
 msgid "Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root."
 msgstr "Anacron führt eine Aufgabe einmal alle N Tage aus und holt sie nach, wenn der Rechner aus war, anders als ein geplanter Auftrag, der dann einfach ausfällt. Aufgaben laufen als root."
 
-#: templates/scripts/index.html:165
+#: templates/scripts/index.html:158
 msgid "Recent Run History"
 msgstr "Letzte Ausführungen"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Duration"
 msgstr "Dauer"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Exit Code"
 msgstr "Exit-Code"
 
-#: templates/scripts/index.html:183
+#: templates/scripts/index.html:176
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: templates/scripts/index.html:202
+#: templates/scripts/index.html:191
 msgid "No logs"
 msgstr "Keine Protokolle"
 
-#: templates/scripts/index.html:223
+#: templates/scripts/index.html:212
 #, python-format
 msgid "Commands from the Run a command box and scripts run with ▶: who ran them, when, and what they printed. The last %(history_keep)s are kept."
 msgstr "Befehle aus dem Feld Einen Befehl ausführen und mit ▶ gestartete Skripte: wer sie ausgeführt hat, wann und was sie ausgegeben haben. Die letzten %(history_keep)s werden aufbewahrt."
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "By"
 msgstr "Von"
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "Ran"
 msgstr "Ausgeführt"
 
-#: templates/scripts/index.html:226 templates/updates/index.html:345
+#: templates/scripts/index.html:215 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "Result"
 msgstr "Ergebnis"
 
-#: templates/scripts/index.html:253
+#: templates/scripts/index.html:242
 msgid "Bash (.sh)"
 msgstr "Bash (.sh)"
 
-#: templates/scripts/index.html:254
+#: templates/scripts/index.html:243
 msgid "Python (.py)"
 msgstr "Python (.py)"
 
-#: templates/scripts/index.html:255
+#: templates/scripts/index.html:244
 msgid "Perl (.pl)"
 msgstr "Perl (.pl)"
 
-#: templates/scripts/index.html:264
+#: templates/scripts/index.html:253
 msgid "Script Body"
 msgstr "Skriptinhalt"
 
-#: templates/scripts/index.html:279
+#: templates/scripts/index.html:268
 msgid "Import scripts"
 msgstr "Skripte importieren"
 
-#: templates/scripts/index.html:283
+#: templates/scripts/index.html:272
 msgid "Bring in scripts you already have. Each one becomes a script named after its file. <code>.sh</code>, <code>.py</code> and <code>.pl</code> files are recognized, and so are files without one of those endings that start with a <code>#!</code> line for bash, sh, Python or Perl."
 msgstr "Übernehmen Sie Skripte, die Sie schon haben. Jedes wird zu einem Skript, das nach seiner Datei benannt ist. Erkannt werden <code>.sh</code>-, <code>.py</code>- und <code>.pl</code>-Dateien sowie Dateien ohne eine dieser Endungen, die mit einer <code>#!</code>-Zeile für bash, sh, Python oder Perl beginnen."
 
-#: templates/scripts/index.html:285
+#: templates/scripts/index.html:274
 msgid "From this computer"
 msgstr "Von diesem Computer"
 
-#: templates/scripts/index.html:289
+#: templates/scripts/index.html:278
 msgid "Or from the NAS: a script, or a folder of them"
 msgstr "Oder vom NAS: ein Skript oder ein Ordner mit Skripten"
 
-#: templates/scripts/index.html:291
+#: templates/scripts/index.html:280
 msgid "/usr/local/bin"
 msgstr "/usr/local/bin"
 
-#: templates/scripts/index.html:292
+#: templates/scripts/index.html:281
 msgid "Choose a file"
 msgstr "Eine Datei wählen"
 
-#: templates/scripts/index.html:293
+#: templates/scripts/index.html:282
 msgid "Choose a folder"
 msgstr "Einen Ordner wählen"
 
-#: templates/scripts/index.html:295
+#: templates/scripts/index.html:284
 msgid "A folder brings in the scripts directly in it, not those in its subfolders."
 msgstr "Ein Ordner übernimmt die Skripte direkt darin, nicht die in seinen Unterordnern."
 
-#: templates/scripts/index.html:310
+#: templates/scripts/index.html:299
 msgid "Add Scheduled Job"
 msgstr "Geplanten Auftrag hinzufügen"
 
-#: templates/scripts/index.html:321
+#: templates/scripts/index.html:310
 msgid "A saved script"
 msgstr "Ein gespeichertes Skript"
 
-#: templates/scripts/index.html:322
+#: templates/scripts/index.html:311
 msgid "A command"
 msgstr "Ein Befehl"
 
-#: templates/scripts/index.html:327
+#: templates/scripts/index.html:316
 msgid "Script *"
 msgstr "Skript *"
 
-#: templates/scripts/index.html:333
+#: templates/scripts/index.html:322
 msgid "Arguments"
 msgstr "Argumente"
 
-#: templates/scripts/index.html:334
+#: templates/scripts/index.html:323
 msgid "arg1 arg2"
 msgstr "arg1 arg2"
 
-#: templates/scripts/index.html:338
+#: templates/scripts/index.html:327
 msgid "Command *"
 msgstr "Befehl *"
 
-#: templates/scripts/index.html:339
+#: templates/scripts/index.html:328
 msgid "find /srv/data/tmp -mtime +30 -delete"
 msgstr "find /srv/data/tmp -mtime +30 -delete"
 
-#: templates/scripts/index.html:340
+#: templates/scripts/index.html:329
 msgid "Run by bash, so pipes, &amp;&amp; and redirects work."
 msgstr "Wird von bash ausgeführt, also funktionieren Pipes, &amp;&amp; und Umleitungen."
 
-#: templates/scripts/index.html:343
+#: templates/scripts/index.html:332
 msgid "Run as"
 msgstr "Ausführen als"
 
-#: templates/scripts/index.html:344
+#: templates/scripts/index.html:333
 msgid "root"
 msgstr "root"
 
-#: templates/scripts/index.html:345
+#: templates/scripts/index.html:334
 msgid "The user account the job runs as. Leave empty for root."
 msgstr "Das Benutzerkonto, als das der Auftrag läuft. Leer lassen für root."
 
-#: templates/scripts/index.html:349
+#: templates/scripts/index.html:338
 msgid "Cron Schedule"
 msgstr "Cron-Zeitplan"
 
-#: templates/scripts/index.html:353
+#: templates/scripts/index.html:342
 msgid "Log retention (days)"
 msgstr "Protokolle aufbewahren (Tage)"
 
-#: templates/scripts/index.html:386
+#: templates/scripts/index.html:375
 msgid "Anacron task"
 msgstr "Anacron-Aufgabe"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "N days"
 msgstr "N Tage"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Month"
 msgstr "Monat"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Year"
 msgstr "Jahr"
 
-#: templates/scripts/index.html:394
+#: templates/scripts/index.html:383
 msgid "Days"
 msgstr "Tage"
 
-#: templates/scripts/index.html:396
+#: templates/scripts/index.html:385
 msgid "Delay after anacron starts (minutes)"
 msgstr "Verzögerung nach dem Start von anacron (Minuten)"
 
-#: templates/scripts/index.html:401
+#: templates/scripts/index.html:390
 msgid "Send the output as a notification"
 msgstr "Die Ausgabe als Benachrichtigung senden"
 
@@ -17848,7 +17913,7 @@ msgstr "<strong>Ihr neues Token.</strong> Kopieren Sie es jetzt: Es wird nicht n
 msgid "Send it in each request's <span class=\"font-mono\" translate=\"no\">Authorization</span> header, for example:"
 msgstr "Senden Sie es im Header <span class=\"font-mono\" translate=\"no\">Authorization</span> jeder Anfrage, zum Beispiel:"
 
-#: templates/settings/index.html:251 templates/users/index.html:129
+#: templates/settings/index.html:251 templates/users/index.html:124
 msgid "May"
 msgstr "Darf"
 
@@ -19054,7 +19119,7 @@ msgstr "Verfügbare Updates"
 msgid "Held"
 msgstr "Zurückgehalten"
 
-#: templates/updates/index.html:18 templates/wireguard/index.html:218
+#: templates/updates/index.html:18 templates/wireguard/index.html:211
 #: templates/zfs/index.html:147
 msgid "Automatic"
 msgstr "Automatisch"
@@ -19471,8 +19536,9 @@ msgstr "Benutzer &amp; Gruppen"
 msgid "Show system accounts"
 msgstr "Systemkonten zeigen"
 
-#: templates/users/index.html:14 templates/users/index.html:53
-#: templates/users/index.html:129 templates/users/index.html:143
+#: templates/users/index.html:14 templates/users/index.html:50
+#: templates/users/index.html:59 templates/users/index.html:124
+#: templates/users/index.html:138
 msgid "Groups"
 msgstr "Gruppen"
 
@@ -19480,7 +19546,7 @@ msgstr "Gruppen"
 msgid "System Users"
 msgstr "Systembenutzer"
 
-#: templates/users/index.html:24 templates/users/index.html:159
+#: templates/users/index.html:24 templates/users/index.html:154
 msgid "Add User"
 msgstr "Benutzer hinzufügen"
 
@@ -19488,7 +19554,7 @@ msgstr "Benutzer hinzufügen"
 msgid "UID"
 msgstr "UID"
 
-#: templates/users/index.html:30 templates/users/index.html:170
+#: templates/users/index.html:30 templates/users/index.html:165
 msgid "Full Name"
 msgstr "Vollständiger Name"
 
@@ -19496,7 +19562,7 @@ msgstr "Vollständiger Name"
 msgid "Primary Group"
 msgstr "Primäre Gruppe"
 
-#: templates/users/index.html:31 templates/users/index.html:176
+#: templates/users/index.html:31 templates/users/index.html:171
 msgid "Shell"
 msgstr "Shell"
 
@@ -19504,151 +19570,151 @@ msgstr "Shell"
 msgid "Active"
 msgstr "Aktiv"
 
-#: templates/users/index.html:57 templates/zfs/index.html:310
+#: templates/users/index.html:51 templates/zfs/index.html:310
 msgid "Lock"
 msgstr "Sperren"
 
-#: templates/users/index.html:67
+#: templates/users/index.html:64
 msgid "No users"
 msgstr "Keine Benutzer"
 
-#: templates/users/index.html:79
+#: templates/users/index.html:76
 msgid "System Groups"
 msgstr "Systemgruppen"
 
-#: templates/users/index.html:81 templates/users/index.html:274
+#: templates/users/index.html:78 templates/users/index.html:269
 msgid "Add Group"
 msgstr "Gruppe hinzufügen"
 
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "GID"
 msgstr "GID"
 
-#: templates/users/index.html:86 templates/users/index.html:129
+#: templates/users/index.html:83 templates/users/index.html:124
 msgid "Members"
 msgstr "Mitglieder"
 
-#: templates/users/index.html:109
+#: templates/users/index.html:104
 msgid "No groups"
 msgstr "Keine Gruppen"
 
-#: templates/users/index.html:122
+#: templates/users/index.html:117
 msgid "Add Role"
 msgstr "Rolle hinzufügen"
 
-#: templates/users/index.html:125
+#: templates/users/index.html:120
 msgid "A role lets the members of a group see or use some sections without being administrators. <strong>View</strong> shows a page, <strong>operate</strong> runs what's set up there (such as starting a backup) and <strong>manage</strong> changes it. Sections that could change the whole system stay with administrators (the <span class=\"font-mono\" id=\"roles-admin-group\"></span> group). Members also need to be allowed to sign in (Settings › Server)."
 msgstr "Mit einer Rolle können die Mitglieder einer Gruppe einige Bereiche sehen oder nutzen, ohne Administratoren zu sein. <strong>Ansehen</strong> zeigt eine Seite, <strong>bedienen</strong> führt aus, was dort eingerichtet ist (etwa eine Sicherung starten), und <strong>verwalten</strong> ändert es. Bereiche, die das ganze System ändern könnten, bleiben den Administratoren vorbehalten (der Gruppe <span class=\"font-mono\" id=\"roles-admin-group\"></span>). Die Mitglieder müssen sich außerdem anmelden dürfen (Einstellungen › Server)."
 
-#: templates/users/index.html:129 templates/users/index.html:138
+#: templates/users/index.html:124 templates/users/index.html:133
 msgid "Role"
 msgstr "Rolle"
 
-#: templates/users/index.html:143
+#: templates/users/index.html:138
 msgid "backup-ops"
 msgstr "backup-ops"
 
-#: templates/users/index.html:167
+#: templates/users/index.html:162
 msgid "john"
 msgstr "john"
 
-#: templates/users/index.html:171
+#: templates/users/index.html:166
 msgid "John Smith"
 msgstr "John Smith"
 
-#: templates/users/index.html:178
+#: templates/users/index.html:173
 msgid "/bin/bash"
 msgstr "/bin/bash"
 
-#: templates/users/index.html:179
+#: templates/users/index.html:174
 msgid "/bin/sh"
 msgstr "/bin/sh"
 
-#: templates/users/index.html:180
+#: templates/users/index.html:175
 msgid "/usr/bin/zsh"
 msgstr "/usr/bin/zsh"
 
-#: templates/users/index.html:181
+#: templates/users/index.html:176
 msgid "/usr/bin/fish"
 msgstr "/usr/bin/fish"
 
-#: templates/users/index.html:182
+#: templates/users/index.html:177
 msgid "/sbin/nologin"
 msgstr "/sbin/nologin"
 
-#: templates/users/index.html:186
+#: templates/users/index.html:181
 msgid "Home Directory"
 msgstr "Home-Verzeichnis"
 
-#: templates/users/index.html:187
+#: templates/users/index.html:182
 msgid "/home/john"
 msgstr "/home/john"
 
-#: templates/users/index.html:193
+#: templates/users/index.html:188
 msgid "Leave blank to set later"
 msgstr "Leer lassen, um es später zu setzen"
 
-#: templates/users/index.html:194
+#: templates/users/index.html:189
 msgid "Minimum 8 characters."
 msgstr "Mindestens 8 Zeichen."
 
-#: templates/users/index.html:197
+#: templates/users/index.html:192
 msgid "Additional Groups"
 msgstr "Weitere Gruppen"
 
-#: templates/users/index.html:199
+#: templates/users/index.html:194
 msgid "Leave empty for a normal account. The thothnas group makes the user a ThothNAS administrator, and sudo lets them run anything as root."
 msgstr "Für ein normales Konto leer lassen. Die Gruppe thothnas macht den Benutzer zum ThothNAS-Administrator, und mit sudo kann er alles als root ausführen."
 
-#: templates/users/index.html:213
+#: templates/users/index.html:208
 msgid "Set Password –"
 msgstr "Passwort setzen –"
 
-#: templates/users/index.html:218
+#: templates/users/index.html:213
 msgid "New Password *"
 msgstr "Neues Passwort *"
 
-#: templates/users/index.html:222
+#: templates/users/index.html:217
 msgid "Confirm Password *"
 msgstr "Passwort bestätigen *"
 
-#: templates/users/index.html:228
+#: templates/users/index.html:223
 msgid "Set Password"
 msgstr "Passwort setzen"
 
-#: templates/users/index.html:237
+#: templates/users/index.html:232
 msgid "Delete user <span id=\"du-username\"></span>?"
 msgstr "Benutzer <span id=\"du-username\"></span> löschen?"
 
-#: templates/users/index.html:241
+#: templates/users/index.html:236
 msgid "The account can't sign in any more, and its Samba password and API tokens go too."
 msgstr "Das Konto kann sich nicht mehr anmelden, und sein Samba-Passwort und seine API-Tokens werden ebenfalls entfernt."
 
-#: templates/users/index.html:243
+#: templates/users/index.html:238
 msgid "Also delete the home folder <span class=\"font-mono text-sm\" id=\"du-home\"></span> and everything in it"
 msgstr "Auch den Home-Ordner <span class=\"font-mono text-sm\" id=\"du-home\"></span> mit allem darin löschen"
 
-#: templates/users/index.html:244
+#: templates/users/index.html:239
 msgid "Left unticked, the folder and its files stay where they are."
 msgstr "Ohne Haken bleiben der Ordner und seine Dateien, wo sie sind."
 
-#: templates/users/index.html:257
+#: templates/users/index.html:252
 msgid "Groups –"
 msgstr "Gruppen –"
 
-#: templates/users/index.html:263
+#: templates/users/index.html:258
 msgid "group name"
 msgstr "Gruppenname"
 
-#: templates/users/index.html:279
+#: templates/users/index.html:274
 msgid "Group Name *"
 msgstr "Gruppenname *"
 
-#: templates/users/index.html:283
+#: templates/users/index.html:278
 msgid "GID (optional)"
 msgstr "GID (optional)"
 
-#: templates/wireguard/index.html:7 templates/wireguard/index.html:235
+#: templates/wireguard/index.html:7 templates/wireguard/index.html:228
 msgid "Add Tunnel"
 msgstr "Tunnel hinzufügen"
 
@@ -19660,7 +19726,7 @@ msgstr "Tunnel"
 msgid "WireGuard Tunnels (Server)"
 msgstr "WireGuard-Tunnel (Server)"
 
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
 msgid "Public Key"
 msgstr "Öffentlicher Schlüssel"
 
@@ -19668,208 +19734,208 @@ msgstr "Öffentlicher Schlüssel"
 msgid "Checking…"
 msgstr "Wird geprüft…"
 
-#: templates/wireguard/index.html:46
+#: templates/wireguard/index.html:44
 msgid "Write config & reload"
 msgstr "Konfiguration schreiben & neu laden"
 
-#: templates/wireguard/index.html:49
+#: templates/wireguard/index.html:47
 msgid "View config"
 msgstr "Konfiguration ansehen"
 
-#: templates/wireguard/index.html:58
+#: templates/wireguard/index.html:57
 msgid "No tunnels configured"
 msgstr "Keine Tunnel eingerichtet"
 
-#: templates/wireguard/index.html:70
+#: templates/wireguard/index.html:69
 msgid "Client Configurations"
 msgstr "Client-Konfigurationen"
 
-#: templates/wireguard/index.html:73
+#: templates/wireguard/index.html:72
 msgid "All Tunnels"
 msgstr "Alle Tunnel"
 
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Tunnel"
 msgstr "Tunnel"
 
-#: templates/wireguard/index.html:92
+#: templates/wireguard/index.html:91
 msgid "Download config"
 msgstr "Konfiguration herunterladen"
 
-#: templates/wireguard/index.html:95 templates/wireguard/index.html:371
+#: templates/wireguard/index.html:92 templates/wireguard/index.html:364
 msgid "QR Code"
 msgstr "QR-Code"
 
-#: templates/wireguard/index.html:104
+#: templates/wireguard/index.html:97
 msgid "No clients configured"
 msgstr "Keine Clients eingerichtet"
 
-#: templates/wireguard/index.html:116
+#: templates/wireguard/index.html:109
 msgid "Connections to Other WireGuard Servers"
 msgstr "Verbindungen zu anderen WireGuard-Servern"
 
-#: templates/wireguard/index.html:118 templates/wireguard/index.html:137
+#: templates/wireguard/index.html:111 templates/wireguard/index.html:130
 msgid "Add Connection"
 msgstr "Verbindung hinzufügen"
 
-#: templates/wireguard/index.html:120
+#: templates/wireguard/index.html:113
 msgid "Here the NAS connects out to a WireGuard server somewhere else: a VPN provider, or a friend's or office network. Tunnels and Clients above are the other way round, for devices that connect in."
 msgstr "Hier verbindet sich das NAS nach außen mit einem WireGuard-Server anderswo: einem VPN-Anbieter oder dem Netzwerk eines Freundes oder Büros. Tunnel und Clients oben sind der umgekehrte Weg, für Geräte, die sich hierher verbinden."
 
-#: templates/wireguard/index.html:142
+#: templates/wireguard/index.html:135
 msgid "WireGuard file from the server or VPN provider"
 msgstr "WireGuard-Datei vom Server oder VPN-Anbieter"
 
-#: templates/wireguard/index.html:144
+#: templates/wireguard/index.html:137
 msgid "Paste the .conf file here, or pick it below. You can also fill in the fields by hand."
 msgstr "Fügen Sie die .conf-Datei hier ein oder wählen Sie sie unten. Sie können die Felder auch von Hand ausfüllen."
 
-#: templates/wireguard/index.html:147
+#: templates/wireguard/index.html:140
 msgid "Fill in from file"
 msgstr "Aus Datei ausfüllen"
 
-#: templates/wireguard/index.html:157 templates/wireguard/index.html:245
+#: templates/wireguard/index.html:150 templates/wireguard/index.html:238
 msgid "Interface *"
 msgstr "Schnittstelle *"
 
-#: templates/wireguard/index.html:162
+#: templates/wireguard/index.html:155
 msgid "What goes through the tunnel"
 msgstr "Was durch den Tunnel geht"
 
-#: templates/wireguard/index.html:164
+#: templates/wireguard/index.html:157
 msgid "Only the networks on the other side (reach another site, an offsite backup, a friend's NAS)"
 msgstr "Nur die Netzwerke auf der anderen Seite (einen anderen Standort, eine externe Sicherung, das NAS eines Freundes erreichen)"
 
-#: templates/wireguard/index.html:166
+#: templates/wireguard/index.html:159
 msgid "All internet traffic from the NAS and its containers (VPN provider)"
 msgstr "Den ganzen Internetverkehr des NAS und seiner Container (VPN-Anbieter)"
 
-#: templates/wireguard/index.html:169
+#: templates/wireguard/index.html:162
 msgid "Networks on the other side *"
 msgstr "Netzwerke auf der anderen Seite *"
 
-#: templates/wireguard/index.html:171
+#: templates/wireguard/index.html:164
 msgid "They must not overlap your own home network."
 msgstr "Sie dürfen sich nicht mit Ihrem eigenen Heimnetz überschneiden."
 
-#: templates/wireguard/index.html:174
+#: templates/wireguard/index.html:167
 msgid "Your home network, this web page and devices connecting in through the Tunnels tab keep working. So do port forwards from your router."
 msgstr "Ihr Heimnetz, diese Webseite und Geräte, die sich über den Reiter Tunnel verbinden, funktionieren weiter. Ebenso Portweiterleitungen Ihres Routers."
 
-#: templates/wireguard/index.html:176
+#: templates/wireguard/index.html:169
 msgid "Kill switch"
 msgstr "Kill Switch"
 
-#: templates/wireguard/index.html:177
+#: templates/wireguard/index.html:170
 msgid "While the tunnel is down, the NAS and its containers can't reach the internet at all, only the home network. Stays on when you press Disconnect; turn the connection off to lift it."
 msgstr "Solange der Tunnel unten ist, erreichen das NAS und seine Container das Internet gar nicht, nur das Heimnetz. Bleibt bei Trennen bestehen; schalten Sie die Verbindung aus, um es aufzuheben."
 
-#: templates/wireguard/index.html:181
+#: templates/wireguard/index.html:174
 msgid "Server address *"
 msgstr "Serveradresse *"
 
-#: templates/wireguard/index.html:185
+#: templates/wireguard/index.html:178
 msgid "Server's public key *"
 msgstr "Öffentlicher Schlüssel des Servers *"
 
-#: templates/wireguard/index.html:191
+#: templates/wireguard/index.html:184
 msgid "Tunnel address of this NAS *"
 msgstr "Tunneladresse dieses NAS *"
 
-#: templates/wireguard/index.html:195
+#: templates/wireguard/index.html:188
 msgid "DNS servers"
 msgstr "DNS-Server"
 
-#: templates/wireguard/index.html:196
+#: templates/wireguard/index.html:189
 msgid "Leave empty to keep your usual ones"
 msgstr "Leer lassen, um Ihre üblichen zu behalten"
 
-#: templates/wireguard/index.html:200 templates/wireguard/index.html:280
-#: templates/wireguard/index.html:337
+#: templates/wireguard/index.html:193 templates/wireguard/index.html:273
+#: templates/wireguard/index.html:330
 msgid "Private key"
 msgstr "Privater Schlüssel"
 
-#: templates/wireguard/index.html:202
+#: templates/wireguard/index.html:195
 msgid "Leave empty to make a new key pair; you'll then get the public key to give the server's admin."
 msgstr "Leer lassen, um ein neues Schlüsselpaar zu erzeugen; Sie bekommen dann den öffentlichen Schlüssel für den Administrator des Servers."
 
-#: templates/wireguard/index.html:205
+#: templates/wireguard/index.html:198
 msgid "More settings"
 msgstr "Weitere Einstellungen"
 
-#: templates/wireguard/index.html:208 templates/wireguard/index.html:341
+#: templates/wireguard/index.html:201 templates/wireguard/index.html:334
 msgid "Preshared key"
 msgstr "Preshared Key"
 
-#: templates/wireguard/index.html:212
+#: templates/wireguard/index.html:205
 msgid "Keepalive (seconds, 0 for off)"
 msgstr "Keepalive (Sekunden, 0 für aus)"
 
-#: templates/wireguard/index.html:222
+#: templates/wireguard/index.html:215
 msgid "On (connect at startup)"
 msgstr "An (beim Start verbinden)"
 
-#: templates/wireguard/index.html:242
+#: templates/wireguard/index.html:235
 msgid "home-vpn"
 msgstr "heim-vpn"
 
-#: templates/wireguard/index.html:251
+#: templates/wireguard/index.html:244
 msgid "Server Address (CIDR) *"
 msgstr "Serveradresse (CIDR) *"
 
-#: templates/wireguard/index.html:255
+#: templates/wireguard/index.html:248
 msgid "Listen Port"
 msgstr "Port zum Lauschen"
 
-#: templates/wireguard/index.html:261
+#: templates/wireguard/index.html:254
 msgid "DNS for clients"
 msgstr "DNS für Clients"
 
-#: templates/wireguard/index.html:270
+#: templates/wireguard/index.html:263
 msgid "PostUp"
 msgstr "PostUp"
 
-#: templates/wireguard/index.html:275
+#: templates/wireguard/index.html:268
 msgid "PostDown"
 msgstr "PostDown"
 
-#: templates/wireguard/index.html:282
+#: templates/wireguard/index.html:275
 msgid "Leave empty to make a new key pair. To move a tunnel from another server, paste its private key so the devices that already connect to it keep working."
 msgstr "Leer lassen, um ein neues Schlüsselpaar zu erzeugen. Um einen Tunnel von einem anderen Server zu übernehmen, fügen Sie seinen privaten Schlüssel ein, damit die Geräte, die sich schon damit verbinden, weiter funktionieren."
 
-#: templates/wireguard/index.html:302
+#: templates/wireguard/index.html:295
 msgid "Client Name *"
 msgstr "Client-Name *"
 
-#: templates/wireguard/index.html:303
+#: templates/wireguard/index.html:296
 msgid "phone"
 msgstr "telefon"
 
-#: templates/wireguard/index.html:306
+#: templates/wireguard/index.html:299
 msgid "Tunnel *"
 msgstr "Tunnel *"
 
-#: templates/wireguard/index.html:314
+#: templates/wireguard/index.html:307
 msgid "Client Address *"
 msgstr "Client-Adresse *"
 
-#: templates/wireguard/index.html:318
+#: templates/wireguard/index.html:311
 msgid "Endpoint (host:port)"
 msgstr "Endpunkt (host:port)"
 
-#: templates/wireguard/index.html:328
+#: templates/wireguard/index.html:321
 msgid "Allowed IPs"
 msgstr "Erlaubte IPs"
 
-#: templates/wireguard/index.html:333
+#: templates/wireguard/index.html:326
 msgid "Keys from another server"
 msgstr "Schlüssel von einem anderen Server"
 
-#: templates/wireguard/index.html:334
+#: templates/wireguard/index.html:327
 msgid "Leave these empty to make new keys. To move a client from another server without setting up the device again, paste the keys from its old config file."
 msgstr "Lassen Sie diese leer, um neue Schlüssel zu erzeugen. Um einen Client von einem anderen Server zu übernehmen, ohne das Gerät neu einzurichten, fügen Sie die Schlüssel aus seiner alten Konfigurationsdatei ein."
 
-#: templates/wireguard/index.html:358
+#: templates/wireguard/index.html:351
 msgid "Config"
 msgstr "Konfiguration"
 

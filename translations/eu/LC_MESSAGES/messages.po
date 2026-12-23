@@ -596,7 +596,7 @@ msgid "%(name)s is being updated; wait until it finishes"
 msgstr "%(name)s eguneratzen ari da, amaitu arte itxaron"
 
 #: modules/aptmirror.py:626 modules/borgbackup.py:1041 modules/btrfs.py:489
-#: modules/btrfs.py:651 modules/compose.py:1079 modules/filetools.py:145
+#: modules/btrfs.py:651 modules/compose.py:1121 modules/filetools.py:145
 #: modules/kvm.py:889 modules/kvm.py:2225 modules/tgt.py:521
 #, python-format
 msgid "%(path)s already exists"
@@ -1087,7 +1087,7 @@ msgstr "babeskopia exekutatzen ari da edo biltegi bat muntatuta dago; itxaron ed
 #: modules/roles.py:101 modules/roles.py:102 modules/roles.py:103
 #: modules/rsnapshot.py:43 modules/rsync.py:75 modules/sysbackup.py:51
 #: modules/timeshift.py:46 modules/usbbackup.py:57 templates/base.html:178
-#: templates/compose/index.html:859 templates/settings/index.html:77
+#: templates/compose/index.html:864 templates/settings/index.html:77
 #: templates/sysbackup/index.html:139
 msgid "Backup"
 msgstr "Babeskopia"
@@ -1532,23 +1532,26 @@ msgid "Move to quarantine"
 msgstr "Eraman berrogeialdira"
 
 #: modules/clamav.py:58 templates/compose/index.html:224
-#: templates/compose/index.html:287 templates/filebrowser/index.html:291
-#: templates/kvm/index.html:187 templates/mergerfs/index.html:67
-#: templates/nfs/index.html:59 templates/nfs/index.html:78
-#: templates/settings/index.html:303 templates/users/index.html:60
-#: templates/users/index.html:102 templates/users/index.html:248
+#: templates/compose/index.html:287 templates/compose/index.html:328
+#: templates/filebrowser/index.html:291 templates/kvm/index.html:187
+#: templates/mergerfs/index.html:67 templates/nfs/index.html:57
+#: templates/nfs/index.html:72 templates/scripts/index.html:81
+#: templates/scripts/index.html:128 templates/scripts/index.html:187
+#: templates/settings/index.html:303 templates/users/index.html:54
+#: templates/users/index.html:99 templates/users/index.html:243
+#: templates/wireguard/index.html:50 templates/wireguard/index.html:93
 msgid "Delete"
 msgstr "Ezabatu"
 
 #: modules/clamav.py:59 modules/spindown.py:36
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
-#: templates/cloudsync/index.html:121 templates/compose/index.html:876
+#: templates/cloudsync/index.html:121 templates/compose/index.html:881
 #: templates/kvm/index.html:1024 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
-#: templates/rsync/index.html:123 templates/scripts/index.html:360
+#: templates/rsync/index.html:123 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "Never"
 msgstr "Inoiz ez"
@@ -1810,50 +1813,50 @@ msgstr "Docker motorra eta konposatzeko plugina banaketatik (Dockerren biltegiak
 msgid "Most app images (Jellyfin, Immich, Nextcloud...) aren't built for this processor, so pulling them fails. Base images such as debian, ubuntu and alpine work, and so do images you build yourself."
 msgstr "Aplikazio-irudi gehienak (Jellyfin, Immich, Nextcloud...) ez dira prozesadore honetarako eraikiak, beraz, ez dira erortzen. Oinarrizko irudiak, hala nola debian, ubuntu eta alpinismoa, eta zuk zeuk eraikitzen dituzun irudiak."
 
-#: modules/compose.py:347 modules/filebrowser.py:452
+#: modules/compose.py:351 modules/filebrowser.py:452
 msgid "Invalid file name"
 msgstr "Fitxategi-izen baliogabea"
 
-#: modules/compose.py:433
+#: modules/compose.py:438
 msgid "Images pulled at a time must be a number from 1 to 20"
 msgstr "Aldi berean deskargatzen den irudi kopuruak 1 eta 20 artekoa izan behar du"
 
-#: modules/compose.py:462
+#: modules/compose.py:441 modules/compose.py:562 modules/containerd.py:58
+msgid "Absolute path required"
+msgstr "Bide absolutua behar da"
+
+#: modules/compose.py:479
 #, python-format
 msgid "Cannot parse %(file)s: %(error)s"
 msgstr "Ezin da %(file)s analizatu: %(error)s"
 
-#: modules/compose.py:504
+#: modules/compose.py:546
 msgid "Unparseable docker info"
 msgstr "Docker-en informazio ezin hobea"
 
-#: modules/compose.py:520
-msgid "Absolute path required"
-msgstr "Bide absolutua behar da"
-
-#: modules/compose.py:546 modules/compose.py:1126
+#: modules/compose.py:588 modules/compose.py:1168
 #, python-format
 msgid "A stack named '%(name)s' already exists"
 msgstr "Badago '%(name)s' izeneko stack bat"
 
-#: modules/compose.py:576
+#: modules/compose.py:618
 msgid "name is required"
 msgstr "izena behar da"
 
-#: modules/compose.py:580
+#: modules/compose.py:622
 #, python-format
 msgid "Could not create stack: %(error)s"
 msgstr "Ezin izan da stack-a sortu: %(error)s"
 
-#: modules/compose.py:592
+#: modules/compose.py:634
 #, python-format
 msgid "Could not create directory: %(error)s"
 msgstr "Ezin izan da direktorioa sortu: %(error)s"
 
-#: modules/compose.py:607 modules/compose.py:652 modules/compose.py:666
-#: modules/compose.py:688 modules/compose.py:726 modules/compose.py:740
-#: modules/compose.py:758 modules/compose.py:808 modules/compose.py:872
-#: modules/compose.py:1288 modules/compose.py:1732 modules/compose.py:1818
+#: modules/compose.py:649 modules/compose.py:694 modules/compose.py:708
+#: modules/compose.py:730 modules/compose.py:768 modules/compose.py:782
+#: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
+#: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
 #: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
@@ -1863,129 +1866,129 @@ msgstr "Ezin izan da direktorioa sortu: %(error)s"
 msgid "Not found"
 msgstr "Ez da aurkitu"
 
-#: modules/compose.py:763
+#: modules/compose.py:805
 msgid "Refusing to delete the compose file"
 msgstr "Ez da konposatze-fitxategia ezabatzeko erabili"
 
-#: modules/compose.py:818 modules/compose.py:828 modules/compose.py:879
-#: modules/compose.py:1871 modules/kvm.py:530 modules/kvm.py:1900
+#: modules/compose.py:860 modules/compose.py:870 modules/compose.py:921
+#: modules/compose.py:1913 modules/kvm.py:530 modules/kvm.py:1900
 #: modules/kvm.py:2042 modules/kvm.py:2228 modules/kvm.py:2396
 #: modules/wireguard.py:438 modules/wireguard.py:957
 #, python-format
 msgid "Unknown command: %(name)s"
 msgstr "Komando ezezaguna: %(name)s"
 
-#: modules/compose.py:896
+#: modules/compose.py:938
 #, python-format
 msgid "Could not fetch example list: %(error)s"
 msgstr "Ezin izan da adibideen zerrenda eskuratu: %(error)s"
 
-#: modules/compose.py:913
+#: modules/compose.py:955
 msgid "example and name required"
 msgstr "adibide eta izena behar da"
 
-#: modules/compose.py:921
+#: modules/compose.py:963
 msgid "This example keeps its data in the data directory: set one under Settings first"
 msgstr "Adibide honek datuak datu-direktorioan gordetzen ditu: bat Ezarpenak atalean ezarri aurretik"
 
-#: modules/compose.py:935
+#: modules/compose.py:977
 msgid "http(s) URL and name required"
 msgstr "http(s) URL eta izena behar da"
 
-#: modules/compose.py:1035
+#: modules/compose.py:1077
 msgid "container and name required"
 msgstr "edukiontzia eta izena behar dira"
 
-#: modules/compose.py:1049 modules/compose.py:1768
+#: modules/compose.py:1091 modules/compose.py:1810
 #, python-format
 msgid "%(path)s is not a directory"
 msgstr "%(path)s ez da direktorioa"
 
-#: modules/compose.py:1067
+#: modules/compose.py:1109
 msgid "names may use letters, digits, '.', '_' and '-'"
 msgstr "izenek letrak, digituak, '', '_' eta '-' erabil ditzakete."
 
-#: modules/compose.py:1077
+#: modules/compose.py:1119
 #, python-format
 msgid "can't copy %(path)s into a folder inside itself"
 msgstr "ezin da %(path)s kopiatu karpeta batean bere barruan"
 
-#: modules/compose.py:1123
+#: modules/compose.py:1165
 msgid "no compose file found"
 msgstr "ez da konposatze-fitxategirik aurkitu"
 
-#: modules/compose.py:1144
+#: modules/compose.py:1186
 msgid "Valid variable name required"
 msgstr "Aldagai-izen egokia behar da"
 
-#: modules/compose.py:1146
+#: modules/compose.py:1188
 msgid "the value is one line"
 msgstr "balioa lerro bat da"
 
-#: modules/compose.py:1441 modules/kvm.py:3083
+#: modules/compose.py:1483 modules/kvm.py:3083
 msgid "Backup not found"
 msgstr "Ez da babeskopia aurkitu"
 
-#: modules/compose.py:1593
+#: modules/compose.py:1635
 msgid "name and at least one action required"
 msgstr "izena eta gutxienez ekintza bat behar da"
 
-#: modules/compose.py:1595 modules/kvm.py:3022
+#: modules/compose.py:1637 modules/kvm.py:3022
 msgid "Invalid cron schedule"
 msgstr "Baliogabeko cron planifikazioa"
 
-#: modules/compose.py:1656 modules/scripts.py:651
+#: modules/compose.py:1698 modules/scripts.py:651
 msgid "Job not found"
 msgstr "Ez da lana aurkitu"
 
-#: modules/compose.py:1711 modules/compose.py:1727
+#: modules/compose.py:1753 modules/compose.py:1769
 msgid "Name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "Izena letra maiuskulak, digituak, '', '_' edo '-' izan behar du."
 
-#: modules/compose.py:1791
+#: modules/compose.py:1833
 msgid "name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "izena letra maiuskulak, digituak, '', '_' edo '-' izan behar du."
 
-#: modules/compose.py:1793
+#: modules/compose.py:1835
 msgid "no Dockerfile found"
 msgstr "ez da Dockerfile aurkitu"
 
-#: modules/compose.py:1796
+#: modules/compose.py:1838
 msgid "a Dockerfile with that name already exists"
 msgstr "izen hori duen Dockerfile bat badago lehendik ere"
 
-#: modules/compose.py:1955 modules/compose.py:1966
+#: modules/compose.py:1997 modules/compose.py:2008
 msgid "image required"
 msgstr "irudia behar da"
 
-#: modules/compose.py:1957
+#: modules/compose.py:1999
 #, python-format
 msgid "Not an image name: %(name)s"
 msgstr "Ez da irudi-izenik: %(name)s"
 
-#: modules/compose.py:1981 modules/filesystems.py:925
+#: modules/compose.py:2023 modules/filesystems.py:949
 msgid "target required"
 msgstr "helburua behar da"
 
-#: modules/compose.py:2029 modules/compose.py:2119 modules/kvm.py:332
+#: modules/compose.py:2071 modules/compose.py:2161 modules/kvm.py:332
 #: modules/kvm.py:1822 modules/kvm.py:1961 modules/kvm.py:2140
 #: modules/scripts.py:124
 msgid "name required"
 msgstr "izena behar da"
 
-#: modules/compose.py:2068
+#: modules/compose.py:2110
 msgid "container required"
 msgstr "Edukiontzia behar da"
 
-#: modules/compose.py:2197
+#: modules/compose.py:2239
 msgid "username and password required"
 msgstr "erabiltzaile-izena eta pasahitza behar dira"
 
-#: modules/compose.py:2213
+#: modules/compose.py:2255
 msgid "Not logged in to this registry"
 msgstr "Ez da saiorik hasi erregistro honetan"
 
-#: modules/compose.py:2359
+#: modules/compose.py:2401
 #, python-format
 msgid "Unknown prune target: %(name)s"
 msgstr "Helburu ezezaguna: %(name)s"
@@ -2050,7 +2053,7 @@ msgid "Encrypted device"
 msgstr "Enkriptatutako gailua"
 
 #: modules/configbackup.py:505 templates/filesystems/index.html:34
-#: templates/filesystems/index.html:180 templates/mergerfs/index.html:55
+#: templates/filesystems/index.html:186 templates/mergerfs/index.html:55
 #: templates/mergerfs/index.html:56
 msgid "Mount"
 msgstr "Muntatu"
@@ -2138,6 +2141,31 @@ msgstr "konexio hori amaitu da dagoeneko"
 #, python-format
 msgid "couldn't end the connection: %(reason)s"
 msgstr "ezin izan da konexioa amaitu: %(reason)s"
+
+#: modules/containerd.py:61
+#, python-format
+msgid "containerd can't keep its data in %(path)s"
+msgstr "containerd zerbitzuak ezin ditu datuak hemen gorde: %(path)s"
+
+#: modules/containerd.py:82
+#, python-format
+msgid "%(path)s and the current folder, %(current)s, can't be inside each other"
+msgstr "%(path)s eta uneko karpeta, %(current)s, ezin dira bata bestearen barruan egon"
+
+#: modules/containerd.py:85
+#, python-format
+msgid "%(path)s is on %(fs)s, which containers can't run from; choose a folder on a disk formatted as ext4, XFS, Btrfs or ZFS"
+msgstr "%(path)s hemen dago: %(fs)s, eta edukiontziek ezin dute hortik funtzionatu; aukeratu ext4, XFS, Btrfs edo ZFS gisa formateatutako disko bateko karpeta"
+
+#: modules/containerd.py:89
+#, python-format
+msgid "%(path)s isn't a folder"
+msgstr "%(path)s ez da karpeta bat"
+
+#: modules/containerd.py:92
+#, python-format
+msgid "%(path)s isn't empty; choose an empty folder"
+msgstr "%(path)s ez dago hutsik; aukeratu karpeta huts bat"
 
 #: modules/cpupower.py:49
 msgid "CPU power settings are applied at boot; turn them off first"
@@ -2243,7 +2271,7 @@ msgstr "DynHost erabiltzaile-izena"
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:191
 #: templates/samba/index.html:145 templates/settings/index.html:161
-#: templates/systems/index.html:48 templates/users/index.html:191
+#: templates/systems/index.html:48 templates/users/index.html:186
 msgid "Password"
 msgstr "Pasahitza"
 
@@ -2782,203 +2810,203 @@ msgstr "Ezin izan da %(mp)s desmuntatu: %(stderr)s. Gelditu erabiltzen ari dena 
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "%(mounts)s-ren fstab-eko sarrerak kendu ditu."
 
-#: modules/filesystems.py:728
+#: modules/filesystems.py:752
 msgid "pattern must be zero or random"
 msgstr "eredua zero edo ausazkoa izan behar du"
 
-#: modules/filesystems.py:743
+#: modules/filesystems.py:767
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "Ezabatu beharreko kopurua GiB kopuru positiboa izan behar da"
 
-#: modules/filesystems.py:927
+#: modules/filesystems.py:951
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s sistema muntatzen ari da eta ezin da hemen desmuntatu"
 
-#: modules/filesystems.py:944 modules/filesystems.py:1031
+#: modules/filesystems.py:968 modules/filesystems.py:1055
 msgid "choose a disk or partition"
 msgstr "aukeratu disko edo partizio bat"
 
-#: modules/filesystems.py:968
+#: modules/filesystems.py:992
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "Disko hau ThothNAS-ek irakurri ezin duen izeneko ZFS pool baten parte da."
 
-#: modules/filesystems.py:975
+#: modules/filesystems.py:999
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Egiaztatu biltegian dagoen matrizea › RAID."
 
-#: modules/filesystems.py:976
+#: modules/filesystems.py:1000
 msgid "Unlock it and check the filesystem inside."
 msgstr "Desblokeatu eta egiaztatu fitxategi-sistema barruan."
 
-#: modules/filesystems.py:977
+#: modules/filesystems.py:1001
 msgid "Check the logical volumes on it instead."
 msgstr "Begiratu bolumen logikoak horren ordez."
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "%(fstype)s gailu bat"
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 msgid "a device with no filesystem"
 msgstr "sistema-sistemarik gabeko gailu bat"
 
-#: modules/filesystems.py:979
+#: modules/filesystems.py:1003
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "Ez dago %(what)s-ren txekerik."
 
-#: modules/filesystems.py:990 modules/kvm.py:905
+#: modules/filesystems.py:1014 modules/kvm.py:905
 msgid "device required"
 msgstr "gailua behar da"
 
-#: modules/filesystems.py:996
+#: modules/filesystems.py:1020
 msgid "mountpoint required for xfs resize"
 msgstr "xf tamaina aldatzeko behar den muntatze-puntua"
 
-#: modules/filesystems.py:1010
+#: modules/filesystems.py:1034
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "muntatu bcachefs fitxategi-sistema lehenik eta eman bere muntatze-puntua"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1058
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s gailuak ez du ext2, ext3 edo ext4 fitxategi-sistemarik"
 
-#: modules/filesystems.py:1041
+#: modules/filesystems.py:1065
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs-k ezin du %(device)s irakurri"
 
-#: modules/filesystems.py:1088
+#: modules/filesystems.py:1112
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "root-entzako lekuak, muntaketek eta egunek zenbakiak izan behar dute"
 
-#: modules/filesystems.py:1091
+#: modules/filesystems.py:1115
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "root-entzat gordetako lekua ehuneko 0 eta 50 artekoa da"
 
-#: modules/filesystems.py:1093
+#: modules/filesystems.py:1117
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "egiaztatu 0 eta 16000 muntaketa eta 0 eta 3650 egun bitartean behin (0 inoiz ez da)"
 
-#: modules/filesystems.py:1095
+#: modules/filesystems.py:1119
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "etiketa: gehienez 16 letra, zenbaki, puntu, marratxo eta azpimarra"
 
-#: modules/filesystems.py:1097
+#: modules/filesystems.py:1121
 msgid "choose what happens on an error"
 msgstr "aukeratu zer gertatuko den errore bat dagoenean"
 
-#: modules/filesystems.py:1105
+#: modules/filesystems.py:1129
 msgid "tune2fs failed"
 msgstr "tune2fs-k huts egin du"
 
-#: modules/filesystems.py:1138
+#: modules/filesystems.py:1162
 msgid "fields must be on one line"
 msgstr "eremuak lerro batean egon behar dute"
 
-#: modules/filesystems.py:1140
+#: modules/filesystems.py:1164
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "gailua: /dev/..., UUID=..., LABEL=..., irudi-fitxategi bat, ostalari: /path edo /host/share"
 
-#: modules/filesystems.py:1145
+#: modules/filesystems.py:1169
 msgid "the mount point must be an absolute path"
 msgstr "Muntatze-puntuak bide absolutua izan behar du"
 
-#: modules/filesystems.py:1148
+#: modules/filesystems.py:1172
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s sistemaren kokalekua da"
 
-#: modules/filesystems.py:1150
+#: modules/filesystems.py:1174
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "fitxategi-sistema mota hitz bakarra da, adibidez ext4"
 
-#: modules/filesystems.py:1152
+#: modules/filesystems.py:1176
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "aukerak: komaz bereizita, zuriunerik gabe, adibidez, lehenespenez, ez-fail"
 
-#: modules/filesystems.py:1157
+#: modules/filesystems.py:1181
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s zenbaki bat da."
 
-#: modules/filesystems.py:1159
+#: modules/filesystems.py:1183
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s 0, 1 edo 2 da"
 
-#: modules/filesystems.py:1218 modules/filesystems.py:1232
+#: modules/filesystems.py:1242 modules/filesystems.py:1256
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "%(mountpoint)srako sarrera bat dago jadanik"
 
-#: modules/filesystems.py:1478
+#: modules/filesystems.py:1502
 msgid "mountpoint required"
 msgstr "muntatze-puntua behar da"
 
-#: modules/filesystems.py:1482
+#: modules/filesystems.py:1506
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s dagoeneko %(section)s orrian kudeatzen da."
 
-#: modules/filesystems.py:1485
+#: modules/filesystems.py:1509
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "fstab fitxak %(mp)s-rako sarrera bat du jadanik"
 
-#: modules/filesystems.py:1491
+#: modules/filesystems.py:1515
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s ez da ThothNAS-tik kanpo dagoen mendi bat."
 
-#: modules/filesystems.py:1493
+#: modules/filesystems.py:1517
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s %(detail)s-k muntatua dago; aldatu ezazu hor"
 
-#: modules/filesystems.py:1495
+#: modules/filesystems.py:1519
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s lotura-gailu bat da, ezin da hartu, gehitu fstab-en fitxan."
 
-#: modules/filesystems.py:1498
+#: modules/filesystems.py:1522
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s %(source)s-tik muntatuta dago; sare partekatuak urruneko muntaietan."
 
-#: modules/filesystems.py:1504
+#: modules/filesystems.py:1528
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "ezin da eraman: %(err)s"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1530
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "%(device)s gehitua %(mp)s-n fstab fitxari; Aplikatu hor abiarazteko muntatzeko."
 
-#: modules/filesystems.py:1541
+#: modules/filesystems.py:1565
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "lerro hau ezin da hartu ( %(err)s), beraz /etc/fstab-en geratuko da: %(line)s"
 
-#: modules/filesystems.py:1552
+#: modules/filesystems.py:1576
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab aldatu zen bitartean; birkargatu eta saiatu berriro"
 
-#: modules/filesystems.py:1564
+#: modules/filesystems.py:1588
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s orain fstab-ean dago; lerro zaharra /etc/fstab-en gordetzen da iruzkin gisa."
 
-#: modules/filesystems.py:1567
+#: modules/filesystems.py:1591
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s orain fstab-en dago, baina hau aplikatzean jakinarazi du: %(reason)s"
 
-#: modules/filesystems.py:1572
+#: modules/filesystems.py:1596
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "Ez da ezer aldatu: %(reason)s"
@@ -3099,7 +3127,7 @@ msgstr "suebakia piztu da; itzali ezazu lehenik"
 
 #: modules/firewall.py:97 modules/roles.py:116 templates/base.html:267
 #: templates/firewall/index.html:2 templates/firewall/index.html:3
-#: templates/firewall/index.html:20
+#: templates/firewall/index.html:21
 msgid "Firewall"
 msgstr "Suebakia"
 
@@ -5369,7 +5397,7 @@ msgstr "Diskoak"
 
 #: modules/notify.py:62 templates/notifications/index.html:92
 msgid "Disk health (SMART)"
-msgstr "Disko-osasuna ( SMART)"
+msgstr "Diskoaren osasuna (SMART)"
 
 #: modules/notify.py:62
 msgid "A disk reports failing health, bad sectors, a failed self-test or is too hot"
@@ -5612,12 +5640,12 @@ msgstr "Helbidetik (hutsik: erabiltzaile-izena)"
 #: templates/aptmirror/index.html:57 templates/borgbackup/index.html:96
 #: templates/cloudsync/index.html:60 templates/iperf3/index.html:18
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
-#: templates/minidlna/index.html:8 templates/nfs/index.html:140
+#: templates/minidlna/index.html:8 templates/nfs/index.html:132
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
 #: templates/s3/index.html:8 templates/samba/index.html:60
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
-#: templates/tftp/index.html:7 templates/wireguard/index.html:123
+#: templates/tftp/index.html:7 templates/wireguard/index.html:116
 msgid "Server"
 msgstr "Zerbitzaria"
 
@@ -6396,8 +6424,8 @@ msgid "LVM"
 msgstr "LVM"
 
 #: modules/roles.py:76 templates/bcachefs/index.html:2
-#: templates/bcachefs/index.html:3 templates/filesystems/index.html:84
-#: templates/filesystems/index.html:213
+#: templates/bcachefs/index.html:3 templates/filesystems/index.html:85
+#: templates/filesystems/index.html:219
 msgid "bcachefs"
 msgstr "bcachefs"
 
@@ -6604,7 +6632,7 @@ msgid "Users & Groups"
 msgstr "Erabiltzaileak eta taldeak"
 
 #: modules/roles.py:142 templates/users/index.html:15
-#: templates/users/index.html:121
+#: templates/users/index.html:116
 msgid "Roles"
 msgstr "Rolak"
 
@@ -7448,9 +7476,9 @@ msgstr "Diff"
 #: templates/mdadm/index.html:24 templates/mergerfs/index.html:22
 #: templates/notifications/index.html:154 templates/nut/index.html:53
 #: templates/processes/index.html:88 templates/remotemount/index.html:24
-#: templates/scripts/index.html:107 templates/systems/index.html:21
+#: templates/scripts/index.html:106 templates/systems/index.html:21
 #: templates/users/index.html:31 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:123
+#: templates/wireguard/index.html:116
 msgid "Status"
 msgstr "Egoera"
 
@@ -7461,7 +7489,7 @@ msgstr "Egiaztapena (scrub)"
 
 #: modules/snapraid.py:105 modules/snapraid.py:116
 #: templates/aptrepos/index.html:19 templates/ddns/index.html:8
-#: templates/filesystems/index.html:244 templates/restic/index.html:57
+#: templates/filesystems/index.html:250 templates/restic/index.html:57
 msgid "Check"
 msgstr "Egiaztatu"
 
@@ -8890,8 +8918,8 @@ msgid "For"
 msgstr "Honentzat"
 
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
-#: templates/connections/index.html:17 templates/firewall/index.html:74
-#: templates/nfs/index.html:116 templates/rsync/index.html:28
+#: templates/connections/index.html:17 templates/firewall/index.html:77
+#: templates/nfs/index.html:108 templates/rsync/index.html:28
 #: templates/samba/index.html:52 templates/zfs/index.html:247
 msgid "From"
 msgstr "Nondik"
@@ -8993,7 +9021,7 @@ msgid "One <span class=\"font-mono\">NAME=value</span> per line, from the list a
 msgstr "Bat <span class=\"font-mono\">NAME=value</span> Gordetako balioak ez dira berriro erakusten: utzi balioa hutsik mantentzeko."
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
-#: templates/connections/index.html:17 templates/firewall/index.html:53
+#: templates/connections/index.html:17 templates/firewall/index.html:54
 #: templates/network/index.html:162 templates/processes/index.html:89
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
@@ -9021,27 +9049,27 @@ msgstr "Berritu bere kabuz"
 #: templates/btrfs/index.html:228 templates/clamav/index.html:35
 #: templates/clamav/index.html:95 templates/cloudsync/index.html:90
 #: templates/cloudsync/index.html:130 templates/compose/index.html:370
-#: templates/compose/index.html:425 templates/compose/index.html:582
-#: templates/compose/index.html:608 templates/compose/index.html:819
-#: templates/compose/index.html:887 templates/cpupower/index.html:34
+#: templates/compose/index.html:430 templates/compose/index.html:587
+#: templates/compose/index.html:613 templates/compose/index.html:824
+#: templates/compose/index.html:892 templates/cpupower/index.html:34
 #: templates/db_editor.html:99 templates/ddns/index.html:53
 #: templates/fail2ban/index.html:21 templates/fail2ban/index.html:63
 #: templates/filebrowser/index.html:196 templates/filebrowser/index.html:255
-#: templates/filebrowser/index.html:386 templates/filebrowser/index.html:440
-#: templates/filesystems/index.html:225 templates/filesystems/index.html:286
-#: templates/firewall/index.html:33 templates/firewall/index.html:57
-#: templates/firewall/index.html:94 templates/iperf3/index.html:65
+#: templates/filebrowser/index.html:377 templates/filebrowser/index.html:431
+#: templates/filesystems/index.html:231 templates/filesystems/index.html:292
+#: templates/firewall/index.html:34 templates/firewall/index.html:58
+#: templates/firewall/index.html:97 templates/iperf3/index.html:65
 #: templates/iscsi/index.html:61 templates/kvm/index.html:239
 #: templates/kvm/index.html:252 templates/kvm/index.html:825
-#: templates/kvm/index.html:1044 templates/mergerfs/index.html:143
+#: templates/kvm/index.html:1044 templates/mergerfs/index.html:144
 #: templates/microvm/index.html:105 templates/microvm/index.html:142
 #: templates/microvm/index.html:168 templates/microvm/index.html:197
 #: templates/microvm/index.html:321 templates/minidlna/index.html:29
 #: templates/network/index.html:98 templates/network/index.html:112
 #: templates/network/index.html:149 templates/network/index.html:182
 #: templates/network/index.html:198 templates/network/index.html:252
-#: templates/network/index.html:279 templates/nfs/index.html:159
-#: templates/nfs/index.html:191 templates/nfs/index.html:248
+#: templates/network/index.html:279 templates/nfs/index.html:151
+#: templates/nfs/index.html:183 templates/nfs/index.html:240
 #: templates/notifications/index.html:72 templates/notifications/index.html:111
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
@@ -9054,8 +9082,8 @@ msgstr "Berritu bere kabuz"
 #: templates/rsync/index.html:135 templates/rsync/index.html:178
 #: templates/rsync/index.html:195 templates/s3/index.html:18
 #: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:270
-#: templates/scripts/index.html:367 templates/scripts/index.html:406
+#: templates/samba/index.html:133 templates/scripts/index.html:259
+#: templates/scripts/index.html:356 templates/scripts/index.html:395
 #: templates/settings/index.html:325 templates/settings/index.html:505
 #: templates/sftp/index.html:21 templates/snapraid/index.html:84
 #: templates/snapraid/index.html:141 templates/snapraid/index.html:272
@@ -9066,9 +9094,9 @@ msgstr "Berritu bere kabuz"
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
 #: templates/updates/index.html:237 templates/updates/index.html:319
 #: templates/updates/index.html:337 templates/usbbackup/index.html:68
-#: templates/users/index.html:149 templates/users/index.html:204
-#: templates/wireguard/index.html:226 templates/wireguard/index.html:287
-#: templates/wireguard/index.html:349 templates/writecache/index.html:52
+#: templates/users/index.html:144 templates/users/index.html:199
+#: templates/wireguard/index.html:219 templates/wireguard/index.html:280
+#: templates/wireguard/index.html:342 templates/writecache/index.html:52
 #: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Gorde"
@@ -9086,49 +9114,59 @@ msgid "Log"
 msgstr "Erregistroa"
 
 #: templates/acme/index.html:80 templates/bcachefs/index.html:117
-#: templates/borgbackup/index.html:77 templates/btrfs/index.html:91
-#: templates/btrfs/index.html:137 templates/cloudsync/index.html:43
+#: templates/borgbackup/index.html:55 templates/borgbackup/index.html:77
+#: templates/btrfs/index.html:91 templates/btrfs/index.html:137
+#: templates/clamav/index.html:73 templates/cloudsync/index.html:43
 #: templates/compose/index.html:80 templates/compose/index.html:138
 #: templates/compose/index.html:154 templates/compose/index.html:177
 #: templates/compose/index.html:192 templates/compose/index.html:245
 #: templates/compose/index.html:258 templates/compose/index.html:304
 #: templates/confighistory/index.html:86 templates/connections/index.html:13
-#: templates/cpupower/index.html:40 templates/filebrowser/index.html:39
+#: templates/cpupower/index.html:40 templates/db_editor.html:60
+#: templates/fail2ban/index.html:26 templates/filebrowser/index.html:39
+#: templates/filebrowser/index.html:158 templates/filesystems/index.html:18
+#: templates/filesystems/index.html:32 templates/firewall/index.html:75
 #: templates/hardware/index.html:21 templates/kernel/index.html:36
 #: templates/kvm/index.html:79 templates/kvm/index.html:100
 #: templates/kvm/index.html:123 templates/kvm/index.html:137
 #: templates/kvm/index.html:154 templates/kvm/index.html:201
-#: templates/mergerfs/index.html:14 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
-#: templates/nfs/index.html:114 templates/processes/index.html:38
-#: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
-#: templates/scripts/index.html:216 templates/services/index.html:42
+#: templates/luks/index.html:22 templates/lvm/index.html:17
+#: templates/mdadm/index.html:18 templates/mergerfs/index.html:14
+#: templates/network/index.html:37 templates/network/index.html:121
+#: templates/network/index.html:159 templates/nfs/index.html:96
+#: templates/nfs/index.html:106 templates/nfs/index.html:119
+#: templates/notifications/index.html:150 templates/nut/index.html:54
+#: templates/processes/index.html:38 templates/remotemount/index.html:18
+#: templates/restic/index.html:65 templates/restic/index.html:129
+#: templates/rsnapshot/index.html:47 templates/rsync/index.html:81
+#: templates/samba/index.html:50 templates/scripts/index.html:159
+#: templates/scripts/index.html:205 templates/services/index.html:42
 #: templates/snapraid/index.html:92 templates/sysbackup/index.html:126
 #: templates/updates/index.html:245 templates/updates/index.html:343
 #: templates/updates/index.html:356 templates/usbbackup/index.html:28
-#: templates/zfs/index.html:117
+#: templates/writecache/index.html:62 templates/zfs/index.html:36
+#: templates/zfs/index.html:48 templates/zfs/index.html:117
 msgid "Refresh"
 msgstr "Freskatu"
 
 #: templates/acme/index.html:86 templates/aptmirror/index.html:116
 #: templates/aptrepos/index.html:231 templates/bcachefs/index.html:290
 #: templates/borgbackup/index.html:288 templates/clamav/index.html:103
-#: templates/cloudsync/index.html:138 templates/compose/index.html:896
+#: templates/cloudsync/index.html:138 templates/compose/index.html:901
 #: templates/cpupower/index.html:55 templates/diskbench/index.html:39
 #: templates/fail2ban/index.html:71 templates/features/index.html:71
-#: templates/features/missing.html:41 templates/filebrowser/index.html:457
-#: templates/filesystems/index.html:297 templates/iperf3/index.html:73
+#: templates/features/missing.html:41 templates/filebrowser/index.html:448
+#: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
 #: templates/kvm/index.html:1252 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
-#: templates/mergerfs/index.html:202 templates/microvm/index.html:343
+#: templates/mergerfs/index.html:203 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:59 templates/remotemount/index.html:109
 #: templates/restic/index.html:295 templates/rsnapshot/index.html:93
 #: templates/s3/index.html:78 templates/samba/index.html:158
-#: templates/scripts/index.html:376 templates/settings/index.html:551
+#: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/spindown/index.html:56 templates/ssh/index.html:60
 #: templates/sysbackup/index.html:156 templates/tftp/index.html:32
@@ -9170,7 +9208,7 @@ msgstr "Ispiluak"
 #: templates/kvm/index.html:597 templates/kvm/index.html:624
 #: templates/minidlna/index.html:41 templates/network/index.html:120
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
-#: templates/systems/index.html:55 templates/users/index.html:264
+#: templates/systems/index.html:55 templates/users/index.html:259
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
 #: templates/zfs/index.html:70 templates/zfs/index.html:77
 #: templates/zfs/index.html:84 templates/zfs/index.html:220
@@ -9189,7 +9227,7 @@ msgstr "Gehitu"
 #: templates/dashboard.html:125 templates/ddns/index.html:19
 #: templates/ddns/index.html:25 templates/ddns/index.html:31
 #: templates/fail2ban/index.html:47 templates/filebrowser/index.html:70
-#: templates/firewall/index.html:65 templates/firewall/index.html:83
+#: templates/firewall/index.html:68 templates/firewall/index.html:86
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/lvm/index.html:23
 #: templates/lvm/index.html:36 templates/mergerfs/index.html:22
@@ -9211,16 +9249,16 @@ msgstr "Gehitu"
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:147 templates/samba/index.html:29
 #: templates/samba/index.html:103 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:155
-#: templates/scripts/index.html:389 templates/settings/index.html:251
+#: templates/scripts/index.html:106 templates/scripts/index.html:148
+#: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
 #: templates/snapraid/index.html:117 templates/systems/index.html:21
 #: templates/systems/index.html:30 templates/systems/index.html:66
 #: templates/tempmon/index.html:79 templates/tgt/index.html:17
 #: templates/tgt/index.html:33 templates/usbbackup/index.html:19
-#: templates/usbbackup/index.html:44 templates/users/index.html:142
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123 templates/zfs/index.html:51
+#: templates/usbbackup/index.html:44 templates/users/index.html:137
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116 templates/zfs/index.html:51
 #: templates/zfs/index.html:130 templates/zfs/index.html:263
 msgid "Name"
 msgstr "Izena"
@@ -9262,7 +9300,7 @@ msgstr "Tamaina"
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
 #: templates/powersched/index.html:31 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
-#: templates/rsync/index.html:28 templates/scripts/index.html:107
+#: templates/rsync/index.html:28 templates/scripts/index.html:106
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 msgid "Schedule"
@@ -9390,11 +9428,11 @@ msgstr "Antolaketa (cron, hutsik = eskuz bakarrik)"
 #: templates/btrfs/index.html:70 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:120
-#: templates/compose/index.html:274 templates/compose/index.html:874
+#: templates/compose/index.html:274 templates/compose/index.html:879
 #: templates/kvm/index.html:1022 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:264
-#: templates/rsync/index.html:122 templates/scripts/index.html:358
+#: templates/rsync/index.html:122 templates/scripts/index.html:347
 #: templates/usbbackup/index.html:61 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 #: templates/zfs/index.html:400
@@ -9404,7 +9442,7 @@ msgstr "Jakinarazi"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
 #: templates/cloudsync/index.html:122 templates/microvm/index.html:315
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "When it fails"
 msgstr "Huts egiten duenean"
@@ -9417,11 +9455,11 @@ msgstr "Eguneraketa bakoitzaren ondoren"
 #: templates/btrfs/index.html:224 templates/clamav/index.html:91
 #: templates/cloudsync/index.html:87 templates/cloudsync/index.html:126
 #: templates/ddns/index.html:49 templates/iperf3/index.html:58
-#: templates/iscsi/index.html:57 templates/nfs/index.html:179
+#: templates/iscsi/index.html:57 templates/nfs/index.html:171
 #: templates/powersched/index.html:47 templates/proxy/index.html:98
 #: templates/rsync/index.html:128 templates/rsync/index.html:148
 #: templates/s3/index.html:67 templates/samba/index.html:108
-#: templates/scripts/index.html:399 templates/sysbackup/index.html:42
+#: templates/scripts/index.html:388 templates/sysbackup/index.html:42
 #: templates/usbbackup/index.html:64 templates/zfs/index.html:403
 msgid "Comment"
 msgstr "Iruzkina"
@@ -9441,21 +9479,21 @@ msgstr "Antolatutako eguneraketak"
 #: templates/btrfs/index.html:107 templates/btrfs/index.html:155
 #: templates/btrfs/index.html:172 templates/btrfs/index.html:227
 #: templates/cloudsync/index.html:89 templates/cloudsync/index.html:129
-#: templates/compose/index.html:424 templates/compose/index.html:456
-#: templates/compose/index.html:490 templates/compose/index.html:522
-#: templates/compose/index.html:547 templates/compose/index.html:607
-#: templates/compose/index.html:677 templates/compose/index.html:711
-#: templates/compose/index.html:745 templates/compose/index.html:775
-#: templates/compose/index.html:818 templates/compose/index.html:886
+#: templates/compose/index.html:429 templates/compose/index.html:461
+#: templates/compose/index.html:495 templates/compose/index.html:527
+#: templates/compose/index.html:552 templates/compose/index.html:612
+#: templates/compose/index.html:682 templates/compose/index.html:716
+#: templates/compose/index.html:750 templates/compose/index.html:780
+#: templates/compose/index.html:823 templates/compose/index.html:891
 #: templates/confighistory/index.html:102 templates/db_editor.html:98
 #: templates/ddns/index.html:52 templates/fail2ban/index.html:62
-#: templates/features/index.html:61 templates/filebrowser/index.html:329
-#: templates/filebrowser/index.html:351 templates/filebrowser/index.html:368
-#: templates/filebrowser/index.html:439 templates/filebrowser/index.html:509
-#: templates/filebrowser/index.html:531 templates/filesystems/index.html:93
-#: templates/filesystems/index.html:137 templates/filesystems/index.html:179
-#: templates/filesystems/index.html:224 templates/filesystems/index.html:251
-#: templates/filesystems/index.html:285 templates/firewall/index.html:93
+#: templates/features/index.html:61 templates/filebrowser/index.html:320
+#: templates/filebrowser/index.html:342 templates/filebrowser/index.html:359
+#: templates/filebrowser/index.html:430 templates/filebrowser/index.html:500
+#: templates/filebrowser/index.html:522 templates/filesystems/index.html:98
+#: templates/filesystems/index.html:143 templates/filesystems/index.html:185
+#: templates/filesystems/index.html:230 templates/filesystems/index.html:257
+#: templates/filesystems/index.html:291 templates/firewall/index.html:96
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:398
@@ -9466,16 +9504,16 @@ msgstr "Antolatutako eguneraketak"
 #: templates/kvm/index.html:1067 templates/kvm/index.html:1086
 #: templates/kvm/index.html:1158 templates/kvm/index.html:1225
 #: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
+#: templates/mdadm/index.html:41 templates/mergerfs/index.html:143
+#: templates/mergerfs/index.html:166 templates/mergerfs/index.html:193
 #: templates/microvm/index.html:141 templates/microvm/index.html:167
 #: templates/microvm/index.html:196 templates/microvm/index.html:219
 #: templates/microvm/index.html:235 templates/microvm/index.html:279
 #: templates/microvm/index.html:296 templates/microvm/index.html:320
 #: templates/network/index.html:181 templates/network/index.html:197
 #: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:190 templates/nfs/index.html:208
-#: templates/nfs/index.html:247 templates/notifications/index.html:178
+#: templates/nfs/index.html:182 templates/nfs/index.html:200
+#: templates/nfs/index.html:239 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
 #: templates/powersched/index.html:50 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
@@ -9483,8 +9521,8 @@ msgstr "Antolatutako eguneraketak"
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:134
 #: templates/rsync/index.html:177 templates/rsync/index.html:194
 #: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:269
-#: templates/scripts/index.html:366 templates/scripts/index.html:405
+#: templates/samba/index.html:148 templates/scripts/index.html:258
+#: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
 #: templates/snapraid/index.html:271 templates/spindown/index.html:47
@@ -9493,10 +9531,10 @@ msgstr "Antolatutako eguneraketak"
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
 #: templates/updates/index.html:395 templates/usbbackup/index.html:67
-#: templates/users/index.html:148 templates/users/index.html:203
-#: templates/users/index.html:227 templates/users/index.html:247
-#: templates/users/index.html:288 templates/wireguard/index.html:225
-#: templates/wireguard/index.html:286 templates/wireguard/index.html:348
+#: templates/users/index.html:143 templates/users/index.html:198
+#: templates/users/index.html:222 templates/users/index.html:242
+#: templates/users/index.html:283 templates/wireguard/index.html:218
+#: templates/wireguard/index.html:279 templates/wireguard/index.html:341
 #: templates/zfs/index.html:159 templates/zfs/index.html:219
 #: templates/zfs/index.html:233 templates/zfs/index.html:249
 #: templates/zfs/index.html:294 templates/zfs/index.html:358
@@ -9517,11 +9555,11 @@ msgid "On each machine that should use it, run as root:"
 msgstr "Erabili behar duen makina bakoitzean, erro gisa exekutatu:"
 
 #: templates/aptmirror/index.html:98 templates/cloudsync/index.html:104
-#: templates/filebrowser/index.html:346 templates/filebrowser/index.html:352
-#: templates/iscsi/index.html:20 templates/nvidia/index.html:65
-#: templates/rsync/index.html:94 templates/settings/index.html:220
-#: templates/settings/index.html:244 templates/updates/index.html:407
-#: templates/usbbackup/index.html:48
+#: templates/filebrowser/index.html:326 templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:343 templates/iscsi/index.html:20
+#: templates/nvidia/index.html:65 templates/rsync/index.html:94
+#: templates/settings/index.html:220 templates/settings/index.html:244
+#: templates/updates/index.html:407 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Kopiatu"
 
@@ -9578,7 +9616,7 @@ msgstr "Aldaketa bakoitza gorde aurretik egiaztatuko da, irakurri ezin den guzti
 msgid "Which repository a package comes from"
 msgstr "Pakete bat zein biltegitatik dator"
 
-#: templates/aptrepos/index.html:37 templates/firewall/index.html:63
+#: templates/aptrepos/index.html:37 templates/firewall/index.html:66
 msgid "Add rule"
 msgstr "Gehitu araua"
 
@@ -9617,7 +9655,7 @@ msgstr "Biltegia"
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Address"
 msgstr "Helbidea"
 
@@ -9629,7 +9667,7 @@ msgstr "Lehentasuna"
 #: templates/aptrepos/index.html:56 templates/bcachefs/index.html:33
 #: templates/btrfs/index.html:29 templates/compose/index.html:167
 #: templates/compose/index.html:249 templates/compose/index.html:261
-#: templates/compose/index.html:376 templates/compose/index.html:439
+#: templates/compose/index.html:376 templates/compose/index.html:444
 #: templates/confighistory/index.html:89 templates/ddns/index.html:20
 #: templates/diskbench/index.html:34 templates/errors/index.html:38
 #: templates/features/index.html:49 templates/hardware/index.html:31
@@ -9640,12 +9678,12 @@ msgstr "Lehentasuna"
 #: templates/mdadm/index.html:25 templates/powersched/index.html:25
 #: templates/processes/index.html:57 templates/processes/index.html:92
 #: templates/processes/index.html:115 templates/processes/index.html:124
-#: templates/remotemount/index.html:25 templates/scripts/index.html:156
+#: templates/remotemount/index.html:25 templates/scripts/index.html:149
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/spindown/index.html:13
 #: templates/sysbackup/index.html:122 templates/tempmon/index.html:55
 #: templates/updates/index.html:184 templates/updates/index.html:364
-#: templates/users/index.html:130 templates/wireguard/index.html:125
+#: templates/users/index.html:125 templates/wireguard/index.html:118
 #: templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Kargatzen…"
@@ -9655,7 +9693,7 @@ msgstr "Kargatzen…"
 msgid "Changes"
 msgstr "Aldaketak"
 
-#: templates/aptrepos/index.html:66 templates/firewall/index.html:74
+#: templates/aptrepos/index.html:66 templates/firewall/index.html:77
 #: templates/notifications/index.html:154 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "When"
@@ -9822,7 +9860,7 @@ msgstr "Helbide berria"
 msgid "Change"
 msgstr "Aldatu"
 
-#: templates/aptrepos/index.html:179 templates/firewall/index.html:80
+#: templates/aptrepos/index.html:179 templates/firewall/index.html:83
 msgid "Rule"
 msgstr "Erregela"
 
@@ -9992,7 +10030,7 @@ msgstr "Administratzailea"
 
 #: templates/base.html:457 templates/borgbackup/index.html:97
 #: templates/btrfs/index.html:198 templates/cloudsync/index.html:63
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/nut/index.html:29 templates/processes/index.html:66
 #: templates/processes/index.html:81 templates/processes/index.html:123
 #: templates/rsync/index.html:63 templates/s3/index.html:58
@@ -10074,8 +10112,8 @@ msgid "About ThothNAS"
 msgstr "ThothNAS-i buruz"
 
 #: templates/base.html:537 templates/base.html:577
-#: templates/compose/index.html:581 templates/filebrowser/index.html:385
-#: templates/filebrowser/index.html:486 templates/scripts/index.html:300
+#: templates/compose/index.html:586 templates/filebrowser/index.html:376
+#: templates/filebrowser/index.html:477 templates/scripts/index.html:289
 #: templates/zfs/index.html:175
 msgid "Close"
 msgstr "Itxi"
@@ -10189,10 +10227,10 @@ msgstr "Hazi"
 msgid "Device"
 msgstr "Gailua"
 
-#: templates/bcachefs/index.html:48 templates/compose/index.html:735
-#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:402
+#: templates/bcachefs/index.html:48 templates/compose/index.html:740
+#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:393
 #: templates/lvm/index.html:36 templates/tempmon/index.html:80
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "Group"
 msgstr "Taldea"
 
@@ -10300,7 +10338,7 @@ msgstr "Sortu bcachefs fitxategi-sistema"
 msgid "Everything on the chosen devices is erased."
 msgstr "Aukeratutako gailuetako guztia ezabatzen da."
 
-#: templates/bcachefs/index.html:131 templates/filesystems/index.html:269
+#: templates/bcachefs/index.html:131 templates/filesystems/index.html:275
 #: templates/luks/index.html:28 templates/sysbackup/index.html:144
 msgid "Label"
 msgstr "Etiketa"
@@ -10341,7 +10379,7 @@ msgstr "Adibidez: idatzi eta gorde SSD talde batean, eraman datuak HDD talde bat
 msgid "Compression"
 msgstr "Konpresioa"
 
-#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:410
+#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:401
 msgid "Checksum"
 msgstr "Checksum"
 
@@ -10397,10 +10435,10 @@ msgstr "eta botan"
 msgid "Erase and create"
 msgstr "Ezabatu eta sortu"
 
-#: templates/bcachefs/index.html:191 templates/filesystems/index.html:172
-#: templates/filesystems/index.html:218 templates/mergerfs/index.html:132
+#: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
+#: templates/filesystems/index.html:224 templates/mergerfs/index.html:133
 #: templates/microvm/index.html:44 templates/network/index.html:57
-#: templates/nfs/index.html:68 templates/nfs/index.html:232
+#: templates/nfs/index.html:64 templates/nfs/index.html:224
 #: templates/remotemount/index.html:88
 msgid "Options"
 msgstr "Aukerak"
@@ -10449,7 +10487,7 @@ msgstr "Itxaron falta diren gailuen (s) zain"
 msgid "Changes apply straight away; existing data is moved to match in the background."
 msgstr "Aldaketak berehala aplikatzen dira; lehendik dauden datuak atzeko planoan bat etortzeko aldatzen dira."
 
-#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:408
+#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:399
 #: templates/kvm/index.html:444 templates/kvm/index.html:1087
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
@@ -10484,15 +10522,15 @@ msgid "In folder"
 msgstr "Karpetan"
 
 #: templates/bcachefs/index.html:247 templates/btrfs/index.html:173
-#: templates/compose/index.html:457 templates/compose/index.html:491
-#: templates/compose/index.html:523 templates/compose/index.html:566
-#: templates/compose/index.html:678 templates/compose/index.html:712
-#: templates/compose/index.html:746 templates/filebrowser/index.html:510
+#: templates/compose/index.html:462 templates/compose/index.html:496
+#: templates/compose/index.html:528 templates/compose/index.html:571
+#: templates/compose/index.html:683 templates/compose/index.html:717
+#: templates/compose/index.html:751 templates/filebrowser/index.html:501
 #: templates/kvm/index.html:399 templates/kvm/index.html:682
 #: templates/kvm/index.html:805 templates/kvm/index.html:879
 #: templates/kvm/index.html:927 templates/kvm/index.html:1226
 #: templates/kvm/index.html:1242 templates/tgt/index.html:77
-#: templates/users/index.html:289 templates/zfs/index.html:160
+#: templates/users/index.html:284 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
 msgstr "Sortu"
@@ -10500,7 +10538,7 @@ msgstr "Sortu"
 #: templates/bcachefs/index.html:256 templates/btrfs/index.html:181
 #: templates/cloudsync/index.html:98 templates/restic/index.html:212
 #: templates/rsnapshot/index.html:55 templates/rsync/index.html:89
-#: templates/scripts/index.html:172 templates/usbbackup/index.html:41
+#: templates/scripts/index.html:165 templates/usbbackup/index.html:41
 #: templates/zfs/index.html:367
 msgid "Job"
 msgstr "Lana"
@@ -10577,21 +10615,21 @@ msgstr "beti"
 #: templates/bcachefs/index.html:279 templates/borgbackup/index.html:210
 #: templates/btrfs/index.html:225 templates/clamav/index.html:18
 #: templates/cloudsync/index.html:127 templates/compose/index.html:274
-#: templates/compose/index.html:883 templates/fail2ban/index.html:10
-#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:437
-#: templates/firewall/index.html:91 templates/iperf3/index.html:61
+#: templates/compose/index.html:888 templates/fail2ban/index.html:10
+#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:428
+#: templates/firewall/index.html:94 templates/iperf3/index.html:61
 #: templates/kvm/index.html:173 templates/kvm/index.html:1035
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:50
-#: templates/nfs/index.html:185 templates/nut/index.html:10
+#: templates/nfs/index.html:177 templates/nut/index.html:10
 #: templates/nvmet/index.html:56 templates/powersched/index.html:48
 #: templates/proxy/index.html:99 templates/restic/index.html:80
 #: templates/restic/index.html:165 templates/restic/index.html:263
 #: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
 #: templates/rsync/index.html:130 templates/rsync/index.html:169
 #: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:121 templates/scripts/index.html:365
-#: templates/scripts/index.html:402 templates/sftp/index.html:10
+#: templates/scripts/index.html:120 templates/scripts/index.html:354
+#: templates/scripts/index.html:391 templates/sftp/index.html:10
 #: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
 #: templates/tftp/index.html:9 templates/tgt/index.html:55
 #: templates/zfs/index.html:404
@@ -10611,7 +10649,7 @@ msgstr "Artxiboak"
 msgid "Serve"
 msgstr "zerbitzatu"
 
-#: templates/borgbackup/index.html:28 templates/compose/index.html:105
+#: templates/borgbackup/index.html:28 templates/compose/index.html:107
 #: templates/services/index.html:28 templates/zfs/index.html:29
 msgid "Logs"
 msgstr "Erregistroak"
@@ -10682,7 +10720,7 @@ msgstr "Nor gisa sartzen da"
 #: templates/borgbackup/index.html:230 templates/borgbackup/index.html:257
 #: templates/clamav/index.html:55 templates/clamav/index.html:82
 #: templates/cloudsync/index.html:76 templates/diskbench/index.html:14
-#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:158
+#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:159
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:150 templates/samba/index.html:29
@@ -10797,7 +10835,7 @@ msgstr "%% libre hau duten segmentuak bakarrik."
 
 #: templates/borgbackup/index.html:137 templates/borgbackup/index.html:212
 #: templates/borgbackup/index.html:277 templates/cloudsync/index.html:122
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:62
 msgid "After every run"
 msgstr "Korrika egin ondoren"
@@ -10836,7 +10874,7 @@ msgid "/srv/data/documents"
 msgstr "/srv/data/documents"
 
 #: templates/borgbackup/index.html:164 templates/filebrowser/index.html:241
-#: templates/mergerfs/index.html:108 templates/restic/index.html:222
+#: templates/mergerfs/index.html:109 templates/restic/index.html:222
 msgid "Add a folder"
 msgstr "Gehitu karpeta bat"
 
@@ -11176,7 +11214,7 @@ msgstr "Gelditu egiaztapena"
 msgid "Start scrub"
 msgstr "Hasi egiaztapena"
 
-#: templates/btrfs/index.html:149 templates/mergerfs/index.html:103
+#: templates/btrfs/index.html:149 templates/mergerfs/index.html:104
 msgid "Add a disk"
 msgstr "Gehitu diskoa"
 
@@ -11213,7 +11251,7 @@ msgid "Into the folder"
 msgstr "Karpetara"
 
 #: templates/btrfs/index.html:197 templates/kvm/index.html:861
-#: templates/nfs/index.html:68 templates/proxy/index.html:55
+#: templates/nfs/index.html:64 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:379
 msgid "Host"
 msgstr "Ostalaria"
@@ -11310,7 +11348,7 @@ msgstr "Eskaneatu sarbidera"
 msgid "Files in these folders are scanned when they are opened or saved."
 msgstr "Karpeta honetako fitxategiak eskaneatu egiten dira irekitzen edo gordetzen direnean."
 
-#: templates/clamav/index.html:79 templates/compose/index.html:539
+#: templates/clamav/index.html:79 templates/compose/index.html:544
 msgid "Scan"
 msgstr "Eskaneatu"
 
@@ -11468,8 +11506,8 @@ msgid "Dockerfiles"
 msgstr "Dockerfiles"
 
 #: templates/compose/index.html:65 templates/fail2ban/index.html:50
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:85 templates/nvmet/index.html:18
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:88 templates/nvmet/index.html:18
 #: templates/nvmet/index.html:22
 msgid "Ports"
 msgstr "Atakak"
@@ -11524,37 +11562,48 @@ msgstr "Ez dago iragazkiarekin bat datorren stackik."
 msgid "Up -d"
 msgstr "Up -d"
 
-#: templates/compose/index.html:101 templates/wireguard/index.html:43
-msgid "Down"
-msgstr "Behera"
+#: templates/compose/index.html:100 templates/filebrowser/index.html:36
+#: templates/wireguard/index.html:40
+msgid "Up"
+msgstr "Gora"
 
-#: templates/compose/index.html:102 templates/mergerfs/index.html:63
-#: templates/nfs/index.html:12
-msgid "Restart"
-msgstr "Berrabiarazi"
-
-#: templates/compose/index.html:103
+#: templates/compose/index.html:101
 msgid "Update (pull + up)"
 msgstr "Eguneratu (pull + up)"
 
-#: templates/compose/index.html:104
+#: templates/compose/index.html:101 templates/compose/index.html:867
+msgid "Update"
+msgstr "Eguneratu"
+
+#: templates/compose/index.html:102
 msgid "Edit files"
 msgstr "Editatu fitxategiak"
 
-#: templates/compose/index.html:107 templates/mergerfs/index.html:62
-msgid "More…"
-msgstr "Gehiago…"
+#: templates/compose/index.html:103 templates/mergerfs/index.html:59
+#: templates/scripts/index.html:73 templates/users/index.html:48
+#: templates/wireguard/index.html:42
+msgid "More"
+msgstr "Gehiago"
+
+#: templates/compose/index.html:105 templates/wireguard/index.html:41
+msgid "Down"
+msgstr "Behera"
+
+#: templates/compose/index.html:106 templates/mergerfs/index.html:63
+#: templates/nfs/index.html:12
+msgid "Restart"
+msgstr "Berrabiarazi"
 
 #: templates/compose/index.html:108
 msgid "Pull images"
 msgstr "Deskargatu irudiak"
 
 #: templates/compose/index.html:109 templates/compose/index.html:222
-#: templates/compose/index.html:863
+#: templates/compose/index.html:868
 msgid "Build"
 msgstr "Eraiki"
 
-#: templates/compose/index.html:110 templates/compose/index.html:860
+#: templates/compose/index.html:110 templates/compose/index.html:865
 #: templates/nfs/index.html:11 templates/snapraid/index.html:239
 msgid "Stop"
 msgstr "Gelditu"
@@ -11590,7 +11639,7 @@ msgstr "Inausi geldituak"
 msgid "Click Refresh to load"
 msgstr "Egin klik Freskatu kargatzeko"
 
-#: templates/compose/index.html:153 templates/compose/index.html:861
+#: templates/compose/index.html:153 templates/compose/index.html:866
 msgid "Pull"
 msgstr "Deskargatu"
 
@@ -11615,40 +11664,40 @@ msgstr "Inausi konpilazio-cachea"
 msgid "Registries"
 msgstr "Erregistroak"
 
-#: templates/compose/index.html:165 templates/compose/index.html:776
+#: templates/compose/index.html:165 templates/compose/index.html:781
 msgid "Log in"
 msgstr "Hasi saioa"
 
-#: templates/compose/index.html:178 templates/compose/index.html:617
+#: templates/compose/index.html:178 templates/compose/index.html:622
 #: templates/kvm/index.html:124 templates/kvm/index.html:724
 msgid "New Network"
 msgstr "Sare berria"
 
-#: templates/compose/index.html:193 templates/compose/index.html:687
+#: templates/compose/index.html:193 templates/compose/index.html:692
 #: templates/kvm/index.html:157 templates/kvm/index.html:888
 msgid "New Volume"
 msgstr "Bolumen berria"
 
-#: templates/compose/index.html:194 templates/compose/index.html:721
+#: templates/compose/index.html:194 templates/compose/index.html:726
 msgid "Create host directory"
 msgstr "Sortu ostalariaren direktorioa"
 
 #: templates/compose/index.html:208 templates/scripts/index.html:20
-#: templates/scripts/index.html:301
+#: templates/scripts/index.html:290
 msgid "Import"
 msgstr "Inportatu"
 
-#: templates/compose/index.html:209 templates/compose/index.html:785
+#: templates/compose/index.html:209 templates/compose/index.html:790
 msgid "New Dockerfile"
 msgstr "Dockerfile berria"
 
-#: templates/compose/index.html:214 templates/compose/index.html:419
-#: templates/compose/index.html:451 templates/compose/index.html:485
-#: templates/compose/index.html:796 templates/nut/index.html:18
+#: templates/compose/index.html:214 templates/compose/index.html:424
+#: templates/compose/index.html:456 templates/compose/index.html:490
+#: templates/compose/index.html:801 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:65
-#: templates/scripts/index.html:63 templates/scripts/index.html:260
+#: templates/scripts/index.html:63 templates/scripts/index.html:249
 #: templates/settings/index.html:297 templates/updates/index.html:123
-#: templates/updates/index.html:163 templates/users/index.html:145
+#: templates/updates/index.html:163 templates/users/index.html:140
 msgid "Description"
 msgstr "Deskribapena"
 
@@ -11660,20 +11709,20 @@ msgstr "Fitxategi gehigarriak"
 #: templates/compose/index.html:320 templates/filebrowser/index.html:74
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/mergerfs/index.html:22
-#: templates/nfs/index.html:68 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:172
-#: templates/scripts/index.html:226 templates/services/index.html:47
-#: templates/users/index.html:31 templates/users/index.html:86
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123
+#: templates/nfs/index.html:64 templates/scripts/index.html:63
+#: templates/scripts/index.html:106 templates/scripts/index.html:165
+#: templates/scripts/index.html:215 templates/services/index.html:47
+#: templates/users/index.html:31 templates/users/index.html:83
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116
 msgid "Actions"
 msgstr "Ekintzak"
 
 #: templates/compose/index.html:223 templates/compose/index.html:286
-#: templates/kvm/index.html:186 templates/mergerfs/index.html:58
-#: templates/nfs/index.html:56 templates/nfs/index.html:75
-#: templates/scripts/index.html:74 templates/scripts/index.html:130
-#: templates/users/index.html:46
+#: templates/compose/index.html:327 templates/kvm/index.html:186
+#: templates/mergerfs/index.html:58 templates/nfs/index.html:56
+#: templates/nfs/index.html:71 templates/scripts/index.html:72
+#: templates/scripts/index.html:127 templates/users/index.html:46
 msgid "Edit"
 msgstr "Editatu"
 
@@ -11689,8 +11738,8 @@ msgstr "Argitaratutako atakak"
 msgid "Find free ports from"
 msgstr "Bilatu portu libreak hemendik"
 
-#: templates/compose/index.html:244 templates/filesystems/index.html:157
-#: templates/filesystems/index.html:199
+#: templates/compose/index.html:244 templates/filesystems/index.html:163
+#: templates/filesystems/index.html:205
 msgid "Find"
 msgstr "Bilatu"
 
@@ -11703,12 +11752,12 @@ msgid "Backs up the stack directory and every bind-mounted host path (rsync) to 
 msgstr "Stack-aren karpeta eta bind bidez muntatutako ostalariko bide guztiak (rsync) Ezarpenetan zehaztutako babeskopien karpetara kopiatzen ditu. Tamaina-muga baino handiagoak diren bideak saltatu egiten dira. Martxan dauden stack-ak gelditu egiten dira babeskopian."
 
 #: templates/compose/index.html:269 templates/scripts/index.html:29
-#: templates/scripts/index.html:101
+#: templates/scripts/index.html:100
 msgid "Scheduled Jobs"
 msgstr "Antolatutako lanak"
 
-#: templates/compose/index.html:270 templates/compose/index.html:828
-#: templates/kvm/index.html:169 templates/scripts/index.html:103
+#: templates/compose/index.html:270 templates/compose/index.html:833
+#: templates/kvm/index.html:169 templates/scripts/index.html:102
 msgid "Add Job"
 msgstr "Gehitu lana"
 
@@ -11718,7 +11767,7 @@ msgid "except %(exclude)s"
 msgstr "%(exclude)s izan ezik"
 
 #: templates/compose/index.html:285 templates/kvm/index.html:185
-#: templates/scripts/index.html:127 templates/updates/index.html:268
+#: templates/scripts/index.html:126 templates/updates/index.html:268
 msgid "Run now"
 msgstr "Exekutatu orain"
 
@@ -11742,7 +11791,7 @@ msgstr "Gehitu aldagaia"
 msgid "Available for <code>${VAR}</code> interpolation in every stack (passed with <code>--env-file</code> before the stack's own env file)."
 msgstr "<code>${VAR}</code> ordezteko erabilgarri stack guztietan (<code>--env-file</code> bidez ematen da, stack-aren env fitxategiaren aurretik)."
 
-#: templates/compose/index.html:320 templates/compose/index.html:602
+#: templates/compose/index.html:320 templates/compose/index.html:607
 #: templates/zfs/index.html:247
 msgid "Value"
 msgstr "Balioa"
@@ -11791,283 +11840,287 @@ msgstr "Docker daemon-a"
 msgid "Docker storage (data-root)"
 msgstr "Docker biltegia (datu-root)"
 
-#: templates/compose/index.html:383
+#: templates/compose/index.html:382
+msgid "containerd storage"
+msgstr "containerd zerbitzuaren biltegiratzea"
+
+#: templates/compose/index.html:384
+msgid "Newer Docker installs keep images and containers here. Use a folder on a disk formatted as ext4, XFS, Btrfs or ZFS, not on a MergerFS pool or a network share. What's there now is copied to the new folder, and containerd waits for its disk when the NAS starts."
+msgstr "Docker instalazio berriagoek hemen gordetzen dituzte irudiak eta edukiontziak. Erabili ext4, XFS, Btrfs edo ZFS gisa formateatutako disko bateko karpeta, ez MergerFS multzo bat edo sareko partekatze bat. Orain dagoena karpeta berrira kopiatzen da, eta containerd bere diskoaren zain egoten da NASa abiaraztean."
+
+#: templates/compose/index.html:388
 msgid "Container log max size (MB, 0 = unlimited)"
 msgstr "Edukiontziaren gehienezko tamaina (MB, 0 = mugagabea)"
 
-#: templates/compose/index.html:387
+#: templates/compose/index.html:392
 msgid "Live restore"
 msgstr "Bizirautea"
 
-#: templates/compose/index.html:391
+#: templates/compose/index.html:396
 msgid "Save &amp; apply (restarts docker)"
 msgstr "Gorde &amp; aplikazioa (berriro abiarazten du dockerra)"
 
-#: templates/compose/index.html:392
+#: templates/compose/index.html:397
 msgid "Restart docker"
 msgstr "Berrabiarazi docker-a"
 
-#: templates/compose/index.html:394
+#: templates/compose/index.html:399
 msgid "Changing data-root does not move existing images or volumes."
 msgstr "Datu-erroak aldatzeak ez ditu existitzen diren irudiak edo bolumenak mugitzen."
 
-#: templates/compose/index.html:405
+#: templates/compose/index.html:410
 msgid "Add Stack"
 msgstr "Gehitu stack-a"
 
-#: templates/compose/index.html:411
+#: templates/compose/index.html:416
 msgid "Stack Name *"
 msgstr "Stack-aren izena *"
 
-#: templates/compose/index.html:415
+#: templates/compose/index.html:420
 msgid "Directory (contains the compose file) *"
 msgstr "Direktorioa (konposaketa-fitxategia du) *"
 
-#: templates/compose/index.html:434
+#: templates/compose/index.html:439
 msgid "New stack from example"
 msgstr "Stack berria adibide batetik"
 
-#: templates/compose/index.html:438
+#: templates/compose/index.html:443
 msgid "Search examples…"
 msgstr "Bilatu adibideak…"
 
-#: templates/compose/index.html:442 templates/compose/index.html:476
-#: templates/compose/index.html:510
+#: templates/compose/index.html:447 templates/compose/index.html:481
+#: templates/compose/index.html:515
 msgid "Stack name *"
 msgstr "Stack-aren izena *"
 
-#: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:846
+#: templates/compose/index.html:451 templates/compose/index.html:485
+#: templates/compose/index.html:520 templates/kvm/index.html:846
 msgid "Directory"
 msgstr "Direktorioa"
 
-#: templates/compose/index.html:466
+#: templates/compose/index.html:471
 msgid "New stack from URL"
 msgstr "Stack berria URL batetik"
 
-#: templates/compose/index.html:471
+#: templates/compose/index.html:476
 msgid "Raw compose file URL *"
 msgstr "Konposaketa gordina URL fitxategia *"
 
-#: templates/compose/index.html:500
+#: templates/compose/index.html:505
 msgid "New stack from container"
 msgstr "Stack berria edukiontzi batetik"
 
-#: templates/compose/index.html:506
+#: templates/compose/index.html:511
 msgid "Container"
 msgstr "Edukiontzia"
 
-#: templates/compose/index.html:518
+#: templates/compose/index.html:523
 msgid "Generated compose file (editable)"
 msgstr "Sortutako konposaketa-fitxategia (editagarria)"
 
-#: templates/compose/index.html:532
+#: templates/compose/index.html:537
 msgid "Import existing stacks"
 msgstr "Inportatu lehendik dauden stack-ak"
 
-#: templates/compose/index.html:543
+#: templates/compose/index.html:548
 msgid "Copy each folder into <span class=\"mono\" id=\"import-copy-dest\"></span> (the original is left as it is)"
 msgstr "Kopiatu karpeta bakoitza <span class=\"mono\" id=\"import-copy-dest\"> </span>-n (jatorrizkoa den moduan geratzen da)"
 
-#: templates/compose/index.html:548 templates/nfs/index.html:209
+#: templates/compose/index.html:553 templates/nfs/index.html:201
 msgid "Import selected"
 msgstr "Inportatu hautatutakoa"
 
-#: templates/compose/index.html:557
+#: templates/compose/index.html:562
 msgid "Edit stack"
 msgstr "Editatu stack-a"
 
-#: templates/compose/index.html:565
+#: templates/compose/index.html:570
 msgid "new file name"
 msgstr "fitxategi-izen berria"
 
-#: templates/compose/index.html:568
+#: templates/compose/index.html:573
 msgid "Quick add: <a href=\"#\" onclick=\"openStackFile('.env');return false\">.env</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">override</a>"
 msgstr "Gehitu azkar: <a href=\"#\" onclick=\"openStackFile('.env');return false\"> .env </a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\"> gainidaztea </a>"
 
-#: templates/compose/index.html:578
+#: templates/compose/index.html:583
 msgid "Delete file"
 msgstr "Ezabatu fitxategia"
 
-#: templates/compose/index.html:580
+#: templates/compose/index.html:585
 msgid "Validate"
 msgstr "Balidatu"
 
-#: templates/compose/index.html:583
+#: templates/compose/index.html:588
 msgid "Save &amp; up"
 msgstr "Gorde &amp;"
 
-#: templates/compose/index.html:592
+#: templates/compose/index.html:597
 msgid "Add Environment Variable"
 msgstr "Gehitu ingurune-aldagaia"
 
-#: templates/compose/index.html:598 templates/compose/index.html:623
-#: templates/compose/index.html:693 templates/compose/index.html:835
+#: templates/compose/index.html:603 templates/compose/index.html:628
+#: templates/compose/index.html:698 templates/compose/index.html:840
 #: templates/kvm/index.html:271 templates/kvm/index.html:730
 #: templates/kvm/index.html:840 templates/kvm/index.html:897
-#: templates/kvm/index.html:1174 templates/mergerfs/index.html:94
-#: templates/scripts/index.html:247 templates/wireguard/index.html:153
-#: templates/wireguard/index.html:241
+#: templates/kvm/index.html:1174 templates/mergerfs/index.html:95
+#: templates/scripts/index.html:236 templates/wireguard/index.html:146
+#: templates/wireguard/index.html:234
 msgid "Name *"
 msgstr "Izena *"
 
-#: templates/compose/index.html:627 templates/compose/index.html:697
+#: templates/compose/index.html:632 templates/compose/index.html:702
 #: templates/kvm/index.html:617 templates/nvidia/index.html:24
 #: templates/nvidia/index.html:48
 msgid "Driver"
 msgstr "Kontrolatzailea"
 
-#: templates/compose/index.html:635
+#: templates/compose/index.html:640
 msgid "Parent interface"
 msgstr "Guraso interfazea"
 
-#: templates/compose/index.html:639 templates/compose/index.html:739
-#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:403
+#: templates/compose/index.html:644 templates/compose/index.html:744
+#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:394
 #: templates/kvm/index.html:173 templates/kvm/index.html:756
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "Modua"
 
-#: templates/compose/index.html:645 templates/microvm/index.html:159
+#: templates/compose/index.html:650 templates/microvm/index.html:159
 msgid "Subnet"
 msgstr "Azpisarea"
 
-#: templates/compose/index.html:649
+#: templates/compose/index.html:654
 msgid "Gateway"
 msgstr "Atebidea"
 
-#: templates/compose/index.html:655
+#: templates/compose/index.html:660
 msgid "IP range"
 msgstr "IP barrutia"
 
-#: templates/compose/index.html:659
+#: templates/compose/index.html:664
 msgid "Aux addresses (host=ip, comma separated)"
 msgstr "Aux helbideak (host=ip, komaz bereiztuta)"
 
-#: templates/compose/index.html:663
+#: templates/compose/index.html:668
 msgid "Enable IPv6"
 msgstr "Gaitu IPv6"
 
-#: templates/compose/index.html:666
+#: templates/compose/index.html:671
 msgid "IPv6 subnet"
 msgstr "IPv6 azpisarea"
 
-#: templates/compose/index.html:670
+#: templates/compose/index.html:675
 msgid "IPv6 gateway"
 msgstr "IPv6 atebidea"
 
-#: templates/compose/index.html:674
+#: templates/compose/index.html:679
 msgid "Internal (no external connectivity)"
 msgstr "Barne-konektagarritasuna (ez dago kanpoko konektibitatearik)"
 
-#: templates/compose/index.html:702
+#: templates/compose/index.html:707
 msgid "Bind to host directory (optional)"
 msgstr "Ostalari-direktorioaren bind-a (aukerakoa)"
 
-#: templates/compose/index.html:706
+#: templates/compose/index.html:711
 msgid "Driver options (key=value, comma separated)"
 msgstr "Kontrolatzailea (key=value, komaz bereizita)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:857
+#: templates/compose/index.html:731 templates/kvm/index.html:857
 msgid "Path *"
 msgstr "Bide-izena *"
 
-#: templates/compose/index.html:731 templates/filebrowser/index.html:401
+#: templates/compose/index.html:736 templates/filebrowser/index.html:392
 #: templates/s3/index.html:47 templates/writecache/index.html:98
 msgid "Owner"
 msgstr "Jabea"
 
-#: templates/compose/index.html:755
+#: templates/compose/index.html:760
 msgid "Registry login"
 msgstr "Erregistroko saioa"
 
-#: templates/compose/index.html:760
+#: templates/compose/index.html:765
 msgid "Server (blank = Docker Hub)"
 msgstr "Zerbitzaria (blank = Docker Hub)"
 
-#: templates/compose/index.html:765 templates/users/index.html:166
+#: templates/compose/index.html:770 templates/users/index.html:161
 msgid "Username *"
 msgstr "Erabiltzaile-izena *"
 
-#: templates/compose/index.html:769
+#: templates/compose/index.html:774
 msgid "Password / token *"
 msgstr "Pasahitza / tokena *"
 
-#: templates/compose/index.html:792
+#: templates/compose/index.html:797
 msgid "Name (image name) *"
 msgstr "Izena (irudiaren izena) *"
 
-#: templates/compose/index.html:801
+#: templates/compose/index.html:806
 msgid "Dockerfile"
 msgstr "Dockerfile"
 
-#: templates/compose/index.html:806
+#: templates/compose/index.html:811
 msgid "Script file name (optional)"
 msgstr "Script fitxategi-izena (aukerakoa)"
 
-#: templates/compose/index.html:811
+#: templates/compose/index.html:816
 msgid "Config file name (optional)"
 msgstr "Konfigurazio-fitxategiaren izena (aukerakoa)"
 
-#: templates/compose/index.html:839
+#: templates/compose/index.html:844
 msgid "Stack"
 msgstr "Stack"
 
-#: templates/compose/index.html:841
+#: templates/compose/index.html:846
 msgid "Filter by name…"
 msgstr "Iragazi izenaren arabera…"
 
-#: templates/compose/index.html:848
+#: templates/compose/index.html:853
 msgid "Name filter (glob, comma separated – * = all enabled stacks)"
 msgstr "Izen-iragazkia (glob, komaz bereizita – * = gaitutako stack guztiak)"
 
-#: templates/compose/index.html:852
+#: templates/compose/index.html:857
 msgid "Leave out (glob, comma separated)"
 msgstr "Irten (glob, komaz bereiztuta)"
 
-#: templates/compose/index.html:857
+#: templates/compose/index.html:862
 msgid "Actions (run in this order per stack; prune runs once at the end)"
 msgstr "Ekintzak (ordena honetan stack bakoitzeko; prune behin exekutatzen da amaieran)"
 
-#: templates/compose/index.html:862
+#: templates/compose/index.html:867
 msgid "Pull, then recreate stacks that are running"
 msgstr "Deskargatu, eta gero sortu berriro martxan dauden stack-ak"
 
-#: templates/compose/index.html:862
-msgid "Update"
-msgstr "Eguneratu"
-
-#: templates/compose/index.html:864
+#: templates/compose/index.html:869
 msgid "Start (up -d)"
 msgstr "Hasi (d-d)"
 
-#: templates/compose/index.html:865
+#: templates/compose/index.html:870
 msgid "Prune images"
 msgstr "Kendu erabili gabeko irudiak"
 
-#: templates/compose/index.html:870
+#: templates/compose/index.html:875
 msgid "Cron schedule (blank = manual)"
 msgstr "Cronren planifikazioa (blank = eskuliburua)"
 
-#: templates/compose/index.html:871
+#: templates/compose/index.html:876
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * 0 edo @weekly"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1025
+#: templates/compose/index.html:882 templates/kvm/index.html:1025
 msgid "On error"
 msgstr "Errorea"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1026
+#: templates/compose/index.html:883 templates/kvm/index.html:1026
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
 msgid "Always"
 msgstr "Beti"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Images built from a Dockerfile here aren't in any registry, so pulling them fails"
 msgstr "Dockerfile batetik eraikitako irudiak ez daude erregistroan, beraz, tiratuz gero, huts egiten du."
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Pull and Update skip images built on this NAS"
 msgstr "Tiratu eta eguneratu NAS honetan eraikitako irudiak"
 
@@ -12136,7 +12189,7 @@ msgstr "Itzali eta ezabatu"
 msgid "Turn off, keep history"
 msgstr "Itzali, historia gorde"
 
-#: templates/connections/index.html:7 templates/nfs/index.html:113
+#: templates/connections/index.html:7 templates/nfs/index.html:105
 #: templates/samba/index.html:49
 msgid "Connected now"
 msgstr "Konektatuta orain"
@@ -12149,12 +12202,12 @@ msgstr "Zerbitzu guztiak"
 msgid "Refresh by itself"
 msgstr "Freskatu bere kabuz"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Using"
 msgstr "Erabiltzen"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Since"
 msgstr "Noiztik"
@@ -12376,7 +12429,7 @@ msgstr "Osoena"
 msgid "Least free"
 msgstr "Gutxienez libre"
 
-#: templates/dashboard.html:124 templates/mergerfs/index.html:185
+#: templates/dashboard.html:124 templates/mergerfs/index.html:186
 msgid "Largest"
 msgstr "Handiena"
 
@@ -12387,7 +12440,7 @@ msgstr "Muntaiak"
 #: templates/dashboard.html:131 templates/dashboard.html:147
 #: templates/dashboard.html:164 templates/dashboard.html:181
 #: templates/dashboard.html:198 templates/dashboard.html:228
-#: templates/dashboard.html:239 templates/scripts/index.html:228
+#: templates/dashboard.html:239 templates/scripts/index.html:217
 msgid "Loading..."
 msgstr "Kargatzen..."
 
@@ -12548,7 +12601,7 @@ msgstr "SQL kontsulta gordina (SELECT bakarrik)"
 msgid "SELECT * FROM borg_repos LIMIT 10"
 msgstr "SELECT * FROM borg_repos LIMIT 10"
 
-#: templates/db_editor.html:46 templates/mergerfs/index.html:193
+#: templates/db_editor.html:46 templates/mergerfs/index.html:194
 #: templates/scripts/index.html:50 templates/scripts/index.html:71
 msgid "Run"
 msgstr "Exekutatu"
@@ -12560,6 +12613,14 @@ msgstr "Hautatu taula"
 #: templates/db_editor.html:59
 msgid "Add Row"
 msgstr "Gehitu errenkada"
+
+#: templates/db_editor.html:69
+msgid "Previous page"
+msgstr "Aurreko orria"
+
+#: templates/db_editor.html:73
+msgid "Next page"
+msgstr "Hurrengo orria"
 
 #: templates/db_editor.html:82
 msgid "Select a table from the left"
@@ -12688,7 +12749,7 @@ msgstr "Kopiatu dena"
 
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:53
-#: templates/scripts/index.html:220 templates/terminal/index.html:104
+#: templates/scripts/index.html:209 templates/terminal/index.html:104
 #: templates/updates/index.html:376
 msgid "Clear"
 msgstr "Garbitu"
@@ -12849,10 +12910,6 @@ msgstr "Estekak"
 msgid "Permissions"
 msgstr "Baimenak"
 
-#: templates/filebrowser/index.html:36 templates/wireguard/index.html:40
-msgid "Up"
-msgstr "Gora"
-
 #: templates/filebrowser/index.html:42 templates/filebrowser/index.html:216
 msgid "What takes up space here"
 msgstr "Hemen lekua hartzen duena"
@@ -12873,12 +12930,12 @@ msgstr "Fitxategi berria"
 msgid "New folder"
 msgstr "Karpeta berria"
 
-#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:498
+#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:489
 msgid "New Folder"
 msgstr "Karpeta berria"
 
 #: templates/filebrowser/index.html:51 templates/filebrowser/index.html:52
-#: templates/filebrowser/index.html:488 templates/iperf3/index.html:54
+#: templates/filebrowser/index.html:479 templates/iperf3/index.html:54
 msgid "Upload"
 msgstr "Igo"
 
@@ -13202,138 +13259,138 @@ msgstr "Hautatu erakutsitako multzo bakoitza"
 msgid "Show more"
 msgstr "Erakutsi gehiago"
 
-#: templates/filebrowser/index.html:316
+#: templates/filebrowser/index.html:307
 msgid "Share <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 msgstr "Partekatu <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:321
+#: templates/filebrowser/index.html:312
 msgid "Expires after (days)"
 msgstr "Iraungitze-data (egunak)"
 
-#: templates/filebrowser/index.html:322
+#: templates/filebrowser/index.html:313
 msgid "0 = never"
 msgstr "0 = inoiz ez"
 
-#: templates/filebrowser/index.html:323
+#: templates/filebrowser/index.html:314
 msgid "Downloads allowed"
 msgstr "Deskargak baimenduta"
 
-#: templates/filebrowser/index.html:324
+#: templates/filebrowser/index.html:315
 msgid "0 = no limit"
 msgstr "0 = mugarik ez"
 
-#: templates/filebrowser/index.html:326
+#: templates/filebrowser/index.html:317
 msgid "Password (optional)"
 msgstr "Pasahitza (aukerakoa)"
 
-#: templates/filebrowser/index.html:327
+#: templates/filebrowser/index.html:318
 msgid "Note for yourself"
 msgstr "Ohar zaitez zeure buruarentzat"
 
-#: templates/filebrowser/index.html:330
+#: templates/filebrowser/index.html:321
 msgid "Create link"
 msgstr "Sortu esteka"
 
-#: templates/filebrowser/index.html:336
+#: templates/filebrowser/index.html:327
 msgid "The share link server is off, so the link won't open yet."
 msgstr "Esteka-zerbitzaria itzalita dago, eta esteka ez da oraindik irekiko."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "Turn it on in the Share links tab."
 msgstr "Piztu Partekatu-ren esteken fitxan."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "An administrator can turn it on."
 msgstr "Administratzaile batek piztu dezake."
 
-#: templates/filebrowser/index.html:349
+#: templates/filebrowser/index.html:340
 msgid "Into folder"
 msgstr "Karpetara"
 
-#: templates/filebrowser/index.html:361 templates/filebrowser/index.html:369
+#: templates/filebrowser/index.html:352 templates/filebrowser/index.html:360
 #: templates/kvm/index.html:664 templates/kvm/index.html:1036
 msgid "Compress"
 msgstr "Konprimatu"
 
-#: templates/filebrowser/index.html:364
+#: templates/filebrowser/index.html:355
 msgid "Archive name"
 msgstr "Artxibo-izena"
 
-#: templates/filebrowser/index.html:365 templates/filesystems/index.html:95
+#: templates/filebrowser/index.html:356 templates/filesystems/index.html:100
 #: templates/kvm/index.html:325 templates/kvm/index.html:502
 #: templates/kvm/index.html:917
 msgid "Format"
 msgstr "Formateatu"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "ZIP (opens anywhere)"
 msgstr "ZIP (edonoiz irekiko da)"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "tar.gz (keeps owners and permissions)"
 msgstr "tar.gz (jaunak eta baimenak)"
 
-#: templates/filebrowser/index.html:384
+#: templates/filebrowser/index.html:375
 msgid "Ctrl+S saves"
 msgstr "Ktrl+S gorde"
 
-#: templates/filebrowser/index.html:395 templates/zfs/index.html:242
+#: templates/filebrowser/index.html:386 templates/zfs/index.html:242
 msgid "Properties"
 msgstr "Propietateak"
 
-#: templates/filebrowser/index.html:399
+#: templates/filebrowser/index.html:390
 msgid "Owner and permissions"
 msgstr "Jabea eta baimenak"
 
-#: templates/filebrowser/index.html:407
+#: templates/filebrowser/index.html:398
 msgid "Everything inside too"
 msgstr "Dena barruan"
 
-#: templates/filebrowser/index.html:420
+#: templates/filebrowser/index.html:411
 msgid "Sizes in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 msgstr "Tamainak <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>-n"
 
-#: templates/filebrowser/index.html:429
+#: templates/filebrowser/index.html:420
 msgid "Symlink"
 msgstr "Esteka sinbolikoa"
 
-#: templates/filebrowser/index.html:432
+#: templates/filebrowser/index.html:423
 msgid "Points to (existing file or folder)"
 msgstr "Puntuak ( lehendik dagoen fitxategia edo karpeta)"
 
-#: templates/filebrowser/index.html:434
+#: templates/filebrowser/index.html:425
 msgid "Link to create"
 msgstr "Sortzeko esteka"
 
-#: templates/filebrowser/index.html:436
+#: templates/filebrowser/index.html:427
 msgid "Must not exist yet"
 msgstr "Oraindik ez da existitzen"
 
-#: templates/filebrowser/index.html:449
+#: templates/filebrowser/index.html:440
 msgid "Import existing symlinks"
 msgstr "Inportatu lehendik dauden esteka sinbolikoak"
 
-#: templates/filebrowser/index.html:467
+#: templates/filebrowser/index.html:458
 msgid "Upload Files"
 msgstr "Igo fitxategiak"
 
-#: templates/filebrowser/index.html:476
+#: templates/filebrowser/index.html:467
 msgid "Drop files here or <strong>click to browse</strong>"
 msgstr "Jaregin fitxategiak hemen edo <strong> klik egin </strong> arakatzeko"
 
-#: templates/filebrowser/index.html:503
+#: templates/filebrowser/index.html:494
 msgid "Folder Name *"
 msgstr "Karpetaren izena *"
 
-#: templates/filebrowser/index.html:504
+#: templates/filebrowser/index.html:495
 msgid "new-folder"
 msgstr "karpeta berria"
 
-#: templates/filebrowser/index.html:519 templates/filebrowser/index.html:532
+#: templates/filebrowser/index.html:510 templates/filebrowser/index.html:523
 msgid "Rename"
 msgstr "Berrizendatu"
 
-#: templates/filebrowser/index.html:525
+#: templates/filebrowser/index.html:516
 msgid "New Name *"
 msgstr "Izen berria *"
 
@@ -13373,294 +13430,298 @@ msgstr "Formateatu diskoa —"
 msgid "<strong>WARNING:</strong> Formatting will permanently erase all data on this device."
 msgstr "<strong>KONTUZ:</strong> Formateatzeak gailu honetako datu guztiak betiko ezabatuko ditu."
 
-#: templates/filesystems/index.html:79 templates/filesystems/index.html:168
+#: templates/filesystems/index.html:80 templates/filesystems/index.html:174
 msgid "Filesystem Type"
 msgstr "Fitxategi-sistema mota"
 
-#: templates/filesystems/index.html:81 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:82 templates/filesystems/index.html:218
 #: templates/sysbackup/index.html:143
 msgid "ext4"
 msgstr "ext4"
 
-#: templates/filesystems/index.html:82 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:83 templates/filesystems/index.html:218
 msgid "xfs"
 msgstr "xfs"
 
-#: templates/filesystems/index.html:83 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:84 templates/filesystems/index.html:218
 msgid "btrfs"
 msgstr "btrfs"
 
-#: templates/filesystems/index.html:88
+#: templates/filesystems/index.html:89
 msgid "Label (optional)"
 msgstr "Etiketa (aukerakoa)"
 
-#: templates/filesystems/index.html:89
+#: templates/filesystems/index.html:90
 msgid "data"
 msgstr "datuak"
 
-#: templates/filesystems/index.html:104
+#: templates/filesystems/index.html:93
+msgid "Type <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> to confirm"
+msgstr "Idatzi <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> berresteko"
+
+#: templates/filesystems/index.html:109
 msgid "Secure Wipe —"
 msgstr "Ezabatze segurua —"
 
-#: templates/filesystems/index.html:110
+#: templates/filesystems/index.html:115
 msgid "<strong>WARNING:</strong> This overwrites the data on the device. It can't be undone or recovered."
 msgstr "<strong>KONTUZ:</strong> Honek gailuko datuak gainidazten ditu. Ezin da desegin, eta datuak ezin dira berreskuratu."
 
-#: templates/filesystems/index.html:113 templates/kernel/index.html:78
+#: templates/filesystems/index.html:119 templates/kernel/index.html:78
 #: templates/sysbackup/index.html:148
 msgid "Write"
 msgstr "Idazketa"
 
-#: templates/filesystems/index.html:115
+#: templates/filesystems/index.html:121
 msgid "Zeros"
 msgstr "Zeroak"
 
-#: templates/filesystems/index.html:116
+#: templates/filesystems/index.html:122
 msgid "Random data"
 msgstr "Ausazko datuak"
 
-#: templates/filesystems/index.html:120
+#: templates/filesystems/index.html:126
 msgid "How much"
 msgstr "Zenbat"
 
-#: templates/filesystems/index.html:122
+#: templates/filesystems/index.html:128
 msgid "The whole device"
 msgstr "Gailu osoa"
 
-#: templates/filesystems/index.html:123
+#: templates/filesystems/index.html:129
 msgid "Only the start of the device"
 msgstr "Gailuaren hasiera bakarrik"
 
-#: templates/filesystems/index.html:125
+#: templates/filesystems/index.html:131
 msgid "A whole disk can take many hours. You can stop it from the tasks list."
 msgstr "Disko osoak ordu asko iraun dezake, zereginen zerrendatik kendu dezakezu."
 
-#: templates/filesystems/index.html:128
+#: templates/filesystems/index.html:134
 msgid "GiB to wipe from the start"
 msgstr "Hasieratik ezabatu beharreko GiB"
 
-#: templates/filesystems/index.html:132
+#: templates/filesystems/index.html:138
 msgid "Type <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> to confirm"
 msgstr "Idatzi <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> berresteko"
 
-#: templates/filesystems/index.html:139
+#: templates/filesystems/index.html:145
 msgid "Wipe"
 msgstr "Ezabatu"
 
-#: templates/filesystems/index.html:148
+#: templates/filesystems/index.html:154
 msgid "Mount Filesystem"
 msgstr "Muntatu fitxategi-sistema"
 
-#: templates/filesystems/index.html:153
+#: templates/filesystems/index.html:159
 msgid "Device or image file *"
 msgstr "Gailua edo irudi-fitxategia *"
 
-#: templates/filesystems/index.html:155 templates/filesystems/index.html:197
+#: templates/filesystems/index.html:161 templates/filesystems/index.html:203
 msgid "/dev/sdb1, UUID=... or /srv/disk.img"
 msgstr "/dev/sdb1, UUID=... edo /srv/disk.img"
 
-#: templates/filesystems/index.html:156 templates/filesystems/index.html:198
+#: templates/filesystems/index.html:162 templates/filesystems/index.html:204
 msgid "Find a device"
 msgstr "Bilatu gailu bat"
 
-#: templates/filesystems/index.html:160 templates/filesystems/index.html:202
+#: templates/filesystems/index.html:166 templates/filesystems/index.html:208
 msgid "Use a /dev/disk/by-id name, which stays the same after a reboot (/dev/sdb1 can become /dev/sdc1)"
 msgstr "Erabili /dev/disk/by-id izen bat, erreboot baten ondoren berdin jarraitzen duena (/dev/sdb1 /dev/sdc1 izan daiteke)"
 
-#: templates/filesystems/index.html:163 templates/filesystems/index.html:205
+#: templates/filesystems/index.html:169 templates/filesystems/index.html:211
 msgid "Mountpoint *"
 msgstr "Muntaia *"
 
-#: templates/filesystems/index.html:164 templates/filesystems/index.html:206
+#: templates/filesystems/index.html:170 templates/filesystems/index.html:212
 msgid "/mnt/data"
 msgstr "/mnt/data"
 
-#: templates/filesystems/index.html:169 templates/filesystems/index.html:214
+#: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:508 templates/kvm/index.html:576
-#: templates/kvm/index.html:783 templates/users/index.html:284
+#: templates/kvm/index.html:783 templates/users/index.html:279
 msgid "auto"
 msgstr "auto"
 
-#: templates/filesystems/index.html:176
+#: templates/filesystems/index.html:182
 msgid "Also mount at boot (adds it to /etc/fstab)"
 msgstr "Abioan ere muntatu (gehitu /etc/fstab)"
 
-#: templates/filesystems/index.html:189
+#: templates/filesystems/index.html:195
 msgid "Add fstab Entry"
 msgstr "Gehitu fstab-aren sarrera"
 
-#: templates/filesystems/index.html:195
+#: templates/filesystems/index.html:201
 msgid "Device, UUID or image file *"
 msgstr "Gailua, UUID edo irudi-fitxategia *"
 
-#: templates/filesystems/index.html:210
+#: templates/filesystems/index.html:216
 msgid "Filesystem *"
 msgstr "Fitxategi-sistema *"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "zfs"
 msgstr "zfs"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "nfs"
 msgstr "nfs"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "nfs4"
 msgstr "nfs4"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "vfat"
 msgstr "vfat"
 
-#: templates/filesystems/index.html:234
+#: templates/filesystems/index.html:240
 msgid "Move Mount Point"
 msgstr "Mugitu mendi-puntua"
 
-#: templates/filesystems/index.html:239
+#: templates/filesystems/index.html:245
 msgid "Mounts <span class=\"font-mono\" id=\"move-old\"></span> somewhere else, and changes everything in ThothNAS that uses folders on it (shares, backups, jobs...) to the new place."
 msgstr "<span class=\"font-mono\" id=\"move-old\"></span> beste nonbait muntatzen du, eta ThothNAS-en dena aldatzen du, bertan karpetak erabiltzen dituena (partekatuak, babeskopiak, lanpostuak...) leku berrira."
 
-#: templates/filesystems/index.html:241
+#: templates/filesystems/index.html:247
 msgid "New mount point *"
 msgstr "Muntatze-puntu berria *"
 
-#: templates/filesystems/index.html:243
+#: templates/filesystems/index.html:249
 msgid "/srv/media"
 msgstr "/srv/media"
 
-#: templates/filesystems/index.html:247
+#: templates/filesystems/index.html:253
 msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps working"
 msgstr "Utzi esteka bat antzinako lekuan, beraz ThothNAS-tik kanpo dagoen edozerk funtzionatzen jarraitzen du."
 
-#: templates/filesystems/index.html:252 templates/kvm/index.html:675
+#: templates/filesystems/index.html:258 templates/kvm/index.html:675
 #: templates/kvm/index.html:947
 msgid "Move"
 msgstr "Mugitu"
 
-#: templates/filesystems/index.html:261
+#: templates/filesystems/index.html:267
 msgid "Filesystem settings"
 msgstr "Fitxategi-sistemaren ezarpenak"
 
-#: templates/filesystems/index.html:266
+#: templates/filesystems/index.html:272
 #, python-format
 msgid "Space kept for root (%%)"
 msgstr "Root-entzat gordetako lekua (%%)"
 
-#: templates/filesystems/index.html:272
+#: templates/filesystems/index.html:278
 msgid "Check at boot every … mounts"
 msgstr "Egiaztatu abiaraztean, … muntaketatik behin"
 
-#: templates/filesystems/index.html:274
+#: templates/filesystems/index.html:280
 msgid "… or every … days"
 msgstr "… edo … egunetik behin"
 
-#: templates/filesystems/index.html:278
+#: templates/filesystems/index.html:284
 msgid "On an error"
 msgstr "Errore bat dagoenean"
 
-#: templates/filesystems/index.html:280
+#: templates/filesystems/index.html:286
 msgid "Carry on"
 msgstr "Jarraitu lanean"
 
-#: templates/filesystems/index.html:281
+#: templates/filesystems/index.html:287
 msgid "Make it read-only"
 msgstr "Jarri irakurtzeko soilik"
 
-#: templates/filesystems/index.html:282
+#: templates/filesystems/index.html:288
 msgid "Stop the system (panic)"
 msgstr "Gelditu sistema (panic)"
 
-#: templates/firewall/index.html:22
+#: templates/firewall/index.html:23
 msgid "Turn the firewall on"
 msgstr "Piztu suebakia"
 
-#: templates/firewall/index.html:23
+#: templates/firewall/index.html:24
 msgid "Connections to this NAS are refused unless the services below allow them. Answers to connections it makes itself, and the containers and VMs inside it, always get through."
 msgstr "NAS honen konexioak ez dira onartzen, baldin eta beheko zerbitzuak ematen ez badira. Berak egiten dituen konexioei erantzuten die, eta edukiontziei eta VMei, beti pasatzen zaie."
 
-#: templates/firewall/index.html:24
+#: templates/firewall/index.html:25
 msgid "Ping from"
 msgstr "Ping-a"
 
-#: templates/firewall/index.html:26 templates/firewall/index.html:39
+#: templates/firewall/index.html:27 templates/firewall/index.html:40
 msgid "The local network"
 msgstr "Sare lokala"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Anyone"
 msgstr "Edonork"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Nobody"
 msgstr "Inor ez"
 
-#: templates/firewall/index.html:28
+#: templates/firewall/index.html:29
 msgid "Block these addresses completely"
 msgstr "Blokeatu helbide hauek erabat"
 
-#: templates/firewall/index.html:30
+#: templates/firewall/index.html:31
 msgid "Keep a list of refused connections"
 msgstr "Mantendu ukatutako konexioen zerrenda"
 
-#: templates/firewall/index.html:31
+#: templates/firewall/index.html:32
 msgid "Your address (<span class=\"font-mono\" id=\"me\"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is."
 msgstr "Zure helbidea ( <span class=\"font-mono\" id=\"me\"></span>) ez da orri honetara iristen gordetako ezarpenekin. Aldaketa baten ondoren 90 segundo izango dituzu helbide batetik gordetzeko."
 
-#: templates/firewall/index.html:34
+#: templates/firewall/index.html:35
 msgid "Show the rules"
 msgstr "Erakutsi arauak"
 
-#: templates/firewall/index.html:41
+#: templates/firewall/index.html:42
 msgid "\"The local network\" means private addresses (like 192.168.x.x) and the networks this NAS is connected to, which includes IPv6 addresses from your provider. WireGuard clients count too."
 msgstr "\"Sare lokala\" helbide pribatuak dira (192.168.x.x) eta NAS sare hori konektatuta dago, hornitzailearen IPv6 helbideak barne. WireGuard bezeroak ere zenbatuta daude."
 
-#: templates/firewall/index.html:43
+#: templates/firewall/index.html:44
 msgid "Also count these networks as local"
 msgstr "Sare horiek lokal gisa ere zenbatu"
 
-#: templates/firewall/index.html:51
+#: templates/firewall/index.html:52
 msgid "Who can connect to each service"
 msgstr "Zerbitzu bakoitzarekin konektatu daitekeen edonor"
 
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:89
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:92
 msgid "Who can connect"
 msgstr "Nor konekta daiteke"
 
-#: templates/firewall/index.html:56
+#: templates/firewall/index.html:57
 msgid "Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them."
 msgstr "Zerbitzuak hemen agertzen dira, beren ezaugarria instalatuta, eta arauak jarraitzen dira zerbitzu-portua aldatzean. Edukiontziek (konpose) eta VMek sarean duten helbidea ez dago estalita: beren ezarpenek erabakitzen dute nor iristen den."
 
-#: templates/firewall/index.html:62
+#: templates/firewall/index.html:65
 msgid "Other ports"
 msgstr "Beste ataka batzuk"
 
-#: templates/firewall/index.html:67
+#: templates/firewall/index.html:70
 msgid "For programs ThothNAS doesn't know about, such as one you installed yourself."
 msgstr "ThothNAS programak ez daki, zuk zeuk instalatuta dagoen bezala."
 
-#: templates/firewall/index.html:71
+#: templates/firewall/index.html:74
 msgid "Refused recently"
 msgstr "Duela gutxi ukatuta"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "To port"
 msgstr "Atakara"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "Network card"
 msgstr "Sare-txartela"
 
-#: templates/firewall/index.html:86
+#: templates/firewall/index.html:89
 msgid "Protocol"
 msgstr "Protokoloa"
 
-#: templates/firewall/index.html:87
+#: templates/firewall/index.html:90
 msgid "Both"
 msgstr "Biak"
 
-#: templates/firewall/index.html:102
+#: templates/firewall/index.html:105
 msgid "The rules (nftables)"
 msgstr "Arauak (mahaiak)"
 
@@ -13775,7 +13836,7 @@ msgstr "Probatu"
 
 #: templates/iperf3/index.html:54 templates/kvm/index.html:982
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
-#: templates/settings/index.html:483
+#: templates/settings/index.html:483 templates/wireguard/index.html:91
 msgid "Download"
 msgstr "Deskargatu"
 
@@ -14155,7 +14216,7 @@ msgstr "Sare &amp; pantaila"
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:63
-#: templates/scripts/index.html:251 templates/sysbackup/index.html:45
+#: templates/scripts/index.html:240 templates/sysbackup/index.html:45
 msgid "Type"
 msgstr "Mota"
 
@@ -14570,7 +14631,7 @@ msgstr "Gainidatzi badago"
 msgid "Add Backup Job"
 msgstr "Gehitu babeskopia-lana"
 
-#: templates/kvm/index.html:998 templates/scripts/index.html:315
+#: templates/kvm/index.html:998 templates/scripts/index.html:304
 msgid "Job Name *"
 msgstr "Lanaren izena *"
 
@@ -14814,7 +14875,7 @@ msgstr "Maila"
 msgid "A new array can be used straight away while it syncs. Create a filesystem on it on the Filesystems page, or use it for LVM or encryption. Only disks and partitions with nothing on them are offered. A monthly check of every array is run by the system."
 msgstr "Array berri bat berehala erabil daiteke sinkronizatzen den bitartean. Fitxategi-sistema bat sortu fitxategi-sistema orrian, edo LVM-n edo enkriptatze-zerbitzuan erabili. Diskoak eta partizioak bakarrik eskaintzen dira, ezer ez dutenak. Array bakoitzaren hileko kontrola sistemak exekutatzen du."
 
-#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:88
+#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:89
 msgid "Add Pool"
 msgstr "Gehitu pool-a"
 
@@ -14826,7 +14887,7 @@ msgstr "Pool-ak"
 msgid "Mount point"
 msgstr "Muntatze-puntua"
 
-#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:112
+#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:113
 msgid "Create policy"
 msgstr "Sortze-politika"
 
@@ -14874,6 +14935,10 @@ msgstr "abiaraztean"
 msgid "Unmount"
 msgstr "Desmuntatu"
 
+#: templates/mergerfs/index.html:62
+msgid "More…"
+msgstr "Gehiago…"
+
 #: templates/mergerfs/index.html:64
 msgid "Remove a folder…"
 msgstr "Kendu karpeta bat…"
@@ -14886,120 +14951,120 @@ msgstr "Kendu bikoiztuak…"
 msgid "(in use)"
 msgstr "(erabiltzean)"
 
-#: templates/mergerfs/index.html:76
+#: templates/mergerfs/index.html:77
 msgid "No pools yet. Add one to join the folders of several disks into one."
 msgstr "Oraindik ez dago pool-ik. Gehitu bat hainbat diskoren karpetak bakar batean elkartzeko."
 
-#: templates/mergerfs/index.html:95 templates/users/index.html:280
+#: templates/mergerfs/index.html:96 templates/users/index.html:275
 msgid "media"
 msgstr "media"
 
-#: templates/mergerfs/index.html:98
+#: templates/mergerfs/index.html:99
 msgid "Mount point *"
 msgstr "Muntatze-puntua *"
 
-#: templates/mergerfs/index.html:100
+#: templates/mergerfs/index.html:101
 msgid "Where the joined folder appears. Share this folder, not the separate disks."
 msgstr "Karpeta elkartua agertzen den tokian. Karpeta partekatu, ez disko bereiziak."
 
-#: templates/mergerfs/index.html:107
+#: templates/mergerfs/index.html:108
 msgid "Folders *"
 msgstr "Karpetak *"
 
-#: templates/mergerfs/index.html:109
+#: templates/mergerfs/index.html:110
 msgid "One folder per line. A pattern such as /srv/disk* takes every matching folder."
 msgstr "Karpeta bat lerroko. /srv/disk* bezalako eredu batek bat datozen karpeta guztiak hartzen ditu."
 
-#: templates/mergerfs/index.html:114
+#: templates/mergerfs/index.html:115
 #, python-format
 msgid "%(policy)s (%(name)s)"
 msgstr "%(policy)s (%(name)s)"
 
-#: templates/mergerfs/index.html:116
+#: templates/mergerfs/index.html:117
 msgid "Which disk new files go to. Percentage free random distribution (pfrd) fills the disks evenly."
 msgstr "Zein disko berritara joaten diren. Ehuneko ausazko banaketak (pfrd) uniformeki betetzen ditu diskoak."
 
-#: templates/mergerfs/index.html:120
+#: templates/mergerfs/index.html:121
 msgid "Minimum free space"
 msgstr "Gutxieneko espazio librea"
 
-#: templates/mergerfs/index.html:124 templates/tempmon/index.html:88
+#: templates/mergerfs/index.html:125 templates/tempmon/index.html:88
 msgid "Unit"
 msgstr "Unitatea"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Kilobytes"
 msgstr "Kilobyte"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Megabytes"
 msgstr "Megabyteak"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Gigabytes"
 msgstr "Gigabytes"
 
-#: templates/mergerfs/index.html:130
+#: templates/mergerfs/index.html:131
 msgid "A disk with less free space than this gets no new files until every disk is that full."
 msgstr "Leku libre gutxiago duen disko batek ez du fitxategi berririk jasotzen disko guztiak bete arte."
 
-#: templates/mergerfs/index.html:134
+#: templates/mergerfs/index.html:135
 msgid "mergerfs mount options, separated by commas."
 msgstr "muntatzeko aukerak batzen ditu, komaz bereizita."
 
-#: templates/mergerfs/index.html:137 templates/remotemount/index.html:93
+#: templates/mergerfs/index.html:138 templates/remotemount/index.html:93
 msgid "Mount at boot"
 msgstr "Muntatu abioan"
 
-#: templates/mergerfs/index.html:138
+#: templates/mergerfs/index.html:139
 msgid "Mounts the pool now and every time the system starts, after its disks."
 msgstr "Pool-a orain muntatzen du eta sistema abiatzen den bakoitzean, bere diskoen ondoren."
 
-#: templates/mergerfs/index.html:152
+#: templates/mergerfs/index.html:153
 msgid "Remove a folder from"
 msgstr "Kendu karpeta bat hemendik"
 
-#: templates/mergerfs/index.html:160
+#: templates/mergerfs/index.html:161
 msgid "The folder leaves the pool and its files are copied back into the pool, which spreads them over the other folders. Use this before taking a disk out."
 msgstr "Karpeta pool-etik ateratzen da eta bere fitxategiak pool-era kopiatzen dira berriro, eta honek beste karpetetan banatzen ditu. Erabili hau disko bat atera aurretik."
 
-#: templates/mergerfs/index.html:162
+#: templates/mergerfs/index.html:163
 msgid "Delete each file from the removed folder once it is copied"
 msgstr "Ezabatu fitxategi bakoitza kendutako karpetatik kopiatu ondoren"
 
-#: templates/mergerfs/index.html:166
+#: templates/mergerfs/index.html:167
 msgid "Remove and copy"
 msgstr "Kendu eta kopiatu"
 
-#: templates/mergerfs/index.html:175
+#: templates/mergerfs/index.html:176
 msgid "Remove duplicates from"
 msgstr "Kendu bikoiztuak hemendik"
 
-#: templates/mergerfs/index.html:180
+#: templates/mergerfs/index.html:181
 msgid "Finds files that exist on more than one disk of the pool and keeps one copy."
 msgstr "Pool-aren disko batean baino gehiagotan dauden fitxategiak bilatzen ditu eta kopia bat gordetzen du."
 
-#: templates/mergerfs/index.html:182
+#: templates/mergerfs/index.html:183
 msgid "Keep the copy that is"
 msgstr "Gorde kopia hori"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Newest"
 msgstr "Berriena"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Oldest"
 msgstr "Zaharrena"
 
-#: templates/mergerfs/index.html:185
+#: templates/mergerfs/index.html:186
 msgid "Smallest"
 msgstr "Txikiena"
 
-#: templates/mergerfs/index.html:186
+#: templates/mergerfs/index.html:187
 msgid "On the disk with the most free space"
 msgstr "Diskoan, leku libre gehien duena"
 
-#: templates/mergerfs/index.html:189
+#: templates/mergerfs/index.html:190
 msgid "Practice run: only list what would be removed"
 msgstr "Praktikatu exekutatua: ezabatuko litzatekeena soilik zerrendatu"
 
@@ -15326,8 +15391,8 @@ msgstr "Helbideak"
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:217
-#: templates/wireguard/index.html:265
+#: templates/network/index.html:39 templates/wireguard/index.html:210
+#: templates/wireguard/index.html:258
 msgid "MTU"
 msgstr "MTU"
 
@@ -15383,7 +15448,7 @@ msgstr "Domeinua (aukerakoa)"
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:324
+#: templates/network/index.html:103 templates/wireguard/index.html:317
 msgid "DNS"
 msgstr "DNS"
 
@@ -15607,7 +15672,7 @@ msgstr "netplan fitxategia ( /etc/netplan/10-thothnas.yaml)"
 msgid "NFS"
 msgstr "NFS"
 
-#: templates/nfs/index.html:14 templates/nfs/index.html:169
+#: templates/nfs/index.html:14 templates/nfs/index.html:161
 msgid "Add Export"
 msgstr "Gehitu esportatzea"
 
@@ -15624,7 +15689,7 @@ msgstr "Esportazio aktiboak"
 msgid "Connected"
 msgstr "Konektatuak"
 
-#: templates/nfs/index.html:24 templates/nfs/index.html:126
+#: templates/nfs/index.html:24 templates/nfs/index.html:118
 msgid "Preview /etc/exports"
 msgstr "Aurrebista /etc/exports"
 
@@ -15644,101 +15709,101 @@ msgstr "gaituta"
 msgid "disabled"
 msgstr "desgaituta"
 
-#: templates/nfs/index.html:52 templates/scripts/index.html:123
+#: templates/nfs/index.html:52 templates/scripts/index.html:122
 msgid "Disabled"
 msgstr "Desgaituta"
 
-#: templates/nfs/index.html:88
+#: templates/nfs/index.html:80
 msgid "No clients yet, so this folder isn't shared. Click <strong>+ Client</strong> to choose who may connect."
 msgstr "Oraindik ez dago bezerorik, beraz karpeta hau ez dago partekatua. Egin klik <strong> + Bezeroa </strong>, nork konektatuko duen aukeratzeko."
 
-#: templates/nfs/index.html:94
+#: templates/nfs/index.html:86
 msgid "No NFS exports configured. Click <strong>Add Export</strong> to create one."
 msgstr "Ez dago NFS esportatzerik konfiguratuta. Egin klik <strong> Gehitu esportatzeko </strong> bat sortzeko."
 
-#: templates/nfs/index.html:103
+#: templates/nfs/index.html:95
 msgid "Currently Active Exports (exportfs -v)"
 msgstr "Gaur egun, esportazio aktiboak (esportfak -v)"
 
-#: templates/nfs/index.html:119
+#: templates/nfs/index.html:111
 #, python-format
 msgid "NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "NFSv3-k ez du bere bezeroen zerrendarik gordetzen, beraz harentzat konexio irekia duten helbideak bakarrik erakusten dira, eta ezin dira deskonektatu. Deskonektatzen duzun bezero bat bere kabuz konektatzen da berriro, esportazioak uzten duen bitartean. Edozein zerbitzutara konektatuta dagoen guztia <a href=\"%(url)s\">Konexioak</a> orrian dago."
 
-#: templates/nfs/index.html:132
+#: templates/nfs/index.html:124
 msgid "ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is."
 msgstr "ThothNAS-k bere BEGIN eta END markatzaileen arteko lerroak bakarrik idazten ditu; gainerako fitxategia dagoen bezala geratzen da."
 
-#: templates/nfs/index.html:143 templates/processes/index.html:86
+#: templates/nfs/index.html:135 templates/processes/index.html:86
 msgid "Threads"
 msgstr "Hariak"
 
-#: templates/nfs/index.html:145
+#: templates/nfs/index.html:137
 msgid "How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time."
 msgstr "Zenbatek eskatzen duen zerbitzariak aldi berean kudeatzea. 8k asko balio du etxeko sare batentzat; ordenagailu askok aldi berean akzioak erabiltzen dituztenean bakarrik goratuko du."
 
-#: templates/nfs/index.html:148
+#: templates/nfs/index.html:140
 msgid "NFS versions"
 msgstr "NFS bertsioak"
 
-#: templates/nfs/index.html:155
+#: templates/nfs/index.html:147
 msgid "Computers connect with the newest version both sides have. Turn off version 3 if every computer can use version 4, which needs only one port through a firewall."
 msgstr "Ordenagailuak bertsio berriarekin konektatzen dira bi aldeek daukatena. Itzali 3 bertsioa ordenagailu bakoitzak 4 bertsioa erabil badezake, suebaki baten bidez ataka bakarra behar duena."
 
-#: templates/nfs/index.html:158
+#: templates/nfs/index.html:150
 msgid "Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on."
 msgstr "Gordetzeak NFS zerbitzaria berrabiarazten du, hauek aldatzen badira. Konektatutako ordenagailuak gelditu eta jarraitu egiten dute."
 
-#: templates/nfs/index.html:175
+#: templates/nfs/index.html:167
 msgid "Export Path *"
 msgstr "Esportatu bidea *"
 
-#: templates/nfs/index.html:180
+#: templates/nfs/index.html:172
 msgid "Media share"
 msgstr "Euskarria partekatzea"
 
-#: templates/nfs/index.html:200
+#: templates/nfs/index.html:192
 msgid "Import existing exports"
 msgstr "Inportatu lehendik dauden esportazioak"
 
-#: templates/nfs/index.html:204
+#: templates/nfs/index.html:196
 msgid "These folders are shared in <code>/etc/exports</code> by something other than this page. Importing one moves it here, with the same clients and options, so you can change it on this page."
 msgstr "Karpeta hauek <code>/etc/exports</code>-n partekatzen dira, orrialde hau ez den beste zerbaitek. Hemen mugitzen da, bezero eta aukera berdinekin, orrialde honetan alda dezazun."
 
-#: templates/nfs/index.html:218 templates/wireguard/index.html:77
-#: templates/wireguard/index.html:296
+#: templates/nfs/index.html:210 templates/wireguard/index.html:76
+#: templates/wireguard/index.html:289
 msgid "Add Client"
 msgstr "Gehitu bezeroa"
 
-#: templates/nfs/index.html:225
+#: templates/nfs/index.html:217
 msgid "Host / Network *"
 msgstr "Ostalaria / Sarea *"
 
-#: templates/nfs/index.html:227
+#: templates/nfs/index.html:219
 msgid "192.168.1.0/24  or  *.local  or  client.home"
 msgstr "192.168.1.0/24 edo *.local edo client.home"
 
-#: templates/nfs/index.html:228
+#: templates/nfs/index.html:220
 msgid "An address, a network (<code>192.168.1.0/24</code>), a name (wildcards such as <code>*.lan</code> work), or <code>*</code> for everyone. <span id=\"client-host-many\">To add several with the same options, separate them with spaces.</span>"
 msgstr "Helbide bat, sare bat (<code>192.168.1.0/24</code>), izen bat (hala nola, txartel bat) <code>*.lan</code> lana, edo <code>*</code> guztientzat. <span id=\"client-host-many\">Aukera bereko hainbat gehitzea, zuriuneekin bereizi.</span>"
 
-#: templates/nfs/index.html:237
+#: templates/nfs/index.html:229
 msgid "Quick option presets:"
 msgstr "Aukera azkarraren aurrezarpenak:"
 
-#: templates/nfs/index.html:239
+#: templates/nfs/index.html:231
 msgid "Read-Write"
 msgstr "Irakurri-idatzi"
 
-#: templates/nfs/index.html:240
+#: templates/nfs/index.html:232
 msgid "Read-Only"
 msgstr "Irakurtzeko soilik"
 
-#: templates/nfs/index.html:241
+#: templates/nfs/index.html:233
 msgid "RW + no_root_squash"
 msgstr "RW + no_root_squash"
 
-#: templates/nfs/index.html:242
+#: templates/nfs/index.html:234
 msgid "RW Async"
 msgstr "RW Async"
 
@@ -15766,7 +15831,7 @@ msgstr "Proba guztiak"
 msgid "Add channel"
 msgstr "Gehitu kanala"
 
-#: templates/notifications/index.html:36 templates/wireguard/index.html:123
+#: templates/notifications/index.html:36 templates/wireguard/index.html:116
 #: templates/zfs/index.html:86
 msgid "Sends"
 msgstr "Bidaltzen du"
@@ -16257,7 +16322,7 @@ msgstr "Pausarazita"
 msgid "All users"
 msgstr "Erabiltzaile guztiak"
 
-#: templates/processes/index.html:69
+#: templates/processes/index.html:69 templates/scripts/index.html:186
 msgid "View"
 msgstr "Ikusi"
 
@@ -16302,8 +16367,8 @@ msgstr "Disko-idazketa"
 msgid "-20 runs first, 19 runs last"
 msgstr "-20 korrika lehenik, 19 korrika azken"
 
-#: templates/processes/index.html:90 templates/scripts/index.html:172
-#: templates/scripts/index.html:226
+#: templates/processes/index.html:90 templates/scripts/index.html:165
+#: templates/scripts/index.html:215
 msgid "Started"
 msgstr "Hasia"
 
@@ -16375,7 +16440,7 @@ msgstr "Prozesuari amaiera eta amaiera garbi bat eskatzen dio"
 
 #: templates/processes/index.html:138
 msgid "End"
-msgstr "Amaiera"
+msgstr "Amaitu"
 
 #: templates/processes/index.html:139
 msgid "Stops it at once, without letting it save or clean up"
@@ -16383,7 +16448,7 @@ msgstr "Gelditu egiten du, gorde edo garbitu gabe."
 
 #: templates/processes/index.html:140
 msgid "Force end"
-msgstr "Behartu amaiera"
+msgstr "Behartu amaitzera"
 
 #: templates/processes/index.html:143
 msgid "-20 runs first, 19 runs last; 0 is normal"
@@ -17375,11 +17440,11 @@ msgstr "Partekatze-aukera gehigarriak"
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:49
+#: templates/samba/index.html:149 templates/users/index.html:47
 msgid "Set password"
 msgstr "Ezarri pasahitza"
 
-#: templates/scripts/index.html:22 templates/scripts/index.html:240
+#: templates/scripts/index.html:22 templates/scripts/index.html:229
 msgid "New Script"
 msgstr "Script berria"
 
@@ -17387,7 +17452,7 @@ msgstr "Script berria"
 msgid "Run History"
 msgstr "Historia"
 
-#: templates/scripts/index.html:31 templates/scripts/index.html:214
+#: templates/scripts/index.html:31 templates/scripts/index.html:203
 msgid "Command History"
 msgstr "Komando-historia"
 
@@ -17411,222 +17476,222 @@ msgstr "systemctl status libvirtd --no-pager"
 msgid "Ctrl+Enter"
 msgstr "Ktrl+Sartu"
 
-#: templates/scripts/index.html:78
+#: templates/scripts/index.html:76
 msgid "Changes to this script"
 msgstr "Script honen aldaketak"
 
-#: templates/scripts/index.html:89
+#: templates/scripts/index.html:88
 msgid "No scripts"
 msgstr "Scriptik ez"
 
-#: templates/scripts/index.html:107 templates/scripts/index.html:319
+#: templates/scripts/index.html:106 templates/scripts/index.html:308
 msgid "Runs"
 msgstr "Exekutatzen du"
 
-#: templates/scripts/index.html:107
+#: templates/scripts/index.html:106
 msgid "As"
 msgstr "Gisa"
 
-#: templates/scripts/index.html:115
+#: templates/scripts/index.html:114
 msgid "(script deleted)"
 msgstr "(Idazkera ezabatua)"
 
-#: templates/scripts/index.html:139
+#: templates/scripts/index.html:132
 msgid "No jobs"
 msgstr "Lanik ez"
 
-#: templates/scripts/index.html:151
+#: templates/scripts/index.html:144
 msgid "Anacron tasks"
 msgstr "Anacronen zereginak"
 
-#: templates/scripts/index.html:152
+#: templates/scripts/index.html:145
 msgid "Add task"
 msgstr "Gehitu zeregina"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:391
+#: templates/scripts/index.html:148 templates/scripts/index.html:380
 msgid "Every"
 msgstr "Behin"
 
-#: templates/scripts/index.html:155
+#: templates/scripts/index.html:148
 msgid "Delay"
 msgstr "Atzerapena"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:398
+#: templates/scripts/index.html:148 templates/scripts/index.html:387
 #: templates/tempmon/index.html:82
 msgid "Command"
 msgstr "Komandoa"
 
-#: templates/scripts/index.html:158
+#: templates/scripts/index.html:151
 msgid "Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root."
 msgstr "Anacronek egunero egiten du lan bat makina itzali ondoren, huts egiten den lan programatuaren ordez. Zereginak erro gisa exekutatzen dira."
 
-#: templates/scripts/index.html:165
+#: templates/scripts/index.html:158
 msgid "Recent Run History"
 msgstr "Oraintsuko lasterketaren historia"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Duration"
 msgstr "Iraupena"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Exit Code"
 msgstr "Irteera-kodea"
 
-#: templates/scripts/index.html:183
+#: templates/scripts/index.html:176
 msgid "Stopped"
 msgstr "Geldituta"
 
-#: templates/scripts/index.html:202
+#: templates/scripts/index.html:191
 msgid "No logs"
 msgstr "Ez dago erregistrorik"
 
-#: templates/scripts/index.html:223
+#: templates/scripts/index.html:212
 #, python-format
 msgid "Commands from the Run a command box and scripts run with ▶: who ran them, when, and what they printed. The last %(history_keep)s are kept."
 msgstr "Exekutatuko komando-koadro bat eta .-rekin exekutatzen diren script-ak: nork gidatzen dituen, noiz eta zer inprimatu duten. Azken %(history_keep)sa gorde egiten da."
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "By"
 msgstr "Nork"
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "Ran"
 msgstr "Zer exekutatu zen"
 
-#: templates/scripts/index.html:226 templates/updates/index.html:345
+#: templates/scripts/index.html:215 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "Result"
 msgstr "Emaitza"
 
-#: templates/scripts/index.html:253
+#: templates/scripts/index.html:242
 msgid "Bash (.sh)"
 msgstr "Bash (.sh)"
 
-#: templates/scripts/index.html:254
+#: templates/scripts/index.html:243
 msgid "Python (.py)"
 msgstr "Python (.py)"
 
-#: templates/scripts/index.html:255
+#: templates/scripts/index.html:244
 msgid "Perl (.pl)"
 msgstr "Perl (.pl)"
 
-#: templates/scripts/index.html:264
+#: templates/scripts/index.html:253
 msgid "Script Body"
 msgstr "Script-aren gorputza"
 
-#: templates/scripts/index.html:279
+#: templates/scripts/index.html:268
 msgid "Import scripts"
 msgstr "Inportatu scriptak"
 
-#: templates/scripts/index.html:283
+#: templates/scripts/index.html:272
 msgid "Bring in scripts you already have. Each one becomes a script named after its file. <code>.sh</code>, <code>.py</code> and <code>.pl</code> files are recognized, and so are files without one of those endings that start with a <code>#!</code> line for bash, sh, Python or Perl."
 msgstr "Eman scriptak dagoeneko. Bakoitzak bere fitxategiaren izena duen script bihurtzen da. <code>.sh</code>, <code>.py</code> eta <code>.pl</code> fitxategiak ezagutzen dira, eta, beraz, <code>#!</code> lerrotik hasi diren amaiera horietako bat gabe, bash, sh, Python edo Perl-entzako."
 
-#: templates/scripts/index.html:285
+#: templates/scripts/index.html:274
 msgid "From this computer"
 msgstr "Ordenagailu honetatik"
 
-#: templates/scripts/index.html:289
+#: templates/scripts/index.html:278
 msgid "Or from the NAS: a script, or a folder of them"
 msgstr "Edo NAS-tik: script bat, edo haien karpeta bat."
 
-#: templates/scripts/index.html:291
+#: templates/scripts/index.html:280
 msgid "/usr/local/bin"
 msgstr "/usr/local/bin"
 
-#: templates/scripts/index.html:292
+#: templates/scripts/index.html:281
 msgid "Choose a file"
 msgstr "Aukeratu fitxategi bat"
 
-#: templates/scripts/index.html:293
+#: templates/scripts/index.html:282
 msgid "Choose a folder"
 msgstr "Aukeratu karpeta"
 
-#: templates/scripts/index.html:295
+#: templates/scripts/index.html:284
 msgid "A folder brings in the scripts directly in it, not those in its subfolders."
 msgstr "Karpeta batek zuzenean sartzen ditu scriptak, ez azpikarpetak."
 
-#: templates/scripts/index.html:310
+#: templates/scripts/index.html:299
 msgid "Add Scheduled Job"
 msgstr "Gehitu programatutako lana"
 
-#: templates/scripts/index.html:321
+#: templates/scripts/index.html:310
 msgid "A saved script"
 msgstr "Gordetako script bat"
 
-#: templates/scripts/index.html:322
+#: templates/scripts/index.html:311
 msgid "A command"
 msgstr "Komando bat"
 
-#: templates/scripts/index.html:327
+#: templates/scripts/index.html:316
 msgid "Script *"
 msgstr "Script-a *"
 
-#: templates/scripts/index.html:333
+#: templates/scripts/index.html:322
 msgid "Arguments"
 msgstr "Argumentuak"
 
-#: templates/scripts/index.html:334
+#: templates/scripts/index.html:323
 msgid "arg1 arg2"
 msgstr "arg1 arg2"
 
-#: templates/scripts/index.html:338
+#: templates/scripts/index.html:327
 msgid "Command *"
 msgstr "Komandoa *"
 
-#: templates/scripts/index.html:339
+#: templates/scripts/index.html:328
 msgid "find /srv/data/tmp -mtime +30 -delete"
 msgstr "find /srv/data/tmp -mtime +30 -delete"
 
-#: templates/scripts/index.html:340
+#: templates/scripts/index.html:329
 msgid "Run by bash, so pipes, &amp;&amp; and redirects work."
 msgstr "Korrika egin, pipa, &amp; &amp; eta birbideratzeak."
 
-#: templates/scripts/index.html:343
+#: templates/scripts/index.html:332
 msgid "Run as"
 msgstr "Exekutatu honela"
 
-#: templates/scripts/index.html:344
+#: templates/scripts/index.html:333
 msgid "root"
 msgstr "errodamenduaren erroa"
 
-#: templates/scripts/index.html:345
+#: templates/scripts/index.html:334
 msgid "The user account the job runs as. Leave empty for root."
 msgstr "Erabiltzaileak lana honela egiten du. Utzi hutsik errorako."
 
-#: templates/scripts/index.html:349
+#: templates/scripts/index.html:338
 msgid "Cron Schedule"
 msgstr "Cronren ordutegia"
 
-#: templates/scripts/index.html:353
+#: templates/scripts/index.html:342
 msgid "Log retention (days)"
 msgstr "Egunkari-erretentzioa (egunak)"
 
-#: templates/scripts/index.html:386
+#: templates/scripts/index.html:375
 msgid "Anacron task"
 msgstr "Anacronen zeregina"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "N days"
 msgstr "N egun"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Month"
 msgstr "Hilabetea"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Year"
 msgstr "Urtea"
 
-#: templates/scripts/index.html:394
+#: templates/scripts/index.html:383
 msgid "Days"
 msgstr "Egunak"
 
-#: templates/scripts/index.html:396
+#: templates/scripts/index.html:385
 msgid "Delay after anacron starts (minutes)"
 msgstr "Anakronaren hasieraren atzerapena (minutuak)"
 
-#: templates/scripts/index.html:401
+#: templates/scripts/index.html:390
 msgid "Send the output as a notification"
 msgstr "Bidali irteera jakinarazpen gisa"
 
@@ -17854,7 +17919,7 @@ msgstr "<strong> Zure token berria. </strong> Kopiatu orain: ez da berriro eraku
 msgid "Send it in each request's <span class=\"font-mono\" translate=\"no\">Authorization</span> header, for example:"
 msgstr "Bidali eskaera bakoitzaren <span class=\"font-mono\" translate=\"no\">Authorization</span> goiburuan, adibidez:"
 
-#: templates/settings/index.html:251 templates/users/index.html:129
+#: templates/settings/index.html:251 templates/users/index.html:124
 msgid "May"
 msgstr "Baimena"
 
@@ -19060,7 +19125,7 @@ msgstr "Eguneraketa erabilgarriak"
 msgid "Held"
 msgstr "Atxikita"
 
-#: templates/updates/index.html:18 templates/wireguard/index.html:218
+#: templates/updates/index.html:18 templates/wireguard/index.html:211
 #: templates/zfs/index.html:147
 msgid "Automatic"
 msgstr "Automatikoa"
@@ -19477,8 +19542,9 @@ msgstr "Erabiltzaileak &amp; Taldeak"
 msgid "Show system accounts"
 msgstr "Erakutsi sistemaren kontuak"
 
-#: templates/users/index.html:14 templates/users/index.html:53
-#: templates/users/index.html:129 templates/users/index.html:143
+#: templates/users/index.html:14 templates/users/index.html:50
+#: templates/users/index.html:59 templates/users/index.html:124
+#: templates/users/index.html:138
 msgid "Groups"
 msgstr "Taldeak"
 
@@ -19486,7 +19552,7 @@ msgstr "Taldeak"
 msgid "System Users"
 msgstr "Sistemaren erabiltzaileak"
 
-#: templates/users/index.html:24 templates/users/index.html:159
+#: templates/users/index.html:24 templates/users/index.html:154
 msgid "Add User"
 msgstr "Gehitu erabiltzailea"
 
@@ -19494,7 +19560,7 @@ msgstr "Gehitu erabiltzailea"
 msgid "UID"
 msgstr "UID"
 
-#: templates/users/index.html:30 templates/users/index.html:170
+#: templates/users/index.html:30 templates/users/index.html:165
 msgid "Full Name"
 msgstr "Izen osoa"
 
@@ -19502,7 +19568,7 @@ msgstr "Izen osoa"
 msgid "Primary Group"
 msgstr "Talde nagusia"
 
-#: templates/users/index.html:31 templates/users/index.html:176
+#: templates/users/index.html:31 templates/users/index.html:171
 msgid "Shell"
 msgstr "Shell-a"
 
@@ -19510,151 +19576,151 @@ msgstr "Shell-a"
 msgid "Active"
 msgstr "Aktibo"
 
-#: templates/users/index.html:57 templates/zfs/index.html:310
+#: templates/users/index.html:51 templates/zfs/index.html:310
 msgid "Lock"
 msgstr "Blokeatu"
 
-#: templates/users/index.html:67
+#: templates/users/index.html:64
 msgid "No users"
 msgstr "Erabiltzailerik ez"
 
-#: templates/users/index.html:79
+#: templates/users/index.html:76
 msgid "System Groups"
 msgstr "Sistema-taldeak"
 
-#: templates/users/index.html:81 templates/users/index.html:274
+#: templates/users/index.html:78 templates/users/index.html:269
 msgid "Add Group"
 msgstr "Gehitu taldea"
 
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "GID"
 msgstr "GID"
 
-#: templates/users/index.html:86 templates/users/index.html:129
+#: templates/users/index.html:83 templates/users/index.html:124
 msgid "Members"
 msgstr "Kideak"
 
-#: templates/users/index.html:109
+#: templates/users/index.html:104
 msgid "No groups"
 msgstr "Talderik ez"
 
-#: templates/users/index.html:122
+#: templates/users/index.html:117
 msgid "Add Role"
 msgstr "Gehitu funtzioa"
 
-#: templates/users/index.html:125
+#: templates/users/index.html:120
 msgid "A role lets the members of a group see or use some sections without being administrators. <strong>View</strong> shows a page, <strong>operate</strong> runs what's set up there (such as starting a backup) and <strong>manage</strong> changes it. Sections that could change the whole system stay with administrators (the <span class=\"font-mono\" id=\"roles-admin-group\"></span> group). Members also need to be allowed to sign in (Settings › Server)."
 msgstr "Rol batek talde bateko kideei atal batzuk ikus edo erabil diezazkieke administrari izan gabe. <strong>Ikusi</strong> orri bat erakusten du, <strong>operatu</strong> han goian dagoen guztia exekutatzen du (adibidez, babeskopia bat hasten da) eta <strong>kudeatu</strong> Sistema osoa alda dezaketen atalak administratzaileekin geratuko dira ( <span class=\"font-mono\" id=\"roles-admin-group\"></span> Kideek ere sinatu behar dute (Settings › Server)."
 
-#: templates/users/index.html:129 templates/users/index.html:138
+#: templates/users/index.html:124 templates/users/index.html:133
 msgid "Role"
 msgstr "Rola"
 
-#: templates/users/index.html:143
+#: templates/users/index.html:138
 msgid "backup-ops"
 msgstr "babeskopia-ops"
 
-#: templates/users/index.html:167
+#: templates/users/index.html:162
 msgid "john"
 msgstr "john"
 
-#: templates/users/index.html:171
+#: templates/users/index.html:166
 msgid "John Smith"
 msgstr "John Smith"
 
-#: templates/users/index.html:178
+#: templates/users/index.html:173
 msgid "/bin/bash"
 msgstr "/bin/bash"
 
-#: templates/users/index.html:179
+#: templates/users/index.html:174
 msgid "/bin/sh"
 msgstr "/bin/sh"
 
-#: templates/users/index.html:180
+#: templates/users/index.html:175
 msgid "/usr/bin/zsh"
 msgstr "/usr/bin/zsh"
 
-#: templates/users/index.html:181
+#: templates/users/index.html:176
 msgid "/usr/bin/fish"
 msgstr "/usr/bin/fish"
 
-#: templates/users/index.html:182
+#: templates/users/index.html:177
 msgid "/sbin/nologin"
 msgstr "/sbin/nologin"
 
-#: templates/users/index.html:186
+#: templates/users/index.html:181
 msgid "Home Directory"
 msgstr "Etxeko direktorioa"
 
-#: templates/users/index.html:187
+#: templates/users/index.html:182
 msgid "/home/john"
 msgstr "/home/john"
 
-#: templates/users/index.html:193
+#: templates/users/index.html:188
 msgid "Leave blank to set later"
 msgstr "Utzi hutsik geroago ezartzeko"
 
-#: templates/users/index.html:194
+#: templates/users/index.html:189
 msgid "Minimum 8 characters."
 msgstr "Gutxienez 8 karaktere."
 
-#: templates/users/index.html:197
+#: templates/users/index.html:192
 msgid "Additional Groups"
 msgstr "Talde gehigarriak"
 
-#: templates/users/index.html:199
+#: templates/users/index.html:194
 msgid "Leave empty for a normal account. The thothnas group makes the user a ThothNAS administrator, and sudo lets them run anything as root."
 msgstr "Utzi hutsik kontu arrunt baterako. thothnas taldeak ThothNAS administratzaile egiten du erabiltzailea, eta sudok edozer erro gisa exekutatzeko aukera ematen die."
 
-#: templates/users/index.html:213
+#: templates/users/index.html:208
 msgid "Set Password –"
 msgstr "Ezarri pasahitza -"
 
-#: templates/users/index.html:218
+#: templates/users/index.html:213
 msgid "New Password *"
 msgstr "Pasahitz berria *"
 
-#: templates/users/index.html:222
+#: templates/users/index.html:217
 msgid "Confirm Password *"
 msgstr "Berretsi pasahitza *"
 
-#: templates/users/index.html:228
+#: templates/users/index.html:223
 msgid "Set Password"
 msgstr "Ezarri pasahitza"
 
-#: templates/users/index.html:237
+#: templates/users/index.html:232
 msgid "Delete user <span id=\"du-username\"></span>?"
 msgstr "Ezabatu <span id=\"du-username\"> </span> erabiltzailea?"
 
-#: templates/users/index.html:241
+#: templates/users/index.html:236
 msgid "The account can't sign in any more, and its Samba password and API tokens go too."
 msgstr "Kontuak ezin du sinatu, eta Samba pasahitza eta API tokenak ere bai."
 
-#: templates/users/index.html:243
+#: templates/users/index.html:238
 msgid "Also delete the home folder <span class=\"font-mono text-sm\" id=\"du-home\"></span> and everything in it"
 msgstr "Ezabatu etxeko <span class=\"font-mono text-sm\" id=\"du-home\"> </span> karpeta eta bertan dagoen guztia."
 
-#: templates/users/index.html:244
+#: templates/users/index.html:239
 msgid "Left unticked, the folder and its files stay where they are."
 msgstr "Ez da inor harrapatu, karpeta eta bere fitxategiak dauden tokian geratzen dira."
 
-#: templates/users/index.html:257
+#: templates/users/index.html:252
 msgid "Groups –"
 msgstr "Taldeak -"
 
-#: templates/users/index.html:263
+#: templates/users/index.html:258
 msgid "group name"
 msgstr "Taldearen izena"
 
-#: templates/users/index.html:279
+#: templates/users/index.html:274
 msgid "Group Name *"
 msgstr "Taldearen izena *"
 
-#: templates/users/index.html:283
+#: templates/users/index.html:278
 msgid "GID (optional)"
 msgstr "GID (aukerakoa)"
 
-#: templates/wireguard/index.html:7 templates/wireguard/index.html:235
+#: templates/wireguard/index.html:7 templates/wireguard/index.html:228
 msgid "Add Tunnel"
 msgstr "Gehitu tunela"
 
@@ -19666,7 +19732,7 @@ msgstr "Tunelak"
 msgid "WireGuard Tunnels (Server)"
 msgstr "WireGuard tunelak (Server)"
 
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
 msgid "Public Key"
 msgstr "Gako publikoa"
 
@@ -19674,208 +19740,208 @@ msgstr "Gako publikoa"
 msgid "Checking…"
 msgstr "Egiaztatzen…"
 
-#: templates/wireguard/index.html:46
+#: templates/wireguard/index.html:44
 msgid "Write config & reload"
 msgstr "Idatzi konfigurazioa eta birkarga"
 
-#: templates/wireguard/index.html:49
+#: templates/wireguard/index.html:47
 msgid "View config"
 msgstr "Ikusi konfigurazioa"
 
-#: templates/wireguard/index.html:58
+#: templates/wireguard/index.html:57
 msgid "No tunnels configured"
 msgstr "Ez dago tunelik konfiguratuta"
 
-#: templates/wireguard/index.html:70
+#: templates/wireguard/index.html:69
 msgid "Client Configurations"
 msgstr "Bezeroaren konfigurazioak"
 
-#: templates/wireguard/index.html:73
+#: templates/wireguard/index.html:72
 msgid "All Tunnels"
 msgstr "Tunel guztiak"
 
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Tunnel"
 msgstr "Tunela"
 
-#: templates/wireguard/index.html:92
+#: templates/wireguard/index.html:91
 msgid "Download config"
 msgstr "Deskargatu konfigurazioa"
 
-#: templates/wireguard/index.html:95 templates/wireguard/index.html:371
+#: templates/wireguard/index.html:92 templates/wireguard/index.html:364
 msgid "QR Code"
 msgstr "QR kodea"
 
-#: templates/wireguard/index.html:104
+#: templates/wireguard/index.html:97
 msgid "No clients configured"
 msgstr "Ez dago bezerorik konfiguratuta"
 
-#: templates/wireguard/index.html:116
+#: templates/wireguard/index.html:109
 msgid "Connections to Other WireGuard Servers"
 msgstr "Beste WireGuard zerbitzariekin konexioak"
 
-#: templates/wireguard/index.html:118 templates/wireguard/index.html:137
+#: templates/wireguard/index.html:111 templates/wireguard/index.html:130
 msgid "Add Connection"
 msgstr "Gehitu konexioa"
 
-#: templates/wireguard/index.html:120
+#: templates/wireguard/index.html:113
 msgid "Here the NAS connects out to a WireGuard server somewhere else: a VPN provider, or a friend's or office network. Tunnels and Clients above are the other way round, for devices that connect in."
 msgstr "Hemen NAS WireGuard zerbitzari batera konektatzen da beste nonbait: VPN hornitzaile bat, edo lagun baten edo bulego-sare bat. Goiko tunelak eta bezeroak beste modu batera daude, konektatzen diren gailuetarako."
 
-#: templates/wireguard/index.html:142
+#: templates/wireguard/index.html:135
 msgid "WireGuard file from the server or VPN provider"
 msgstr "WireGuard fitxategia zerbitzaritik edo VPN hornitzailetik"
 
-#: templates/wireguard/index.html:144
+#: templates/wireguard/index.html:137
 msgid "Paste the .conf file here, or pick it below. You can also fill in the fields by hand."
 msgstr ".conf fitxategia hemen itsatsi edo azpian jaso. Eremuak eskuz ere bete ditzakezu."
 
-#: templates/wireguard/index.html:147
+#: templates/wireguard/index.html:140
 msgid "Fill in from file"
 msgstr "Bete fitxategitik"
 
-#: templates/wireguard/index.html:157 templates/wireguard/index.html:245
+#: templates/wireguard/index.html:150 templates/wireguard/index.html:238
 msgid "Interface *"
 msgstr "Interfazea *"
 
-#: templates/wireguard/index.html:162
+#: templates/wireguard/index.html:155
 msgid "What goes through the tunnel"
 msgstr "Zer pasatzen da tunelean?"
 
-#: templates/wireguard/index.html:164
+#: templates/wireguard/index.html:157
 msgid "Only the networks on the other side (reach another site, an offsite backup, a friend's NAS)"
 msgstr "Beste aldean dauden sareak bakarrik (beste gune bat, kanpoko babes-kopia bat, lagun baten NAS bat)"
 
-#: templates/wireguard/index.html:166
+#: templates/wireguard/index.html:159
 msgid "All internet traffic from the NAS and its containers (VPN provider)"
 msgstr "Interneteko trafiko guztia NASetik eta bere edukiontzietatik (VPN hornitzailea)"
 
-#: templates/wireguard/index.html:169
+#: templates/wireguard/index.html:162
 msgid "Networks on the other side *"
 msgstr "Beste aldean sareak *"
 
-#: templates/wireguard/index.html:171
+#: templates/wireguard/index.html:164
 msgid "They must not overlap your own home network."
 msgstr "Ez dute zure etxeko sarea gainjarri behar."
 
-#: templates/wireguard/index.html:174
+#: templates/wireguard/index.html:167
 msgid "Your home network, this web page and devices connecting in through the Tunnels tab keep working. So do port forwards from your router."
 msgstr "Etxeko sarea, web orri hau eta tunelen fitxaren bidez konektatzen diren gailuak funtzionatzen jarraitzen dute."
 
-#: templates/wireguard/index.html:176
+#: templates/wireguard/index.html:169
 msgid "Kill switch"
 msgstr "Kill switch"
 
-#: templates/wireguard/index.html:177
+#: templates/wireguard/index.html:170
 msgid "While the tunnel is down, the NAS and its containers can't reach the internet at all, only the home network. Stays on when you press Disconnect; turn the connection off to lift it."
 msgstr "Tunela behera doan bitartean, NAS eta bere edukiontziak ezin dira Internetera iritsi, etxeko sarea bakarrik. Deskonektatu sakatzen duzunean, konexioa itzali eta altxatzeko."
 
-#: templates/wireguard/index.html:181
+#: templates/wireguard/index.html:174
 msgid "Server address *"
 msgstr "Zerbitzariaren helbidea *"
 
-#: templates/wireguard/index.html:185
+#: templates/wireguard/index.html:178
 msgid "Server's public key *"
 msgstr "Zerbitzariaren gako publikoa *"
 
-#: templates/wireguard/index.html:191
+#: templates/wireguard/index.html:184
 msgid "Tunnel address of this NAS *"
 msgstr "NAS honen tunel-helbidea *"
 
-#: templates/wireguard/index.html:195
+#: templates/wireguard/index.html:188
 msgid "DNS servers"
 msgstr "DNS zerbitzariak"
 
-#: templates/wireguard/index.html:196
+#: templates/wireguard/index.html:189
 msgid "Leave empty to keep your usual ones"
 msgstr "Utzi hutsik zure ohiko gauzak gordetzeko"
 
-#: templates/wireguard/index.html:200 templates/wireguard/index.html:280
-#: templates/wireguard/index.html:337
+#: templates/wireguard/index.html:193 templates/wireguard/index.html:273
+#: templates/wireguard/index.html:330
 msgid "Private key"
 msgstr "Gako pribatua"
 
-#: templates/wireguard/index.html:202
+#: templates/wireguard/index.html:195
 msgid "Leave empty to make a new key pair; you'll then get the public key to give the server's admin."
 msgstr "Utzi hutsik gako-bikote berri bat egiteko; orduan gako publikoa lortuko duzu zerbitzariaren administratzaileari emateko."
 
-#: templates/wireguard/index.html:205
+#: templates/wireguard/index.html:198
 msgid "More settings"
 msgstr "Ezarpen gehiago"
 
-#: templates/wireguard/index.html:208 templates/wireguard/index.html:341
+#: templates/wireguard/index.html:201 templates/wireguard/index.html:334
 msgid "Preshared key"
 msgstr "Aurrez partekatutako gakoa"
 
-#: templates/wireguard/index.html:212
+#: templates/wireguard/index.html:205
 msgid "Keepalive (seconds, 0 for off)"
 msgstr "Keepalive (segundoak, 0 off)"
 
-#: templates/wireguard/index.html:222
+#: templates/wireguard/index.html:215
 msgid "On (connect at startup)"
 msgstr "Konektatu abioan"
 
-#: templates/wireguard/index.html:242
+#: templates/wireguard/index.html:235
 msgid "home-vpn"
 msgstr "etxeko etxekoa"
 
-#: templates/wireguard/index.html:251
+#: templates/wireguard/index.html:244
 msgid "Server Address (CIDR) *"
 msgstr "Zerbitzariaren helbidea (CIDR) *"
 
-#: templates/wireguard/index.html:255
+#: templates/wireguard/index.html:248
 msgid "Listen Port"
 msgstr "Entzuteko ataka"
 
-#: templates/wireguard/index.html:261
+#: templates/wireguard/index.html:254
 msgid "DNS for clients"
 msgstr "DNS bezeroentzat"
 
-#: templates/wireguard/index.html:270
+#: templates/wireguard/index.html:263
 msgid "PostUp"
 msgstr "Post-Up"
 
-#: templates/wireguard/index.html:275
+#: templates/wireguard/index.html:268
 msgid "PostDown"
 msgstr "PostDown"
 
-#: templates/wireguard/index.html:282
+#: templates/wireguard/index.html:275
 msgid "Leave empty to make a new key pair. To move a tunnel from another server, paste its private key so the devices that already connect to it keep working."
 msgstr "Utzi hutsik gako-bikote berri bat egiteko. Beste zerbitzari batetik tunel bat lekuz aldatzeko, itsatsi bere gako pribatua, eta horrekin konektatzen diren gailuak lanean jarraitzen dute."
 
-#: templates/wireguard/index.html:302
+#: templates/wireguard/index.html:295
 msgid "Client Name *"
 msgstr "Bezeroaren izena *"
 
-#: templates/wireguard/index.html:303
+#: templates/wireguard/index.html:296
 msgid "phone"
 msgstr "telefono"
 
-#: templates/wireguard/index.html:306
+#: templates/wireguard/index.html:299
 msgid "Tunnel *"
 msgstr "Tunela *"
 
-#: templates/wireguard/index.html:314
+#: templates/wireguard/index.html:307
 msgid "Client Address *"
 msgstr "Bezeroaren helbidea *"
 
-#: templates/wireguard/index.html:318
+#: templates/wireguard/index.html:311
 msgid "Endpoint (host:port)"
 msgstr "Amaiera-puntua (ostalaria:ataka)"
 
-#: templates/wireguard/index.html:328
+#: templates/wireguard/index.html:321
 msgid "Allowed IPs"
 msgstr "Baimendutako IPak"
 
-#: templates/wireguard/index.html:333
+#: templates/wireguard/index.html:326
 msgid "Keys from another server"
 msgstr "Beste zerbitzari bateko gakoak"
 
-#: templates/wireguard/index.html:334
+#: templates/wireguard/index.html:327
 msgid "Leave these empty to make new keys. To move a client from another server without setting up the device again, paste the keys from its old config file."
 msgstr "Utzi hutsik tekla berriak egiteko. Beste zerbitzari batetik bezero bat lekuz aldatzeko gailua berriro konfiguratu gabe, itsatsi gakoak bere konfigurazio-fitxategi zaharretik."
 
-#: templates/wireguard/index.html:358
+#: templates/wireguard/index.html:351
 msgid "Config"
 msgstr "Config"
 

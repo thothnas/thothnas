@@ -596,7 +596,7 @@ msgid "%(name)s is being updated; wait until it finishes"
 msgstr "%(name)s আপডেট করা হচ্ছে; বন্ধ করার পূর্বে অপেক্ষা করুন"
 
 #: modules/aptmirror.py:626 modules/borgbackup.py:1041 modules/btrfs.py:489
-#: modules/btrfs.py:651 modules/compose.py:1079 modules/filetools.py:145
+#: modules/btrfs.py:651 modules/compose.py:1121 modules/filetools.py:145
 #: modules/kvm.py:889 modules/kvm.py:2225 modules/tgt.py:521
 #, python-format
 msgid "%(path)s already exists"
@@ -1087,7 +1087,7 @@ msgstr "একটি ব্যাক-আপ প্রসেস চলছে অ�
 #: modules/roles.py:101 modules/roles.py:102 modules/roles.py:103
 #: modules/rsnapshot.py:43 modules/rsync.py:75 modules/sysbackup.py:51
 #: modules/timeshift.py:46 modules/usbbackup.py:57 templates/base.html:178
-#: templates/compose/index.html:859 templates/settings/index.html:77
+#: templates/compose/index.html:864 templates/settings/index.html:77
 #: templates/sysbackup/index.html:139
 msgid "Backup"
 msgstr "ব্যাকআপ"
@@ -1532,23 +1532,26 @@ msgid "Move to quarantine"
 msgstr "স্বাক্ষর করা হচ্ছে"
 
 #: modules/clamav.py:58 templates/compose/index.html:224
-#: templates/compose/index.html:287 templates/filebrowser/index.html:291
-#: templates/kvm/index.html:187 templates/mergerfs/index.html:67
-#: templates/nfs/index.html:59 templates/nfs/index.html:78
-#: templates/settings/index.html:303 templates/users/index.html:60
-#: templates/users/index.html:102 templates/users/index.html:248
+#: templates/compose/index.html:287 templates/compose/index.html:328
+#: templates/filebrowser/index.html:291 templates/kvm/index.html:187
+#: templates/mergerfs/index.html:67 templates/nfs/index.html:57
+#: templates/nfs/index.html:72 templates/scripts/index.html:81
+#: templates/scripts/index.html:128 templates/scripts/index.html:187
+#: templates/settings/index.html:303 templates/users/index.html:54
+#: templates/users/index.html:99 templates/users/index.html:243
+#: templates/wireguard/index.html:50 templates/wireguard/index.html:93
 msgid "Delete"
 msgstr "মুছুন"
 
 #: modules/clamav.py:59 modules/spindown.py:36
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
-#: templates/cloudsync/index.html:121 templates/compose/index.html:876
+#: templates/cloudsync/index.html:121 templates/compose/index.html:881
 #: templates/kvm/index.html:1024 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
-#: templates/rsync/index.html:123 templates/scripts/index.html:360
+#: templates/rsync/index.html:123 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "Never"
 msgstr "কখনও না"
@@ -1810,50 +1813,50 @@ msgstr "Docker ইঞ্জিন ও মেইল প্রেরণ ব্য�
 msgid "Most app images (Jellyfin, Immich, Nextcloud...) aren't built for this processor, so pulling them fails. Base images such as debian, ubuntu and alpine work, and so do images you build yourself."
 msgstr "বেশীরভাগ অ্যাপ্লিকেশন ছবি (জেলিফিন, ইমিচু, আল্‌হাঞ্চ...) এই প্রসেসরের জন্য তৈরি করা হয়নি, তাই এই চিত্রগুলোকে টেনে তোলা হয়নি।"
 
-#: modules/compose.py:347 modules/filebrowser.py:452
+#: modules/compose.py:351 modules/filebrowser.py:452
 msgid "Invalid file name"
 msgstr "ফাইলের নাম বৈধ নয়"
 
-#: modules/compose.py:433
+#: modules/compose.py:438
 msgid "Images pulled at a time must be a number from 1 to 20"
 msgstr "একসঙ্গে ডাউনলোড করা ইমেজের সংখ্যা ১ থেকে ২০-এর মধ্যে হতে হবে"
 
-#: modules/compose.py:462
+#: modules/compose.py:441 modules/compose.py:562 modules/containerd.py:58
+msgid "Absolute path required"
+msgstr "সুনির্দিষ্ট পাথের সুনির্দিষ্ট মান অনুপস্থিত"
+
+#: modules/compose.py:479
 #, python-format
 msgid "Cannot parse %(file)s: %(error)s"
 msgstr "পার্স করতে ব্যর্থ %(file)s: %(error)s"
 
-#: modules/compose.py:504
+#: modules/compose.py:546
 msgid "Unparseable docker info"
 msgstr "পার্স করার অযোগ্য ডক তথ্য"
 
-#: modules/compose.py:520
-msgid "Absolute path required"
-msgstr "সুনির্দিষ্ট পাথের সুনির্দিষ্ট মান অনুপস্থিত"
-
-#: modules/compose.py:546 modules/compose.py:1126
+#: modules/compose.py:588 modules/compose.py:1168
 #, python-format
 msgid "A stack named '%(name)s' already exists"
 msgstr "'%(name)s' নামে একটি Stack আগে থেকেই আছে"
 
-#: modules/compose.py:576
+#: modules/compose.py:618
 msgid "name is required"
 msgstr "নাম আবশ্যক"
 
-#: modules/compose.py:580
+#: modules/compose.py:622
 #, python-format
 msgid "Could not create stack: %(error)s"
 msgstr "Stack তৈরি করা যায়নি: %(error)s"
 
-#: modules/compose.py:592
+#: modules/compose.py:634
 #, python-format
 msgid "Could not create directory: %(error)s"
 msgstr "সক্রিয় ডিরেক্টরিটি তৈরি করা যায়নি: %(error)s"
 
-#: modules/compose.py:607 modules/compose.py:652 modules/compose.py:666
-#: modules/compose.py:688 modules/compose.py:726 modules/compose.py:740
-#: modules/compose.py:758 modules/compose.py:808 modules/compose.py:872
-#: modules/compose.py:1288 modules/compose.py:1732 modules/compose.py:1818
+#: modules/compose.py:649 modules/compose.py:694 modules/compose.py:708
+#: modules/compose.py:730 modules/compose.py:768 modules/compose.py:782
+#: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
+#: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
 #: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
@@ -1863,129 +1866,129 @@ msgstr "সক্রিয় ডিরেক্টরিটি তৈরি ক
 msgid "Not found"
 msgstr "পাওয়া যায়নি"
 
-#: modules/compose.py:763
+#: modules/compose.py:805
 msgid "Refusing to delete the compose file"
 msgstr "ফাইলটি মুছে ফেলার অনুরোধ জানানো হয়েছে"
 
-#: modules/compose.py:818 modules/compose.py:828 modules/compose.py:879
-#: modules/compose.py:1871 modules/kvm.py:530 modules/kvm.py:1900
+#: modules/compose.py:860 modules/compose.py:870 modules/compose.py:921
+#: modules/compose.py:1913 modules/kvm.py:530 modules/kvm.py:1900
 #: modules/kvm.py:2042 modules/kvm.py:2228 modules/kvm.py:2396
 #: modules/wireguard.py:438 modules/wireguard.py:957
 #, python-format
 msgid "Unknown command: %(name)s"
 msgstr "অজানা কমান্ড: %(name)s"
 
-#: modules/compose.py:896
+#: modules/compose.py:938
 #, python-format
 msgid "Could not fetch example list: %(error)s"
 msgstr "তালিকা তৈরি করা যায়নি: %(error)s"
 
-#: modules/compose.py:913
+#: modules/compose.py:955
 msgid "example and name required"
 msgstr "উদাহরণ ও নাম উল্লেখ করা আবশ্যক"
 
-#: modules/compose.py:921
+#: modules/compose.py:963
 msgid "This example keeps its data in the data directory: set one under Settings first"
 msgstr "এই উদাহরণের ডাটা ডিরেক্টরিতে রাখা হয় ডিরেক্টরীর তথ্য পরে: প্রথম সেটিং নির্ধারণ করুন"
 
-#: modules/compose.py:935
+#: modules/compose.py:977
 msgid "http(s) URL and name required"
 msgstr "https(s) URLZ এবং নাম প্রয়োজন"
 
-#: modules/compose.py:1035
+#: modules/compose.py:1077
 msgid "container and name required"
 msgstr "পার্টিশনের নাম ও নাম উল্লেখ করা আবশ্যক"
 
-#: modules/compose.py:1049 modules/compose.py:1768
+#: modules/compose.py:1091 modules/compose.py:1810
 #, python-format
 msgid "%(path)s is not a directory"
 msgstr "%(path)s ডিরেক্টরি নয়"
 
-#: modules/compose.py:1067
+#: modules/compose.py:1109
 msgid "names may use letters, digits, '.', '_' and '-'"
 msgstr "নামগুলি ',' অথবা '_' চিহ্ন ব্যবহার করে অবৈধ সংখ্যা ''"
 
-#: modules/compose.py:1077
+#: modules/compose.py:1119
 #, python-format
 msgid "can't copy %(path)s into a folder inside itself"
 msgstr "কপি করতে ব্যর্থ %(path)s একটি ফোল্ডারকে নিজের মধ্যে স্থাপন করুন"
 
-#: modules/compose.py:1123
+#: modules/compose.py:1165
 msgid "no compose file found"
 msgstr "কোনো ফাইল পাওয়া যায়নি"
 
-#: modules/compose.py:1144
+#: modules/compose.py:1186
 msgid "Valid variable name required"
 msgstr "ভেরিয়েবলের নাম বৈধ নয়"
 
-#: modules/compose.py:1146
+#: modules/compose.py:1188
 msgid "the value is one line"
 msgstr "একটি মান"
 
-#: modules/compose.py:1441 modules/kvm.py:3083
+#: modules/compose.py:1483 modules/kvm.py:3083
 msgid "Backup not found"
 msgstr "ব্যাক-আপ পাওয়া যায়নি"
 
-#: modules/compose.py:1593
+#: modules/compose.py:1635
 msgid "name and at least one action required"
 msgstr "নাম ও অন্তত একটি কাজ আবশ্যক"
 
-#: modules/compose.py:1595 modules/kvm.py:3022
+#: modules/compose.py:1637 modules/kvm.py:3022
 msgid "Invalid cron schedule"
 msgstr "অবৈধ cron সময় নির্ধারণ"
 
-#: modules/compose.py:1656 modules/scripts.py:651
+#: modules/compose.py:1698 modules/scripts.py:651
 msgid "Job not found"
 msgstr "কর্ম পাওয়া যায়নি"
 
-#: modules/compose.py:1711 modules/compose.py:1727
+#: modules/compose.py:1753 modules/compose.py:1769
 msgid "Name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "নাম '-', '-' অথবা '_' মধ্যে থেকে প্রয়োজনীয় হওয়া আবশ্যক।"
 
-#: modules/compose.py:1791
+#: modules/compose.py:1833
 msgid "name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "নাম '-', '-' অথবা '_' মধ্যে থেকে প্রয়োজনীয় হওয়া আবশ্যক।"
 
-#: modules/compose.py:1793
+#: modules/compose.py:1835
 msgid "no Dockerfile found"
 msgstr "না Dockerfile পাওয়া যায়নি"
 
-#: modules/compose.py:1796
+#: modules/compose.py:1838
 msgid "a Dockerfile with that name already exists"
 msgstr "a Dockerfile এই নামের একটি ফাইল বর্তমানে উপস্থিত রয়েছে"
 
-#: modules/compose.py:1955 modules/compose.py:1966
+#: modules/compose.py:1997 modules/compose.py:2008
 msgid "image required"
 msgstr "ইমেজ প্রয়োজন"
 
-#: modules/compose.py:1957
+#: modules/compose.py:1999
 #, python-format
 msgid "Not an image name: %(name)s"
 msgstr "একটি ছবি নয়: %(name)s"
 
-#: modules/compose.py:1981 modules/filesystems.py:925
+#: modules/compose.py:2023 modules/filesystems.py:949
 msgid "target required"
 msgstr "লক্ষ্য প্রয়োজন"
 
-#: modules/compose.py:2029 modules/compose.py:2119 modules/kvm.py:332
+#: modules/compose.py:2071 modules/compose.py:2161 modules/kvm.py:332
 #: modules/kvm.py:1822 modules/kvm.py:1961 modules/kvm.py:2140
 #: modules/scripts.py:124
 msgid "name required"
 msgstr "নাম প্রয়োজন"
 
-#: modules/compose.py:2068
+#: modules/compose.py:2110
 msgid "container required"
 msgstr "কন্টেইনার প্রয়োজন"
 
-#: modules/compose.py:2197
+#: modules/compose.py:2239
 msgid "username and password required"
 msgstr "ব্যবহারকারীর নাম ও পাসওয়ার্ড আবশ্যক"
 
-#: modules/compose.py:2213
+#: modules/compose.py:2255
 msgid "Not logged in to this registry"
 msgstr "এই রেজিস্ট্রিতে লগ-ইন করা নেই"
 
-#: modules/compose.py:2359
+#: modules/compose.py:2401
 #, python-format
 msgid "Unknown prune target: %(name)s"
 msgstr "অজ্ঞাত টার্গেট: %(name)s"
@@ -2050,7 +2053,7 @@ msgid "Encrypted device"
 msgstr "এনক্রিপ্ট করা ডিভাইস"
 
 #: modules/configbackup.py:505 templates/filesystems/index.html:34
-#: templates/filesystems/index.html:180 templates/mergerfs/index.html:55
+#: templates/filesystems/index.html:186 templates/mergerfs/index.html:55
 #: templates/mergerfs/index.html:56
 msgid "Mount"
 msgstr "মাউন্ট করুন"
@@ -2138,6 +2141,31 @@ msgstr "সেই সংযোগটি আগেই শেষ হয়েছ�
 #, python-format
 msgid "couldn't end the connection: %(reason)s"
 msgstr "সংযোগটি শেষ করা যায়নি: %(reason)s"
+
+#: modules/containerd.py:61
+#, python-format
+msgid "containerd can't keep its data in %(path)s"
+msgstr "containerd তার ডেটা %(path)s-এ রাখতে পারে না"
+
+#: modules/containerd.py:82
+#, python-format
+msgid "%(path)s and the current folder, %(current)s, can't be inside each other"
+msgstr "%(path)s ও বর্তমান ফোল্ডার %(current)s একে অপরের ভেতরে থাকতে পারে না"
+
+#: modules/containerd.py:85
+#, python-format
+msgid "%(path)s is on %(fs)s, which containers can't run from; choose a folder on a disk formatted as ext4, XFS, Btrfs or ZFS"
+msgstr "%(path)s %(fs)s-এ আছে, যেখান থেকে কন্টেইনার চলতে পারে না; ext4, XFS, Btrfs বা ZFS হিসেবে ফরম্যাট করা ডিস্কে একটি ফোল্ডার বেছে নিন"
+
+#: modules/containerd.py:89
+#, python-format
+msgid "%(path)s isn't a folder"
+msgstr "%(path)s ফোল্ডার নয়"
+
+#: modules/containerd.py:92
+#, python-format
+msgid "%(path)s isn't empty; choose an empty folder"
+msgstr "%(path)s খালি নয়; একটি খালি ফোল্ডার বেছে নিন"
 
 #: modules/cpupower.py:49
 msgid "CPU power settings are applied at boot; turn them off first"
@@ -2243,7 +2271,7 @@ msgstr "ডান হোস্ট-নেম"
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:191
 #: templates/samba/index.html:145 templates/settings/index.html:161
-#: templates/systems/index.html:48 templates/users/index.html:191
+#: templates/systems/index.html:48 templates/users/index.html:186
 msgid "Password"
 msgstr "পাসওয়ার্ড"
 
@@ -2782,203 +2810,203 @@ msgstr "আন-মাউন্ট করতে ব্যর্থ %(mp)s: %(stde
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "অপসারণের জন্য চিহ্নিত ফাইলের এনট্রি %(mounts)s."
 
-#: modules/filesystems.py:728
+#: modules/filesystems.py:752
 msgid "pattern must be zero or random"
 msgstr "বিন্যাসের নাম অথবা দশমিক শূণ্য"
 
-#: modules/filesystems.py:743
+#: modules/filesystems.py:767
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "মোছার পরিমাণ GiB-এর একটি ধনাত্মক সংখ্যা হতে হবে"
 
-#: modules/filesystems.py:927
+#: modules/filesystems.py:951
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "%(target)s সিস্টেম মাউন্ট ও আন-মাউন্ট করা যাবে না"
 
-#: modules/filesystems.py:944 modules/filesystems.py:1031
+#: modules/filesystems.py:968 modules/filesystems.py:1055
 msgid "choose a disk or partition"
 msgstr "একটি ডিস্ক নির্বাচন করুন"
 
-#: modules/filesystems.py:968
+#: modules/filesystems.py:992
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "এই ডিস্কের একটি অংশ ZFS নাম বিহীন পুল ThothNAS পড়তে পারে।"
 
-#: modules/filesystems.py:975
+#: modules/filesystems.py:999
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "RAID অ্যারেটি আরম্ভ করার জন্য এটি উপস্থিত রয়েছে কিনা তা পরীক্ষা করুন।"
 
-#: modules/filesystems.py:976
+#: modules/filesystems.py:1000
 msgid "Unlock it and check the filesystem inside."
 msgstr "এটা আন-লক করুন ও ফাইল-সিস্টেমে পরীক্ষা করুন।"
 
-#: modules/filesystems.py:977
+#: modules/filesystems.py:1001
 msgid "Check the logical volumes on it instead."
 msgstr "এর পরিবর্তে লজিক্যাল ভলিউম চেক করুন ।"
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "a %(fstype)s ডিভাইস"
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 msgid "a device with no filesystem"
 msgstr "ফাইল-সিস্টেম সহ ডিভাইসের সাথে ব্যবহার করা যাবে না"
 
-#: modules/filesystems.py:979
+#: modules/filesystems.py:1003
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "কোন চেক নেই %(what)s."
 
-#: modules/filesystems.py:990 modules/kvm.py:905
+#: modules/filesystems.py:1014 modules/kvm.py:905
 msgid "device required"
 msgstr "ডিভাইস আবশ্যক"
 
-#: modules/filesystems.py:996
+#: modules/filesystems.py:1020
 msgid "mountpoint required for xfs resize"
 msgstr "xf resizes মাউন্ট করার জন্য মাউন্ট পয়েন্ট"
 
-#: modules/filesystems.py:1010
+#: modules/filesystems.py:1034
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "bcachefs ফাইল প্রথমে মাউন্ট করুন এবং এর মাউন্ট পয়েন্ট সংখ্যা পরিচালনা করুন"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1058
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "%(device)s-এ কোনো ext2, ext3 বা ext4 ফাইল সিস্টেম নেই"
 
-#: modules/filesystems.py:1041
+#: modules/filesystems.py:1065
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "tune2fs %(device)s পড়তে পারছে না"
 
-#: modules/filesystems.py:1088
+#: modules/filesystems.py:1112
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "root-এর জায়গা, মাউন্ট ও দিন অবশ্যই সংখ্যা হতে হবে"
 
-#: modules/filesystems.py:1091
+#: modules/filesystems.py:1115
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "root-এর জন্য রাখা জায়গা 0 থেকে 50 শতাংশ"
 
-#: modules/filesystems.py:1093
+#: modules/filesystems.py:1117
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "প্রতি 0 থেকে 16000 মাউন্ট এবং 0 থেকে 3650 দিন পরপর পরীক্ষা (0 মানে কখনও নয়)"
 
-#: modules/filesystems.py:1095
+#: modules/filesystems.py:1119
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "লেবেল: সর্বোচ্চ 16টি অক্ষর, সংখ্যা, বিন্দু, হাইফেন ও আন্ডারস্কোর"
 
-#: modules/filesystems.py:1097
+#: modules/filesystems.py:1121
 msgid "choose what happens on an error"
 msgstr "ত্রুটি হলে কী হবে তা বেছে নিন"
 
-#: modules/filesystems.py:1105
+#: modules/filesystems.py:1129
 msgid "tune2fs failed"
 msgstr "tune2fs ব্যর্থ হয়েছে"
 
-#: modules/filesystems.py:1138
+#: modules/filesystems.py:1162
 msgid "fields must be on one line"
 msgstr "এক লাইনের মধ্যে অবস্থিত হওয়া আবশ্যক"
 
-#: modules/filesystems.py:1140
+#: modules/filesystems.py:1164
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "ডিভাইস: /dev/...Concol=... LALI=... একটি ছবি, হোস্ট:/path অথবা //host/share"
 
-#: modules/filesystems.py:1145
+#: modules/filesystems.py:1169
 msgid "the mount point must be an absolute path"
 msgstr "মাউন্ট পয়েন্টটি অবশ্যই একটি সুনির্দিষ্ট পাথ হতে হবে"
 
-#: modules/filesystems.py:1148
+#: modules/filesystems.py:1172
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "%(mp)s একটি সিস্টেম"
 
-#: modules/filesystems.py:1150
+#: modules/filesystems.py:1174
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "ফাইল-সিস্টেমের ধরন একটি শব্দ, যেমন st. St. ty ফাইল-সিস্টেম"
 
-#: modules/filesystems.py:1152
+#: modules/filesystems.py:1176
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "অপশন: শূণ্যস্থান ব্যতীত অন্য কোন অক্ষর ব্যতীত, শূণ্যস্থান দ্বারা বিভাজিত"
 
-#: modules/filesystems.py:1157
+#: modules/filesystems.py:1181
 #, python-format
 msgid "%(k)s is a number"
 msgstr "%(k)s একটি নম্বর"
 
-#: modules/filesystems.py:1159
+#: modules/filesystems.py:1183
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "%(k)s 0, 1 বা 2 এর মধ্যে"
 
-#: modules/filesystems.py:1218 modules/filesystems.py:1232
+#: modules/filesystems.py:1242 modules/filesystems.py:1256
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "এন্ট্রি ইতিমধ্যেই আছে %(mountpoint)s"
 
-#: modules/filesystems.py:1478
+#: modules/filesystems.py:1502
 msgid "mountpoint required"
 msgstr "মাউন্ট পয়েন্ট আবশ্যক"
 
-#: modules/filesystems.py:1482
+#: modules/filesystems.py:1506
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s এটি ইতোমধ্যে পরিচালিত হয়েছে %(section)s পৃষ্ঠা"
 
-#: modules/filesystems.py:1485
+#: modules/filesystems.py:1509
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "tab ট্যাব- এর জন্য ইতিমধ্যেই একটি এন্ট্রি আছে %(mp)s"
 
-#: modules/filesystems.py:1491
+#: modules/filesystems.py:1515
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "%(mp)s মাউন্ট আউট বাইরে ThothNAS"
 
-#: modules/filesystems.py:1493
+#: modules/filesystems.py:1517
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s এই মুহূর্তে মাউন্ট করা হয়েছে %(detail)sপরিবর্তন"
 
-#: modules/filesystems.py:1495
+#: modules/filesystems.py:1519
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "%(mp)s একটি বাইন্ড-ডাউন মাউন্ট, যা mount করা যাবে না; sttab ট্যাবের মধ্যে যোগ করা যাবে"
 
-#: modules/filesystems.py:1498
+#: modules/filesystems.py:1522
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s এই মাউন্ট করা হয়েছে %(source)s; নির্ধারিত অবস্থানের জন্য দূরবর্তী পাতায় শেয়ার করা হবে"
 
-#: modules/filesystems.py:1504
+#: modules/filesystems.py:1528
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "এটা মেনে নেয়া যাবে না: %(err)s"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1530
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "যোগ করা হয়েছে %(device)s এর উপর %(mp)s tab ট্যাব এ সেট করুন; sabecteds mount করে এটি চালু করুন।"
 
-#: modules/filesystems.py:1541
+#: modules/filesystems.py:1565
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "এই রেখাটি মুছে ফেলা যাবে না (এর ওপর দিয়ে শুরু করা যাবে না)%(err)s♪ তাই এতেই থাকবে ♪ /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1552
+#: modules/filesystems.py:1576
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab পরিবর্তন করা হয়েছে; পুনরায় প্রচেষ্টা করুন"
 
-#: modules/filesystems.py:1564
+#: modules/filesystems.py:1588
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s এখন ট্যাব- এর ট্যাব- এর ওপর ভিত্তি করে তৈরি, পুরোনো লাইনগুলি একযোগে রাখা হয় /etc/fstab মন্তব্য হিসেবে।"
 
-#: modules/filesystems.py:1567
+#: modules/filesystems.py:1591
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s এখন এফএবি ট্যাবে, কিন্তু এটা প্রয়োগ করে বলা হয়েছে: %(reason)s"
 
-#: modules/filesystems.py:1572
+#: modules/filesystems.py:1596
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "কিছুই পরিবর্তন করা হয়নি: %(reason)s"
@@ -3099,7 +3127,7 @@ msgstr "ফায়ারওয়াল চালু আছে; প্রথ�
 
 #: modules/firewall.py:97 modules/roles.py:116 templates/base.html:267
 #: templates/firewall/index.html:2 templates/firewall/index.html:3
-#: templates/firewall/index.html:20
+#: templates/firewall/index.html:21
 msgid "Firewall"
 msgstr "ফায়ারওয়াল"
 
@@ -5369,7 +5397,7 @@ msgstr "ডিস্ক"
 
 #: modules/notify.py:62 templates/notifications/index.html:92
 msgid "Disk health (SMART)"
-msgstr "ডিস্কের স্বাস্থ্য ( SMART)"
+msgstr "ডিস্কের স্বাস্থ্য (SMART)"
 
 #: modules/notify.py:62
 msgid "A disk reports failing health, bad sectors, a failed self-test or is too hot"
@@ -5612,12 +5640,12 @@ msgstr "ঠিকানা থেকে প্রাপ্ত উত্তর: (
 #: templates/aptmirror/index.html:57 templates/borgbackup/index.html:96
 #: templates/cloudsync/index.html:60 templates/iperf3/index.html:18
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
-#: templates/minidlna/index.html:8 templates/nfs/index.html:140
+#: templates/minidlna/index.html:8 templates/nfs/index.html:132
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
 #: templates/s3/index.html:8 templates/samba/index.html:60
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
-#: templates/tftp/index.html:7 templates/wireguard/index.html:123
+#: templates/tftp/index.html:7 templates/wireguard/index.html:116
 msgid "Server"
 msgstr "সার্ভার"
 
@@ -6396,8 +6424,8 @@ msgid "LVM"
 msgstr "LVM"
 
 #: modules/roles.py:76 templates/bcachefs/index.html:2
-#: templates/bcachefs/index.html:3 templates/filesystems/index.html:84
-#: templates/filesystems/index.html:213
+#: templates/bcachefs/index.html:3 templates/filesystems/index.html:85
+#: templates/filesystems/index.html:219
 msgid "bcachefs"
 msgstr "bcachefs"
 
@@ -6604,7 +6632,7 @@ msgid "Users & Groups"
 msgstr "ব্যবহারকারী (U)"
 
 #: modules/roles.py:142 templates/users/index.html:15
-#: templates/users/index.html:121
+#: templates/users/index.html:116
 msgid "Roles"
 msgstr "ভূমিকা"
 
@@ -7448,9 +7476,9 @@ msgstr "Diff"
 #: templates/mdadm/index.html:24 templates/mergerfs/index.html:22
 #: templates/notifications/index.html:154 templates/nut/index.html:53
 #: templates/processes/index.html:88 templates/remotemount/index.html:24
-#: templates/scripts/index.html:107 templates/systems/index.html:21
+#: templates/scripts/index.html:106 templates/systems/index.html:21
 #: templates/users/index.html:31 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:123
+#: templates/wireguard/index.html:116
 msgid "Status"
 msgstr "অবস্থা"
 
@@ -7461,7 +7489,7 @@ msgstr "ডেটা যাচাই (scrub)"
 
 #: modules/snapraid.py:105 modules/snapraid.py:116
 #: templates/aptrepos/index.html:19 templates/ddns/index.html:8
-#: templates/filesystems/index.html:244 templates/restic/index.html:57
+#: templates/filesystems/index.html:250 templates/restic/index.html:57
 msgid "Check"
 msgstr "যাচাই করুন"
 
@@ -8890,8 +8918,8 @@ msgid "For"
 msgstr "উল্লিখিত সময় অবধি"
 
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
-#: templates/connections/index.html:17 templates/firewall/index.html:74
-#: templates/nfs/index.html:116 templates/rsync/index.html:28
+#: templates/connections/index.html:17 templates/firewall/index.html:77
+#: templates/nfs/index.html:108 templates/rsync/index.html:28
 #: templates/samba/index.html:52 templates/zfs/index.html:247
 msgid "From"
 msgstr "থেকে"
@@ -8993,7 +9021,7 @@ msgid "One <span class=\"font-mono\">NAME=value</span> per line, from the list a
 msgstr "অনলাইন <span class=\"font-mono\">NAME=value</span> উপর থেকে লাইনের প্রতি নির্দেশ করা । সংরক্ষিত মান পুনরায় প্রদর্শন করা হবে না: মান পুনরায় স্থাপন করা হবে না ।"
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
-#: templates/connections/index.html:17 templates/firewall/index.html:53
+#: templates/connections/index.html:17 templates/firewall/index.html:54
 #: templates/network/index.html:162 templates/processes/index.html:89
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
@@ -9021,27 +9049,27 @@ msgstr "স্বয়ং নতুন করে প্রদর্শন"
 #: templates/btrfs/index.html:228 templates/clamav/index.html:35
 #: templates/clamav/index.html:95 templates/cloudsync/index.html:90
 #: templates/cloudsync/index.html:130 templates/compose/index.html:370
-#: templates/compose/index.html:425 templates/compose/index.html:582
-#: templates/compose/index.html:608 templates/compose/index.html:819
-#: templates/compose/index.html:887 templates/cpupower/index.html:34
+#: templates/compose/index.html:430 templates/compose/index.html:587
+#: templates/compose/index.html:613 templates/compose/index.html:824
+#: templates/compose/index.html:892 templates/cpupower/index.html:34
 #: templates/db_editor.html:99 templates/ddns/index.html:53
 #: templates/fail2ban/index.html:21 templates/fail2ban/index.html:63
 #: templates/filebrowser/index.html:196 templates/filebrowser/index.html:255
-#: templates/filebrowser/index.html:386 templates/filebrowser/index.html:440
-#: templates/filesystems/index.html:225 templates/filesystems/index.html:286
-#: templates/firewall/index.html:33 templates/firewall/index.html:57
-#: templates/firewall/index.html:94 templates/iperf3/index.html:65
+#: templates/filebrowser/index.html:377 templates/filebrowser/index.html:431
+#: templates/filesystems/index.html:231 templates/filesystems/index.html:292
+#: templates/firewall/index.html:34 templates/firewall/index.html:58
+#: templates/firewall/index.html:97 templates/iperf3/index.html:65
 #: templates/iscsi/index.html:61 templates/kvm/index.html:239
 #: templates/kvm/index.html:252 templates/kvm/index.html:825
-#: templates/kvm/index.html:1044 templates/mergerfs/index.html:143
+#: templates/kvm/index.html:1044 templates/mergerfs/index.html:144
 #: templates/microvm/index.html:105 templates/microvm/index.html:142
 #: templates/microvm/index.html:168 templates/microvm/index.html:197
 #: templates/microvm/index.html:321 templates/minidlna/index.html:29
 #: templates/network/index.html:98 templates/network/index.html:112
 #: templates/network/index.html:149 templates/network/index.html:182
 #: templates/network/index.html:198 templates/network/index.html:252
-#: templates/network/index.html:279 templates/nfs/index.html:159
-#: templates/nfs/index.html:191 templates/nfs/index.html:248
+#: templates/network/index.html:279 templates/nfs/index.html:151
+#: templates/nfs/index.html:183 templates/nfs/index.html:240
 #: templates/notifications/index.html:72 templates/notifications/index.html:111
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
@@ -9054,8 +9082,8 @@ msgstr "স্বয়ং নতুন করে প্রদর্শন"
 #: templates/rsync/index.html:135 templates/rsync/index.html:178
 #: templates/rsync/index.html:195 templates/s3/index.html:18
 #: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:270
-#: templates/scripts/index.html:367 templates/scripts/index.html:406
+#: templates/samba/index.html:133 templates/scripts/index.html:259
+#: templates/scripts/index.html:356 templates/scripts/index.html:395
 #: templates/settings/index.html:325 templates/settings/index.html:505
 #: templates/sftp/index.html:21 templates/snapraid/index.html:84
 #: templates/snapraid/index.html:141 templates/snapraid/index.html:272
@@ -9066,9 +9094,9 @@ msgstr "স্বয়ং নতুন করে প্রদর্শন"
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
 #: templates/updates/index.html:237 templates/updates/index.html:319
 #: templates/updates/index.html:337 templates/usbbackup/index.html:68
-#: templates/users/index.html:149 templates/users/index.html:204
-#: templates/wireguard/index.html:226 templates/wireguard/index.html:287
-#: templates/wireguard/index.html:349 templates/writecache/index.html:52
+#: templates/users/index.html:144 templates/users/index.html:199
+#: templates/wireguard/index.html:219 templates/wireguard/index.html:280
+#: templates/wireguard/index.html:342 templates/writecache/index.html:52
 #: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "সংরক্ষণ করুন"
@@ -9086,49 +9114,59 @@ msgid "Log"
 msgstr "লগ"
 
 #: templates/acme/index.html:80 templates/bcachefs/index.html:117
-#: templates/borgbackup/index.html:77 templates/btrfs/index.html:91
-#: templates/btrfs/index.html:137 templates/cloudsync/index.html:43
+#: templates/borgbackup/index.html:55 templates/borgbackup/index.html:77
+#: templates/btrfs/index.html:91 templates/btrfs/index.html:137
+#: templates/clamav/index.html:73 templates/cloudsync/index.html:43
 #: templates/compose/index.html:80 templates/compose/index.html:138
 #: templates/compose/index.html:154 templates/compose/index.html:177
 #: templates/compose/index.html:192 templates/compose/index.html:245
 #: templates/compose/index.html:258 templates/compose/index.html:304
 #: templates/confighistory/index.html:86 templates/connections/index.html:13
-#: templates/cpupower/index.html:40 templates/filebrowser/index.html:39
+#: templates/cpupower/index.html:40 templates/db_editor.html:60
+#: templates/fail2ban/index.html:26 templates/filebrowser/index.html:39
+#: templates/filebrowser/index.html:158 templates/filesystems/index.html:18
+#: templates/filesystems/index.html:32 templates/firewall/index.html:75
 #: templates/hardware/index.html:21 templates/kernel/index.html:36
 #: templates/kvm/index.html:79 templates/kvm/index.html:100
 #: templates/kvm/index.html:123 templates/kvm/index.html:137
 #: templates/kvm/index.html:154 templates/kvm/index.html:201
-#: templates/mergerfs/index.html:14 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
-#: templates/nfs/index.html:114 templates/processes/index.html:38
-#: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
-#: templates/scripts/index.html:216 templates/services/index.html:42
+#: templates/luks/index.html:22 templates/lvm/index.html:17
+#: templates/mdadm/index.html:18 templates/mergerfs/index.html:14
+#: templates/network/index.html:37 templates/network/index.html:121
+#: templates/network/index.html:159 templates/nfs/index.html:96
+#: templates/nfs/index.html:106 templates/nfs/index.html:119
+#: templates/notifications/index.html:150 templates/nut/index.html:54
+#: templates/processes/index.html:38 templates/remotemount/index.html:18
+#: templates/restic/index.html:65 templates/restic/index.html:129
+#: templates/rsnapshot/index.html:47 templates/rsync/index.html:81
+#: templates/samba/index.html:50 templates/scripts/index.html:159
+#: templates/scripts/index.html:205 templates/services/index.html:42
 #: templates/snapraid/index.html:92 templates/sysbackup/index.html:126
 #: templates/updates/index.html:245 templates/updates/index.html:343
 #: templates/updates/index.html:356 templates/usbbackup/index.html:28
-#: templates/zfs/index.html:117
+#: templates/writecache/index.html:62 templates/zfs/index.html:36
+#: templates/zfs/index.html:48 templates/zfs/index.html:117
 msgid "Refresh"
 msgstr "রিফ্রেশ"
 
 #: templates/acme/index.html:86 templates/aptmirror/index.html:116
 #: templates/aptrepos/index.html:231 templates/bcachefs/index.html:290
 #: templates/borgbackup/index.html:288 templates/clamav/index.html:103
-#: templates/cloudsync/index.html:138 templates/compose/index.html:896
+#: templates/cloudsync/index.html:138 templates/compose/index.html:901
 #: templates/cpupower/index.html:55 templates/diskbench/index.html:39
 #: templates/fail2ban/index.html:71 templates/features/index.html:71
-#: templates/features/missing.html:41 templates/filebrowser/index.html:457
-#: templates/filesystems/index.html:297 templates/iperf3/index.html:73
+#: templates/features/missing.html:41 templates/filebrowser/index.html:448
+#: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
 #: templates/kvm/index.html:1252 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
-#: templates/mergerfs/index.html:202 templates/microvm/index.html:343
+#: templates/mergerfs/index.html:203 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:59 templates/remotemount/index.html:109
 #: templates/restic/index.html:295 templates/rsnapshot/index.html:93
 #: templates/s3/index.html:78 templates/samba/index.html:158
-#: templates/scripts/index.html:376 templates/settings/index.html:551
+#: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/spindown/index.html:56 templates/ssh/index.html:60
 #: templates/sysbackup/index.html:156 templates/tftp/index.html:32
@@ -9170,7 +9208,7 @@ msgstr "মিরর"
 #: templates/kvm/index.html:597 templates/kvm/index.html:624
 #: templates/minidlna/index.html:41 templates/network/index.html:120
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
-#: templates/systems/index.html:55 templates/users/index.html:264
+#: templates/systems/index.html:55 templates/users/index.html:259
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
 #: templates/zfs/index.html:70 templates/zfs/index.html:77
 #: templates/zfs/index.html:84 templates/zfs/index.html:220
@@ -9189,7 +9227,7 @@ msgstr "যোগ করুন"
 #: templates/dashboard.html:125 templates/ddns/index.html:19
 #: templates/ddns/index.html:25 templates/ddns/index.html:31
 #: templates/fail2ban/index.html:47 templates/filebrowser/index.html:70
-#: templates/firewall/index.html:65 templates/firewall/index.html:83
+#: templates/firewall/index.html:68 templates/firewall/index.html:86
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/lvm/index.html:23
 #: templates/lvm/index.html:36 templates/mergerfs/index.html:22
@@ -9211,16 +9249,16 @@ msgstr "যোগ করুন"
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:147 templates/samba/index.html:29
 #: templates/samba/index.html:103 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:155
-#: templates/scripts/index.html:389 templates/settings/index.html:251
+#: templates/scripts/index.html:106 templates/scripts/index.html:148
+#: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
 #: templates/snapraid/index.html:117 templates/systems/index.html:21
 #: templates/systems/index.html:30 templates/systems/index.html:66
 #: templates/tempmon/index.html:79 templates/tgt/index.html:17
 #: templates/tgt/index.html:33 templates/usbbackup/index.html:19
-#: templates/usbbackup/index.html:44 templates/users/index.html:142
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123 templates/zfs/index.html:51
+#: templates/usbbackup/index.html:44 templates/users/index.html:137
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116 templates/zfs/index.html:51
 #: templates/zfs/index.html:130 templates/zfs/index.html:263
 msgid "Name"
 msgstr "নাম"
@@ -9262,7 +9300,7 @@ msgstr "আকার"
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
 #: templates/powersched/index.html:31 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
-#: templates/rsync/index.html:28 templates/scripts/index.html:107
+#: templates/rsync/index.html:28 templates/scripts/index.html:106
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 msgid "Schedule"
@@ -9390,11 +9428,11 @@ msgstr "নির্ধারিত স্থানে সিডি তৈরি
 #: templates/btrfs/index.html:70 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:120
-#: templates/compose/index.html:274 templates/compose/index.html:874
+#: templates/compose/index.html:274 templates/compose/index.html:879
 #: templates/kvm/index.html:1022 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:264
-#: templates/rsync/index.html:122 templates/scripts/index.html:358
+#: templates/rsync/index.html:122 templates/scripts/index.html:347
 #: templates/usbbackup/index.html:61 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 #: templates/zfs/index.html:400
@@ -9404,7 +9442,7 @@ msgstr "জানান"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
 #: templates/cloudsync/index.html:122 templates/microvm/index.html:315
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "When it fails"
 msgstr "যখন এটি সফল হয়"
@@ -9417,11 +9455,11 @@ msgstr "প্রতি আপডেট"
 #: templates/btrfs/index.html:224 templates/clamav/index.html:91
 #: templates/cloudsync/index.html:87 templates/cloudsync/index.html:126
 #: templates/ddns/index.html:49 templates/iperf3/index.html:58
-#: templates/iscsi/index.html:57 templates/nfs/index.html:179
+#: templates/iscsi/index.html:57 templates/nfs/index.html:171
 #: templates/powersched/index.html:47 templates/proxy/index.html:98
 #: templates/rsync/index.html:128 templates/rsync/index.html:148
 #: templates/s3/index.html:67 templates/samba/index.html:108
-#: templates/scripts/index.html:399 templates/sysbackup/index.html:42
+#: templates/scripts/index.html:388 templates/sysbackup/index.html:42
 #: templates/usbbackup/index.html:64 templates/zfs/index.html:403
 msgid "Comment"
 msgstr "মন্তব্য"
@@ -9441,21 +9479,21 @@ msgstr "নির্ধারিত আপডেট চালু"
 #: templates/btrfs/index.html:107 templates/btrfs/index.html:155
 #: templates/btrfs/index.html:172 templates/btrfs/index.html:227
 #: templates/cloudsync/index.html:89 templates/cloudsync/index.html:129
-#: templates/compose/index.html:424 templates/compose/index.html:456
-#: templates/compose/index.html:490 templates/compose/index.html:522
-#: templates/compose/index.html:547 templates/compose/index.html:607
-#: templates/compose/index.html:677 templates/compose/index.html:711
-#: templates/compose/index.html:745 templates/compose/index.html:775
-#: templates/compose/index.html:818 templates/compose/index.html:886
+#: templates/compose/index.html:429 templates/compose/index.html:461
+#: templates/compose/index.html:495 templates/compose/index.html:527
+#: templates/compose/index.html:552 templates/compose/index.html:612
+#: templates/compose/index.html:682 templates/compose/index.html:716
+#: templates/compose/index.html:750 templates/compose/index.html:780
+#: templates/compose/index.html:823 templates/compose/index.html:891
 #: templates/confighistory/index.html:102 templates/db_editor.html:98
 #: templates/ddns/index.html:52 templates/fail2ban/index.html:62
-#: templates/features/index.html:61 templates/filebrowser/index.html:329
-#: templates/filebrowser/index.html:351 templates/filebrowser/index.html:368
-#: templates/filebrowser/index.html:439 templates/filebrowser/index.html:509
-#: templates/filebrowser/index.html:531 templates/filesystems/index.html:93
-#: templates/filesystems/index.html:137 templates/filesystems/index.html:179
-#: templates/filesystems/index.html:224 templates/filesystems/index.html:251
-#: templates/filesystems/index.html:285 templates/firewall/index.html:93
+#: templates/features/index.html:61 templates/filebrowser/index.html:320
+#: templates/filebrowser/index.html:342 templates/filebrowser/index.html:359
+#: templates/filebrowser/index.html:430 templates/filebrowser/index.html:500
+#: templates/filebrowser/index.html:522 templates/filesystems/index.html:98
+#: templates/filesystems/index.html:143 templates/filesystems/index.html:185
+#: templates/filesystems/index.html:230 templates/filesystems/index.html:257
+#: templates/filesystems/index.html:291 templates/firewall/index.html:96
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:398
@@ -9466,16 +9504,16 @@ msgstr "নির্ধারিত আপডেট চালু"
 #: templates/kvm/index.html:1067 templates/kvm/index.html:1086
 #: templates/kvm/index.html:1158 templates/kvm/index.html:1225
 #: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
+#: templates/mdadm/index.html:41 templates/mergerfs/index.html:143
+#: templates/mergerfs/index.html:166 templates/mergerfs/index.html:193
 #: templates/microvm/index.html:141 templates/microvm/index.html:167
 #: templates/microvm/index.html:196 templates/microvm/index.html:219
 #: templates/microvm/index.html:235 templates/microvm/index.html:279
 #: templates/microvm/index.html:296 templates/microvm/index.html:320
 #: templates/network/index.html:181 templates/network/index.html:197
 #: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:190 templates/nfs/index.html:208
-#: templates/nfs/index.html:247 templates/notifications/index.html:178
+#: templates/nfs/index.html:182 templates/nfs/index.html:200
+#: templates/nfs/index.html:239 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
 #: templates/powersched/index.html:50 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
@@ -9483,8 +9521,8 @@ msgstr "নির্ধারিত আপডেট চালু"
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:134
 #: templates/rsync/index.html:177 templates/rsync/index.html:194
 #: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:269
-#: templates/scripts/index.html:366 templates/scripts/index.html:405
+#: templates/samba/index.html:148 templates/scripts/index.html:258
+#: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
 #: templates/snapraid/index.html:271 templates/spindown/index.html:47
@@ -9493,10 +9531,10 @@ msgstr "নির্ধারিত আপডেট চালু"
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
 #: templates/updates/index.html:395 templates/usbbackup/index.html:67
-#: templates/users/index.html:148 templates/users/index.html:203
-#: templates/users/index.html:227 templates/users/index.html:247
-#: templates/users/index.html:288 templates/wireguard/index.html:225
-#: templates/wireguard/index.html:286 templates/wireguard/index.html:348
+#: templates/users/index.html:143 templates/users/index.html:198
+#: templates/users/index.html:222 templates/users/index.html:242
+#: templates/users/index.html:283 templates/wireguard/index.html:218
+#: templates/wireguard/index.html:279 templates/wireguard/index.html:341
 #: templates/zfs/index.html:159 templates/zfs/index.html:219
 #: templates/zfs/index.html:233 templates/zfs/index.html:249
 #: templates/zfs/index.html:294 templates/zfs/index.html:358
@@ -9517,11 +9555,11 @@ msgid "On each machine that should use it, run as root:"
 msgstr "প্রতিটি মেশিনের যে সকল মেশিনে এটি ব্যবহার করা হবে, মূল পরিচয়ে সঞ্চালন করুন:"
 
 #: templates/aptmirror/index.html:98 templates/cloudsync/index.html:104
-#: templates/filebrowser/index.html:346 templates/filebrowser/index.html:352
-#: templates/iscsi/index.html:20 templates/nvidia/index.html:65
-#: templates/rsync/index.html:94 templates/settings/index.html:220
-#: templates/settings/index.html:244 templates/updates/index.html:407
-#: templates/usbbackup/index.html:48
+#: templates/filebrowser/index.html:326 templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:343 templates/iscsi/index.html:20
+#: templates/nvidia/index.html:65 templates/rsync/index.html:94
+#: templates/settings/index.html:220 templates/settings/index.html:244
+#: templates/updates/index.html:407 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "কপি করুন"
 
@@ -9578,7 +9616,7 @@ msgstr "প্রতিটি পরিবর্তন একটি পটেছ
 msgid "Which repository a package comes from"
 msgstr "কোন রিপোজিটরি থেকে আসে"
 
-#: templates/aptrepos/index.html:37 templates/firewall/index.html:63
+#: templates/aptrepos/index.html:37 templates/firewall/index.html:66
 msgid "Add rule"
 msgstr "নিয়ম যোগ করুন"
 
@@ -9617,7 +9655,7 @@ msgstr "রিপোজিটরি"
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Address"
 msgstr "ঠিকানা"
 
@@ -9629,7 +9667,7 @@ msgstr "অগ্রাধিকার"
 #: templates/aptrepos/index.html:56 templates/bcachefs/index.html:33
 #: templates/btrfs/index.html:29 templates/compose/index.html:167
 #: templates/compose/index.html:249 templates/compose/index.html:261
-#: templates/compose/index.html:376 templates/compose/index.html:439
+#: templates/compose/index.html:376 templates/compose/index.html:444
 #: templates/confighistory/index.html:89 templates/ddns/index.html:20
 #: templates/diskbench/index.html:34 templates/errors/index.html:38
 #: templates/features/index.html:49 templates/hardware/index.html:31
@@ -9640,12 +9678,12 @@ msgstr "অগ্রাধিকার"
 #: templates/mdadm/index.html:25 templates/powersched/index.html:25
 #: templates/processes/index.html:57 templates/processes/index.html:92
 #: templates/processes/index.html:115 templates/processes/index.html:124
-#: templates/remotemount/index.html:25 templates/scripts/index.html:156
+#: templates/remotemount/index.html:25 templates/scripts/index.html:149
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/spindown/index.html:13
 #: templates/sysbackup/index.html:122 templates/tempmon/index.html:55
 #: templates/updates/index.html:184 templates/updates/index.html:364
-#: templates/users/index.html:130 templates/wireguard/index.html:125
+#: templates/users/index.html:125 templates/wireguard/index.html:118
 #: templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "লোড হচ্ছে…"
@@ -9655,7 +9693,7 @@ msgstr "লোড হচ্ছে…"
 msgid "Changes"
 msgstr "পরিবর্তন"
 
-#: templates/aptrepos/index.html:66 templates/firewall/index.html:74
+#: templates/aptrepos/index.html:66 templates/firewall/index.html:77
 #: templates/notifications/index.html:154 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "When"
@@ -9822,7 +9860,7 @@ msgstr "নতুন ঠিকানা"
 msgid "Change"
 msgstr "বদলান"
 
-#: templates/aptrepos/index.html:179 templates/firewall/index.html:80
+#: templates/aptrepos/index.html:179 templates/firewall/index.html:83
 msgid "Rule"
 msgstr "নিয়ম"
 
@@ -9992,7 +10030,7 @@ msgstr "প্রশাসক"
 
 #: templates/base.html:457 templates/borgbackup/index.html:97
 #: templates/btrfs/index.html:198 templates/cloudsync/index.html:63
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/nut/index.html:29 templates/processes/index.html:66
 #: templates/processes/index.html:81 templates/processes/index.html:123
 #: templates/rsync/index.html:63 templates/s3/index.html:58
@@ -10074,8 +10112,8 @@ msgid "About ThothNAS"
 msgstr "ThothNAS সম্পর্কে"
 
 #: templates/base.html:537 templates/base.html:577
-#: templates/compose/index.html:581 templates/filebrowser/index.html:385
-#: templates/filebrowser/index.html:486 templates/scripts/index.html:300
+#: templates/compose/index.html:586 templates/filebrowser/index.html:376
+#: templates/filebrowser/index.html:477 templates/scripts/index.html:289
 #: templates/zfs/index.html:175
 msgid "Close"
 msgstr "বন্ধ করুন"
@@ -10189,10 +10227,10 @@ msgstr "বড় থেকে ছোট"
 msgid "Device"
 msgstr "ডিভাইস"
 
-#: templates/bcachefs/index.html:48 templates/compose/index.html:735
-#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:402
+#: templates/bcachefs/index.html:48 templates/compose/index.html:740
+#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:393
 #: templates/lvm/index.html:36 templates/tempmon/index.html:80
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "Group"
 msgstr "গ্রুপ"
 
@@ -10300,7 +10338,7 @@ msgstr "নির্মাণ করুন bcachefs ফাইল-সিস্ট
 msgid "Everything on the chosen devices is erased."
 msgstr "বেছে নেওয়া ডিভাইসগুলোর সবকিছু মুছে যায়।"
 
-#: templates/bcachefs/index.html:131 templates/filesystems/index.html:269
+#: templates/bcachefs/index.html:131 templates/filesystems/index.html:275
 #: templates/luks/index.html:28 templates/sysbackup/index.html:144
 msgid "Label"
 msgstr "লেবেল"
@@ -10341,7 +10379,7 @@ msgstr "উদাহরণস্বরূপ: SDDY দলের মধ্যে 
 msgid "Compression"
 msgstr "সংকোচন"
 
-#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:410
+#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:401
 msgid "Checksum"
 msgstr "চেকসাম"
 
@@ -10397,10 +10435,10 @@ msgstr "এবং বুটের মধ্যে"
 msgid "Erase and create"
 msgstr "মুছে তৈরি করুন"
 
-#: templates/bcachefs/index.html:191 templates/filesystems/index.html:172
-#: templates/filesystems/index.html:218 templates/mergerfs/index.html:132
+#: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
+#: templates/filesystems/index.html:224 templates/mergerfs/index.html:133
 #: templates/microvm/index.html:44 templates/network/index.html:57
-#: templates/nfs/index.html:68 templates/nfs/index.html:232
+#: templates/nfs/index.html:64 templates/nfs/index.html:224
 #: templates/remotemount/index.html:88
 msgid "Options"
 msgstr "বিকল্প"
@@ -10449,7 +10487,7 @@ msgstr "Wait for missing devices (s)"
 msgid "Changes apply straight away; existing data is moved to match in the background."
 msgstr "পরিবর্তন সবসময় প্রয়োগ করে; পটভূমিতে সংশ্লিষ্ট তথ্য সরিয়ে ফেলা হবে ।"
 
-#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:408
+#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:399
 #: templates/kvm/index.html:444 templates/kvm/index.html:1087
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
@@ -10484,15 +10522,15 @@ msgid "In folder"
 msgstr "ফোল্ডারে সংরক্ষণ করা হচ্ছে"
 
 #: templates/bcachefs/index.html:247 templates/btrfs/index.html:173
-#: templates/compose/index.html:457 templates/compose/index.html:491
-#: templates/compose/index.html:523 templates/compose/index.html:566
-#: templates/compose/index.html:678 templates/compose/index.html:712
-#: templates/compose/index.html:746 templates/filebrowser/index.html:510
+#: templates/compose/index.html:462 templates/compose/index.html:496
+#: templates/compose/index.html:528 templates/compose/index.html:571
+#: templates/compose/index.html:683 templates/compose/index.html:717
+#: templates/compose/index.html:751 templates/filebrowser/index.html:501
 #: templates/kvm/index.html:399 templates/kvm/index.html:682
 #: templates/kvm/index.html:805 templates/kvm/index.html:879
 #: templates/kvm/index.html:927 templates/kvm/index.html:1226
 #: templates/kvm/index.html:1242 templates/tgt/index.html:77
-#: templates/users/index.html:289 templates/zfs/index.html:160
+#: templates/users/index.html:284 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
 msgstr "তৈরি করুন"
@@ -10500,7 +10538,7 @@ msgstr "তৈরি করুন"
 #: templates/bcachefs/index.html:256 templates/btrfs/index.html:181
 #: templates/cloudsync/index.html:98 templates/restic/index.html:212
 #: templates/rsnapshot/index.html:55 templates/rsync/index.html:89
-#: templates/scripts/index.html:172 templates/usbbackup/index.html:41
+#: templates/scripts/index.html:165 templates/usbbackup/index.html:41
 #: templates/zfs/index.html:367
 msgid "Job"
 msgstr "জব"
@@ -10577,21 +10615,21 @@ msgstr "সবসময়"
 #: templates/bcachefs/index.html:279 templates/borgbackup/index.html:210
 #: templates/btrfs/index.html:225 templates/clamav/index.html:18
 #: templates/cloudsync/index.html:127 templates/compose/index.html:274
-#: templates/compose/index.html:883 templates/fail2ban/index.html:10
-#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:437
-#: templates/firewall/index.html:91 templates/iperf3/index.html:61
+#: templates/compose/index.html:888 templates/fail2ban/index.html:10
+#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:428
+#: templates/firewall/index.html:94 templates/iperf3/index.html:61
 #: templates/kvm/index.html:173 templates/kvm/index.html:1035
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:50
-#: templates/nfs/index.html:185 templates/nut/index.html:10
+#: templates/nfs/index.html:177 templates/nut/index.html:10
 #: templates/nvmet/index.html:56 templates/powersched/index.html:48
 #: templates/proxy/index.html:99 templates/restic/index.html:80
 #: templates/restic/index.html:165 templates/restic/index.html:263
 #: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
 #: templates/rsync/index.html:130 templates/rsync/index.html:169
 #: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:121 templates/scripts/index.html:365
-#: templates/scripts/index.html:402 templates/sftp/index.html:10
+#: templates/scripts/index.html:120 templates/scripts/index.html:354
+#: templates/scripts/index.html:391 templates/sftp/index.html:10
 #: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
 #: templates/tftp/index.html:9 templates/tgt/index.html:55
 #: templates/zfs/index.html:404
@@ -10611,7 +10649,7 @@ msgstr "আর্কাইভ"
 msgid "Serve"
 msgstr "সেবা"
 
-#: templates/borgbackup/index.html:28 templates/compose/index.html:105
+#: templates/borgbackup/index.html:28 templates/compose/index.html:107
 #: templates/services/index.html:28 templates/zfs/index.html:29
 msgid "Logs"
 msgstr "লগ"
@@ -10682,7 +10720,7 @@ msgstr "যে নামে লগইন"
 #: templates/borgbackup/index.html:230 templates/borgbackup/index.html:257
 #: templates/clamav/index.html:55 templates/clamav/index.html:82
 #: templates/cloudsync/index.html:76 templates/diskbench/index.html:14
-#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:158
+#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:159
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:150 templates/samba/index.html:29
@@ -10797,7 +10835,7 @@ msgstr "শুধুমাত্র এই রেখাংশকে এর ক�
 
 #: templates/borgbackup/index.html:137 templates/borgbackup/index.html:212
 #: templates/borgbackup/index.html:277 templates/cloudsync/index.html:122
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:62
 msgid "After every run"
 msgstr "প্রত্যেকবার চালানো"
@@ -10836,7 +10874,7 @@ msgid "/srv/data/documents"
 msgstr "/srv/data/documents"
 
 #: templates/borgbackup/index.html:164 templates/filebrowser/index.html:241
-#: templates/mergerfs/index.html:108 templates/restic/index.html:222
+#: templates/mergerfs/index.html:109 templates/restic/index.html:222
 msgid "Add a folder"
 msgstr "ফোল্ডার যোগ করুন"
 
@@ -11176,7 +11214,7 @@ msgstr "যাচাই থামান"
 msgid "Start scrub"
 msgstr "যাচাই শুরু করুন"
 
-#: templates/btrfs/index.html:149 templates/mergerfs/index.html:103
+#: templates/btrfs/index.html:149 templates/mergerfs/index.html:104
 msgid "Add a disk"
 msgstr "একটি ডিস্ক যোগ করুন"
 
@@ -11213,7 +11251,7 @@ msgid "Into the folder"
 msgstr "ফোল্ডারে সরান"
 
 #: templates/btrfs/index.html:197 templates/kvm/index.html:861
-#: templates/nfs/index.html:68 templates/proxy/index.html:55
+#: templates/nfs/index.html:64 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:379
 msgid "Host"
 msgstr "হোস্ট"
@@ -11310,7 +11348,7 @@ msgstr "ব্যবহারের উদ্দেশ্যে স্ক্য�
 msgid "Files in these folders are scanned when they are opened or saved."
 msgstr "খোলা ফোল্ডারের মধ্যে খোলা অথবা সংরক্ষণ করা হলে এই ফোল্ডারের মধ্যে উপস্থিত ফাইল অনুসন্ধান করা হবে ।"
 
-#: templates/clamav/index.html:79 templates/compose/index.html:539
+#: templates/clamav/index.html:79 templates/compose/index.html:544
 msgid "Scan"
 msgstr "স্ক্যান করুন"
 
@@ -11468,8 +11506,8 @@ msgid "Dockerfiles"
 msgstr "ডকার"
 
 #: templates/compose/index.html:65 templates/fail2ban/index.html:50
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:85 templates/nvmet/index.html:18
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:88 templates/nvmet/index.html:18
 #: templates/nvmet/index.html:22
 msgid "Ports"
 msgstr "পোর্ট"
@@ -11524,37 +11562,48 @@ msgstr "ফিল্টারের সঙ্গে কোনো স্ট্য
 msgid "Up -d"
 msgstr "Up -d"
 
-#: templates/compose/index.html:101 templates/wireguard/index.html:43
-msgid "Down"
-msgstr "নীচে"
+#: templates/compose/index.html:100 templates/filebrowser/index.html:36
+#: templates/wireguard/index.html:40
+msgid "Up"
+msgstr "উপরে"
 
-#: templates/compose/index.html:102 templates/mergerfs/index.html:63
-#: templates/nfs/index.html:12
-msgid "Restart"
-msgstr "পুনরায় চালু করুন"
-
-#: templates/compose/index.html:103
+#: templates/compose/index.html:101
 msgid "Update (pull + up)"
 msgstr "আপডেট করুন (l) + উপর"
 
-#: templates/compose/index.html:104
+#: templates/compose/index.html:101 templates/compose/index.html:867
+msgid "Update"
+msgstr "আপডেট"
+
+#: templates/compose/index.html:102
 msgid "Edit files"
 msgstr "ফাইল সম্পাদনা"
 
-#: templates/compose/index.html:107 templates/mergerfs/index.html:62
-msgid "More…"
-msgstr "আরও…"
+#: templates/compose/index.html:103 templates/mergerfs/index.html:59
+#: templates/scripts/index.html:73 templates/users/index.html:48
+#: templates/wireguard/index.html:42
+msgid "More"
+msgstr "মডেল"
+
+#: templates/compose/index.html:105 templates/wireguard/index.html:41
+msgid "Down"
+msgstr "নীচে"
+
+#: templates/compose/index.html:106 templates/mergerfs/index.html:63
+#: templates/nfs/index.html:12
+msgid "Restart"
+msgstr "পুনরায় চালু করুন"
 
 #: templates/compose/index.html:108
 msgid "Pull images"
 msgstr "ইমেজ ডাউনলোড করুন"
 
 #: templates/compose/index.html:109 templates/compose/index.html:222
-#: templates/compose/index.html:863
+#: templates/compose/index.html:868
 msgid "Build"
 msgstr "বিল্ড"
 
-#: templates/compose/index.html:110 templates/compose/index.html:860
+#: templates/compose/index.html:110 templates/compose/index.html:865
 #: templates/nfs/index.html:11 templates/snapraid/index.html:239
 msgid "Stop"
 msgstr "থামান"
@@ -11590,7 +11639,7 @@ msgstr "থেমে থাকাগুলোর ছাঁটাই"
 msgid "Click Refresh to load"
 msgstr "নতুন করে প্রদর্শন করার জন্য ক্লিক করুন"
 
-#: templates/compose/index.html:153 templates/compose/index.html:861
+#: templates/compose/index.html:153 templates/compose/index.html:866
 msgid "Pull"
 msgstr "টানো"
 
@@ -11615,40 +11664,40 @@ msgstr "বিল্ড ক্যাশের ছাঁটাই"
 msgid "Registries"
 msgstr "ট্যাব"
 
-#: templates/compose/index.html:165 templates/compose/index.html:776
+#: templates/compose/index.html:165 templates/compose/index.html:781
 msgid "Log in"
 msgstr "লগিন"
 
-#: templates/compose/index.html:178 templates/compose/index.html:617
+#: templates/compose/index.html:178 templates/compose/index.html:622
 #: templates/kvm/index.html:124 templates/kvm/index.html:724
 msgid "New Network"
 msgstr "নতুন নেটওয়ার্ক"
 
-#: templates/compose/index.html:193 templates/compose/index.html:687
+#: templates/compose/index.html:193 templates/compose/index.html:692
 #: templates/kvm/index.html:157 templates/kvm/index.html:888
 msgid "New Volume"
 msgstr "নতুন ভলিউম"
 
-#: templates/compose/index.html:194 templates/compose/index.html:721
+#: templates/compose/index.html:194 templates/compose/index.html:726
 msgid "Create host directory"
 msgstr "হোস্ট ডিরেক্টরি নির্মাণ করুন"
 
 #: templates/compose/index.html:208 templates/scripts/index.html:20
-#: templates/scripts/index.html:301
+#: templates/scripts/index.html:290
 msgid "Import"
 msgstr "ইমপোর্ট"
 
-#: templates/compose/index.html:209 templates/compose/index.html:785
+#: templates/compose/index.html:209 templates/compose/index.html:790
 msgid "New Dockerfile"
 msgstr "নতুন Dockerfile"
 
-#: templates/compose/index.html:214 templates/compose/index.html:419
-#: templates/compose/index.html:451 templates/compose/index.html:485
-#: templates/compose/index.html:796 templates/nut/index.html:18
+#: templates/compose/index.html:214 templates/compose/index.html:424
+#: templates/compose/index.html:456 templates/compose/index.html:490
+#: templates/compose/index.html:801 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:65
-#: templates/scripts/index.html:63 templates/scripts/index.html:260
+#: templates/scripts/index.html:63 templates/scripts/index.html:249
 #: templates/settings/index.html:297 templates/updates/index.html:123
-#: templates/updates/index.html:163 templates/users/index.html:145
+#: templates/updates/index.html:163 templates/users/index.html:140
 msgid "Description"
 msgstr "বিবরণ"
 
@@ -11660,20 +11709,20 @@ msgstr "অতিরিক্ত ফাইল"
 #: templates/compose/index.html:320 templates/filebrowser/index.html:74
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/mergerfs/index.html:22
-#: templates/nfs/index.html:68 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:172
-#: templates/scripts/index.html:226 templates/services/index.html:47
-#: templates/users/index.html:31 templates/users/index.html:86
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123
+#: templates/nfs/index.html:64 templates/scripts/index.html:63
+#: templates/scripts/index.html:106 templates/scripts/index.html:165
+#: templates/scripts/index.html:215 templates/services/index.html:47
+#: templates/users/index.html:31 templates/users/index.html:83
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116
 msgid "Actions"
 msgstr "কাজসমূহ"
 
 #: templates/compose/index.html:223 templates/compose/index.html:286
-#: templates/kvm/index.html:186 templates/mergerfs/index.html:58
-#: templates/nfs/index.html:56 templates/nfs/index.html:75
-#: templates/scripts/index.html:74 templates/scripts/index.html:130
-#: templates/users/index.html:46
+#: templates/compose/index.html:327 templates/kvm/index.html:186
+#: templates/mergerfs/index.html:58 templates/nfs/index.html:56
+#: templates/nfs/index.html:71 templates/scripts/index.html:72
+#: templates/scripts/index.html:127 templates/users/index.html:46
 msgid "Edit"
 msgstr "সম্পাদনা"
 
@@ -11689,8 +11738,8 @@ msgstr "প্রকাশিত পোর্ট"
 msgid "Find free ports from"
 msgstr "পোর্ট থেকে মুক্ত পোর্ট অনুসন্ধান করুন"
 
-#: templates/compose/index.html:244 templates/filesystems/index.html:157
-#: templates/filesystems/index.html:199
+#: templates/compose/index.html:244 templates/filesystems/index.html:163
+#: templates/filesystems/index.html:205
 msgid "Find"
 msgstr "অনুসন্ধান"
 
@@ -11703,12 +11752,12 @@ msgid "Backs up the stack directory and every bind-mounted host path (rsync) to 
 msgstr "Stack ফোল্ডার এবং প্রতিটি বাইন্ড-মাউন্ট করা হোস্ট পথ (rsync) সেটিংসে ঠিক করা ব্যাকআপ ফোল্ডারে ব্যাকআপ করে। আকারের সীমার চেয়ে বড় পথ বাদ দেওয়া হয়। ব্যাকআপের সময় চালু Stack থামানো হয়।"
 
 #: templates/compose/index.html:269 templates/scripts/index.html:29
-#: templates/scripts/index.html:101
+#: templates/scripts/index.html:100
 msgid "Scheduled Jobs"
 msgstr "নির্ধারিত কাজ"
 
-#: templates/compose/index.html:270 templates/compose/index.html:828
-#: templates/kvm/index.html:169 templates/scripts/index.html:103
+#: templates/compose/index.html:270 templates/compose/index.html:833
+#: templates/kvm/index.html:169 templates/scripts/index.html:102
 msgid "Add Job"
 msgstr "জব যোগ করুন"
 
@@ -11718,7 +11767,7 @@ msgid "except %(exclude)s"
 msgstr "শুধুমাত্র %(exclude)s"
 
 #: templates/compose/index.html:285 templates/kvm/index.html:185
-#: templates/scripts/index.html:127 templates/updates/index.html:268
+#: templates/scripts/index.html:126 templates/updates/index.html:268
 msgid "Run now"
 msgstr "এখনই চালান"
 
@@ -11742,7 +11791,7 @@ msgstr "ভ্যারিয়েবল"
 msgid "Available for <code>${VAR}</code> interpolation in every stack (passed with <code>--env-file</code> before the stack's own env file)."
 msgstr "প্রতিটি Stack-এ <code>${VAR}</code> বসানোর জন্য পাওয়া যায় (Stack-এর নিজের env ফাইলের আগে <code>--env-file</code> দিয়ে দেওয়া হয়)।"
 
-#: templates/compose/index.html:320 templates/compose/index.html:602
+#: templates/compose/index.html:320 templates/compose/index.html:607
 #: templates/zfs/index.html:247
 msgid "Value"
 msgstr "মান"
@@ -11791,283 +11840,287 @@ msgstr "Docker ডেমন"
 msgid "Docker storage (data-root)"
 msgstr "Docker (ডাটা-root)"
 
-#: templates/compose/index.html:383
+#: templates/compose/index.html:382
+msgid "containerd storage"
+msgstr "containerd-এর স্টোরেজ"
+
+#: templates/compose/index.html:384
+msgid "Newer Docker installs keep images and containers here. Use a folder on a disk formatted as ext4, XFS, Btrfs or ZFS, not on a MergerFS pool or a network share. What's there now is copied to the new folder, and containerd waits for its disk when the NAS starts."
+msgstr "Docker-এর নতুন ইনস্টলেশন ইমেজ ও কন্টেইনার এখানে রাখে। ext4, XFS, Btrfs বা ZFS হিসেবে ফরম্যাট করা ডিস্কের ফোল্ডার ব্যবহার করুন, MergerFS পুল বা নেটওয়ার্ক শেয়ার নয়। এখন যা আছে তা নতুন ফোল্ডারে কপি হয়, আর NAS চালু হওয়ার সময় containerd তার ডিস্কের জন্য অপেক্ষা করে।"
+
+#: templates/compose/index.html:388
 msgid "Container log max size (MB, 0 = unlimited)"
 msgstr "কনকেইনিং লগের সর্বোচ্চ আকার (BMix), 0 (০) ( অসীমত)"
 
-#: templates/compose/index.html:387
+#: templates/compose/index.html:392
 msgid "Live restore"
 msgstr "লাইভ পুনরুদ্ধার"
 
-#: templates/compose/index.html:391
+#: templates/compose/index.html:396
 msgid "Save &amp; apply (restarts docker)"
 msgstr "সংরক্ষণ &amp; প্রয়োগ করা হবে (মোটারের জন্য প্রযোজ্য)"
 
-#: templates/compose/index.html:392
+#: templates/compose/index.html:397
 msgid "Restart docker"
 msgstr "Docker রিস্টার্ট করুন"
 
-#: templates/compose/index.html:394
+#: templates/compose/index.html:399
 msgid "Changing data-root does not move existing images or volumes."
 msgstr "তথ্য বিশিষ্ট বা ভলিউম উপস্থিত তথ্য পরিবর্তন করা সম্ভব নয়।"
 
-#: templates/compose/index.html:405
+#: templates/compose/index.html:410
 msgid "Add Stack"
 msgstr "Stack যোগ করুন"
 
-#: templates/compose/index.html:411
+#: templates/compose/index.html:416
 msgid "Stack Name *"
 msgstr "Stack-এর নাম *"
 
-#: templates/compose/index.html:415
+#: templates/compose/index.html:420
 msgid "Directory (contains the compose file) *"
 msgstr "ডিরেক্টরি (পড়ুন ফাইল নির্মাণ করুন)"
 
-#: templates/compose/index.html:434
+#: templates/compose/index.html:439
 msgid "New stack from example"
 msgstr "উদাহরণ থেকে নতুন Stack"
 
-#: templates/compose/index.html:438
+#: templates/compose/index.html:443
 msgid "Search examples…"
 msgstr "উদাহরণ খুঁজুন…"
 
-#: templates/compose/index.html:442 templates/compose/index.html:476
-#: templates/compose/index.html:510
+#: templates/compose/index.html:447 templates/compose/index.html:481
+#: templates/compose/index.html:515
 msgid "Stack name *"
 msgstr "Stack-এর নাম *"
 
-#: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:846
+#: templates/compose/index.html:451 templates/compose/index.html:485
+#: templates/compose/index.html:520 templates/kvm/index.html:846
 msgid "Directory"
 msgstr "ডিরেক্টরি"
 
-#: templates/compose/index.html:466
+#: templates/compose/index.html:471
 msgid "New stack from URL"
 msgstr "URL থেকে নতুন Stack"
 
-#: templates/compose/index.html:471
+#: templates/compose/index.html:476
 msgid "Raw compose file URL *"
 msgstr "Raw ফাইলের URL *"
 
-#: templates/compose/index.html:500
+#: templates/compose/index.html:505
 msgid "New stack from container"
 msgstr "কন্টেইনার থেকে নতুন Stack"
 
-#: templates/compose/index.html:506
+#: templates/compose/index.html:511
 msgid "Container"
 msgstr "কন্টেইনার"
 
-#: templates/compose/index.html:518
+#: templates/compose/index.html:523
 msgid "Generated compose file (editable)"
 msgstr "একটি ফাইল তৈরি করুন (সম্পাদনযোগ্য)"
 
-#: templates/compose/index.html:532
+#: templates/compose/index.html:537
 msgid "Import existing stacks"
 msgstr "বিদ্যমান Stack ইমপোর্ট করুন"
 
-#: templates/compose/index.html:543
+#: templates/compose/index.html:548
 msgid "Copy each folder into <span class=\"mono\" id=\"import-copy-dest\"></span> (the original is left as it is)"
 msgstr "প্রতিটি ফোল্ডার একটি পৃথক ফোল্ডারে কপি করুন <span class=\"mono\" id=\"import-copy-dest\"></span> (এই ছবিটির মূলটি রাখা রয়েছে)"
 
-#: templates/compose/index.html:548 templates/nfs/index.html:209
+#: templates/compose/index.html:553 templates/nfs/index.html:201
 msgid "Import selected"
 msgstr "নির্বাচিত ইম্পোর্ট"
 
-#: templates/compose/index.html:557
+#: templates/compose/index.html:562
 msgid "Edit stack"
 msgstr "Stack সম্পাদনা করুন"
 
-#: templates/compose/index.html:565
+#: templates/compose/index.html:570
 msgid "new file name"
 msgstr "নতুন ফাইলের নাম"
 
-#: templates/compose/index.html:568
+#: templates/compose/index.html:573
 msgid "Quick add: <a href=\"#\" onclick=\"openStackFile('.env');return false\">.env</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">override</a>"
 msgstr "দ্রুত যোগ করো: <a href=\"#\" onclick=\"openStackFile('.env');return false\">এইচ. এস. টি.</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">প্রতিস্থাপন ব্যবস্থা</a>"
 
-#: templates/compose/index.html:578
+#: templates/compose/index.html:583
 msgid "Delete file"
 msgstr "ফাইল মুছে ফেলুন"
 
-#: templates/compose/index.html:580
+#: templates/compose/index.html:585
 msgid "Validate"
 msgstr "বৈধতা যাচাই"
 
-#: templates/compose/index.html:583
+#: templates/compose/index.html:588
 msgid "Save &amp; up"
 msgstr "সংরক্ষণ &amp; উপরে"
 
-#: templates/compose/index.html:592
+#: templates/compose/index.html:597
 msgid "Add Environment Variable"
 msgstr "এনভায়রনমেন্ট ভেরিয়েবল যোগ করুন"
 
-#: templates/compose/index.html:598 templates/compose/index.html:623
-#: templates/compose/index.html:693 templates/compose/index.html:835
+#: templates/compose/index.html:603 templates/compose/index.html:628
+#: templates/compose/index.html:698 templates/compose/index.html:840
 #: templates/kvm/index.html:271 templates/kvm/index.html:730
 #: templates/kvm/index.html:840 templates/kvm/index.html:897
-#: templates/kvm/index.html:1174 templates/mergerfs/index.html:94
-#: templates/scripts/index.html:247 templates/wireguard/index.html:153
-#: templates/wireguard/index.html:241
+#: templates/kvm/index.html:1174 templates/mergerfs/index.html:95
+#: templates/scripts/index.html:236 templates/wireguard/index.html:146
+#: templates/wireguard/index.html:234
 msgid "Name *"
 msgstr "নাম *"
 
-#: templates/compose/index.html:627 templates/compose/index.html:697
+#: templates/compose/index.html:632 templates/compose/index.html:702
 #: templates/kvm/index.html:617 templates/nvidia/index.html:24
 #: templates/nvidia/index.html:48
 msgid "Driver"
 msgstr "ড্রাইভার"
 
-#: templates/compose/index.html:635
+#: templates/compose/index.html:640
 msgid "Parent interface"
 msgstr "ঊর্ধ্বতন ইন্টারফেস"
 
-#: templates/compose/index.html:639 templates/compose/index.html:739
-#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:403
+#: templates/compose/index.html:644 templates/compose/index.html:744
+#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:394
 #: templates/kvm/index.html:173 templates/kvm/index.html:756
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "মোড"
 
-#: templates/compose/index.html:645 templates/microvm/index.html:159
+#: templates/compose/index.html:650 templates/microvm/index.html:159
 msgid "Subnet"
 msgstr "সাবনেট"
 
-#: templates/compose/index.html:649
+#: templates/compose/index.html:654
 msgid "Gateway"
 msgstr "গেটওয়ে"
 
-#: templates/compose/index.html:655
+#: templates/compose/index.html:660
 msgid "IP range"
 msgstr "IP সীমা"
 
-#: templates/compose/index.html:659
+#: templates/compose/index.html:664
 msgid "Aux addresses (host=ip, comma separated)"
 msgstr "অক্স ঠিকানা (host=ip, কমা চিহ্ন দ্বারা বিভক্ত)"
 
-#: templates/compose/index.html:663
+#: templates/compose/index.html:668
 msgid "Enable IPv6"
 msgstr "IPv6 সক্রিয় করা হবে"
 
-#: templates/compose/index.html:666
+#: templates/compose/index.html:671
 msgid "IPv6 subnet"
 msgstr "IPv6 নেট- এ ব্যবহৃত নথিপত্র"
 
-#: templates/compose/index.html:670
+#: templates/compose/index.html:675
 msgid "IPv6 gateway"
 msgstr "IPv6 গেটওয়ে"
 
-#: templates/compose/index.html:674
+#: templates/compose/index.html:679
 msgid "Internal (no external connectivity)"
 msgstr "অভ্যন্তরীণ (কোনো সংযোগ নেই)"
 
-#: templates/compose/index.html:702
+#: templates/compose/index.html:707
 msgid "Bind to host directory (optional)"
 msgstr "হোস্ট- এ তালিকাভুক্ত করা (ঐচ্ছিক)"
 
-#: templates/compose/index.html:706
+#: templates/compose/index.html:711
 msgid "Driver options (key=value, comma separated)"
 msgstr "ড্রাইভার অপশন (কী=value, কমা চিহ্ন দ্বারা বিভক্ত)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:857
+#: templates/compose/index.html:731 templates/kvm/index.html:857
 msgid "Path *"
 msgstr "পাথ *"
 
-#: templates/compose/index.html:731 templates/filebrowser/index.html:401
+#: templates/compose/index.html:736 templates/filebrowser/index.html:392
 #: templates/s3/index.html:47 templates/writecache/index.html:98
 msgid "Owner"
 msgstr "মালিক"
 
-#: templates/compose/index.html:755
+#: templates/compose/index.html:760
 msgid "Registry login"
 msgstr "বর্তমান লগ-ইন"
 
-#: templates/compose/index.html:760
+#: templates/compose/index.html:765
 msgid "Server (blank = Docker Hub)"
 msgstr "সার্ভার (সুনির্দিষ্ট = Docker হাব"
 
-#: templates/compose/index.html:765 templates/users/index.html:166
+#: templates/compose/index.html:770 templates/users/index.html:161
 msgid "Username *"
 msgstr "ব্যবহারকারীর নাম"
 
-#: templates/compose/index.html:769
+#: templates/compose/index.html:774
 msgid "Password / token *"
 msgstr "পাসওয়ার্ড / টোকেন *"
 
-#: templates/compose/index.html:792
+#: templates/compose/index.html:797
 msgid "Name (image name) *"
 msgstr "নাম (ছবির নাম)"
 
-#: templates/compose/index.html:801
+#: templates/compose/index.html:806
 msgid "Dockerfile"
 msgstr "Dockerfile"
 
-#: templates/compose/index.html:806
+#: templates/compose/index.html:811
 msgid "Script file name (optional)"
 msgstr "স্ক্রিপ্টের নাম (ঐচ্ছিক)"
 
-#: templates/compose/index.html:811
+#: templates/compose/index.html:816
 msgid "Config file name (optional)"
 msgstr "কনফিগ ফাইলের নাম (ঐচ্ছিক)"
 
-#: templates/compose/index.html:839
+#: templates/compose/index.html:844
 msgid "Stack"
 msgstr "Stack"
 
-#: templates/compose/index.html:841
+#: templates/compose/index.html:846
 msgid "Filter by name…"
 msgstr "নাম দিয়ে ফিল্টার…"
 
-#: templates/compose/index.html:848
+#: templates/compose/index.html:853
 msgid "Name filter (glob, comma separated – * = all enabled stacks)"
 msgstr "নাম ফিল্টার (glob, কমা দিয়ে আলাদা – * = সব চালু Stack)"
 
-#: templates/compose/index.html:852
+#: templates/compose/index.html:857
 msgid "Leave out (glob, comma separated)"
 msgstr "তালিকা থেকে প্রস্থান করুন (আঁকা, কমা চিহ্ন দ্বারা বিভক্ত)"
 
-#: templates/compose/index.html:857
+#: templates/compose/index.html:862
 msgid "Actions (run in this order per stack; prune runs once at the end)"
 msgstr "কাজ (প্রতিটি Stack-এ এই ক্রমে চলে; prune শেষে একবার চলে)"
 
-#: templates/compose/index.html:862
+#: templates/compose/index.html:867
 msgid "Pull, then recreate stacks that are running"
 msgstr "ডাউনলোড করে চালু থাকা Stack আবার তৈরি করুন"
 
-#: templates/compose/index.html:862
-msgid "Update"
-msgstr "আপডেট"
-
-#: templates/compose/index.html:864
+#: templates/compose/index.html:869
 msgid "Start (up -d)"
 msgstr "আরম্ভ (আপ)"
 
-#: templates/compose/index.html:865
+#: templates/compose/index.html:870
 msgid "Prune images"
 msgstr "অব্যবহৃত ইমেজ সরান"
 
-#: templates/compose/index.html:870
+#: templates/compose/index.html:875
 msgid "Cron schedule (blank = manual)"
 msgstr "Cron লিস্ট ( বলল)"
 
-#: templates/compose/index.html:871
+#: templates/compose/index.html:876
 msgid "0 4 * * 0  or  @weekly"
 msgstr "০ *০ - ০ অথবা @ উইকলি"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1025
+#: templates/compose/index.html:882 templates/kvm/index.html:1025
 msgid "On error"
 msgstr "ত্রুটির সময়ে সমস্যা"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1026
+#: templates/compose/index.html:883 templates/kvm/index.html:1026
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
 msgid "Always"
 msgstr "সবসময়"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Images built from a Dockerfile here aren't in any registry, so pulling them fails"
 msgstr "ছবি একটি ছবি থেকে তৈরি Dockerfile এখানে কোন রেজিস্ট্রিতে নেই, তাই টেনে আনার জন্য"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Pull and Update skip images built on this NAS"
 msgstr "এই NASA এর নির্মিত ছবি আঁকা এবং হালনাগাদ করুন"
 
@@ -12136,7 +12189,7 @@ msgstr "বন্ধ এবং মুছে ফেলুন"
 msgid "Turn off, keep history"
 msgstr "বন্ধ কর, ইতিহাস ধরে রাখো।"
 
-#: templates/connections/index.html:7 templates/nfs/index.html:113
+#: templates/connections/index.html:7 templates/nfs/index.html:105
 #: templates/samba/index.html:49
 msgid "Connected now"
 msgstr "এখন সংযুক্ত"
@@ -12149,12 +12202,12 @@ msgstr "সকল পরিসেবা"
 msgid "Refresh by itself"
 msgstr "নিজে থেকে রিফ্রেশ করুন"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Using"
 msgstr "ব্যবহার করছে"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Since"
 msgstr "কবে থেকে"
@@ -12376,7 +12429,7 @@ msgstr "সবচেয়ে ভরা"
 msgid "Least free"
 msgstr "অন্তত ফাঁকা"
 
-#: templates/dashboard.html:124 templates/mergerfs/index.html:185
+#: templates/dashboard.html:124 templates/mergerfs/index.html:186
 msgid "Largest"
 msgstr "বড়"
 
@@ -12387,7 +12440,7 @@ msgstr "মাউন্ট"
 #: templates/dashboard.html:131 templates/dashboard.html:147
 #: templates/dashboard.html:164 templates/dashboard.html:181
 #: templates/dashboard.html:198 templates/dashboard.html:228
-#: templates/dashboard.html:239 templates/scripts/index.html:228
+#: templates/dashboard.html:239 templates/scripts/index.html:217
 msgid "Loading..."
 msgstr "লোড হচ্ছে..."
 
@@ -12548,7 +12601,7 @@ msgstr "Raw SQL অনুসন্ধান (শুধুমাত্র সম�
 msgid "SELECT * FROM borg_repos LIMIT 10"
 msgstr "SELECT * FROM borg_repos LIMIT 10"
 
-#: templates/db_editor.html:46 templates/mergerfs/index.html:193
+#: templates/db_editor.html:46 templates/mergerfs/index.html:194
 #: templates/scripts/index.html:50 templates/scripts/index.html:71
 msgid "Run"
 msgstr "চালান"
@@ -12560,6 +12613,14 @@ msgstr "একটি টেবিল নির্বাচন করুন"
 #: templates/db_editor.html:59
 msgid "Add Row"
 msgstr "Add Row"
+
+#: templates/db_editor.html:69
+msgid "Previous page"
+msgstr "আগের পৃষ্ঠা"
+
+#: templates/db_editor.html:73
+msgid "Next page"
+msgstr "পরের পৃষ্ঠা"
 
 #: templates/db_editor.html:82
 msgid "Select a table from the left"
@@ -12688,7 +12749,7 @@ msgstr "সকল কপি করুন"
 
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:53
-#: templates/scripts/index.html:220 templates/terminal/index.html:104
+#: templates/scripts/index.html:209 templates/terminal/index.html:104
 #: templates/updates/index.html:376
 msgid "Clear"
 msgstr "মুছে দিন"
@@ -12849,10 +12910,6 @@ msgstr "শ্‌বাট"
 msgid "Permissions"
 msgstr "অনুমতি"
 
-#: templates/filebrowser/index.html:36 templates/wireguard/index.html:40
-msgid "Up"
-msgstr "উপরে"
-
 #: templates/filebrowser/index.html:42 templates/filebrowser/index.html:216
 msgid "What takes up space here"
 msgstr "এখানে কী পরিমাণ স্থান দখল করে"
@@ -12873,12 +12930,12 @@ msgstr "নতুন ফাইল"
 msgid "New folder"
 msgstr "নতুন ফোল্ডার"
 
-#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:498
+#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:489
 msgid "New Folder"
 msgstr "নতুন ফোল্ডার"
 
 #: templates/filebrowser/index.html:51 templates/filebrowser/index.html:52
-#: templates/filebrowser/index.html:488 templates/iperf3/index.html:54
+#: templates/filebrowser/index.html:479 templates/iperf3/index.html:54
 msgid "Upload"
 msgstr "আপলোড"
 
@@ -13202,138 +13259,138 @@ msgstr "প্রতিটি চিহ্নিত বস্তুর জন্
 msgid "Show more"
 msgstr "অতিরিক্ত সময় প্রদর্শন করা হবে"
 
-#: templates/filebrowser/index.html:316
+#: templates/filebrowser/index.html:307
 msgid "Share <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 msgstr "যৌথ ব্যবহার <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:321
+#: templates/filebrowser/index.html:312
 msgid "Expires after (days)"
 msgstr "মেয়াদ শেষ হবে (দিন পরে)"
 
-#: templates/filebrowser/index.html:322
+#: templates/filebrowser/index.html:313
 msgid "0 = never"
 msgstr "০ = কখনো নয়"
 
-#: templates/filebrowser/index.html:323
+#: templates/filebrowser/index.html:314
 msgid "Downloads allowed"
 msgstr "ডাউনলোড করা বস্তু"
 
-#: templates/filebrowser/index.html:324
+#: templates/filebrowser/index.html:315
 msgid "0 = no limit"
 msgstr "0 = সীমা অনুপস্থিত"
 
-#: templates/filebrowser/index.html:326
+#: templates/filebrowser/index.html:317
 msgid "Password (optional)"
 msgstr "পাসওয়ার্ড (ঐচ্ছিক)"
 
-#: templates/filebrowser/index.html:327
+#: templates/filebrowser/index.html:318
 msgid "Note for yourself"
 msgstr "নোট নিজেই দেখুন"
 
-#: templates/filebrowser/index.html:330
+#: templates/filebrowser/index.html:321
 msgid "Create link"
 msgstr "লিংক নির্মাণ করুন"
 
-#: templates/filebrowser/index.html:336
+#: templates/filebrowser/index.html:327
 msgid "The share link server is off, so the link won't open yet."
 msgstr "শেয়ার সার্ভার শেষ হয়ে গেছে, তাই লিংক এখনো খুলবে না।"
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "Turn it on in the Share links tab."
 msgstr "শেয়ার লিঙ্ক- এ চলে যাও ।"
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "An administrator can turn it on."
 msgstr "একজন প্রশাসক এটাকে চালু করতে পারে।"
 
-#: templates/filebrowser/index.html:349
+#: templates/filebrowser/index.html:340
 msgid "Into folder"
 msgstr "ফোল্ডারে অনুসন্ধান করা হবে"
 
-#: templates/filebrowser/index.html:361 templates/filebrowser/index.html:369
+#: templates/filebrowser/index.html:352 templates/filebrowser/index.html:360
 #: templates/kvm/index.html:664 templates/kvm/index.html:1036
 msgid "Compress"
 msgstr "সংকুচিত করুন"
 
-#: templates/filebrowser/index.html:364
+#: templates/filebrowser/index.html:355
 msgid "Archive name"
 msgstr "আর্কাইভের নাম"
 
-#: templates/filebrowser/index.html:365 templates/filesystems/index.html:95
+#: templates/filebrowser/index.html:356 templates/filesystems/index.html:100
 #: templates/kvm/index.html:325 templates/kvm/index.html:502
 #: templates/kvm/index.html:917
 msgid "Format"
 msgstr "ফরম্যাট"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "ZIP (opens anywhere)"
 msgstr "ZIP (সমাধানগুলি খোলা হয়)"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "tar.gz (keeps owners and permissions)"
 msgstr "tar.gz ( মালিকানা ও অনুমতি নির্ধারণ করুন)"
 
-#: templates/filebrowser/index.html:384
+#: templates/filebrowser/index.html:375
 msgid "Ctrl+S saves"
 msgstr "Ctrl+S সংরক্ষণ করে"
 
-#: templates/filebrowser/index.html:395 templates/zfs/index.html:242
+#: templates/filebrowser/index.html:386 templates/zfs/index.html:242
 msgid "Properties"
 msgstr "বৈশিষ্ট্যাবলি"
 
-#: templates/filebrowser/index.html:399
+#: templates/filebrowser/index.html:390
 msgid "Owner and permissions"
 msgstr "মালিকানা এবং অনুমতি"
 
-#: templates/filebrowser/index.html:407
+#: templates/filebrowser/index.html:398
 msgid "Everything inside too"
 msgstr "সবকিছু ভিতরে"
 
-#: templates/filebrowser/index.html:420
+#: templates/filebrowser/index.html:411
 msgid "Sizes in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 msgstr "Sizes in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:429
+#: templates/filebrowser/index.html:420
 msgid "Symlink"
 msgstr "সিমলিংক"
 
-#: templates/filebrowser/index.html:432
+#: templates/filebrowser/index.html:423
 msgid "Points to (existing file or folder)"
 msgstr "যে বিন্দু অথবা ফোল্ডার (\") - এ"
 
-#: templates/filebrowser/index.html:434
+#: templates/filebrowser/index.html:425
 msgid "Link to create"
 msgstr "লিংকের লিঙ্ক"
 
-#: templates/filebrowser/index.html:436
+#: templates/filebrowser/index.html:427
 msgid "Must not exist yet"
 msgstr "বর্তমানে উপস্থিত নেই"
 
-#: templates/filebrowser/index.html:449
+#: templates/filebrowser/index.html:440
 msgid "Import existing symlinks"
 msgstr "উপস্থিত সিম-লিংক ইম্পোর্ট করুন"
 
-#: templates/filebrowser/index.html:467
+#: templates/filebrowser/index.html:458
 msgid "Upload Files"
 msgstr "ফাইল আপলোড করুন"
 
-#: templates/filebrowser/index.html:476
+#: templates/filebrowser/index.html:467
 msgid "Drop files here or <strong>click to browse</strong>"
 msgstr "ফাইল অথবা ফাইল এখানে করুন <strong>ব্রাউজ করার জন্য ক্লিক করুন</strong>"
 
-#: templates/filebrowser/index.html:503
+#: templates/filebrowser/index.html:494
 msgid "Folder Name *"
 msgstr "ফোল্ডারের নাম"
 
-#: templates/filebrowser/index.html:504
+#: templates/filebrowser/index.html:495
 msgid "new-folder"
 msgstr "নতুন ফোল্ডার"
 
-#: templates/filebrowser/index.html:519 templates/filebrowser/index.html:532
+#: templates/filebrowser/index.html:510 templates/filebrowser/index.html:523
 msgid "Rename"
 msgstr "নাম পরিবর্তন"
 
-#: templates/filebrowser/index.html:525
+#: templates/filebrowser/index.html:516
 msgid "New Name *"
 msgstr "নতুন নাম *"
 
@@ -13373,294 +13430,298 @@ msgstr "ডিস্ক ফরম্যাট —"
 msgid "<strong>WARNING:</strong> Formatting will permanently erase all data on this device."
 msgstr "<strong>সতর্কতা:</strong> ফরম্যাট করলে এই ডিভাইসের সব ডেটা চিরতরে মুছে যাবে।"
 
-#: templates/filesystems/index.html:79 templates/filesystems/index.html:168
+#: templates/filesystems/index.html:80 templates/filesystems/index.html:174
 msgid "Filesystem Type"
 msgstr "ফাইল-সিস্টেমের প্রকৃতি"
 
-#: templates/filesystems/index.html:81 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:82 templates/filesystems/index.html:218
 #: templates/sysbackup/index.html:143
 msgid "ext4"
 msgstr "পূর্ববর্তী"
 
-#: templates/filesystems/index.html:82 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:83 templates/filesystems/index.html:218
 msgid "xfs"
 msgstr "এক্স- অক্ষ"
 
-#: templates/filesystems/index.html:83 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:84 templates/filesystems/index.html:218
 msgid "btrfs"
 msgstr "btrfs"
 
-#: templates/filesystems/index.html:88
+#: templates/filesystems/index.html:89
 msgid "Label (optional)"
 msgstr "লেবেল (ঐচ্ছিক)"
 
-#: templates/filesystems/index.html:89
+#: templates/filesystems/index.html:90
 msgid "data"
 msgstr "ডেটা"
 
-#: templates/filesystems/index.html:104
+#: templates/filesystems/index.html:93
+msgid "Type <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> to confirm"
+msgstr "নিশ্চিত করতে <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> লিখুন"
+
+#: templates/filesystems/index.html:109
 msgid "Secure Wipe —"
 msgstr "নিরাপদ মোছা —"
 
-#: templates/filesystems/index.html:110
+#: templates/filesystems/index.html:115
 msgid "<strong>WARNING:</strong> This overwrites the data on the device. It can't be undone or recovered."
 msgstr "<strong>সতর্কতা:</strong> এটি ডিভাইসের ডেটা ওভাররাইট করে। এটি ফেরানো বা পুনরুদ্ধার করা যায় না।"
 
-#: templates/filesystems/index.html:113 templates/kernel/index.html:78
+#: templates/filesystems/index.html:119 templates/kernel/index.html:78
 #: templates/sysbackup/index.html:148
 msgid "Write"
 msgstr "রাইট"
 
-#: templates/filesystems/index.html:115
+#: templates/filesystems/index.html:121
 msgid "Zeros"
 msgstr "অনুসরণকারী"
 
-#: templates/filesystems/index.html:116
+#: templates/filesystems/index.html:122
 msgid "Random data"
 msgstr "যথেচ্ছ তথ্য"
 
-#: templates/filesystems/index.html:120
+#: templates/filesystems/index.html:126
 msgid "How much"
 msgstr "কতগুলো?"
 
-#: templates/filesystems/index.html:122
+#: templates/filesystems/index.html:128
 msgid "The whole device"
 msgstr "পুরো ডিভাইস"
 
-#: templates/filesystems/index.html:123
+#: templates/filesystems/index.html:129
 msgid "Only the start of the device"
 msgstr "শুধুমাত্র ডিভাইসের আরম্ভের ধরন"
 
-#: templates/filesystems/index.html:125
+#: templates/filesystems/index.html:131
 msgid "A whole disk can take many hours. You can stop it from the tasks list."
 msgstr "একটি সম্পূর্ণ ডিস্ক অনেক ঘন্টা সময় ব্যয় হতে পারে। আপনি কার্য-তালিকা থেকে এটি বন্ধ করতে পারবেন।"
 
-#: templates/filesystems/index.html:128
+#: templates/filesystems/index.html:134
 msgid "GiB to wipe from the start"
 msgstr "শুরু থেকে মোছার GiB"
 
-#: templates/filesystems/index.html:132
+#: templates/filesystems/index.html:138
 msgid "Type <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> to confirm"
 msgstr "নিশ্চিত করতে <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> লিখুন"
 
-#: templates/filesystems/index.html:139
+#: templates/filesystems/index.html:145
 msgid "Wipe"
 msgstr "মুছুন"
 
-#: templates/filesystems/index.html:148
+#: templates/filesystems/index.html:154
 msgid "Mount Filesystem"
 msgstr "ফাইল-সিস্টেম আন-মাউন্ট করতে সমস্যা"
 
-#: templates/filesystems/index.html:153
+#: templates/filesystems/index.html:159
 msgid "Device or image file *"
 msgstr "ডিভাইস অথবা ছবির ফাইল *"
 
-#: templates/filesystems/index.html:155 templates/filesystems/index.html:197
+#: templates/filesystems/index.html:161 templates/filesystems/index.html:203
 msgid "/dev/sdb1, UUID=... or /srv/disk.img"
 msgstr "/dev/sdb1- UUID=... /srv/disk.img"
 
-#: templates/filesystems/index.html:156 templates/filesystems/index.html:198
+#: templates/filesystems/index.html:162 templates/filesystems/index.html:204
 msgid "Find a device"
 msgstr "ডিভাইস অনুসন্ধান করুন"
 
-#: templates/filesystems/index.html:160 templates/filesystems/index.html:202
+#: templates/filesystems/index.html:166 templates/filesystems/index.html:208
 msgid "Use a /dev/disk/by-id name, which stays the same after a reboot (/dev/sdb1 can become /dev/sdc1)"
 msgstr "ব্যবহৃত /dev/disk/by-id নাম, যা পুনরায় আরম্ভ হবে (নামে ও পরে)/dev/sdb1 হতে পারে /dev/sdc1)"
 
-#: templates/filesystems/index.html:163 templates/filesystems/index.html:205
+#: templates/filesystems/index.html:169 templates/filesystems/index.html:211
 msgid "Mountpoint *"
 msgstr "মাউন্ট পয়েন্ট *"
 
-#: templates/filesystems/index.html:164 templates/filesystems/index.html:206
+#: templates/filesystems/index.html:170 templates/filesystems/index.html:212
 msgid "/mnt/data"
 msgstr "/mnt/data"
 
-#: templates/filesystems/index.html:169 templates/filesystems/index.html:214
+#: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:508 templates/kvm/index.html:576
-#: templates/kvm/index.html:783 templates/users/index.html:284
+#: templates/kvm/index.html:783 templates/users/index.html:279
 msgid "auto"
 msgstr "স্বয়ংক্রিয়"
 
-#: templates/filesystems/index.html:176
+#: templates/filesystems/index.html:182
 msgid "Also mount at boot (adds it to /etc/fstab)"
 msgstr "বুটে মাউন্ট করা (এটি অগ্রাহ্য করুন) /etc/fstab)"
 
-#: templates/filesystems/index.html:189
+#: templates/filesystems/index.html:195
 msgid "Add fstab Entry"
 msgstr "Add fstab Entry"
 
-#: templates/filesystems/index.html:195
+#: templates/filesystems/index.html:201
 msgid "Device, UUID or image file *"
 msgstr "ডিভাইস, UUID অথবা ছবির ফাইল *"
 
-#: templates/filesystems/index.html:210
+#: templates/filesystems/index.html:216
 msgid "Filesystem *"
 msgstr "ফাইল-সিস্টেম"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "zfs"
 msgstr "জিঙ্ক"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "nfs"
 msgstr "ওস"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "nfs4"
 msgstr "nf4"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "vfat"
 msgstr "vtable"
 
-#: templates/filesystems/index.html:234
+#: templates/filesystems/index.html:240
 msgid "Move Mount Point"
 msgstr "মাউন্ট পয়েন্ট স্থানান্তর করুন"
 
-#: templates/filesystems/index.html:239
+#: templates/filesystems/index.html:245
 msgid "Mounts <span class=\"font-mono\" id=\"move-old\"></span> somewhere else, and changes everything in ThothNAS that uses folders on it (shares, backups, jobs...) to the new place."
 msgstr "মাউন্ট <span class=\"font-mono\" id=\"move-old\"></span> অন্য কোথাও, এবং সবকিছু পরিবর্তন করে ThothNAS যে ফোল্ডার এতে ব্যবহার করা হবে (রিs, ব্যাকআপ, কর্ম...) নতুন স্থানে (বা..."
 
-#: templates/filesystems/index.html:241
+#: templates/filesystems/index.html:247
 msgid "New mount point *"
 msgstr "নতুন মাউন্ট পয়েন্ট *"
 
-#: templates/filesystems/index.html:243
+#: templates/filesystems/index.html:249
 msgid "/srv/media"
 msgstr "/srv/media"
 
-#: templates/filesystems/index.html:247
+#: templates/filesystems/index.html:253
 msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps working"
 msgstr "পুরোনো স্থানে লিংক রাখুন, সুতরাং বাহির হওয়ার কিছু একটা স্থাপন করা হবে ThothNAS কাজ চলছে"
 
-#: templates/filesystems/index.html:252 templates/kvm/index.html:675
+#: templates/filesystems/index.html:258 templates/kvm/index.html:675
 #: templates/kvm/index.html:947
 msgid "Move"
 msgstr "সরান (মুভ)"
 
-#: templates/filesystems/index.html:261
+#: templates/filesystems/index.html:267
 msgid "Filesystem settings"
 msgstr "ফাইল সিস্টেমের সেটিংস"
 
-#: templates/filesystems/index.html:266
+#: templates/filesystems/index.html:272
 #, python-format
 msgid "Space kept for root (%%)"
 msgstr "root-এর জন্য রাখা জায়গা (%%)"
 
-#: templates/filesystems/index.html:272
+#: templates/filesystems/index.html:278
 msgid "Check at boot every … mounts"
 msgstr "বুটে পরীক্ষা, প্রতি … মাউন্ট পরপর"
 
-#: templates/filesystems/index.html:274
+#: templates/filesystems/index.html:280
 msgid "… or every … days"
 msgstr "… বা প্রতি … দিন পরপর"
 
-#: templates/filesystems/index.html:278
+#: templates/filesystems/index.html:284
 msgid "On an error"
 msgstr "ত্রুটি হলে"
 
-#: templates/filesystems/index.html:280
+#: templates/filesystems/index.html:286
 msgid "Carry on"
 msgstr "চলতে থাকুক"
 
-#: templates/filesystems/index.html:281
+#: templates/filesystems/index.html:287
 msgid "Make it read-only"
 msgstr "শুধু-পঠনযোগ্য করুন"
 
-#: templates/filesystems/index.html:282
+#: templates/filesystems/index.html:288
 msgid "Stop the system (panic)"
 msgstr "সিস্টেম থামান (panic)"
 
-#: templates/firewall/index.html:22
+#: templates/firewall/index.html:23
 msgid "Turn the firewall on"
 msgstr "ফায়ারওয়াল চালু করুন"
 
-#: templates/firewall/index.html:23
+#: templates/firewall/index.html:24
 msgid "Connections to this NAS are refused unless the services below allow them. Answers to connections it makes itself, and the containers and VMs inside it, always get through."
 msgstr "এই এনএসএ - র সংযোগ প্রত্যাখ্যান করা হয়, যদি না তারা এই সেবাকে নীচে না দেয় ।"
 
-#: templates/firewall/index.html:24
+#: templates/firewall/index.html:25
 msgid "Ping from"
 msgstr "পিং থেকে প্রাপ্ত ফলাফল"
 
-#: templates/firewall/index.html:26 templates/firewall/index.html:39
+#: templates/firewall/index.html:27 templates/firewall/index.html:40
 msgid "The local network"
 msgstr "স্থানীয় নেটওয়ার্ক"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Anyone"
 msgstr "যে কোনো"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Nobody"
 msgstr "কেউ না"
 
-#: templates/firewall/index.html:28
+#: templates/firewall/index.html:29
 msgid "Block these addresses completely"
 msgstr "এই ঠিকানাগুলি প্রতিরোধ করা হবে না"
 
-#: templates/firewall/index.html:30
+#: templates/firewall/index.html:31
 msgid "Keep a list of refused connections"
 msgstr "সংযোগের তালিকা প্রত্যাখ্যান করা হবে"
 
-#: templates/firewall/index.html:31
+#: templates/firewall/index.html:32
 msgid "Your address (<span class=\"font-mono\" id=\"me\"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is."
 msgstr "আপনার ঠিকানা<span class=\"font-mono\" id=\"me\"></span>- এর মধ্যে সংরক্ষিত বৈশিষ্ট্য সহ এই পাতাটি পাওয়া যায় না । আপনার একটি ঠিকানার জন্য ৯০ সেকেন্ড সময় লাগবে যা ঠিকানার থেকে এটি রাখা যাবে না ।"
 
-#: templates/firewall/index.html:34
+#: templates/firewall/index.html:35
 msgid "Show the rules"
 msgstr "নিয়ম প্রদর্শন করুন"
 
-#: templates/firewall/index.html:41
+#: templates/firewall/index.html:42
 msgid "\"The local network\" means private addresses (like 192.168.x.x) and the networks this NAS is connected to, which includes IPv6 addresses from your provider. WireGuard clients count too."
 msgstr "\"স্থানীয় নেটওয়ার্ক\" মানে ব্যক্তিগত ঠিকানা (x.x) এবং এই নেটওয়ার্কের নেটওয়ার্কগুলো যুক্ত, যার মধ্যে অন্তর্ভুক্ত IPv6 পরিসেবা উপলব্ধকারীর ঠিকানা । WireGuard ক্লায়েন্টও গণনা করে।"
 
-#: templates/firewall/index.html:43
+#: templates/firewall/index.html:44
 msgid "Also count these networks as local"
 msgstr "এছাড়াও এই নেটওয়ার্ক স্থানীয় ভাবে প্রকাশ করা হবে"
 
-#: templates/firewall/index.html:51
+#: templates/firewall/index.html:52
 msgid "Who can connect to each service"
 msgstr "যে সকল সার্ভিসের সাথে সংযোগ স্থাপন করতে পারে"
 
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:89
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:92
 msgid "Who can connect"
 msgstr "কে সংযোগ করতে পারে"
 
-#: templates/firewall/index.html:56
+#: templates/firewall/index.html:57
 msgid "Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them."
 msgstr "সার্ভিসটি একবার ইনস্টল করা হয়ে গেলে, সার্ভিসের পোর্ট পরিবর্তন করলে নিয়ম অনুযায়ী সেগুলির নাম পরিবর্তন করা হবে। যে সমস্ত কন্টেইনার (কমসেসেওস) এবং VM (কমপওস) নেটওয়ার্ক- এর নিজস্ব ঠিকানার সঙ্গে তাদের নিজেদের যোগাযোগ অন্তর্ভুক্ত নয়: তাদের নিজের বৈশিষ্ট্য অনুযায়ী কাজ করার জন্য কে সিদ্ধান্ত নেয়"
 
-#: templates/firewall/index.html:62
+#: templates/firewall/index.html:65
 msgid "Other ports"
 msgstr "অন্যান্য পোর্ট"
 
-#: templates/firewall/index.html:67
+#: templates/firewall/index.html:70
 msgid "For programs ThothNAS doesn't know about, such as one you installed yourself."
 msgstr "প্রোগ্রামের বৈশিষ্ট্য ThothNAS তুমি তো নিজেই নিজেকে এখানে রাখোনি।"
 
-#: templates/firewall/index.html:71
+#: templates/firewall/index.html:74
 msgid "Refused recently"
 msgstr "অবনিত করা সম্প্রতি"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "To port"
 msgstr "পোর্টে"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "Network card"
 msgstr "নেটওয়ার্ক কার্ড"
 
-#: templates/firewall/index.html:86
+#: templates/firewall/index.html:89
 msgid "Protocol"
 msgstr "প্রোটোকল"
 
-#: templates/firewall/index.html:87
+#: templates/firewall/index.html:90
 msgid "Both"
 msgstr "উভয়"
 
-#: templates/firewall/index.html:102
+#: templates/firewall/index.html:105
 msgid "The rules (nftables)"
 msgstr "নিয়ম (নকল)"
 
@@ -13775,7 +13836,7 @@ msgstr "পরীক্ষা"
 
 #: templates/iperf3/index.html:54 templates/kvm/index.html:982
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
-#: templates/settings/index.html:483
+#: templates/settings/index.html:483 templates/wireguard/index.html:91
 msgid "Download"
 msgstr "ডাউনলোড"
 
@@ -14155,7 +14216,7 @@ msgstr "নেটওয়ার্ক &amp; প্রদর্শন"
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:63
-#: templates/scripts/index.html:251 templates/sysbackup/index.html:45
+#: templates/scripts/index.html:240 templates/sysbackup/index.html:45
 msgid "Type"
 msgstr "ধরন"
 
@@ -14570,7 +14631,7 @@ msgstr "থাকলে ওভাররাইট করুন"
 msgid "Add Backup Job"
 msgstr "ব্যাক-আপ যোগ করা হবে"
 
-#: templates/kvm/index.html:998 templates/scripts/index.html:315
+#: templates/kvm/index.html:998 templates/scripts/index.html:304
 msgid "Job Name *"
 msgstr "কাজের নাম"
 
@@ -14814,7 +14875,7 @@ msgstr "স্তর"
 msgid "A new array can be used straight away while it syncs. Create a filesystem on it on the Filesystems page, or use it for LVM or encryption. Only disks and partitions with nothing on them are offered. A monthly check of every array is run by the system."
 msgstr "একটি নতুন অ্যারে ফাইল-সিস্টেম নির্মাণ করার সময় পূর্ববর্তী তথ্য সম্পূর্ণ করার জন্য নতুন অ্যারে নির্মাণ করা যাবে। ফাইল-সিস্টেমের মধ্যে উপস্থিত থাকা সম্ভব অথবা এটি ব্যবহার করুন LVM এনক্রিপশন অথবা এনক্রিপশন। শুধুমাত্র ডিস্ক ও পার্টিশনের মধ্যে কোনো ধরনের পার্টিশন উপস্থিত নেই। সিস্টেমে প্রতি মাসে প্রতিটি অ্যারের জন্য একটি মাসিক পরীক্ষা ব্যবস্থা সঞ্চালিত হবে।"
 
-#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:88
+#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:89
 msgid "Add Pool"
 msgstr "পুল যোগ করুন"
 
@@ -14826,7 +14887,7 @@ msgstr "পুল"
 msgid "Mount point"
 msgstr "মাউন্ট পয়েন্ট"
 
-#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:112
+#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:113
 msgid "Create policy"
 msgstr "তৈরির নীতি"
 
@@ -14874,6 +14935,10 @@ msgstr "বুটের সময়"
 msgid "Unmount"
 msgstr "আনমাউন্ট"
 
+#: templates/mergerfs/index.html:62
+msgid "More…"
+msgstr "আরও…"
+
 #: templates/mergerfs/index.html:64
 msgid "Remove a folder…"
 msgstr "একটি ফোল্ডার সরান…"
@@ -14886,120 +14951,120 @@ msgstr "ডুপ্লিকেট সরান…"
 msgid "(in use)"
 msgstr "(ফতর ব্যবহার করা হচ্ছে)"
 
-#: templates/mergerfs/index.html:76
+#: templates/mergerfs/index.html:77
 msgid "No pools yet. Add one to join the folders of several disks into one."
 msgstr "যে কোনো পুল এখনো সংরক্ষণ করা হয়নি। এক ফোল্ডারের মধ্যে একাধিক ডিস্ক যোগ করা হবে।"
 
-#: templates/mergerfs/index.html:95 templates/users/index.html:280
+#: templates/mergerfs/index.html:96 templates/users/index.html:275
 msgid "media"
 msgstr "মিডিয়া"
 
-#: templates/mergerfs/index.html:98
+#: templates/mergerfs/index.html:99
 msgid "Mount point *"
 msgstr "মাউন্ট পয়েন্ট *"
 
-#: templates/mergerfs/index.html:100
+#: templates/mergerfs/index.html:101
 msgid "Where the joined folder appears. Share this folder, not the separate disks."
 msgstr "এই ফোল্ডারের মধ্যে কোনো ফোল্ডার উপস্থিত নেই। ভিন্ন ডিস্ক ব্যবহারের জন্য চিহ্নিত করুন।"
 
-#: templates/mergerfs/index.html:107
+#: templates/mergerfs/index.html:108
 msgid "Folders *"
 msgstr "ফোল্ডার *"
 
-#: templates/mergerfs/index.html:109
+#: templates/mergerfs/index.html:110
 msgid "One folder per line. A pattern such as /srv/disk* takes every matching folder."
 msgstr "একটি ফোল্ডার প্রতি পংক্তি, অনুরূপ বিন্যাস /srv/disk* প্রতিটি ফোল্ডার- এ উপস্থিত একটি পৃথক ফোল্ডার- এর সাথে মানানসই করা হবে ।"
 
-#: templates/mergerfs/index.html:114
+#: templates/mergerfs/index.html:115
 #, python-format
 msgid "%(policy)s (%(name)s)"
 msgstr "%(policy)s (%(name)s)"
 
-#: templates/mergerfs/index.html:116
+#: templates/mergerfs/index.html:117
 msgid "Which disk new files go to. Percentage free random distribution (pfrd) fills the disks evenly."
 msgstr "ডিস্কের মধ্যে নতুন ফাইল অবশিষ্ট স্থান। ফাঁকা শতাংশ অনুযায়ী একটি ডিস্কের স্থান (frocle) ডিস্কের মধ্যে উপস্থিত থাকবে।"
 
-#: templates/mergerfs/index.html:120
+#: templates/mergerfs/index.html:121
 msgid "Minimum free space"
 msgstr "সর্বনিম্ন পরিমাণ"
 
-#: templates/mergerfs/index.html:124 templates/tempmon/index.html:88
+#: templates/mergerfs/index.html:125 templates/tempmon/index.html:88
 msgid "Unit"
 msgstr "একক"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Kilobytes"
 msgstr "কাড়েনা"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Megabytes"
 msgstr "মেগাবাইট"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Gigabytes"
 msgstr "গিগাবাইট"
 
-#: templates/mergerfs/index.html:130
+#: templates/mergerfs/index.html:131
 msgid "A disk with less free space than this gets no new files until every disk is that full."
 msgstr "ডিস্কের মধ্যে অবশিষ্ট ফাঁকা স্থান উপস্থিত না হলে ডিস্কের ব্যবহার হ্রাস হওয়ার ফলে এই ডিস্কের মধ্যে নতুন ফাইল উপলব্ধ করা হবে না।"
 
-#: templates/mergerfs/index.html:134
+#: templates/mergerfs/index.html:135
 msgid "mergerfs mount options, separated by commas."
 msgstr "বিকল্প উল্লেখ করে, কমা চিহ্ন দ্বারা বিভাজন করে বিভাজন করে সংযোজন করা হবে।"
 
-#: templates/mergerfs/index.html:137 templates/remotemount/index.html:93
+#: templates/mergerfs/index.html:138 templates/remotemount/index.html:93
 msgid "Mount at boot"
 msgstr "বুটে মাউন্ট"
 
-#: templates/mergerfs/index.html:138
+#: templates/mergerfs/index.html:139
 msgid "Mounts the pool now and every time the system starts, after its disks."
 msgstr "এখন পুলটি মাউন্ট করে এবং প্রতিবার সিস্টেম শুরু হয় তার ডিস্কের পর।"
 
-#: templates/mergerfs/index.html:152
+#: templates/mergerfs/index.html:153
 msgid "Remove a folder from"
 msgstr "ফোল্ডার থেকে সরিয়ে ফেলুন"
 
-#: templates/mergerfs/index.html:160
+#: templates/mergerfs/index.html:161
 msgid "The folder leaves the pool and its files are copied back into the pool, which spreads them over the other folders. Use this before taking a disk out."
 msgstr "ফোল্ডারটি পুল থেকে বেরিয়ে যায় এবং এর ফাইলগুলো আবার পুলে কপি হয়, যা সেগুলো অন্য ফোল্ডারগুলোতে ছড়িয়ে দেয়। কোনো ডিস্ক বের করার আগে এটি ব্যবহার করুন।"
 
-#: templates/mergerfs/index.html:162
+#: templates/mergerfs/index.html:163
 msgid "Delete each file from the removed folder once it is copied"
 msgstr "বর্তমান ফাইল মুছে ফেলার পরে উপস্থিত সমস্ত ফোল্ডার থেকে মুছে ফেলা হবে"
 
-#: templates/mergerfs/index.html:166
+#: templates/mergerfs/index.html:167
 msgid "Remove and copy"
 msgstr "সরান ও কপি করুন"
 
-#: templates/mergerfs/index.html:175
+#: templates/mergerfs/index.html:176
 msgid "Remove duplicates from"
 msgstr "Remove duplicates from"
 
-#: templates/mergerfs/index.html:180
+#: templates/mergerfs/index.html:181
 msgid "Finds files that exist on more than one disk of the pool and keeps one copy."
 msgstr "পুলের একাধিক ডিস্কে থাকা ফাইল খুঁজে বের করে এবং একটি কপি রাখে।"
 
-#: templates/mergerfs/index.html:182
+#: templates/mergerfs/index.html:183
 msgid "Keep the copy that is"
 msgstr "কপিটা রাখ"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Newest"
 msgstr "নতুন"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Oldest"
 msgstr "ওল্ড ক্রো"
 
-#: templates/mergerfs/index.html:185
+#: templates/mergerfs/index.html:186
 msgid "Smallest"
 msgstr "ক্ষুদ্র"
 
-#: templates/mergerfs/index.html:186
+#: templates/mergerfs/index.html:187
 msgid "On the disk with the most free space"
 msgstr "ডিস্কের মধ্যে ফাঁকা স্থান"
 
-#: templates/mergerfs/index.html:189
+#: templates/mergerfs/index.html:190
 msgid "Practice run: only list what would be removed"
 msgstr "অনুসন্ধান কর্ম সঞ্চালনের উদ্দেশ্যে চিহ্নিত মান প্রয়োগ করা হবে: শুধুমাত্র তালিকা মুছে ফেলা হবে"
 
@@ -15326,8 +15391,8 @@ msgstr "ঠিকানা"
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:217
-#: templates/wireguard/index.html:265
+#: templates/network/index.html:39 templates/wireguard/index.html:210
+#: templates/wireguard/index.html:258
 msgid "MTU"
 msgstr "MTU"
 
@@ -15383,7 +15448,7 @@ msgstr "ডোমেইন (ঐচ্ছিক)"
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:324
+#: templates/network/index.html:103 templates/wireguard/index.html:317
 msgid "DNS"
 msgstr "DNS"
 
@@ -15607,7 +15672,7 @@ msgstr "net ফাইল (ফাইল)/etc/netplan/10-thothnas.yaml)"
 msgid "NFS"
 msgstr "NFS"
 
-#: templates/nfs/index.html:14 templates/nfs/index.html:169
+#: templates/nfs/index.html:14 templates/nfs/index.html:161
 msgid "Add Export"
 msgstr "এক্সপোর্ট করুন"
 
@@ -15624,7 +15689,7 @@ msgstr "সক্রিয় এক্সপোর্ট"
 msgid "Connected"
 msgstr "সংযুক্ত"
 
-#: templates/nfs/index.html:24 templates/nfs/index.html:126
+#: templates/nfs/index.html:24 templates/nfs/index.html:118
 msgid "Preview /etc/exports"
 msgstr "প্রাকদর্শন /etc/exports"
 
@@ -15644,101 +15709,101 @@ msgstr "সক্রিয়"
 msgid "disabled"
 msgstr "বন্ধ"
 
-#: templates/nfs/index.html:52 templates/scripts/index.html:123
+#: templates/nfs/index.html:52 templates/scripts/index.html:122
 msgid "Disabled"
 msgstr "বন্ধ"
 
-#: templates/nfs/index.html:88
+#: templates/nfs/index.html:80
 msgid "No clients yet, so this folder isn't shared. Click <strong>+ Client</strong> to choose who may connect."
 msgstr "কোনো ক্লায়েন্ট বর্তমানে উপস্থিত নেই। যৌথরূপে ব্যবহার করার জন্য এই ফোল্ডার যোগ করুন। <strong>+ ক্লায়েন্ট</strong> যে কার সাথে সংযোগ করতে চান তা বেছে নিন।"
 
-#: templates/nfs/index.html:94
+#: templates/nfs/index.html:86
 msgid "No NFS exports configured. Click <strong>Add Export</strong> to create one."
 msgstr "না NFS এক্সপোর্ট করে ক্লিক করুন। <strong>এক্সপোর্ট করুন</strong> একটা বানানো।"
 
-#: templates/nfs/index.html:103
+#: templates/nfs/index.html:95
 msgid "Currently Active Exports (exportfs -v)"
 msgstr "বর্তমানে সক্রিয় এক্সপোর্ট (Export -v)"
 
-#: templates/nfs/index.html:119
+#: templates/nfs/index.html:111
 #, python-format
 msgid "NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "NFSv3 এর ক্লায়েন্টদের তালিকা রাখে না, তাই এর জন্য শুধু খোলা সংযোগ থাকা ঠিকানাগুলো দেখানো হয়, এবং সেগুলো বিচ্ছিন্ন করা যায় না। আপনি যে ক্লায়েন্ট বিচ্ছিন্ন করেন, export যতক্ষণ অনুমতি দেয় ততক্ষণ সেটি নিজে থেকে আবার যুক্ত হয়। যেকোনো সার্ভিসে যুক্ত সবাই <a href=\"%(url)s\">সংযোগ</a>-এ আছেন।"
 
-#: templates/nfs/index.html:132
+#: templates/nfs/index.html:124
 msgid "ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is."
 msgstr "ThothNAS লেখা আছে তার জিগ এবং শেষ চিহ্নের মধ্যে শুধুমাত্র একটা লাইন; বাকি অংশ ঠিক আছে।"
 
-#: templates/nfs/index.html:143 templates/processes/index.html:86
+#: templates/nfs/index.html:135 templates/processes/index.html:86
 msgid "Threads"
 msgstr "থ্রেড"
 
-#: templates/nfs/index.html:145
+#: templates/nfs/index.html:137
 msgid "How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time."
 msgstr "How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time."
 
-#: templates/nfs/index.html:148
+#: templates/nfs/index.html:140
 msgid "NFS versions"
 msgstr "NFS-র সংস্করণ"
 
-#: templates/nfs/index.html:155
+#: templates/nfs/index.html:147
 msgid "Computers connect with the newest version both sides have. Turn off version 3 if every computer can use version 4, which needs only one port through a firewall."
 msgstr "কম্পিউটারের সাথে সংযোগ স্থাপন করতে নতুন দুই সংস্করণের মধ্যে নতুন সংস্করণের সাথে সংযোগ স্থাপন করা হয়। কম্পিউটারের সাহায্যে তিনটি সংস্করণ বন্ধ করা যাবে। প্রতিটি কম্পিউটারের সংস্করণ ৪,০০০ ব্যবহার করতে ইচ্ছুক হলে ফায়ারওয়ালের মধ্যে শুধুমাত্র একটি পোর্ট প্রয়োজন।"
 
-#: templates/nfs/index.html:158
+#: templates/nfs/index.html:150
 msgid "Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on."
 msgstr "এই সার্ভার-টি পরিবর্তিত হলে NFS পুনরায় আরম্ভ করা হয়। সংযুক্ত কম্পিউটার দ্বারা এই পরিবর্তনগুলি বর্জন করা হবে ও এখন চলমান হওয়া আবশ্যক।"
 
-#: templates/nfs/index.html:175
+#: templates/nfs/index.html:167
 msgid "Export Path *"
 msgstr "iface - র পাথ"
 
-#: templates/nfs/index.html:180
+#: templates/nfs/index.html:172
 msgid "Media share"
 msgstr "মিডিয়া শেয়ার"
 
-#: templates/nfs/index.html:200
+#: templates/nfs/index.html:192
 msgid "Import existing exports"
 msgstr "এক্সপোর্টের গন্তব্যস্থল এক্সপোর্ট করুন"
 
-#: templates/nfs/index.html:204
+#: templates/nfs/index.html:196
 msgid "These folders are shared in <code>/etc/exports</code> by something other than this page. Importing one moves it here, with the same clients and options, so you can change it on this page."
 msgstr "চিহ্নিত ফোল্ডারের মধ্যে উপস্থিত সকল বার্তাগুলি যৌথরূপে ব্যবহার করা হবে <code>/etc/exports</code> এই পেজের মধ্যে একটি স্থান উপস্থিত থাকলে, একই ক্লায়েন্ট ও অপশনের সাহায্যে এটি ইম্পোর্ট করা হয় । এই পৃষ্ঠায় পরিবর্তন করা হলে এই পাতাটি পরিবর্তন করা যাবে ।"
 
-#: templates/nfs/index.html:218 templates/wireguard/index.html:77
-#: templates/wireguard/index.html:296
+#: templates/nfs/index.html:210 templates/wireguard/index.html:76
+#: templates/wireguard/index.html:289
 msgid "Add Client"
 msgstr "ক্লায়েন্ট যোগ করুন"
 
-#: templates/nfs/index.html:225
+#: templates/nfs/index.html:217
 msgid "Host / Network *"
 msgstr "হোস্ট / নেটওয়ার্ক *"
 
-#: templates/nfs/index.html:227
+#: templates/nfs/index.html:219
 msgid "192.168.1.0/24  or  *.local  or  client.home"
 msgstr "হতে পারে ১.১ বা *.blocal অথবা ক্লায়েন্ট।"
 
-#: templates/nfs/index.html:228
+#: templates/nfs/index.html:220
 msgid "An address, a network (<code>192.168.1.0/24</code>), a name (wildcards such as <code>*.lan</code> work), or <code>*</code> for everyone. <span id=\"client-host-many\">To add several with the same options, separate them with spaces.</span>"
 msgstr "একটি ঠিকানা, নেটওয়ার্ক ( ঠিকানা)<code>192.168.1.0/24</code>♪ একটা নাম, যেমন ♪ <code>*.lan</code> কাজ, অথবা <code>*</code> সবার জন্য। <span id=\"client-host-many\">একই বিকল্পের সাথে, বিভিন্ন রঙের সাথে সেগুলিকে পৃথক করে যোগ করা হয়।</span>"
 
-#: templates/nfs/index.html:237
+#: templates/nfs/index.html:229
 msgid "Quick option presets:"
 msgstr "দ্রুত অপশন রিসেট করো"
 
-#: templates/nfs/index.html:239
+#: templates/nfs/index.html:231
 msgid "Read-Write"
 msgstr "পড়া- লেখা"
 
-#: templates/nfs/index.html:240
+#: templates/nfs/index.html:232
 msgid "Read-Only"
 msgstr "শুধুমাত্র পাঠযোগ্য"
 
-#: templates/nfs/index.html:241
+#: templates/nfs/index.html:233
 msgid "RW + no_root_squash"
 msgstr "RW + no_root_squash"
 
-#: templates/nfs/index.html:242
+#: templates/nfs/index.html:234
 msgid "RW Async"
 msgstr "RW Async"
 
@@ -15766,7 +15831,7 @@ msgstr "সব পরীক্ষা"
 msgid "Add channel"
 msgstr "চ্যানেল যোগ করুন"
 
-#: templates/notifications/index.html:36 templates/wireguard/index.html:123
+#: templates/notifications/index.html:36 templates/wireguard/index.html:116
 #: templates/zfs/index.html:86
 msgid "Sends"
 msgstr "পাঠায়"
@@ -16257,7 +16322,7 @@ msgstr "সাময়িক বিরতি চলছে"
 msgid "All users"
 msgstr "সকল ব্যবহারকারী"
 
-#: templates/processes/index.html:69
+#: templates/processes/index.html:69 templates/scripts/index.html:186
 msgid "View"
 msgstr "প্রদর্শন"
 
@@ -16302,8 +16367,8 @@ msgstr "ডিস্কে লেখা"
 msgid "-20 runs first, 19 runs last"
 msgstr "- ২০-২০ প্রথম, ১৯ শেষ"
 
-#: templates/processes/index.html:90 templates/scripts/index.html:172
-#: templates/scripts/index.html:226
+#: templates/processes/index.html:90 templates/scripts/index.html:165
+#: templates/scripts/index.html:215
 msgid "Started"
 msgstr "শুরু হয়েছে"
 
@@ -16375,7 +16440,7 @@ msgstr "প্রসেস সমাপ্ত ও পরিশ্রুত ক�
 
 #: templates/processes/index.html:138
 msgid "End"
-msgstr "সমাপ্তি"
+msgstr "শেষ করুন"
 
 #: templates/processes/index.html:139
 msgid "Stops it at once, without letting it save or clean up"
@@ -17375,11 +17440,11 @@ msgstr "শেয়ার সংক্রান্ত বিকল্প"
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:49
+#: templates/samba/index.html:149 templates/users/index.html:47
 msgid "Set password"
 msgstr "পাসওয়ার্ড সেট করুন"
 
-#: templates/scripts/index.html:22 templates/scripts/index.html:240
+#: templates/scripts/index.html:22 templates/scripts/index.html:229
 msgid "New Script"
 msgstr "নতুন স্ক্রিপ্ট"
 
@@ -17387,7 +17452,7 @@ msgstr "নতুন স্ক্রিপ্ট"
 msgid "Run History"
 msgstr "পূর্ববর্তী তথ্য সঞ্চালন করুন"
 
-#: templates/scripts/index.html:31 templates/scripts/index.html:214
+#: templates/scripts/index.html:31 templates/scripts/index.html:203
 msgid "Command History"
 msgstr "কমান্ড-ইতিহাস"
 
@@ -17411,222 +17476,222 @@ msgstr "systemctl status libvirtd --no-pager"
 msgid "Ctrl+Enter"
 msgstr "Ctrl+Alt+S টিপুন"
 
-#: templates/scripts/index.html:78
+#: templates/scripts/index.html:76
 msgid "Changes to this script"
 msgstr "এই স্ক্রিপ্টের মধ্যে পরিবর্তন করুন"
 
-#: templates/scripts/index.html:89
+#: templates/scripts/index.html:88
 msgid "No scripts"
 msgstr "কোনো স্ক্রিপ্ট নেই"
 
-#: templates/scripts/index.html:107 templates/scripts/index.html:319
+#: templates/scripts/index.html:106 templates/scripts/index.html:308
 msgid "Runs"
 msgstr "চালায়"
 
-#: templates/scripts/index.html:107
+#: templates/scripts/index.html:106
 msgid "As"
 msgstr "যে হিসেবে"
 
-#: templates/scripts/index.html:115
+#: templates/scripts/index.html:114
 msgid "(script deleted)"
 msgstr "মুছে ফেলা (মুছে ফেলা)"
 
-#: templates/scripts/index.html:139
+#: templates/scripts/index.html:132
 msgid "No jobs"
 msgstr "কোনো কর্ম নেই"
 
-#: templates/scripts/index.html:151
+#: templates/scripts/index.html:144
 msgid "Anacron tasks"
 msgstr "অ্যাক্‌টনি কাজ"
 
-#: templates/scripts/index.html:152
+#: templates/scripts/index.html:145
 msgid "Add task"
 msgstr "কাজ যোগ করুন"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:391
+#: templates/scripts/index.html:148 templates/scripts/index.html:380
 msgid "Every"
 msgstr "প্রতি"
 
-#: templates/scripts/index.html:155
+#: templates/scripts/index.html:148
 msgid "Delay"
 msgstr "বিলম্ব"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:398
+#: templates/scripts/index.html:148 templates/scripts/index.html:387
 #: templates/tempmon/index.html:82
 msgid "Command"
 msgstr "কমান্ড"
 
-#: templates/scripts/index.html:158
+#: templates/scripts/index.html:151
 msgid "Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root."
 msgstr "অনিকন প্রতিদিন একবার একটা কাজ করে, মেশিন বন্ধ হয়ে যাওয়ার পর ধরা পড়ে, নির্ধারিত কাজ নয়, কাজ করাটা স্বাভাবিক। কাজটা হচ্ছে মূল কাজ।"
 
-#: templates/scripts/index.html:165
+#: templates/scripts/index.html:158
 msgid "Recent Run History"
 msgstr "সম্প্রতি ব্যবহৃত নথিপত্রের তালিকা থেকে প্রস্থান"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Duration"
 msgstr "সময়কাল"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Exit Code"
 msgstr "প্রস্থান কোড"
 
-#: templates/scripts/index.html:183
+#: templates/scripts/index.html:176
 msgid "Stopped"
 msgstr "থামানো"
 
-#: templates/scripts/index.html:202
+#: templates/scripts/index.html:191
 msgid "No logs"
 msgstr "লগ-আউট করা হবে না"
 
-#: templates/scripts/index.html:223
+#: templates/scripts/index.html:212
 #, python-format
 msgid "Commands from the Run a command box and scripts run with ▶: who ran them, when, and what they printed. The last %(history_keep)s are kept."
 msgstr "কমান্ড থেকে কমান্ড সঞ্চালনার জন্য ব্যবহৃত কমান্ড যেমন  প্রেরিত CRCP স্ক্রিপ্ট সঞ্চালন করা হবে: যারা এগুলো চালায়, কখন দৌড়বে, এবং তারা যা মুদ্রিত করেছিল, তা শেষ। %(history_keep)s রাখা হয়েছে."
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "By"
 msgstr "কে চালাল"
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "Ran"
 msgstr "কী চলেছে"
 
-#: templates/scripts/index.html:226 templates/updates/index.html:345
+#: templates/scripts/index.html:215 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "Result"
 msgstr "ফলাফল"
 
-#: templates/scripts/index.html:253
+#: templates/scripts/index.html:242
 msgid "Bash (.sh)"
 msgstr "বাশ (শ)"
 
-#: templates/scripts/index.html:254
+#: templates/scripts/index.html:243
 msgid "Python (.py)"
 msgstr "Python (.py)"
 
-#: templates/scripts/index.html:255
+#: templates/scripts/index.html:244
 msgid "Perl (.pl)"
 msgstr "পার্ল (প্ল্যান)"
 
-#: templates/scripts/index.html:264
+#: templates/scripts/index.html:253
 msgid "Script Body"
 msgstr "স্ক্রিপ্টের মূল অংশ"
 
-#: templates/scripts/index.html:279
+#: templates/scripts/index.html:268
 msgid "Import scripts"
 msgstr "স্ক্রিপ্ট ইম্পোর্ট করুন"
 
-#: templates/scripts/index.html:283
+#: templates/scripts/index.html:272
 msgid "Bring in scripts you already have. Each one becomes a script named after its file. <code>.sh</code>, <code>.py</code> and <code>.pl</code> files are recognized, and so are files without one of those endings that start with a <code>#!</code> line for bash, sh, Python or Perl."
 msgstr "স্ক্রিপ্টে নিয়ে এসো, প্রত্যেক স্ক্রিপ্ট তার ফাইলের নামে একটি স্ক্রিপ্ট হয়ে যায় । <code>.sh</code>, <code>.py</code> এবং <code>.pl</code> ফাইল সনাক্ত করা হয়েছে, এবং এ কারণে যে সমস্ত সমাপ্ত হচ্ছে, সেগুলির মধ্যে একটি ফাইল ব্যতীত অন্য একটি ফাইলের নাম <code>#!</code> BUP, S, Python অথবা Perl এর জন্য লাইন।"
 
-#: templates/scripts/index.html:285
+#: templates/scripts/index.html:274
 msgid "From this computer"
 msgstr "এই কম্পিউটার থেকে"
 
-#: templates/scripts/index.html:289
+#: templates/scripts/index.html:278
 msgid "Or from the NAS: a script, or a folder of them"
 msgstr "নাএএস থেকে: একটি স্ক্রিপ্ট বা তাদের একটি ফোল্ডার"
 
-#: templates/scripts/index.html:291
+#: templates/scripts/index.html:280
 msgid "/usr/local/bin"
 msgstr "/usr/local/bin"
 
-#: templates/scripts/index.html:292
+#: templates/scripts/index.html:281
 msgid "Choose a file"
 msgstr "একটি ফাইল নির্বাচন করুন"
 
-#: templates/scripts/index.html:293
+#: templates/scripts/index.html:282
 msgid "Choose a folder"
 msgstr "একটি ফোল্ডার নির্বাচন করুন"
 
-#: templates/scripts/index.html:295
+#: templates/scripts/index.html:284
 msgid "A folder brings in the scripts directly in it, not those in its subfolders."
 msgstr "এক ফোল্ডার সরাসরি স্ক্রিপ্টে নিয়ে আসা হয়, এর মধ্যে যারা সাব-ফোল্ডার প্রদর্শন করে না।"
 
-#: templates/scripts/index.html:310
+#: templates/scripts/index.html:299
 msgid "Add Scheduled Job"
 msgstr "নির্ধারিত কাজ যোগ করুন"
 
-#: templates/scripts/index.html:321
+#: templates/scripts/index.html:310
 msgid "A saved script"
 msgstr "একটি সংরক্ষিত স্ক্রিপ্টComment"
 
-#: templates/scripts/index.html:322
+#: templates/scripts/index.html:311
 msgid "A command"
 msgstr "একটি কমান্ড"
 
-#: templates/scripts/index.html:327
+#: templates/scripts/index.html:316
 msgid "Script *"
 msgstr "স্ক্রিপ্ট *"
 
-#: templates/scripts/index.html:333
+#: templates/scripts/index.html:322
 msgid "Arguments"
 msgstr "আর্গুমেন্ট"
 
-#: templates/scripts/index.html:334
+#: templates/scripts/index.html:323
 msgid "arg1 arg2"
 msgstr "arg1 arg2"
 
-#: templates/scripts/index.html:338
+#: templates/scripts/index.html:327
 msgid "Command *"
 msgstr "কমান্ড *"
 
-#: templates/scripts/index.html:339
+#: templates/scripts/index.html:328
 msgid "find /srv/data/tmp -mtime +30 -delete"
 msgstr "find /srv/data/tmp -mtime +30 -delete"
 
-#: templates/scripts/index.html:340
+#: templates/scripts/index.html:329
 msgid "Run by bash, so pipes, &amp;&amp; and redirects work."
 msgstr "BURO কমান্ড, S পাইপ, &amp;&amp; আর কাজ করে."
 
-#: templates/scripts/index.html:343
+#: templates/scripts/index.html:332
 msgid "Run as"
 msgstr "সঞ্চালনযোগ্য নয়"
 
-#: templates/scripts/index.html:344
+#: templates/scripts/index.html:333
 msgid "root"
 msgstr "মূল"
 
-#: templates/scripts/index.html:345
+#: templates/scripts/index.html:334
 msgid "The user account the job runs as. Leave empty for root."
 msgstr "ব্যবহারকারীর অ্যাকাউন্ট সঞ্চালনের জন্য উল্লিখিত কর্ম। root লেখার উদ্দেশ্যে কোনো ফাঁকা রাখুন।"
 
-#: templates/scripts/index.html:349
+#: templates/scripts/index.html:338
 msgid "Cron Schedule"
 msgstr "Cron নির্ধারিত সময়সীমা"
 
-#: templates/scripts/index.html:353
+#: templates/scripts/index.html:342
 msgid "Log retention (days)"
 msgstr "লগ ফাইল & লক (দিন)"
 
-#: templates/scripts/index.html:386
+#: templates/scripts/index.html:375
 msgid "Anacron task"
 msgstr "আনকেনি কাজ"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "N days"
 msgstr "N দিন"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Month"
 msgstr "মাস"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Year"
 msgstr "বছর"
 
-#: templates/scripts/index.html:394
+#: templates/scripts/index.html:383
 msgid "Days"
 msgstr "দিন"
 
-#: templates/scripts/index.html:396
+#: templates/scripts/index.html:385
 msgid "Delay after anacron starts (minutes)"
 msgstr "প্রোটোন আরম্ভ করার পরে বিরতি দেওয়া হবে (মিনিট)"
 
-#: templates/scripts/index.html:401
+#: templates/scripts/index.html:390
 msgid "Send the output as a notification"
 msgstr "নতুন বার্তা পাঠানো হবে"
 
@@ -17854,7 +17919,7 @@ msgstr "<strong>তোমার নতুন টোকেন।</strong> এখ�
 msgid "Send it in each request's <span class=\"font-mono\" translate=\"no\">Authorization</span> header, for example:"
 msgstr "প্রতিটি অনুরোধের মধ্যে এটি পাঠাতে <span class=\"font-mono\" translate=\"no\">Authorization</span> যেমন:"
 
-#: templates/settings/index.html:251 templates/users/index.html:129
+#: templates/settings/index.html:251 templates/users/index.html:124
 msgid "May"
 msgstr "অনুমতি"
 
@@ -19060,7 +19125,7 @@ msgstr "আপডেট"
 msgid "Held"
 msgstr "আটকে রাখা"
 
-#: templates/updates/index.html:18 templates/wireguard/index.html:218
+#: templates/updates/index.html:18 templates/wireguard/index.html:211
 #: templates/zfs/index.html:147
 msgid "Automatic"
 msgstr "স্বয়ংক্রিয়"
@@ -19477,8 +19542,9 @@ msgstr "ব্যবহারকারী &amp; দল"
 msgid "Show system accounts"
 msgstr "সিস্টেম অ্যাকাউন্ট প্রদর্শন করা হবে"
 
-#: templates/users/index.html:14 templates/users/index.html:53
-#: templates/users/index.html:129 templates/users/index.html:143
+#: templates/users/index.html:14 templates/users/index.html:50
+#: templates/users/index.html:59 templates/users/index.html:124
+#: templates/users/index.html:138
 msgid "Groups"
 msgstr "গ্রুপ"
 
@@ -19486,7 +19552,7 @@ msgstr "গ্রুপ"
 msgid "System Users"
 msgstr "সিস্টেম ব্যবহারকারী"
 
-#: templates/users/index.html:24 templates/users/index.html:159
+#: templates/users/index.html:24 templates/users/index.html:154
 msgid "Add User"
 msgstr "ব্যবহারকারী যোগ করুন"
 
@@ -19494,7 +19560,7 @@ msgstr "ব্যবহারকারী যোগ করুন"
 msgid "UID"
 msgstr "UID"
 
-#: templates/users/index.html:30 templates/users/index.html:170
+#: templates/users/index.html:30 templates/users/index.html:165
 msgid "Full Name"
 msgstr "পুরো নাম"
 
@@ -19502,7 +19568,7 @@ msgstr "পুরো নাম"
 msgid "Primary Group"
 msgstr "প্রাথমিক গ্রুপ"
 
-#: templates/users/index.html:31 templates/users/index.html:176
+#: templates/users/index.html:31 templates/users/index.html:171
 msgid "Shell"
 msgstr "শেল"
 
@@ -19510,151 +19576,151 @@ msgstr "শেল"
 msgid "Active"
 msgstr "সক্রিয়"
 
-#: templates/users/index.html:57 templates/zfs/index.html:310
+#: templates/users/index.html:51 templates/zfs/index.html:310
 msgid "Lock"
 msgstr "লক"
 
-#: templates/users/index.html:67
+#: templates/users/index.html:64
 msgid "No users"
 msgstr "ব্যবহারকারী অনুপস্থিত"
 
-#: templates/users/index.html:79
+#: templates/users/index.html:76
 msgid "System Groups"
 msgstr "সিস্টেম গ্রুপ"
 
-#: templates/users/index.html:81 templates/users/index.html:274
+#: templates/users/index.html:78 templates/users/index.html:269
 msgid "Add Group"
 msgstr "গ্রুপ যোগ করুন"
 
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "GID"
 msgstr "GID"
 
-#: templates/users/index.html:86 templates/users/index.html:129
+#: templates/users/index.html:83 templates/users/index.html:124
 msgid "Members"
 msgstr "সদস্য"
 
-#: templates/users/index.html:109
+#: templates/users/index.html:104
 msgid "No groups"
 msgstr "দল অনুপস্থিত"
 
-#: templates/users/index.html:122
+#: templates/users/index.html:117
 msgid "Add Role"
 msgstr "ভূমিকা যোগ করুন"
 
-#: templates/users/index.html:125
+#: templates/users/index.html:120
 msgid "A role lets the members of a group see or use some sections without being administrators. <strong>View</strong> shows a page, <strong>operate</strong> runs what's set up there (such as starting a backup) and <strong>manage</strong> changes it. Sections that could change the whole system stay with administrators (the <span class=\"font-mono\" id=\"roles-admin-group\"></span> group). Members also need to be allowed to sign in (Settings › Server)."
 msgstr "কোনো কোনো দলের সদস্যদেরকে তাদের কর্তৃত্ব ছাড়া কোনো কিছু দেখতে বা ব্যবহার করতে দেয় । <strong>প্রদর্শন</strong> একটি পৃষ্ঠা প্রদর্শন করা হবে, <strong>কর্ম</strong> কী সক্রিয় করা হয় (যেমন একটি ব্যাক-আপ শুরু করা হচ্ছে) <strong>পরিচালনা</strong> পরিবর্তন করা হবে। বিভাগে সমগ্র সিস্টেম অ্যাডমিনিস্ট্রেটর দ্বারা পরিবর্তন করা সম্ভব। (Rected) <span class=\"font-mono\" id=\"roles-admin-group\"></span> গ্রুপ (যেমন বৈশিষ্ট্য সার্ভারে) সদস্যদের সাইন ইন করতে হবে।"
 
-#: templates/users/index.html:129 templates/users/index.html:138
+#: templates/users/index.html:124 templates/users/index.html:133
 msgid "Role"
 msgstr "ভূমিকা"
 
-#: templates/users/index.html:143
+#: templates/users/index.html:138
 msgid "backup-ops"
 msgstr "backup-ops"
 
-#: templates/users/index.html:167
+#: templates/users/index.html:162
 msgid "john"
 msgstr "জন"
 
-#: templates/users/index.html:171
+#: templates/users/index.html:166
 msgid "John Smith"
 msgstr "John Smith"
 
-#: templates/users/index.html:178
+#: templates/users/index.html:173
 msgid "/bin/bash"
 msgstr "/bin/bash"
 
-#: templates/users/index.html:179
+#: templates/users/index.html:174
 msgid "/bin/sh"
 msgstr "/bin/sh"
 
-#: templates/users/index.html:180
+#: templates/users/index.html:175
 msgid "/usr/bin/zsh"
 msgstr "/usr/bin/zsh"
 
-#: templates/users/index.html:181
+#: templates/users/index.html:176
 msgid "/usr/bin/fish"
 msgstr "/usr/bin/fish"
 
-#: templates/users/index.html:182
+#: templates/users/index.html:177
 msgid "/sbin/nologin"
 msgstr "/sbin/nologin"
 
-#: templates/users/index.html:186
+#: templates/users/index.html:181
 msgid "Home Directory"
 msgstr "হোম ডিরেক্টরী"
 
-#: templates/users/index.html:187
+#: templates/users/index.html:182
 msgid "/home/john"
 msgstr "/home/john"
 
-#: templates/users/index.html:193
+#: templates/users/index.html:188
 msgid "Leave blank to set later"
 msgstr "পরবর্তী রাখার জন্য ফাঁকা স্থান রাখা হবে"
 
-#: templates/users/index.html:194
+#: templates/users/index.html:189
 msgid "Minimum 8 characters."
 msgstr "সর্বনিম্ন ৮ অক্ষর ।"
 
-#: templates/users/index.html:197
+#: templates/users/index.html:192
 msgid "Additional Groups"
 msgstr "অতিরিক্ত গ্রুপ"
 
-#: templates/users/index.html:199
+#: templates/users/index.html:194
 msgid "Leave empty for a normal account. The thothnas group makes the user a ThothNAS administrator, and sudo lets them run anything as root."
 msgstr "একটি স্বাভাবিক অ্যাকাউন্টের জন্য খালি রাখুন । থোথনাস গ্রুপ ব্যবহারকারীর জন্য একটি ব্যবহারকারী ThothNAS এড্রেস, আর সাদো তাদের মূল হিসেবে কোন কিছু করতে দেয়।"
 
-#: templates/users/index.html:213
+#: templates/users/index.html:208
 msgid "Set Password –"
 msgstr "পাসওয়ার্ড লিখুন"
 
-#: templates/users/index.html:218
+#: templates/users/index.html:213
 msgid "New Password *"
 msgstr "নতুন পাসওয়ার্ড"
 
-#: templates/users/index.html:222
+#: templates/users/index.html:217
 msgid "Confirm Password *"
 msgstr "পাসওয়ার্ড নিশ্চায়ন:"
 
-#: templates/users/index.html:228
+#: templates/users/index.html:223
 msgid "Set Password"
 msgstr "পাসওয়ার্ড লিখুন"
 
-#: templates/users/index.html:237
+#: templates/users/index.html:232
 msgid "Delete user <span id=\"du-username\"></span>?"
 msgstr "ব্যবহারকারী <span id=\"du-username\"></span> মুছবেন?"
 
-#: templates/users/index.html:241
+#: templates/users/index.html:236
 msgid "The account can't sign in any more, and its Samba password and API tokens go too."
 msgstr "এই অ্যাকাউন্টটি আর স্বাক্ষর করতে পারবে না, আর এর মধ্যে রয়েছে Samba পাসওয়ার্ড এবং API টোকেনও যেতে পারে।"
 
-#: templates/users/index.html:243
+#: templates/users/index.html:238
 msgid "Also delete the home folder <span class=\"font-mono text-sm\" id=\"du-home\"></span> and everything in it"
 msgstr "হোম ফোল্ডার মুছে ফেলো <span class=\"font-mono text-sm\" id=\"du-home\"></span> এবং সবকিছু তাতে"
 
-#: templates/users/index.html:244
+#: templates/users/index.html:239
 msgid "Left unticked, the folder and its files stay where they are."
 msgstr "বাঁদিক থেকে ডানদিকে, ফোল্ডারের মধ্যে উপস্থিত ফাইলটি ও সেটির তথ্য যেখানে রাখা হবে, তার মান পরিবর্তিত হবে ।"
 
-#: templates/users/index.html:257
+#: templates/users/index.html:252
 msgid "Groups –"
 msgstr "দল -"
 
-#: templates/users/index.html:263
+#: templates/users/index.html:258
 msgid "group name"
 msgstr "দলের নাম"
 
-#: templates/users/index.html:279
+#: templates/users/index.html:274
 msgid "Group Name *"
 msgstr "দলের নাম"
 
-#: templates/users/index.html:283
+#: templates/users/index.html:278
 msgid "GID (optional)"
 msgstr "জি- আই- ডি (ঐচ্ছিক)"
 
-#: templates/wireguard/index.html:7 templates/wireguard/index.html:235
+#: templates/wireguard/index.html:7 templates/wireguard/index.html:228
 msgid "Add Tunnel"
 msgstr "টানেল যোগ করুন"
 
@@ -19666,7 +19732,7 @@ msgstr "মিলিমিটার"
 msgid "WireGuard Tunnels (Server)"
 msgstr "WireGuard টানেল (অফ সার্ভার)"
 
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
 msgid "Public Key"
 msgstr "পাবলিক কী"
 
@@ -19674,208 +19740,208 @@ msgstr "পাবলিক কী"
 msgid "Checking…"
 msgstr "পরীক্ষা চলছে…"
 
-#: templates/wireguard/index.html:46
+#: templates/wireguard/index.html:44
 msgid "Write config & reload"
 msgstr "কনফিগারেশন নতুন করে লোড করা হবে (f)"
 
-#: templates/wireguard/index.html:49
+#: templates/wireguard/index.html:47
 msgid "View config"
 msgstr "কনফিগ প্রদর্শন"
 
-#: templates/wireguard/index.html:58
+#: templates/wireguard/index.html:57
 msgid "No tunnels configured"
 msgstr "কোনো টানেল কনফিগার করা হয়নি"
 
-#: templates/wireguard/index.html:70
+#: templates/wireguard/index.html:69
 msgid "Client Configurations"
 msgstr "ক্লায়েন্ট কনফিগারেশন"
 
-#: templates/wireguard/index.html:73
+#: templates/wireguard/index.html:72
 msgid "All Tunnels"
 msgstr "সকল টানেল"
 
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Tunnel"
 msgstr "টানেল"
 
-#: templates/wireguard/index.html:92
+#: templates/wireguard/index.html:91
 msgid "Download config"
 msgstr "কনফিগারেশন ডাউনলোড করুন"
 
-#: templates/wireguard/index.html:95 templates/wireguard/index.html:371
+#: templates/wireguard/index.html:92 templates/wireguard/index.html:364
 msgid "QR Code"
 msgstr "QR কোড"
 
-#: templates/wireguard/index.html:104
+#: templates/wireguard/index.html:97
 msgid "No clients configured"
 msgstr "কোনো ক্লায়েন্ট কনফিগার করা হয়নি"
 
-#: templates/wireguard/index.html:116
+#: templates/wireguard/index.html:109
 msgid "Connections to Other WireGuard Servers"
 msgstr "অন্যান্য হোস্টের সাথে সংযোগ WireGuard সার্ভার"
 
-#: templates/wireguard/index.html:118 templates/wireguard/index.html:137
+#: templates/wireguard/index.html:111 templates/wireguard/index.html:130
 msgid "Add Connection"
 msgstr "সংযোগ যোগ করুন"
 
-#: templates/wireguard/index.html:120
+#: templates/wireguard/index.html:113
 msgid "Here the NAS connects out to a WireGuard server somewhere else: a VPN provider, or a friend's or office network. Tunnels and Clients above are the other way round, for devices that connect in."
 msgstr "এখানে NASA এর সংযোগ আছে WireGuard অন্য কোনো সার্ভার: VPN পরিসেবা অথবা নেটওয়ার্ক সংযোগ স্থাপন করা সম্ভব হয়নি। উপরোক্ত সার্ভার ও ক্লায়েন্টের সাথে সংযোগ স্থাপনের অন্য কোনো উপায় উপস্থিত নেই।"
 
-#: templates/wireguard/index.html:142
+#: templates/wireguard/index.html:135
 msgid "WireGuard file from the server or VPN provider"
 msgstr "WireGuard সার্ভার অথবা VPN পরিসেবা থেকে ফাইল অজানা"
 
-#: templates/wireguard/index.html:144
+#: templates/wireguard/index.html:137
 msgid "Paste the .conf file here, or pick it below. You can also fill in the fields by hand."
 msgstr "conf ফাইল এখানে পেস্ট করুন অথবা নীচে তুলে নিন । আপনি জোর করে মাঠের মধ্যে পূরণ করতে পারেন ।"
 
-#: templates/wireguard/index.html:147
+#: templates/wireguard/index.html:140
 msgid "Fill in from file"
 msgstr "ফাইলের মধ্যে উপস্থিত সামগ্রী পূরণ করা হবে"
 
-#: templates/wireguard/index.html:157 templates/wireguard/index.html:245
+#: templates/wireguard/index.html:150 templates/wireguard/index.html:238
 msgid "Interface *"
 msgstr "ইন্টারফেস *"
 
-#: templates/wireguard/index.html:162
+#: templates/wireguard/index.html:155
 msgid "What goes through the tunnel"
 msgstr "যেটা টানেল দিয়ে যায়"
 
-#: templates/wireguard/index.html:164
+#: templates/wireguard/index.html:157
 msgid "Only the networks on the other side (reach another site, an offsite backup, a friend's NAS)"
 msgstr "শুধুমাত্র অন্য পক্ষের নেটওয়ার্ক (অন্য একটি সাইট, একটি সাইট, একটি সাইট, এক বন্ধুর NAS)"
 
-#: templates/wireguard/index.html:166
+#: templates/wireguard/index.html:159
 msgid "All internet traffic from the NAS and its containers (VPN provider)"
 msgstr "NASA এবং তার কন্টেইনার (VPN পরিসেবা প্রদানকারী) থেকে সকল ইন্টারনেট ট্রাফিক"
 
-#: templates/wireguard/index.html:169
+#: templates/wireguard/index.html:162
 msgid "Networks on the other side *"
 msgstr "অপর দিকে নেটওয়ার্ক *"
 
-#: templates/wireguard/index.html:171
+#: templates/wireguard/index.html:164
 msgid "They must not overlap your own home network."
 msgstr "তারা অবশ্যই আপনার নিজের হোম নেটওয়ার্কের সাথে মেলে না।"
 
-#: templates/wireguard/index.html:174
+#: templates/wireguard/index.html:167
 msgid "Your home network, this web page and devices connecting in through the Tunnels tab keep working. So do port forwards from your router."
 msgstr "আপনার হোম পেজ, ওয়েব পেজ এবং অপারেটিং ট্যাবের মধ্যে সংযুক্ত করা হয় । রাউটার থেকে পোর্ট অনুবর্তন করা হলে এই ডিভাইসগুলি আপনার রাউটার থেকে অনুবর্তন করা হবে ।"
 
-#: templates/wireguard/index.html:176
+#: templates/wireguard/index.html:169
 msgid "Kill switch"
 msgstr "কিল সুইচ"
 
-#: templates/wireguard/index.html:177
+#: templates/wireguard/index.html:170
 msgid "While the tunnel is down, the NAS and its containers can't reach the internet at all, only the home network. Stays on when you press Disconnect; turn the connection off to lift it."
 msgstr "যখন সুড়ঙ্গ ভেঙ্গে যায়, তখন এনসা এবং তার ধারকরা ইন্টারনেটে পৌঁছাতে পারে না, শুধু বাড়িতে নেটওয়ার্ক চালু করে। আপনি যখন প্রেস করেন তখন সেটা তুলে নিতে সংযোগ বন্ধ করুন।"
 
-#: templates/wireguard/index.html:181
+#: templates/wireguard/index.html:174
 msgid "Server address *"
 msgstr "সার্ভারের ঠিকানা *"
 
-#: templates/wireguard/index.html:185
+#: templates/wireguard/index.html:178
 msgid "Server's public key *"
 msgstr "সার্ভার পাবলিক কী *"
 
-#: templates/wireguard/index.html:191
+#: templates/wireguard/index.html:184
 msgid "Tunnel address of this NAS *"
 msgstr "এই NASA এর ঠিকানা *"
 
-#: templates/wireguard/index.html:195
+#: templates/wireguard/index.html:188
 msgid "DNS servers"
 msgstr "DNS সার্ভার"
 
-#: templates/wireguard/index.html:196
+#: templates/wireguard/index.html:189
 msgid "Leave empty to keep your usual ones"
 msgstr "আপনার সাধারণ রাখা অবস্থায় খালি রাখুন"
 
-#: templates/wireguard/index.html:200 templates/wireguard/index.html:280
-#: templates/wireguard/index.html:337
+#: templates/wireguard/index.html:193 templates/wireguard/index.html:273
+#: templates/wireguard/index.html:330
 msgid "Private key"
 msgstr "প্রাইভেট কী"
 
-#: templates/wireguard/index.html:202
+#: templates/wireguard/index.html:195
 msgid "Leave empty to make a new key pair; you'll then get the public key to give the server's admin."
 msgstr "নতুন কি-র ফলে, নতুন কি-রিং নির্মাণ করার উদ্দেশ্যে ফাঁকা রাখুন। সার্ভার দ্বারা সার্ভার প্ররণ করা হলে সংশ্লিষ্ট সার্টিফিকেটের সাথে সংযোগ স্থাপনের উদ্দেশ্যে প্রয়োজনীয় পরিচয় প্রমাণিত হবে।"
 
-#: templates/wireguard/index.html:205
+#: templates/wireguard/index.html:198
 msgid "More settings"
 msgstr "নেটওয়ার্ক সংক্রান্ত বৈশিষ্ট্য"
 
-#: templates/wireguard/index.html:208 templates/wireguard/index.html:341
+#: templates/wireguard/index.html:201 templates/wireguard/index.html:334
 msgid "Preshared key"
 msgstr "প্রি-শেয়ার্ড কী"
 
-#: templates/wireguard/index.html:212
+#: templates/wireguard/index.html:205
 msgid "Keepalive (seconds, 0 for off)"
 msgstr "extner (সেকেন্ড), 0 (বন্ধ)"
 
-#: templates/wireguard/index.html:222
+#: templates/wireguard/index.html:215
 msgid "On (connect at startup)"
 msgstr "আরম্ভ করা হচ্ছে ( আরম্ভের সময়)"
 
-#: templates/wireguard/index.html:242
+#: templates/wireguard/index.html:235
 msgid "home-vpn"
 msgstr "হোম-পার্ড"
 
-#: templates/wireguard/index.html:251
+#: templates/wireguard/index.html:244
 msgid "Server Address (CIDR) *"
 msgstr "সার্ভারের ঠিকানা (CID) *"
 
-#: templates/wireguard/index.html:255
+#: templates/wireguard/index.html:248
 msgid "Listen Port"
 msgstr "অপেক্ষার জন্য ব্যবহৃত পোর্ট"
 
-#: templates/wireguard/index.html:261
+#: templates/wireguard/index.html:254
 msgid "DNS for clients"
 msgstr "ক্লায়েন্টের জন্য DNS"
 
-#: templates/wireguard/index.html:270
+#: templates/wireguard/index.html:263
 msgid "PostUp"
 msgstr "পোস্ট করুন"
 
-#: templates/wireguard/index.html:275
+#: templates/wireguard/index.html:268
 msgid "PostDown"
 msgstr "পোস্ট করার গন্তব্যস্থল"
 
-#: templates/wireguard/index.html:282
+#: templates/wireguard/index.html:275
 msgid "Leave empty to make a new key pair. To move a tunnel from another server, paste its private key so the devices that already connect to it keep working."
 msgstr "একটি নতুন কী (Key) নিযুক্ত করা হলে, একটি নতুন কী-কে অন্য একটি সার্ভার থেকে একটি নতুন টানেল সরানোর জন্য তা সরিয়ে আনুন। এর ফলে, সংশ্লিষ্ট ডিভাইসটিকে নতুন কী-এর সাথে যুক্ত করে যুক্ত করা হবে।"
 
-#: templates/wireguard/index.html:302
+#: templates/wireguard/index.html:295
 msgid "Client Name *"
 msgstr "ক্লায়েন্টের নাম"
 
-#: templates/wireguard/index.html:303
+#: templates/wireguard/index.html:296
 msgid "phone"
 msgstr "ফোন"
 
-#: templates/wireguard/index.html:306
+#: templates/wireguard/index.html:299
 msgid "Tunnel *"
 msgstr "টানেল *"
 
-#: templates/wireguard/index.html:314
+#: templates/wireguard/index.html:307
 msgid "Client Address *"
 msgstr "ক্লায়েন্টের ঠিকানা *"
 
-#: templates/wireguard/index.html:318
+#: templates/wireguard/index.html:311
 msgid "Endpoint (host:port)"
 msgstr "এন্ডপয়েন্ট (হোস্ট:পোর্ট)"
 
-#: templates/wireguard/index.html:328
+#: templates/wireguard/index.html:321
 msgid "Allowed IPs"
 msgstr "IPs গ্রহণ করা হবে"
 
-#: templates/wireguard/index.html:333
+#: templates/wireguard/index.html:326
 msgid "Keys from another server"
 msgstr "অন্যান্য কি-সার্ভার থেকে একটি কি প্রাপ্ত করুন"
 
-#: templates/wireguard/index.html:334
+#: templates/wireguard/index.html:327
 msgid "Leave these empty to make new keys. To move a client from another server without setting up the device again, paste the keys from its old config file."
 msgstr "এই কি-র ফলে, নতুন কি-গুলি সরিয়ে নতুন কি প্রাপ্ত করার জন্য সেগুলিকে নতুন কি নির্মাণ করুন। ও পুরোনো ফাইলের মধ্যে একটি সার্ভার থেকে কোনো কি-সার্ভার সরিয়ে ফেলা হলে তা নতুন কি প্রাপ্ত করা হবে।"
 
-#: templates/wireguard/index.html:358
+#: templates/wireguard/index.html:351
 msgid "Config"
 msgstr "কনফিগারেশন"
 

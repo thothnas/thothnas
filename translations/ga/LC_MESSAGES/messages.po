@@ -602,7 +602,7 @@ msgid "%(name)s is being updated; wait until it finishes"
 msgstr "%(name)s á nuashonrú; fanacht go dtí go gcríochnaíonn sé"
 
 #: modules/aptmirror.py:626 modules/borgbackup.py:1041 modules/btrfs.py:489
-#: modules/btrfs.py:651 modules/compose.py:1079 modules/filetools.py:145
+#: modules/btrfs.py:651 modules/compose.py:1121 modules/filetools.py:145
 #: modules/kvm.py:889 modules/kvm.py:2225 modules/tgt.py:521
 #, python-format
 msgid "%(path)s already exists"
@@ -1099,7 +1099,7 @@ msgstr "cúltaca ag rith nó stór suite; fanacht chun é nó unmount sé"
 #: modules/roles.py:101 modules/roles.py:102 modules/roles.py:103
 #: modules/rsnapshot.py:43 modules/rsync.py:75 modules/sysbackup.py:51
 #: modules/timeshift.py:46 modules/usbbackup.py:57 templates/base.html:178
-#: templates/compose/index.html:859 templates/settings/index.html:77
+#: templates/compose/index.html:864 templates/settings/index.html:77
 #: templates/sysbackup/index.html:139
 msgid "Backup"
 msgstr "Cúltaca"
@@ -1544,23 +1544,26 @@ msgid "Move to quarantine"
 msgstr "Bog go coraintín"
 
 #: modules/clamav.py:58 templates/compose/index.html:224
-#: templates/compose/index.html:287 templates/filebrowser/index.html:291
-#: templates/kvm/index.html:187 templates/mergerfs/index.html:67
-#: templates/nfs/index.html:59 templates/nfs/index.html:78
-#: templates/settings/index.html:303 templates/users/index.html:60
-#: templates/users/index.html:102 templates/users/index.html:248
+#: templates/compose/index.html:287 templates/compose/index.html:328
+#: templates/filebrowser/index.html:291 templates/kvm/index.html:187
+#: templates/mergerfs/index.html:67 templates/nfs/index.html:57
+#: templates/nfs/index.html:72 templates/scripts/index.html:81
+#: templates/scripts/index.html:128 templates/scripts/index.html:187
+#: templates/settings/index.html:303 templates/users/index.html:54
+#: templates/users/index.html:99 templates/users/index.html:243
+#: templates/wireguard/index.html:50 templates/wireguard/index.html:93
 msgid "Delete"
 msgstr "Scrios"
 
 #: modules/clamav.py:59 modules/spindown.py:36
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
-#: templates/cloudsync/index.html:121 templates/compose/index.html:876
+#: templates/cloudsync/index.html:121 templates/compose/index.html:881
 #: templates/kvm/index.html:1024 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
-#: templates/rsync/index.html:123 templates/scripts/index.html:360
+#: templates/rsync/index.html:123 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "Never"
 msgstr "Choíche"
@@ -1825,50 +1828,50 @@ msgstr "Docker Inneall agus an breiseán a chumadh, ón dáileadh (Tá stór Doc
 msgid "Most app images (Jellyfin, Immich, Nextcloud...) aren't built for this processor, so pulling them fails. Base images such as debian, ubuntu and alpine work, and so do images you build yourself."
 msgstr "An chuid is mó íomhánna app (Jellyfin, Immich, Nextcloud...) nach bhfuil tógtha don próiseálaí, mar sin ag tarraingt Them theipeann. íomhánna bonn ar nós debian, ubuntu agus obair alpach, agus mar sin a dhéanamh íomhánna a thógáil tú féin."
 
-#: modules/compose.py:347 modules/filebrowser.py:452
+#: modules/compose.py:351 modules/filebrowser.py:452
 msgid "Invalid file name"
 msgstr "Ainm comhaid luachmhar"
 
-#: modules/compose.py:433
+#: modules/compose.py:438
 msgid "Images pulled at a time must be a number from 1 to 20"
 msgstr "Caithfidh líon na n-íomhánna a íoslódáiltear in éineacht a bheith idir 1 agus 20"
 
-#: modules/compose.py:462
+#: modules/compose.py:441 modules/compose.py:562 modules/containerd.py:58
+msgid "Absolute path required"
+msgstr "cosán absalóideach ag teastáil"
+
+#: modules/compose.py:479
 #, python-format
 msgid "Cannot parse %(file)s: %(error)s"
 msgstr "riachtanais uisce: measartha %(file)s: %(error)s"
 
-#: modules/compose.py:504
+#: modules/compose.py:546
 msgid "Unparseable docker info"
 msgstr "info docker doiléir neamh-inbhuanaithe"
 
-#: modules/compose.py:520
-msgid "Absolute path required"
-msgstr "cosán absalóideach ag teastáil"
-
-#: modules/compose.py:546 modules/compose.py:1126
+#: modules/compose.py:588 modules/compose.py:1168
 #, python-format
 msgid "A stack named '%(name)s' already exists"
 msgstr "Tá stack darb ainm '%(name)s' ann cheana"
 
-#: modules/compose.py:576
+#: modules/compose.py:618
 msgid "name is required"
 msgstr "ainm ag teastáil"
 
-#: modules/compose.py:580
+#: modules/compose.py:622
 #, python-format
 msgid "Could not create stack: %(error)s"
 msgstr "Níorbh fhéidir an stack a chruthú: %(error)s"
 
-#: modules/compose.py:592
+#: modules/compose.py:634
 #, python-format
 msgid "Could not create directory: %(error)s"
 msgstr "Níorbh fhéidir a chruthú eolaire: %(error)s"
 
-#: modules/compose.py:607 modules/compose.py:652 modules/compose.py:666
-#: modules/compose.py:688 modules/compose.py:726 modules/compose.py:740
-#: modules/compose.py:758 modules/compose.py:808 modules/compose.py:872
-#: modules/compose.py:1288 modules/compose.py:1732 modules/compose.py:1818
+#: modules/compose.py:649 modules/compose.py:694 modules/compose.py:708
+#: modules/compose.py:730 modules/compose.py:768 modules/compose.py:782
+#: modules/compose.py:800 modules/compose.py:850 modules/compose.py:914
+#: modules/compose.py:1330 modules/compose.py:1774 modules/compose.py:1860
 #: modules/filebrowser.py:925 modules/scripts.py:257 modules/scripts.py:301
 #: modules/scripts.py:383 modules/scripts.py:684 modules/wireguard.py:383
 #: modules/wireguard.py:410 modules/wireguard.py:435 modules/wireguard.py:450
@@ -1878,129 +1881,129 @@ msgstr "Níorbh fhéidir a chruthú eolaire: %(error)s"
 msgid "Not found"
 msgstr "Níor aimsíodh"
 
-#: modules/compose.py:763
+#: modules/compose.py:805
 msgid "Refusing to delete the compose file"
 msgstr "Ag tagairt don chomhad a dhiúltú"
 
-#: modules/compose.py:818 modules/compose.py:828 modules/compose.py:879
-#: modules/compose.py:1871 modules/kvm.py:530 modules/kvm.py:1900
+#: modules/compose.py:860 modules/compose.py:870 modules/compose.py:921
+#: modules/compose.py:1913 modules/kvm.py:530 modules/kvm.py:1900
 #: modules/kvm.py:2042 modules/kvm.py:2228 modules/kvm.py:2396
 #: modules/wireguard.py:438 modules/wireguard.py:957
 #, python-format
 msgid "Unknown command: %(name)s"
 msgstr "Ordú aitheanta: %(name)s"
 
-#: modules/compose.py:896
+#: modules/compose.py:938
 #, python-format
 msgid "Could not fetch example list: %(error)s"
 msgstr "Níorbh fhéidir a rachadh liosta sampla: %(error)s"
 
-#: modules/compose.py:913
+#: modules/compose.py:955
 msgid "example and name required"
 msgstr "sampla agus ainm ag teastáil"
 
-#: modules/compose.py:921
+#: modules/compose.py:963
 msgid "This example keeps its data in the data directory: set one under Settings first"
 msgstr "Coinníonn an sampla a chuid sonraí san eolaire sonraí: ceann a leagan faoi Settings chéad"
 
-#: modules/compose.py:935
+#: modules/compose.py:977
 msgid "http(s) URL and name required"
 msgstr "http(s) URL agus ainm ag teastáil"
 
-#: modules/compose.py:1035
+#: modules/compose.py:1077
 msgid "container and name required"
 msgstr "coimeádán agus ainm ag teastáil"
 
-#: modules/compose.py:1049 modules/compose.py:1768
+#: modules/compose.py:1091 modules/compose.py:1810
 #, python-format
 msgid "%(path)s is not a directory"
 msgstr "Níl %(path)s eolaire"
 
-#: modules/compose.py:1067
+#: modules/compose.py:1109
 msgid "names may use letters, digits, '.', '_' and '-'"
 msgstr "ainmneacha a úsáid litreacha, digití, '.', '_' agus '-'"
 
-#: modules/compose.py:1077
+#: modules/compose.py:1119
 #, python-format
 msgid "can't copy %(path)s into a folder inside itself"
 msgstr "Ní féidir a chóipeáil %(path)s isteach i fillteán taobh istigh féin"
 
-#: modules/compose.py:1123
+#: modules/compose.py:1165
 msgid "no compose file found"
 msgstr "aon comhad a chumadh"
 
-#: modules/compose.py:1144
+#: modules/compose.py:1186
 msgid "Valid variable name required"
 msgstr "Ainm athraitheach bailí ag teastáil"
 
-#: modules/compose.py:1146
+#: modules/compose.py:1188
 msgid "the value is one line"
 msgstr "Is é an luach líne amháin"
 
-#: modules/compose.py:1441 modules/kvm.py:3083
+#: modules/compose.py:1483 modules/kvm.py:3083
 msgid "Backup not found"
 msgstr "Níor aimsíodh an cúltaca"
 
-#: modules/compose.py:1593
+#: modules/compose.py:1635
 msgid "name and at least one action required"
 msgstr "ainm agus gníomh amháin ar a laghad a theastaíonn"
 
-#: modules/compose.py:1595 modules/kvm.py:3022
+#: modules/compose.py:1637 modules/kvm.py:3022
 msgid "Invalid cron schedule"
 msgstr "Sceideal cron"
 
-#: modules/compose.py:1656 modules/scripts.py:651
+#: modules/compose.py:1698 modules/scripts.py:651
 msgid "Job not found"
 msgstr "Post a fuarthas"
 
-#: modules/compose.py:1711 modules/compose.py:1727
+#: modules/compose.py:1753 modules/compose.py:1769
 msgid "Name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "Ní mór go mbeadh litreacha, digití, '.', '_' nó '-'"
 
-#: modules/compose.py:1791
+#: modules/compose.py:1833
 msgid "name must be lowercase letters, digits, '.', '_' or '-'"
 msgstr "ní mór ainm a bheith litreacha, digití, '.', '_' nó '-'"
 
-#: modules/compose.py:1793
+#: modules/compose.py:1835
 msgid "no Dockerfile found"
 msgstr "Níl aon Dockerfile fuair"
 
-#: modules/compose.py:1796
+#: modules/compose.py:1838
 msgid "a Dockerfile with that name already exists"
 msgstr "a Dockerfile leis an ainm sin ann cheana féin"
 
-#: modules/compose.py:1955 modules/compose.py:1966
+#: modules/compose.py:1997 modules/compose.py:2008
 msgid "image required"
 msgstr "íomhá ag teastáil"
 
-#: modules/compose.py:1957
+#: modules/compose.py:1999
 #, python-format
 msgid "Not an image name: %(name)s"
 msgstr "Gan ainm íomhá: %(name)s"
 
-#: modules/compose.py:1981 modules/filesystems.py:925
+#: modules/compose.py:2023 modules/filesystems.py:949
 msgid "target required"
 msgstr "sprioc ag teastáil"
 
-#: modules/compose.py:2029 modules/compose.py:2119 modules/kvm.py:332
+#: modules/compose.py:2071 modules/compose.py:2161 modules/kvm.py:332
 #: modules/kvm.py:1822 modules/kvm.py:1961 modules/kvm.py:2140
 #: modules/scripts.py:124
 msgid "name required"
 msgstr "tá ainm ag teastáil"
 
-#: modules/compose.py:2068
+#: modules/compose.py:2110
 msgid "container required"
 msgstr "coimeádán ag teastáil"
 
-#: modules/compose.py:2197
+#: modules/compose.py:2239
 msgid "username and password required"
 msgstr "ainm úsáideora agus pasfhocal ag teastáil"
 
-#: modules/compose.py:2213
+#: modules/compose.py:2255
 msgid "Not logged in to this registry"
 msgstr "Níl tú logáilte isteach sa chlárlann seo"
 
-#: modules/compose.py:2359
+#: modules/compose.py:2401
 #, python-format
 msgid "Unknown prune target: %(name)s"
 msgstr "sprioc prúnaí aitheanta: %(name)s"
@@ -2065,7 +2068,7 @@ msgid "Encrypted device"
 msgstr "Gléas Criptithe"
 
 #: modules/configbackup.py:505 templates/filesystems/index.html:34
-#: templates/filesystems/index.html:180 templates/mergerfs/index.html:55
+#: templates/filesystems/index.html:186 templates/mergerfs/index.html:55
 #: templates/mergerfs/index.html:56
 msgid "Mount"
 msgstr "Feistigh"
@@ -2153,6 +2156,31 @@ msgstr "tá an nasc sin críochnaithe cheana"
 #, python-format
 msgid "couldn't end the connection: %(reason)s"
 msgstr "níorbh fhéidir an nasc a chríochnú: %(reason)s"
+
+#: modules/containerd.py:61
+#, python-format
+msgid "containerd can't keep its data in %(path)s"
+msgstr "Ní féidir le containerd a shonraí a choinneáil in %(path)s"
+
+#: modules/containerd.py:82
+#, python-format
+msgid "%(path)s and the current folder, %(current)s, can't be inside each other"
+msgstr "Ní féidir le %(path)s agus an fillteán reatha, %(current)s, a bheith istigh ina chéile"
+
+#: modules/containerd.py:85
+#, python-format
+msgid "%(path)s is on %(fs)s, which containers can't run from; choose a folder on a disk formatted as ext4, XFS, Btrfs or ZFS"
+msgstr "Tá %(path)s ar %(fs)s, áit nach féidir le coimeádáin rith uaidh; roghnaigh fillteán ar dhiosca atá formáidithe mar ext4, XFS, Btrfs nó ZFS"
+
+#: modules/containerd.py:89
+#, python-format
+msgid "%(path)s isn't a folder"
+msgstr "Ní fillteán é %(path)s"
+
+#: modules/containerd.py:92
+#, python-format
+msgid "%(path)s isn't empty; choose an empty folder"
+msgstr "Níl %(path)s folamh; roghnaigh fillteán folamh"
 
 #: modules/cpupower.py:49
 msgid "CPU power settings are applied at boot; turn them off first"
@@ -2258,7 +2286,7 @@ msgstr "DynHost ainm úsáideora"
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:191
 #: templates/samba/index.html:145 templates/settings/index.html:161
-#: templates/systems/index.html:48 templates/users/index.html:191
+#: templates/systems/index.html:48 templates/users/index.html:186
 msgid "Password"
 msgstr "Pasfhocal"
 
@@ -2797,203 +2825,203 @@ msgstr "Níorbh fhéidir a unmount %(mp)s: %(stderr)s. Stop cad atá ag baint ú
 msgid "Removed its fstab entries for %(mounts)s."
 msgstr "Bainte a iontrálacha fstab do %(mounts)s."
 
-#: modules/filesystems.py:728
+#: modules/filesystems.py:752
 msgid "pattern must be zero or random"
 msgstr "Ní mór patrún a bheith nialas nó randamach"
 
-#: modules/filesystems.py:743
+#: modules/filesystems.py:767
 msgid "Amount to wipe must be a positive number of GiB"
 msgstr "Ní mór don mhéid le glanadh a bheith ina uimhir dheimhneach GiB"
 
-#: modules/filesystems.py:927
+#: modules/filesystems.py:951
 #, python-format
 msgid "%(target)s is a system mount and can't be unmounted here"
 msgstr "Is %(target)s córas mount agus ní féidir a bheith unmounted anseo"
 
-#: modules/filesystems.py:944 modules/filesystems.py:1031
+#: modules/filesystems.py:968 modules/filesystems.py:1055
 msgid "choose a disk or partition"
 msgstr "roghnaigh diosca nó laindéal"
 
-#: modules/filesystems.py:968
+#: modules/filesystems.py:992
 msgid "This disk is part of a ZFS pool with no name ThothNAS can read."
 msgstr "Is cuid de linn ZFS an diosca seo, le hainm nach féidir le ThothNAS a léamh."
 
-#: modules/filesystems.py:975
+#: modules/filesystems.py:999
 msgid "Check the array it belongs to on Storage › RAID."
 msgstr "Seiceáil an eagar mbaineann sé le ar Stóráil › RAID."
 
-#: modules/filesystems.py:976
+#: modules/filesystems.py:1000
 msgid "Unlock it and check the filesystem inside."
 msgstr "Díghlasáil é agus seiceáil an córas comhaid taobh istigh."
 
-#: modules/filesystems.py:977
+#: modules/filesystems.py:1001
 msgid "Check the logical volumes on it instead."
 msgstr "Seiceáil na méideanna loighciúil ar sé ina ionad sin."
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 #, python-format
 msgid "a %(fstype)s device"
 msgstr "gléas %(fstype)s"
 
-#: modules/filesystems.py:978
+#: modules/filesystems.py:1002
 msgid "a device with no filesystem"
 msgstr "gléas gan aon chóras comhaid"
 
-#: modules/filesystems.py:979
+#: modules/filesystems.py:1003
 #, python-format
 msgid "There is no check for %(what)s."
 msgstr "Níl aon seiceáil le haghaidh %(what)s."
 
-#: modules/filesystems.py:990 modules/kvm.py:905
+#: modules/filesystems.py:1014 modules/kvm.py:905
 msgid "device required"
 msgstr "gléas ag teastáil"
 
-#: modules/filesystems.py:996
+#: modules/filesystems.py:1020
 msgid "mountpoint required for xfs resize"
 msgstr "mountpoint ag teastáil le haghaidh xfs resize"
 
-#: modules/filesystems.py:1010
+#: modules/filesystems.py:1034
 msgid "mount the bcachefs filesystem first, and give its mount point"
 msgstr "mount an córas comhad bcachefs chéad, agus a thabhairt ar a pointe mount"
 
-#: modules/filesystems.py:1034
+#: modules/filesystems.py:1058
 #, python-format
 msgid "%(device)s doesn't hold an ext2, ext3 or ext4 filesystem"
 msgstr "níl aon chóras comhad ext2, ext3 ná ext4 ar %(device)s"
 
-#: modules/filesystems.py:1041
+#: modules/filesystems.py:1065
 #, python-format
 msgid "tune2fs can't read %(device)s"
 msgstr "ní féidir le tune2fs %(device)s a léamh"
 
-#: modules/filesystems.py:1088
+#: modules/filesystems.py:1112
 msgid "the space kept for root, mounts and days are numbers"
 msgstr "ní mór gur uimhreacha iad an spás do root, na feistithe agus na laethanta"
 
-#: modules/filesystems.py:1091
+#: modules/filesystems.py:1115
 msgid "the space kept for root is 0 to 50 percent"
 msgstr "tá an spás a choimeádtar do root idir 0 agus 50 faoin gcéad"
 
-#: modules/filesystems.py:1093
+#: modules/filesystems.py:1117
 msgid "check every 0 to 16000 mounts and 0 to 3650 days (0 is never)"
 msgstr "seiceáil gach 0 go 16000 feistiú agus gach 0 go 3650 lá (ciallaíonn 0 riamh)"
 
-#: modules/filesystems.py:1095
+#: modules/filesystems.py:1119
 msgid "label: up to 16 letters, numbers, dots, dashes and underscores"
 msgstr "lipéad: suas le 16 litir, uimhir, ponc, dais agus fostríoc"
 
-#: modules/filesystems.py:1097
+#: modules/filesystems.py:1121
 msgid "choose what happens on an error"
 msgstr "roghnaigh cad a tharlaíonn nuair a bhíonn earráid ann"
 
-#: modules/filesystems.py:1105
+#: modules/filesystems.py:1129
 msgid "tune2fs failed"
 msgstr "theip ar tune2fs"
 
-#: modules/filesystems.py:1138
+#: modules/filesystems.py:1162
 msgid "fields must be on one line"
 msgstr "Ní mór réimsí a bheith ar líne amháin"
 
-#: modules/filesystems.py:1140
+#: modules/filesystems.py:1164
 msgid "device: /dev/..., UUID=..., LABEL=..., an image file, host:/path or //host/share"
 msgstr "gléas: /dev/... , UUID =..., LABEL =..., comhad íomhá, óstach: /path nó / /host/share"
 
-#: modules/filesystems.py:1145
+#: modules/filesystems.py:1169
 msgid "the mount point must be an absolute path"
 msgstr "ní mór an pointe mount a bheith ina cosán iomlán"
 
-#: modules/filesystems.py:1148
+#: modules/filesystems.py:1172
 #, python-format
 msgid "%(mp)s is a system location"
 msgstr "Is %(mp)s suíomh córas"
 
-#: modules/filesystems.py:1150
+#: modules/filesystems.py:1174
 msgid "the filesystem type is a single word, e.g. ext4"
 msgstr "is focal amháin é an cineál córais comhaid, e.g. ext4"
 
-#: modules/filesystems.py:1152
+#: modules/filesystems.py:1176
 msgid "options: comma-separated, without spaces, e.g. defaults,nofail"
 msgstr "roghanna: camchuairt-scartha, gan spásanna, m.sh. mainneachtainí, néal"
 
-#: modules/filesystems.py:1157
+#: modules/filesystems.py:1181
 #, python-format
 msgid "%(k)s is a number"
 msgstr "Is %(k)s uimhir"
 
-#: modules/filesystems.py:1159
+#: modules/filesystems.py:1183
 #, python-format
 msgid "%(k)s is 0, 1 or 2"
 msgstr "Is %(k)s 0, 1 nó 2"
 
-#: modules/filesystems.py:1218 modules/filesystems.py:1232
+#: modules/filesystems.py:1242 modules/filesystems.py:1256
 #, python-format
 msgid "there is already an entry for %(mountpoint)s"
 msgstr "tá iontráil ann cheana féin do %(mountpoint)s"
 
-#: modules/filesystems.py:1478
+#: modules/filesystems.py:1502
 msgid "mountpoint required"
 msgstr "an méid pointe ag teastáil"
 
-#: modules/filesystems.py:1482
+#: modules/filesystems.py:1506
 #, python-format
 msgid "%(mp)s is already managed on the %(section)s page"
 msgstr "%(mp)s á bhainistiú cheana féin ar an leathanach %(section)s"
 
-#: modules/filesystems.py:1485
+#: modules/filesystems.py:1509
 #, python-format
 msgid "the fstab tab already has an entry for %(mp)s"
 msgstr "an cluaisín fstab cheana féin tá iontráil do %(mp)s"
 
-#: modules/filesystems.py:1491
+#: modules/filesystems.py:1515
 #, python-format
 msgid "%(mp)s isn't a mount set up outside ThothNAS"
 msgstr "Níl %(mp)s mount atá bunaithe taobh amuigh ThothNAS"
 
-#: modules/filesystems.py:1493
+#: modules/filesystems.py:1517
 #, python-format
 msgid "%(mp)s is mounted by %(detail)s; change it there"
 msgstr "%(mp)s suite ag %(detail)s; athrú ann"
 
-#: modules/filesystems.py:1495
+#: modules/filesystems.py:1519
 #, python-format
 msgid "%(mp)s is a bind mount, which can't be taken over; add it on the fstab tab"
 msgstr "Is %(mp)s mount ceangal, nach féidir a ghlacadh ar láimh; cuir ar an táb fstab"
 
-#: modules/filesystems.py:1498
+#: modules/filesystems.py:1522
 #, python-format
 msgid "%(mp)s is mounted from %(source)s; set network shares up on the Remote mounts page"
 msgstr "%(mp)s suite ó %(source)s; scaireanna líonra a leagtar suas ar an leathanach ghairis cianda"
 
-#: modules/filesystems.py:1504
+#: modules/filesystems.py:1528
 #, python-format
 msgid "it can't be taken over: %(err)s"
 msgstr "ní féidir é a ghlacadh thar: %(err)s"
 
-#: modules/filesystems.py:1506
+#: modules/filesystems.py:1530
 #, python-format
 msgid "Added %(device)s on %(mp)s to the fstab tab; Apply there to mount it at boot."
 msgstr "Added %(device)s ar %(mp)s leis an cluaisín fstab; Cuir iarratas ann chun é a mount ag tosaithe."
 
-#: modules/filesystems.py:1541
+#: modules/filesystems.py:1565
 #, python-format
 msgid "this line can't be taken over (%(err)s), so it stays in /etc/fstab: %(line)s"
 msgstr "Ní féidir an líne seo a ghlacadh thar ( %(err)s), mar sin fanann sé i /etc/fstab: %(line)s"
 
-#: modules/filesystems.py:1552
+#: modules/filesystems.py:1576
 msgid "/etc/fstab changed meanwhile; reload and try again"
 msgstr "/etc/fstab athrú Idir an dá linn; athlódáil agus iarracht a dhéanamh arís"
 
-#: modules/filesystems.py:1564
+#: modules/filesystems.py:1588
 #, python-format
 msgid "%(mp)s is now on the fstab tab; the old line is kept in /etc/fstab as a comment."
 msgstr "%(mp)s anois ar an cluaisín fstab; Tá an líne d'aois a choimeád i /etc/fstab mar trácht."
 
-#: modules/filesystems.py:1567
+#: modules/filesystems.py:1591
 #, python-format
 msgid "%(mp)s is now on the fstab tab, but applying it reported: %(reason)s"
 msgstr "%(mp)s anois ar an cluaisín fstab, ach i bhfeidhm thuairiscigh sé: %(reason)s"
 
-#: modules/filesystems.py:1572
+#: modules/filesystems.py:1596
 #, python-format
 msgid "Nothing was changed: %(reason)s"
 msgstr "Athraíodh aon ní: %(reason)s"
@@ -3114,7 +3142,7 @@ msgstr "Is é an balla dóiteáin ar; cas sé amach ar dtús"
 
 #: modules/firewall.py:97 modules/roles.py:116 templates/base.html:267
 #: templates/firewall/index.html:2 templates/firewall/index.html:3
-#: templates/firewall/index.html:20
+#: templates/firewall/index.html:21
 msgid "Firewall"
 msgstr "Balla dóiteáin"
 
@@ -5393,7 +5421,7 @@ msgstr "Dioscaí"
 
 #: modules/notify.py:62 templates/notifications/index.html:92
 msgid "Disk health (SMART)"
-msgstr "sláinte diosca (SMART)"
+msgstr "Sláinte an diosca (SMART)"
 
 #: modules/notify.py:62
 msgid "A disk reports failing health, bad sectors, a failed self-test or is too hot"
@@ -5636,12 +5664,12 @@ msgstr "Ó seoladh (folmhaithe: ainm an úsáideora)"
 #: templates/aptmirror/index.html:57 templates/borgbackup/index.html:96
 #: templates/cloudsync/index.html:60 templates/iperf3/index.html:18
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
-#: templates/minidlna/index.html:8 templates/nfs/index.html:140
+#: templates/minidlna/index.html:8 templates/nfs/index.html:132
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
 #: templates/s3/index.html:8 templates/samba/index.html:60
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
-#: templates/tftp/index.html:7 templates/wireguard/index.html:123
+#: templates/tftp/index.html:7 templates/wireguard/index.html:116
 msgid "Server"
 msgstr "Freastalaí"
 
@@ -6420,8 +6448,8 @@ msgid "LVM"
 msgstr "LVM"
 
 #: modules/roles.py:76 templates/bcachefs/index.html:2
-#: templates/bcachefs/index.html:3 templates/filesystems/index.html:84
-#: templates/filesystems/index.html:213
+#: templates/bcachefs/index.html:3 templates/filesystems/index.html:85
+#: templates/filesystems/index.html:219
 msgid "bcachefs"
 msgstr "bcachefs"
 
@@ -6628,7 +6656,7 @@ msgid "Users & Groups"
 msgstr "Úsáidí agus Grúpaí"
 
 #: modules/roles.py:142 templates/users/index.html:15
-#: templates/users/index.html:121
+#: templates/users/index.html:116
 msgid "Roles"
 msgstr "Róil"
 
@@ -7472,9 +7500,9 @@ msgstr "Difríocht"
 #: templates/mdadm/index.html:24 templates/mergerfs/index.html:22
 #: templates/notifications/index.html:154 templates/nut/index.html:53
 #: templates/processes/index.html:88 templates/remotemount/index.html:24
-#: templates/scripts/index.html:107 templates/systems/index.html:21
+#: templates/scripts/index.html:106 templates/systems/index.html:21
 #: templates/users/index.html:31 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:123
+#: templates/wireguard/index.html:116
 msgid "Status"
 msgstr "Stádas"
 
@@ -7485,7 +7513,7 @@ msgstr "Seiceáil (scrub)"
 
 #: modules/snapraid.py:105 modules/snapraid.py:116
 #: templates/aptrepos/index.html:19 templates/ddns/index.html:8
-#: templates/filesystems/index.html:244 templates/restic/index.html:57
+#: templates/filesystems/index.html:250 templates/restic/index.html:57
 msgid "Check"
 msgstr "Seiceáil"
 
@@ -8917,8 +8945,8 @@ msgid "For"
 msgstr "Chun"
 
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
-#: templates/connections/index.html:17 templates/firewall/index.html:74
-#: templates/nfs/index.html:116 templates/rsync/index.html:28
+#: templates/connections/index.html:17 templates/firewall/index.html:77
+#: templates/nfs/index.html:108 templates/rsync/index.html:28
 #: templates/samba/index.html:52 templates/zfs/index.html:247
 msgid "From"
 msgstr "Ó"
@@ -9020,7 +9048,7 @@ msgid "One <span class=\"font-mono\">NAME=value</span> per line, from the list a
 msgstr "Ceann amháin <span class=\"font-mono\">NAME=value</span> in aghaidh an líne, ón liosta thuas. Ní luachanna Sábháil thaispeántar arís: fág luach folamh a choinneáil."
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
-#: templates/connections/index.html:17 templates/firewall/index.html:53
+#: templates/connections/index.html:17 templates/firewall/index.html:54
 #: templates/network/index.html:162 templates/processes/index.html:89
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
@@ -9048,27 +9076,27 @@ msgstr "Athnuachan féin"
 #: templates/btrfs/index.html:228 templates/clamav/index.html:35
 #: templates/clamav/index.html:95 templates/cloudsync/index.html:90
 #: templates/cloudsync/index.html:130 templates/compose/index.html:370
-#: templates/compose/index.html:425 templates/compose/index.html:582
-#: templates/compose/index.html:608 templates/compose/index.html:819
-#: templates/compose/index.html:887 templates/cpupower/index.html:34
+#: templates/compose/index.html:430 templates/compose/index.html:587
+#: templates/compose/index.html:613 templates/compose/index.html:824
+#: templates/compose/index.html:892 templates/cpupower/index.html:34
 #: templates/db_editor.html:99 templates/ddns/index.html:53
 #: templates/fail2ban/index.html:21 templates/fail2ban/index.html:63
 #: templates/filebrowser/index.html:196 templates/filebrowser/index.html:255
-#: templates/filebrowser/index.html:386 templates/filebrowser/index.html:440
-#: templates/filesystems/index.html:225 templates/filesystems/index.html:286
-#: templates/firewall/index.html:33 templates/firewall/index.html:57
-#: templates/firewall/index.html:94 templates/iperf3/index.html:65
+#: templates/filebrowser/index.html:377 templates/filebrowser/index.html:431
+#: templates/filesystems/index.html:231 templates/filesystems/index.html:292
+#: templates/firewall/index.html:34 templates/firewall/index.html:58
+#: templates/firewall/index.html:97 templates/iperf3/index.html:65
 #: templates/iscsi/index.html:61 templates/kvm/index.html:239
 #: templates/kvm/index.html:252 templates/kvm/index.html:825
-#: templates/kvm/index.html:1044 templates/mergerfs/index.html:143
+#: templates/kvm/index.html:1044 templates/mergerfs/index.html:144
 #: templates/microvm/index.html:105 templates/microvm/index.html:142
 #: templates/microvm/index.html:168 templates/microvm/index.html:197
 #: templates/microvm/index.html:321 templates/minidlna/index.html:29
 #: templates/network/index.html:98 templates/network/index.html:112
 #: templates/network/index.html:149 templates/network/index.html:182
 #: templates/network/index.html:198 templates/network/index.html:252
-#: templates/network/index.html:279 templates/nfs/index.html:159
-#: templates/nfs/index.html:191 templates/nfs/index.html:248
+#: templates/network/index.html:279 templates/nfs/index.html:151
+#: templates/nfs/index.html:183 templates/nfs/index.html:240
 #: templates/notifications/index.html:72 templates/notifications/index.html:111
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
@@ -9081,8 +9109,8 @@ msgstr "Athnuachan féin"
 #: templates/rsync/index.html:135 templates/rsync/index.html:178
 #: templates/rsync/index.html:195 templates/s3/index.html:18
 #: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:270
-#: templates/scripts/index.html:367 templates/scripts/index.html:406
+#: templates/samba/index.html:133 templates/scripts/index.html:259
+#: templates/scripts/index.html:356 templates/scripts/index.html:395
 #: templates/settings/index.html:325 templates/settings/index.html:505
 #: templates/sftp/index.html:21 templates/snapraid/index.html:84
 #: templates/snapraid/index.html:141 templates/snapraid/index.html:272
@@ -9093,9 +9121,9 @@ msgstr "Athnuachan féin"
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
 #: templates/updates/index.html:237 templates/updates/index.html:319
 #: templates/updates/index.html:337 templates/usbbackup/index.html:68
-#: templates/users/index.html:149 templates/users/index.html:204
-#: templates/wireguard/index.html:226 templates/wireguard/index.html:287
-#: templates/wireguard/index.html:349 templates/writecache/index.html:52
+#: templates/users/index.html:144 templates/users/index.html:199
+#: templates/wireguard/index.html:219 templates/wireguard/index.html:280
+#: templates/wireguard/index.html:342 templates/writecache/index.html:52
 #: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Sábháil"
@@ -9113,49 +9141,59 @@ msgid "Log"
 msgstr "Loga"
 
 #: templates/acme/index.html:80 templates/bcachefs/index.html:117
-#: templates/borgbackup/index.html:77 templates/btrfs/index.html:91
-#: templates/btrfs/index.html:137 templates/cloudsync/index.html:43
+#: templates/borgbackup/index.html:55 templates/borgbackup/index.html:77
+#: templates/btrfs/index.html:91 templates/btrfs/index.html:137
+#: templates/clamav/index.html:73 templates/cloudsync/index.html:43
 #: templates/compose/index.html:80 templates/compose/index.html:138
 #: templates/compose/index.html:154 templates/compose/index.html:177
 #: templates/compose/index.html:192 templates/compose/index.html:245
 #: templates/compose/index.html:258 templates/compose/index.html:304
 #: templates/confighistory/index.html:86 templates/connections/index.html:13
-#: templates/cpupower/index.html:40 templates/filebrowser/index.html:39
+#: templates/cpupower/index.html:40 templates/db_editor.html:60
+#: templates/fail2ban/index.html:26 templates/filebrowser/index.html:39
+#: templates/filebrowser/index.html:158 templates/filesystems/index.html:18
+#: templates/filesystems/index.html:32 templates/firewall/index.html:75
 #: templates/hardware/index.html:21 templates/kernel/index.html:36
 #: templates/kvm/index.html:79 templates/kvm/index.html:100
 #: templates/kvm/index.html:123 templates/kvm/index.html:137
 #: templates/kvm/index.html:154 templates/kvm/index.html:201
-#: templates/mergerfs/index.html:14 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
-#: templates/nfs/index.html:114 templates/processes/index.html:38
-#: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
-#: templates/scripts/index.html:216 templates/services/index.html:42
+#: templates/luks/index.html:22 templates/lvm/index.html:17
+#: templates/mdadm/index.html:18 templates/mergerfs/index.html:14
+#: templates/network/index.html:37 templates/network/index.html:121
+#: templates/network/index.html:159 templates/nfs/index.html:96
+#: templates/nfs/index.html:106 templates/nfs/index.html:119
+#: templates/notifications/index.html:150 templates/nut/index.html:54
+#: templates/processes/index.html:38 templates/remotemount/index.html:18
+#: templates/restic/index.html:65 templates/restic/index.html:129
+#: templates/rsnapshot/index.html:47 templates/rsync/index.html:81
+#: templates/samba/index.html:50 templates/scripts/index.html:159
+#: templates/scripts/index.html:205 templates/services/index.html:42
 #: templates/snapraid/index.html:92 templates/sysbackup/index.html:126
 #: templates/updates/index.html:245 templates/updates/index.html:343
 #: templates/updates/index.html:356 templates/usbbackup/index.html:28
-#: templates/zfs/index.html:117
+#: templates/writecache/index.html:62 templates/zfs/index.html:36
+#: templates/zfs/index.html:48 templates/zfs/index.html:117
 msgid "Refresh"
 msgstr "Athnuaigh"
 
 #: templates/acme/index.html:86 templates/aptmirror/index.html:116
 #: templates/aptrepos/index.html:231 templates/bcachefs/index.html:290
 #: templates/borgbackup/index.html:288 templates/clamav/index.html:103
-#: templates/cloudsync/index.html:138 templates/compose/index.html:896
+#: templates/cloudsync/index.html:138 templates/compose/index.html:901
 #: templates/cpupower/index.html:55 templates/diskbench/index.html:39
 #: templates/fail2ban/index.html:71 templates/features/index.html:71
-#: templates/features/missing.html:41 templates/filebrowser/index.html:457
-#: templates/filesystems/index.html:297 templates/iperf3/index.html:73
+#: templates/features/missing.html:41 templates/filebrowser/index.html:448
+#: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
 #: templates/kvm/index.html:1252 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
-#: templates/mergerfs/index.html:202 templates/microvm/index.html:343
+#: templates/mergerfs/index.html:203 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:59 templates/remotemount/index.html:109
 #: templates/restic/index.html:295 templates/rsnapshot/index.html:93
 #: templates/s3/index.html:78 templates/samba/index.html:158
-#: templates/scripts/index.html:376 templates/settings/index.html:551
+#: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/spindown/index.html:56 templates/ssh/index.html:60
 #: templates/sysbackup/index.html:156 templates/tftp/index.html:32
@@ -9197,7 +9235,7 @@ msgstr "Scátháin"
 #: templates/kvm/index.html:597 templates/kvm/index.html:624
 #: templates/minidlna/index.html:41 templates/network/index.html:120
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
-#: templates/systems/index.html:55 templates/users/index.html:264
+#: templates/systems/index.html:55 templates/users/index.html:259
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
 #: templates/zfs/index.html:70 templates/zfs/index.html:77
 #: templates/zfs/index.html:84 templates/zfs/index.html:220
@@ -9216,7 +9254,7 @@ msgstr "Cuir leis"
 #: templates/dashboard.html:125 templates/ddns/index.html:19
 #: templates/ddns/index.html:25 templates/ddns/index.html:31
 #: templates/fail2ban/index.html:47 templates/filebrowser/index.html:70
-#: templates/firewall/index.html:65 templates/firewall/index.html:83
+#: templates/firewall/index.html:68 templates/firewall/index.html:86
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/lvm/index.html:23
 #: templates/lvm/index.html:36 templates/mergerfs/index.html:22
@@ -9238,16 +9276,16 @@ msgstr "Cuir leis"
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:147 templates/samba/index.html:29
 #: templates/samba/index.html:103 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:155
-#: templates/scripts/index.html:389 templates/settings/index.html:251
+#: templates/scripts/index.html:106 templates/scripts/index.html:148
+#: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
 #: templates/snapraid/index.html:117 templates/systems/index.html:21
 #: templates/systems/index.html:30 templates/systems/index.html:66
 #: templates/tempmon/index.html:79 templates/tgt/index.html:17
 #: templates/tgt/index.html:33 templates/usbbackup/index.html:19
-#: templates/usbbackup/index.html:44 templates/users/index.html:142
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123 templates/zfs/index.html:51
+#: templates/usbbackup/index.html:44 templates/users/index.html:137
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116 templates/zfs/index.html:51
 #: templates/zfs/index.html:130 templates/zfs/index.html:263
 msgid "Name"
 msgstr "Ainm"
@@ -9289,7 +9327,7 @@ msgstr "Méid"
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
 #: templates/powersched/index.html:31 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
-#: templates/rsync/index.html:28 templates/scripts/index.html:107
+#: templates/rsync/index.html:28 templates/scripts/index.html:106
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 msgid "Schedule"
@@ -9417,11 +9455,11 @@ msgstr "Sceideal ( cron, folamh = amháin de láimh)"
 #: templates/btrfs/index.html:70 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:120
-#: templates/compose/index.html:274 templates/compose/index.html:874
+#: templates/compose/index.html:274 templates/compose/index.html:879
 #: templates/kvm/index.html:1022 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:264
-#: templates/rsync/index.html:122 templates/scripts/index.html:358
+#: templates/rsync/index.html:122 templates/scripts/index.html:347
 #: templates/usbbackup/index.html:61 templates/zfs/index.html:72
 #: templates/zfs/index.html:79 templates/zfs/index.html:86
 #: templates/zfs/index.html:400
@@ -9431,7 +9469,7 @@ msgstr "Cuir in iúl"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:212 templates/borgbackup/index.html:277
 #: templates/cloudsync/index.html:122 templates/microvm/index.html:315
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:63
 msgid "When it fails"
 msgstr "Nuair a theipeann air"
@@ -9444,11 +9482,11 @@ msgstr "Tar éis gach nuashonrú"
 #: templates/btrfs/index.html:224 templates/clamav/index.html:91
 #: templates/cloudsync/index.html:87 templates/cloudsync/index.html:126
 #: templates/ddns/index.html:49 templates/iperf3/index.html:58
-#: templates/iscsi/index.html:57 templates/nfs/index.html:179
+#: templates/iscsi/index.html:57 templates/nfs/index.html:171
 #: templates/powersched/index.html:47 templates/proxy/index.html:98
 #: templates/rsync/index.html:128 templates/rsync/index.html:148
 #: templates/s3/index.html:67 templates/samba/index.html:108
-#: templates/scripts/index.html:399 templates/sysbackup/index.html:42
+#: templates/scripts/index.html:388 templates/sysbackup/index.html:42
 #: templates/usbbackup/index.html:64 templates/zfs/index.html:403
 msgid "Comment"
 msgstr "Nóta tráchta"
@@ -9468,21 +9506,21 @@ msgstr "Nuashonruithe Sceidealta ar"
 #: templates/btrfs/index.html:107 templates/btrfs/index.html:155
 #: templates/btrfs/index.html:172 templates/btrfs/index.html:227
 #: templates/cloudsync/index.html:89 templates/cloudsync/index.html:129
-#: templates/compose/index.html:424 templates/compose/index.html:456
-#: templates/compose/index.html:490 templates/compose/index.html:522
-#: templates/compose/index.html:547 templates/compose/index.html:607
-#: templates/compose/index.html:677 templates/compose/index.html:711
-#: templates/compose/index.html:745 templates/compose/index.html:775
-#: templates/compose/index.html:818 templates/compose/index.html:886
+#: templates/compose/index.html:429 templates/compose/index.html:461
+#: templates/compose/index.html:495 templates/compose/index.html:527
+#: templates/compose/index.html:552 templates/compose/index.html:612
+#: templates/compose/index.html:682 templates/compose/index.html:716
+#: templates/compose/index.html:750 templates/compose/index.html:780
+#: templates/compose/index.html:823 templates/compose/index.html:891
 #: templates/confighistory/index.html:102 templates/db_editor.html:98
 #: templates/ddns/index.html:52 templates/fail2ban/index.html:62
-#: templates/features/index.html:61 templates/filebrowser/index.html:329
-#: templates/filebrowser/index.html:351 templates/filebrowser/index.html:368
-#: templates/filebrowser/index.html:439 templates/filebrowser/index.html:509
-#: templates/filebrowser/index.html:531 templates/filesystems/index.html:93
-#: templates/filesystems/index.html:137 templates/filesystems/index.html:179
-#: templates/filesystems/index.html:224 templates/filesystems/index.html:251
-#: templates/filesystems/index.html:285 templates/firewall/index.html:93
+#: templates/features/index.html:61 templates/filebrowser/index.html:320
+#: templates/filebrowser/index.html:342 templates/filebrowser/index.html:359
+#: templates/filebrowser/index.html:430 templates/filebrowser/index.html:500
+#: templates/filebrowser/index.html:522 templates/filesystems/index.html:98
+#: templates/filesystems/index.html:143 templates/filesystems/index.html:185
+#: templates/filesystems/index.html:230 templates/filesystems/index.html:257
+#: templates/filesystems/index.html:291 templates/firewall/index.html:96
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:398
@@ -9493,16 +9531,16 @@ msgstr "Nuashonruithe Sceidealta ar"
 #: templates/kvm/index.html:1067 templates/kvm/index.html:1086
 #: templates/kvm/index.html:1158 templates/kvm/index.html:1225
 #: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
+#: templates/mdadm/index.html:41 templates/mergerfs/index.html:143
+#: templates/mergerfs/index.html:166 templates/mergerfs/index.html:193
 #: templates/microvm/index.html:141 templates/microvm/index.html:167
 #: templates/microvm/index.html:196 templates/microvm/index.html:219
 #: templates/microvm/index.html:235 templates/microvm/index.html:279
 #: templates/microvm/index.html:296 templates/microvm/index.html:320
 #: templates/network/index.html:181 templates/network/index.html:197
 #: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:190 templates/nfs/index.html:208
-#: templates/nfs/index.html:247 templates/notifications/index.html:178
+#: templates/nfs/index.html:182 templates/nfs/index.html:200
+#: templates/nfs/index.html:239 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
 #: templates/powersched/index.html:50 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
@@ -9510,8 +9548,8 @@ msgstr "Nuashonruithe Sceidealta ar"
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:134
 #: templates/rsync/index.html:177 templates/rsync/index.html:194
 #: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:269
-#: templates/scripts/index.html:366 templates/scripts/index.html:405
+#: templates/samba/index.html:148 templates/scripts/index.html:258
+#: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
 #: templates/snapraid/index.html:271 templates/spindown/index.html:47
@@ -9520,10 +9558,10 @@ msgstr "Nuashonruithe Sceidealta ar"
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
 #: templates/updates/index.html:395 templates/usbbackup/index.html:67
-#: templates/users/index.html:148 templates/users/index.html:203
-#: templates/users/index.html:227 templates/users/index.html:247
-#: templates/users/index.html:288 templates/wireguard/index.html:225
-#: templates/wireguard/index.html:286 templates/wireguard/index.html:348
+#: templates/users/index.html:143 templates/users/index.html:198
+#: templates/users/index.html:222 templates/users/index.html:242
+#: templates/users/index.html:283 templates/wireguard/index.html:218
+#: templates/wireguard/index.html:279 templates/wireguard/index.html:341
 #: templates/zfs/index.html:159 templates/zfs/index.html:219
 #: templates/zfs/index.html:233 templates/zfs/index.html:249
 #: templates/zfs/index.html:294 templates/zfs/index.html:358
@@ -9544,11 +9582,11 @@ msgid "On each machine that should use it, run as root:"
 msgstr "Ar gach meaisín ba chóir é a úsáid, reáchtáil mar fhréamh:"
 
 #: templates/aptmirror/index.html:98 templates/cloudsync/index.html:104
-#: templates/filebrowser/index.html:346 templates/filebrowser/index.html:352
-#: templates/iscsi/index.html:20 templates/nvidia/index.html:65
-#: templates/rsync/index.html:94 templates/settings/index.html:220
-#: templates/settings/index.html:244 templates/updates/index.html:407
-#: templates/usbbackup/index.html:48
+#: templates/filebrowser/index.html:326 templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:343 templates/iscsi/index.html:20
+#: templates/nvidia/index.html:65 templates/rsync/index.html:94
+#: templates/settings/index.html:220 templates/settings/index.html:244
+#: templates/updates/index.html:407 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Cóipeáil"
 
@@ -9605,7 +9643,7 @@ msgstr "Tá gach athrú a sheiceáil ag apt sula bhfuil sé á choimeád; Is rud
 msgid "Which repository a package comes from"
 msgstr "Cén stór pacáiste a thagann ó"
 
-#: templates/aptrepos/index.html:37 templates/firewall/index.html:63
+#: templates/aptrepos/index.html:37 templates/firewall/index.html:66
 msgid "Add rule"
 msgstr "Cuir riail leis"
 
@@ -9644,7 +9682,7 @@ msgstr "Stóras"
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:26
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Address"
 msgstr "Seoladh"
 
@@ -9656,7 +9694,7 @@ msgstr "Tosaíocht"
 #: templates/aptrepos/index.html:56 templates/bcachefs/index.html:33
 #: templates/btrfs/index.html:29 templates/compose/index.html:167
 #: templates/compose/index.html:249 templates/compose/index.html:261
-#: templates/compose/index.html:376 templates/compose/index.html:439
+#: templates/compose/index.html:376 templates/compose/index.html:444
 #: templates/confighistory/index.html:89 templates/ddns/index.html:20
 #: templates/diskbench/index.html:34 templates/errors/index.html:38
 #: templates/features/index.html:49 templates/hardware/index.html:31
@@ -9667,12 +9705,12 @@ msgstr "Tosaíocht"
 #: templates/mdadm/index.html:25 templates/powersched/index.html:25
 #: templates/processes/index.html:57 templates/processes/index.html:92
 #: templates/processes/index.html:115 templates/processes/index.html:124
-#: templates/remotemount/index.html:25 templates/scripts/index.html:156
+#: templates/remotemount/index.html:25 templates/scripts/index.html:149
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/spindown/index.html:13
 #: templates/sysbackup/index.html:122 templates/tempmon/index.html:55
 #: templates/updates/index.html:184 templates/updates/index.html:364
-#: templates/users/index.html:130 templates/wireguard/index.html:125
+#: templates/users/index.html:125 templates/wireguard/index.html:118
 #: templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Á lódáil…"
@@ -9682,7 +9720,7 @@ msgstr "Á lódáil…"
 msgid "Changes"
 msgstr "Athruithe"
 
-#: templates/aptrepos/index.html:66 templates/firewall/index.html:74
+#: templates/aptrepos/index.html:66 templates/firewall/index.html:77
 #: templates/notifications/index.html:154 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "When"
@@ -9849,7 +9887,7 @@ msgstr "Seoladh nua"
 msgid "Change"
 msgstr "Athraigh"
 
-#: templates/aptrepos/index.html:179 templates/firewall/index.html:80
+#: templates/aptrepos/index.html:179 templates/firewall/index.html:83
 msgid "Rule"
 msgstr "Riail"
 
@@ -10019,7 +10057,7 @@ msgstr "Riarthóir"
 
 #: templates/base.html:457 templates/borgbackup/index.html:97
 #: templates/btrfs/index.html:198 templates/cloudsync/index.html:63
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/nut/index.html:29 templates/processes/index.html:66
 #: templates/processes/index.html:81 templates/processes/index.html:123
 #: templates/rsync/index.html:63 templates/s3/index.html:58
@@ -10104,8 +10142,8 @@ msgid "About ThothNAS"
 msgstr "Maidir le ThothNAS"
 
 #: templates/base.html:537 templates/base.html:577
-#: templates/compose/index.html:581 templates/filebrowser/index.html:385
-#: templates/filebrowser/index.html:486 templates/scripts/index.html:300
+#: templates/compose/index.html:586 templates/filebrowser/index.html:376
+#: templates/filebrowser/index.html:477 templates/scripts/index.html:289
 #: templates/zfs/index.html:175
 msgid "Close"
 msgstr "Dún"
@@ -10219,10 +10257,10 @@ msgstr "Méadaigh"
 msgid "Device"
 msgstr "Gléas"
 
-#: templates/bcachefs/index.html:48 templates/compose/index.html:735
-#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:402
+#: templates/bcachefs/index.html:48 templates/compose/index.html:740
+#: templates/filebrowser/index.html:140 templates/filebrowser/index.html:393
 #: templates/lvm/index.html:36 templates/tempmon/index.html:80
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "Group"
 msgstr "Grúpa"
 
@@ -10330,7 +10368,7 @@ msgstr "Cruthaigh córas comhaid bcachefs"
 msgid "Everything on the chosen devices is erased."
 msgstr "Glantar gach rud ar na gléasanna roghnaithe."
 
-#: templates/bcachefs/index.html:131 templates/filesystems/index.html:269
+#: templates/bcachefs/index.html:131 templates/filesystems/index.html:275
 #: templates/luks/index.html:28 templates/sysbackup/index.html:144
 msgid "Label"
 msgstr "Lipéad"
@@ -10371,7 +10409,7 @@ msgstr "Sampla: scríobh chuig agus taisce ar ghrúpa SSD, sonraí a aistriú ch
 msgid "Compression"
 msgstr "Comhbhrú"
 
-#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:410
+#: templates/bcachefs/index.html:150 templates/filebrowser/index.html:401
 msgid "Checksum"
 msgstr "Seiceáil an t-eolas"
 
@@ -10427,10 +10465,10 @@ msgstr "agus ag tosaithe"
 msgid "Erase and create"
 msgstr "Glan agus cruthaigh"
 
-#: templates/bcachefs/index.html:191 templates/filesystems/index.html:172
-#: templates/filesystems/index.html:218 templates/mergerfs/index.html:132
+#: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
+#: templates/filesystems/index.html:224 templates/mergerfs/index.html:133
 #: templates/microvm/index.html:44 templates/network/index.html:57
-#: templates/nfs/index.html:68 templates/nfs/index.html:232
+#: templates/nfs/index.html:64 templates/nfs/index.html:224
 #: templates/remotemount/index.html:88
 msgid "Options"
 msgstr "Roghanna"
@@ -10479,7 +10517,7 @@ msgstr "Fan le haghaidh feistí ar iarraidh (s)"
 msgid "Changes apply straight away; existing data is moved to match in the background."
 msgstr "Athruithe i bhfeidhm láithreach; Tá na sonraí atá ann cheana ar athraíodh a ionad a mheaitseáil sa chúlra."
 
-#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:408
+#: templates/bcachefs/index.html:211 templates/filebrowser/index.html:399
 #: templates/kvm/index.html:444 templates/kvm/index.html:1087
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
@@ -10514,15 +10552,15 @@ msgid "In folder"
 msgstr "I fillteán"
 
 #: templates/bcachefs/index.html:247 templates/btrfs/index.html:173
-#: templates/compose/index.html:457 templates/compose/index.html:491
-#: templates/compose/index.html:523 templates/compose/index.html:566
-#: templates/compose/index.html:678 templates/compose/index.html:712
-#: templates/compose/index.html:746 templates/filebrowser/index.html:510
+#: templates/compose/index.html:462 templates/compose/index.html:496
+#: templates/compose/index.html:528 templates/compose/index.html:571
+#: templates/compose/index.html:683 templates/compose/index.html:717
+#: templates/compose/index.html:751 templates/filebrowser/index.html:501
 #: templates/kvm/index.html:399 templates/kvm/index.html:682
 #: templates/kvm/index.html:805 templates/kvm/index.html:879
 #: templates/kvm/index.html:927 templates/kvm/index.html:1226
 #: templates/kvm/index.html:1242 templates/tgt/index.html:77
-#: templates/users/index.html:289 templates/zfs/index.html:160
+#: templates/users/index.html:284 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
 msgstr "Cruthaigh"
@@ -10530,7 +10568,7 @@ msgstr "Cruthaigh"
 #: templates/bcachefs/index.html:256 templates/btrfs/index.html:181
 #: templates/cloudsync/index.html:98 templates/restic/index.html:212
 #: templates/rsnapshot/index.html:55 templates/rsync/index.html:89
-#: templates/scripts/index.html:172 templates/usbbackup/index.html:41
+#: templates/scripts/index.html:165 templates/usbbackup/index.html:41
 #: templates/zfs/index.html:367
 msgid "Job"
 msgstr "Jab"
@@ -10607,21 +10645,21 @@ msgstr "i gcónaí"
 #: templates/bcachefs/index.html:279 templates/borgbackup/index.html:210
 #: templates/btrfs/index.html:225 templates/clamav/index.html:18
 #: templates/cloudsync/index.html:127 templates/compose/index.html:274
-#: templates/compose/index.html:883 templates/fail2ban/index.html:10
-#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:437
-#: templates/firewall/index.html:91 templates/iperf3/index.html:61
+#: templates/compose/index.html:888 templates/fail2ban/index.html:10
+#: templates/fail2ban/index.html:60 templates/filebrowser/index.html:428
+#: templates/firewall/index.html:94 templates/iperf3/index.html:61
 #: templates/kvm/index.html:173 templates/kvm/index.html:1035
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:50
-#: templates/nfs/index.html:185 templates/nut/index.html:10
+#: templates/nfs/index.html:177 templates/nut/index.html:10
 #: templates/nvmet/index.html:56 templates/powersched/index.html:48
 #: templates/proxy/index.html:99 templates/restic/index.html:80
 #: templates/restic/index.html:165 templates/restic/index.html:263
 #: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
 #: templates/rsync/index.html:130 templates/rsync/index.html:169
 #: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:121 templates/scripts/index.html:365
-#: templates/scripts/index.html:402 templates/sftp/index.html:10
+#: templates/scripts/index.html:120 templates/scripts/index.html:354
+#: templates/scripts/index.html:391 templates/sftp/index.html:10
 #: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
 #: templates/tftp/index.html:9 templates/tgt/index.html:55
 #: templates/zfs/index.html:404
@@ -10641,7 +10679,7 @@ msgstr "Cartlann na gConallach"
 msgid "Serve"
 msgstr "Sraith"
 
-#: templates/borgbackup/index.html:28 templates/compose/index.html:105
+#: templates/borgbackup/index.html:28 templates/compose/index.html:107
 #: templates/services/index.html:28 templates/zfs/index.html:29
 msgid "Logs"
 msgstr "Logaí"
@@ -10712,7 +10750,7 @@ msgstr "Logálann isteach mar"
 #: templates/borgbackup/index.html:230 templates/borgbackup/index.html:257
 #: templates/clamav/index.html:55 templates/clamav/index.html:82
 #: templates/cloudsync/index.html:76 templates/diskbench/index.html:14
-#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:158
+#: templates/filebrowser/index.html:128 templates/mergerfs/index.html:159
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:150 templates/samba/index.html:29
@@ -10827,7 +10865,7 @@ msgstr "Ní deighleoga ach amháin le ar a laghad an %% saor in aisce"
 
 #: templates/borgbackup/index.html:137 templates/borgbackup/index.html:212
 #: templates/borgbackup/index.html:277 templates/cloudsync/index.html:122
-#: templates/rsync/index.html:124 templates/scripts/index.html:360
+#: templates/rsync/index.html:124 templates/scripts/index.html:349
 #: templates/usbbackup/index.html:62
 msgid "After every run"
 msgstr "Tar éis gach reáchtáil"
@@ -10866,7 +10904,7 @@ msgid "/srv/data/documents"
 msgstr "/srv/data/documents"
 
 #: templates/borgbackup/index.html:164 templates/filebrowser/index.html:241
-#: templates/mergerfs/index.html:108 templates/restic/index.html:222
+#: templates/mergerfs/index.html:109 templates/restic/index.html:222
 msgid "Add a folder"
 msgstr "Cuir fillteán"
 
@@ -11206,7 +11244,7 @@ msgstr "Stop an tseiceáil"
 msgid "Start scrub"
 msgstr "Tosaigh seiceáil"
 
-#: templates/btrfs/index.html:149 templates/mergerfs/index.html:103
+#: templates/btrfs/index.html:149 templates/mergerfs/index.html:104
 msgid "Add a disk"
 msgstr "Cuir diosca"
 
@@ -11243,7 +11281,7 @@ msgid "Into the folder"
 msgstr "Isteach an fillteán"
 
 #: templates/btrfs/index.html:197 templates/kvm/index.html:861
-#: templates/nfs/index.html:68 templates/proxy/index.html:55
+#: templates/nfs/index.html:64 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:379
 msgid "Host"
 msgstr "Óstach"
@@ -11340,7 +11378,7 @@ msgstr "Scan ar rochtain"
 msgid "Files in these folders are scanned when they are opened or saved."
 msgstr "Comhaid sna fillteáin a scanadh nuair a bhíonn siad oscailte nó a shábháil."
 
-#: templates/clamav/index.html:79 templates/compose/index.html:539
+#: templates/clamav/index.html:79 templates/compose/index.html:544
 msgid "Scan"
 msgstr "Scan"
 
@@ -11498,8 +11536,8 @@ msgid "Dockerfiles"
 msgstr "Dockerfiles"
 
 #: templates/compose/index.html:65 templates/fail2ban/index.html:50
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:85 templates/nvmet/index.html:18
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:88 templates/nvmet/index.html:18
 #: templates/nvmet/index.html:22
 msgid "Ports"
 msgstr "Poirt"
@@ -11554,37 +11592,48 @@ msgstr "Níl aon stack ag teacht leis an scagaire."
 msgid "Up -d"
 msgstr "Up -d"
 
-#: templates/compose/index.html:101 templates/wireguard/index.html:43
-msgid "Down"
-msgstr "Dún an Dúin"
+#: templates/compose/index.html:100 templates/filebrowser/index.html:36
+#: templates/wireguard/index.html:40
+msgid "Up"
+msgstr "Suas"
 
-#: templates/compose/index.html:102 templates/mergerfs/index.html:63
-#: templates/nfs/index.html:12
-msgid "Restart"
-msgstr "Atosaigh"
-
-#: templates/compose/index.html:103
+#: templates/compose/index.html:101
 msgid "Update (pull + up)"
 msgstr "Nuashonrú (bul + suas)"
 
-#: templates/compose/index.html:104
+#: templates/compose/index.html:101 templates/compose/index.html:867
+msgid "Update"
+msgstr "Nuashonraigh"
+
+#: templates/compose/index.html:102
 msgid "Edit files"
 msgstr "Comhaid a chur in eagar"
 
-#: templates/compose/index.html:107 templates/mergerfs/index.html:62
-msgid "More…"
-msgstr "Tuilleadh…"
+#: templates/compose/index.html:103 templates/mergerfs/index.html:59
+#: templates/scripts/index.html:73 templates/users/index.html:48
+#: templates/wireguard/index.html:42
+msgid "More"
+msgstr "Tuilleadh eolais"
+
+#: templates/compose/index.html:105 templates/wireguard/index.html:41
+msgid "Down"
+msgstr "Dún an Dúin"
+
+#: templates/compose/index.html:106 templates/mergerfs/index.html:63
+#: templates/nfs/index.html:12
+msgid "Restart"
+msgstr "Atosaigh"
 
 #: templates/compose/index.html:108
 msgid "Pull images"
 msgstr "Íoslódáil íomhánna"
 
 #: templates/compose/index.html:109 templates/compose/index.html:222
-#: templates/compose/index.html:863
+#: templates/compose/index.html:868
 msgid "Build"
 msgstr "Tógáil Tógála"
 
-#: templates/compose/index.html:110 templates/compose/index.html:860
+#: templates/compose/index.html:110 templates/compose/index.html:865
 #: templates/nfs/index.html:11 templates/snapraid/index.html:239
 msgid "Stop"
 msgstr "Stop"
@@ -11620,7 +11669,7 @@ msgstr "Bearr na cinn stoptha"
 msgid "Click Refresh to load"
 msgstr "Cliceáil Athraigh a luchtú"
 
-#: templates/compose/index.html:153 templates/compose/index.html:861
+#: templates/compose/index.html:153 templates/compose/index.html:866
 msgid "Pull"
 msgstr "Tarraingt"
 
@@ -11645,40 +11694,40 @@ msgstr "Bearr an taisce tógála"
 msgid "Registries"
 msgstr "Clár na gClár"
 
-#: templates/compose/index.html:165 templates/compose/index.html:776
+#: templates/compose/index.html:165 templates/compose/index.html:781
 msgid "Log in"
 msgstr "Logáil isteach"
 
-#: templates/compose/index.html:178 templates/compose/index.html:617
+#: templates/compose/index.html:178 templates/compose/index.html:622
 #: templates/kvm/index.html:124 templates/kvm/index.html:724
 msgid "New Network"
 msgstr "Líonra nua"
 
-#: templates/compose/index.html:193 templates/compose/index.html:687
+#: templates/compose/index.html:193 templates/compose/index.html:692
 #: templates/kvm/index.html:157 templates/kvm/index.html:888
 msgid "New Volume"
 msgstr "Imleabhar nua"
 
-#: templates/compose/index.html:194 templates/compose/index.html:721
+#: templates/compose/index.html:194 templates/compose/index.html:726
 msgid "Create host directory"
 msgstr "Cruthaigh fillteán ar an óstach"
 
 #: templates/compose/index.html:208 templates/scripts/index.html:20
-#: templates/scripts/index.html:301
+#: templates/scripts/index.html:290
 msgid "Import"
 msgstr "Iompórtáil"
 
-#: templates/compose/index.html:209 templates/compose/index.html:785
+#: templates/compose/index.html:209 templates/compose/index.html:790
 msgid "New Dockerfile"
 msgstr "Nuashonraithe go deireanach Dockerfile"
 
-#: templates/compose/index.html:214 templates/compose/index.html:419
-#: templates/compose/index.html:451 templates/compose/index.html:485
-#: templates/compose/index.html:796 templates/nut/index.html:18
+#: templates/compose/index.html:214 templates/compose/index.html:424
+#: templates/compose/index.html:456 templates/compose/index.html:490
+#: templates/compose/index.html:801 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:65
-#: templates/scripts/index.html:63 templates/scripts/index.html:260
+#: templates/scripts/index.html:63 templates/scripts/index.html:249
 #: templates/settings/index.html:297 templates/updates/index.html:123
-#: templates/updates/index.html:163 templates/users/index.html:145
+#: templates/updates/index.html:163 templates/users/index.html:140
 msgid "Description"
 msgstr "Cur síos"
 
@@ -11690,20 +11739,20 @@ msgstr "Comhaid bhreise"
 #: templates/compose/index.html:320 templates/filebrowser/index.html:74
 #: templates/kvm/index.html:84 templates/kvm/index.html:107
 #: templates/kvm/index.html:173 templates/mergerfs/index.html:22
-#: templates/nfs/index.html:68 templates/scripts/index.html:63
-#: templates/scripts/index.html:107 templates/scripts/index.html:172
-#: templates/scripts/index.html:226 templates/services/index.html:47
-#: templates/users/index.html:31 templates/users/index.html:86
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
-#: templates/wireguard/index.html:123
+#: templates/nfs/index.html:64 templates/scripts/index.html:63
+#: templates/scripts/index.html:106 templates/scripts/index.html:165
+#: templates/scripts/index.html:215 templates/services/index.html:47
+#: templates/users/index.html:31 templates/users/index.html:83
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
+#: templates/wireguard/index.html:116
 msgid "Actions"
 msgstr "Gníomhartha"
 
 #: templates/compose/index.html:223 templates/compose/index.html:286
-#: templates/kvm/index.html:186 templates/mergerfs/index.html:58
-#: templates/nfs/index.html:56 templates/nfs/index.html:75
-#: templates/scripts/index.html:74 templates/scripts/index.html:130
-#: templates/users/index.html:46
+#: templates/compose/index.html:327 templates/kvm/index.html:186
+#: templates/mergerfs/index.html:58 templates/nfs/index.html:56
+#: templates/nfs/index.html:71 templates/scripts/index.html:72
+#: templates/scripts/index.html:127 templates/users/index.html:46
 msgid "Edit"
 msgstr "Cuir in eagar"
 
@@ -11719,8 +11768,8 @@ msgstr "Poirt foilsithe"
 msgid "Find free ports from"
 msgstr "Faigh calafoirt saor ó"
 
-#: templates/compose/index.html:244 templates/filesystems/index.html:157
-#: templates/filesystems/index.html:199
+#: templates/compose/index.html:244 templates/filesystems/index.html:163
+#: templates/filesystems/index.html:205
 msgid "Find"
 msgstr "Aimsigh Oifig"
 
@@ -11733,12 +11782,12 @@ msgid "Backs up the stack directory and every bind-mounted host path (rsync) to 
 msgstr "Cóipeáil nasc leis an tweet Leabaigh an Tweet. Backs up the stack directory and every bound-mounted host path (rsync) to the backup directory set under Settings. Paths níos mó ná an teorainn méid atá skipped."
 
 #: templates/compose/index.html:269 templates/scripts/index.html:29
-#: templates/scripts/index.html:101
+#: templates/scripts/index.html:100
 msgid "Scheduled Jobs"
 msgstr "Post Sceidealta"
 
-#: templates/compose/index.html:270 templates/compose/index.html:828
-#: templates/kvm/index.html:169 templates/scripts/index.html:103
+#: templates/compose/index.html:270 templates/compose/index.html:833
+#: templates/kvm/index.html:169 templates/scripts/index.html:102
 msgid "Add Job"
 msgstr "Cuir jab leis"
 
@@ -11748,7 +11797,7 @@ msgid "except %(exclude)s"
 msgstr "ach amháin %(exclude)s"
 
 #: templates/compose/index.html:285 templates/kvm/index.html:185
-#: templates/scripts/index.html:127 templates/updates/index.html:268
+#: templates/scripts/index.html:126 templates/updates/index.html:268
 msgid "Run now"
 msgstr "Rith anois"
 
@@ -11772,7 +11821,7 @@ msgstr "Cuir Athrógach"
 msgid "Available for <code>${VAR}</code> interpolation in every stack (passed with <code>--env-file</code> before the stack's own env file)."
 msgstr "Ar fáil le haghaidh <code>${VAR}</code> idirshuíomh i ngach Stack (a sheachbhóthar le <code>--env-file</code> roimh an Stack comhad env féin)."
 
-#: templates/compose/index.html:320 templates/compose/index.html:602
+#: templates/compose/index.html:320 templates/compose/index.html:607
 #: templates/zfs/index.html:247
 msgid "Value"
 msgstr "Luach"
@@ -11821,283 +11870,287 @@ msgstr "Docker taiseachas aeir: tais"
 msgid "Docker storage (data-root)"
 msgstr "stóráil Docker (sonraí-fréamh)"
 
-#: templates/compose/index.html:383
+#: templates/compose/index.html:382
+msgid "containerd storage"
+msgstr "Stóras containerd"
+
+#: templates/compose/index.html:384
+msgid "Newer Docker installs keep images and containers here. Use a folder on a disk formatted as ext4, XFS, Btrfs or ZFS, not on a MergerFS pool or a network share. What's there now is copied to the new folder, and containerd waits for its disk when the NAS starts."
+msgstr "Coinníonn suiteálacha Docker níos nuaí íomhánna agus coimeádáin anseo. Úsáid fillteán ar dhiosca atá formáidithe mar ext4, XFS, Btrfs nó ZFS, ní ar linn MergerFS ná ar chomhroinnt líonra. Cóipeáiltear a bhfuil ann anois chuig an bhfillteán nua, agus fanann containerd lena dhiosca nuair a thosaíonn an NAS."
+
+#: templates/compose/index.html:388
 msgid "Container log max size (MB, 0 = unlimited)"
 msgstr "Coimeádán logáil max méid (MB, 0 = neamhtheoranta)"
 
-#: templates/compose/index.html:387
+#: templates/compose/index.html:392
 msgid "Live restore"
 msgstr "Ar ais go dtí"
 
-#: templates/compose/index.html:391
+#: templates/compose/index.html:396
 msgid "Save &amp; apply (restarts docker)"
 msgstr "Sábháil &amp; i bhfeidhm (atosú docker)"
 
-#: templates/compose/index.html:392
+#: templates/compose/index.html:397
 msgid "Restart docker"
 msgstr "Atosaigh docker"
 
-#: templates/compose/index.html:394
+#: templates/compose/index.html:399
 msgid "Changing data-root does not move existing images or volumes."
 msgstr "Ní athrú ar shonraí-fréamh bogadh íomhánna nó méideanna atá ann cheana féin."
 
-#: templates/compose/index.html:405
+#: templates/compose/index.html:410
 msgid "Add Stack"
 msgstr "Cuir stack leis"
 
-#: templates/compose/index.html:411
+#: templates/compose/index.html:416
 msgid "Stack Name *"
 msgstr "Ainm an stack *"
 
-#: templates/compose/index.html:415
+#: templates/compose/index.html:420
 msgid "Directory (contains the compose file) *"
 msgstr "Eolaire (a bhfuil an comhad a chumadh) *"
 
-#: templates/compose/index.html:434
+#: templates/compose/index.html:439
 msgid "New stack from example"
 msgstr "Stack nua ó shampla"
 
-#: templates/compose/index.html:438
+#: templates/compose/index.html:443
 msgid "Search examples…"
 msgstr "Cuardaigh samplaí…"
 
-#: templates/compose/index.html:442 templates/compose/index.html:476
-#: templates/compose/index.html:510
+#: templates/compose/index.html:447 templates/compose/index.html:481
+#: templates/compose/index.html:515
 msgid "Stack name *"
 msgstr "Ainm an stack *"
 
-#: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:846
+#: templates/compose/index.html:451 templates/compose/index.html:485
+#: templates/compose/index.html:520 templates/kvm/index.html:846
 msgid "Directory"
 msgstr "Eolaire"
 
-#: templates/compose/index.html:466
+#: templates/compose/index.html:471
 msgid "New stack from URL"
 msgstr "Stack nua ó URL"
 
-#: templates/compose/index.html:471
+#: templates/compose/index.html:476
 msgid "Raw compose file URL *"
 msgstr "comhad a chumadh amh URL *"
 
-#: templates/compose/index.html:500
+#: templates/compose/index.html:505
 msgid "New stack from container"
 msgstr "Stack nua ó choimeádán"
 
-#: templates/compose/index.html:506
+#: templates/compose/index.html:511
 msgid "Container"
 msgstr "Coimeádán"
 
-#: templates/compose/index.html:518
+#: templates/compose/index.html:523
 msgid "Generated compose file (editable)"
 msgstr "Comhdhearadh cineálta comhad (in eagar)"
 
-#: templates/compose/index.html:532
+#: templates/compose/index.html:537
 msgid "Import existing stacks"
 msgstr "Iompórtáil stacks atá ann cheana"
 
-#: templates/compose/index.html:543
+#: templates/compose/index.html:548
 msgid "Copy each folder into <span class=\"mono\" id=\"import-copy-dest\"></span> (the original is left as it is)"
 msgstr "Cóipeáil gach fillteán isteach <span class=\"mono\" id=\"import-copy-dest\"> </span> (tá an bunaidh fágtha mar go bhfuil sé)"
 
-#: templates/compose/index.html:548 templates/nfs/index.html:209
+#: templates/compose/index.html:553 templates/nfs/index.html:201
 msgid "Import selected"
 msgstr "Iompórtáil Roghnaigh gach rud"
 
-#: templates/compose/index.html:557
+#: templates/compose/index.html:562
 msgid "Edit stack"
 msgstr "Cuir an stack in eagar"
 
-#: templates/compose/index.html:565
+#: templates/compose/index.html:570
 msgid "new file name"
 msgstr "ainm comhaid nua"
 
-#: templates/compose/index.html:568
+#: templates/compose/index.html:573
 msgid "Quick add: <a href=\"#\" onclick=\"openStackFile('.env');return false\">.env</a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\">override</a>"
 msgstr "Cuir go tapa: <a href=\"#\" onclick=\"openStackFile('.env');return false\"> .env </a> · <a href=\"#\" onclick=\"openStackFile('compose.override.yml');return false\"> níos mó ná </a>"
 
-#: templates/compose/index.html:578
+#: templates/compose/index.html:583
 msgid "Delete file"
 msgstr "Scriosadh comhad"
 
-#: templates/compose/index.html:580
+#: templates/compose/index.html:585
 msgid "Validate"
 msgstr "Bailí"
 
-#: templates/compose/index.html:583
+#: templates/compose/index.html:588
 msgid "Save &amp; up"
 msgstr "Sábháil &amp; suas"
 
-#: templates/compose/index.html:592
+#: templates/compose/index.html:597
 msgid "Add Environment Variable"
 msgstr "Cuir Comhshaol Athrógach"
 
-#: templates/compose/index.html:598 templates/compose/index.html:623
-#: templates/compose/index.html:693 templates/compose/index.html:835
+#: templates/compose/index.html:603 templates/compose/index.html:628
+#: templates/compose/index.html:698 templates/compose/index.html:840
 #: templates/kvm/index.html:271 templates/kvm/index.html:730
 #: templates/kvm/index.html:840 templates/kvm/index.html:897
-#: templates/kvm/index.html:1174 templates/mergerfs/index.html:94
-#: templates/scripts/index.html:247 templates/wireguard/index.html:153
-#: templates/wireguard/index.html:241
+#: templates/kvm/index.html:1174 templates/mergerfs/index.html:95
+#: templates/scripts/index.html:236 templates/wireguard/index.html:146
+#: templates/wireguard/index.html:234
 msgid "Name *"
 msgstr "Ainm *"
 
-#: templates/compose/index.html:627 templates/compose/index.html:697
+#: templates/compose/index.html:632 templates/compose/index.html:702
 #: templates/kvm/index.html:617 templates/nvidia/index.html:24
 #: templates/nvidia/index.html:48
 msgid "Driver"
 msgstr "Tiománaí"
 
-#: templates/compose/index.html:635
+#: templates/compose/index.html:640
 msgid "Parent interface"
 msgstr "Comhéadan Tuismitheora"
 
-#: templates/compose/index.html:639 templates/compose/index.html:739
-#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:403
+#: templates/compose/index.html:644 templates/compose/index.html:744
+#: templates/filebrowser/index.html:73 templates/filebrowser/index.html:394
 #: templates/kvm/index.html:173 templates/kvm/index.html:756
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "Mód"
 
-#: templates/compose/index.html:645 templates/microvm/index.html:159
+#: templates/compose/index.html:650 templates/microvm/index.html:159
 msgid "Subnet"
 msgstr "Folíonra"
 
-#: templates/compose/index.html:649
+#: templates/compose/index.html:654
 msgid "Gateway"
 msgstr "Geata"
 
-#: templates/compose/index.html:655
+#: templates/compose/index.html:660
 msgid "IP range"
 msgstr "raon IP IP"
 
-#: templates/compose/index.html:659
+#: templates/compose/index.html:664
 msgid "Aux addresses (host=ip, comma separated)"
 msgstr "Aux seoltaí (óstach =ip, camóg scartha)"
 
-#: templates/compose/index.html:663
+#: templates/compose/index.html:668
 msgid "Enable IPv6"
 msgstr "Cumasaigh IPv6"
 
-#: templates/compose/index.html:666
+#: templates/compose/index.html:671
 msgid "IPv6 subnet"
 msgstr "IPv6 subnet"
 
-#: templates/compose/index.html:670
+#: templates/compose/index.html:675
 msgid "IPv6 gateway"
 msgstr "IPv6 geata"
 
-#: templates/compose/index.html:674
+#: templates/compose/index.html:679
 msgid "Internal (no external connectivity)"
 msgstr "Inmheánach (gan nascacht sheachtrach)"
 
-#: templates/compose/index.html:702
+#: templates/compose/index.html:707
 msgid "Bind to host directory (optional)"
 msgstr "Bind a óstáil eolaire (roghnach)"
 
-#: templates/compose/index.html:706
+#: templates/compose/index.html:711
 msgid "Driver options (key=value, comma separated)"
 msgstr "Roghanna Tiománaí (eochair = luach, camóg scartha)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:857
+#: templates/compose/index.html:731 templates/kvm/index.html:857
 msgid "Path *"
 msgstr "Conair *"
 
-#: templates/compose/index.html:731 templates/filebrowser/index.html:401
+#: templates/compose/index.html:736 templates/filebrowser/index.html:392
 #: templates/s3/index.html:47 templates/writecache/index.html:98
 msgid "Owner"
 msgstr "Úinéir"
 
-#: templates/compose/index.html:755
+#: templates/compose/index.html:760
 msgid "Registry login"
 msgstr "Logáil isteach sa Chlárlann"
 
-#: templates/compose/index.html:760
+#: templates/compose/index.html:765
 msgid "Server (blank = Docker Hub)"
 msgstr "Freastalaí (blank = Docker Hub)"
 
-#: templates/compose/index.html:765 templates/users/index.html:166
+#: templates/compose/index.html:770 templates/users/index.html:161
 msgid "Username *"
 msgstr "Ainm Úsáideora *"
 
-#: templates/compose/index.html:769
+#: templates/compose/index.html:774
 msgid "Password / token *"
 msgstr "Pasfhocal / chomhartha *"
 
-#: templates/compose/index.html:792
+#: templates/compose/index.html:797
 msgid "Name (image name) *"
 msgstr "Ainm (ainm aoise) *"
 
-#: templates/compose/index.html:801
+#: templates/compose/index.html:806
 msgid "Dockerfile"
 msgstr "Dockerfile"
 
-#: templates/compose/index.html:806
+#: templates/compose/index.html:811
 msgid "Script file name (optional)"
 msgstr "Ainm comhaid Script (roghnach)"
 
-#: templates/compose/index.html:811
+#: templates/compose/index.html:816
 msgid "Config file name (optional)"
 msgstr "Ainm comhaid mór (roghnach)"
 
-#: templates/compose/index.html:839
+#: templates/compose/index.html:844
 msgid "Stack"
 msgstr "Stack"
 
-#: templates/compose/index.html:841
+#: templates/compose/index.html:846
 msgid "Filter by name…"
 msgstr "Scag de réir ainm…"
 
-#: templates/compose/index.html:848
+#: templates/compose/index.html:853
 msgid "Name filter (glob, comma separated – * = all enabled stacks)"
 msgstr "Ainm scagaire (glob, camóg scartha – * = gach stacks cumasaithe)"
 
-#: templates/compose/index.html:852
+#: templates/compose/index.html:857
 msgid "Leave out (glob, comma separated)"
 msgstr "Fág amach (domhan, scartha)"
 
-#: templates/compose/index.html:857
+#: templates/compose/index.html:862
 msgid "Actions (run in this order per stack; prune runs once at the end)"
 msgstr "Gníomhartha (ritear san ord seo iad do gach stack; ritear prune uair amháin ag an deireadh)"
 
-#: templates/compose/index.html:862
+#: templates/compose/index.html:867
 msgid "Pull, then recreate stacks that are running"
 msgstr "Íoslódáil, ansin athchruthaigh na stacks atá ag rith"
 
-#: templates/compose/index.html:862
-msgid "Update"
-msgstr "Nuashonraigh"
-
-#: templates/compose/index.html:864
+#: templates/compose/index.html:869
 msgid "Start (up -d)"
 msgstr "Tosaigh (suas -d)"
 
-#: templates/compose/index.html:865
+#: templates/compose/index.html:870
 msgid "Prune images"
 msgstr "Bain íomhánna nach n-úsáidtear"
 
-#: templates/compose/index.html:870
+#: templates/compose/index.html:875
 msgid "Cron schedule (blank = manual)"
 msgstr "Cron sceideal (blank = lámhleabhar)"
 
-#: templates/compose/index.html:871
+#: templates/compose/index.html:876
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * 0 nó @weekly"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1025
+#: templates/compose/index.html:882 templates/kvm/index.html:1025
 msgid "On error"
 msgstr "Ar earráid"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1026
+#: templates/compose/index.html:883 templates/kvm/index.html:1026
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:265
 msgid "Always"
 msgstr "I gcónaí"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Images built from a Dockerfile here aren't in any registry, so pulling them fails"
 msgstr "Íomhánna tógtha ó Dockerfile anseo nach bhfuil in aon chlár, mar sin ag tarraingt go mainneoidh siad"
 
-#: templates/compose/index.html:882
+#: templates/compose/index.html:887
 msgid "Pull and Update skip images built on this NAS"
 msgstr "Tarraingt agus Nuashonraigh íomhánna skip tógtha ar an NAS"
 
@@ -12166,7 +12219,7 @@ msgstr "Cas amach agus scriosadh"
 msgid "Turn off, keep history"
 msgstr "Cas amach, a choinneáil stair"
 
-#: templates/connections/index.html:7 templates/nfs/index.html:113
+#: templates/connections/index.html:7 templates/nfs/index.html:105
 #: templates/samba/index.html:49
 msgid "Connected now"
 msgstr "Ceangailte anois"
@@ -12179,12 +12232,12 @@ msgstr "Gach seirbhís"
 msgid "Refresh by itself"
 msgstr "Athnuaigh leis féin"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Using"
 msgstr "Ag úsáid"
 
-#: templates/connections/index.html:17 templates/nfs/index.html:116
+#: templates/connections/index.html:17 templates/nfs/index.html:108
 #: templates/samba/index.html:52
 msgid "Since"
 msgstr "Ó"
@@ -12406,7 +12459,7 @@ msgstr "Iomlán na"
 msgid "Least free"
 msgstr "Léas saor in aisce"
 
-#: templates/dashboard.html:124 templates/mergerfs/index.html:185
+#: templates/dashboard.html:124 templates/mergerfs/index.html:186
 msgid "Largest"
 msgstr "Móra agus"
 
@@ -12417,7 +12470,7 @@ msgstr "Feistithe"
 #: templates/dashboard.html:131 templates/dashboard.html:147
 #: templates/dashboard.html:164 templates/dashboard.html:181
 #: templates/dashboard.html:198 templates/dashboard.html:228
-#: templates/dashboard.html:239 templates/scripts/index.html:228
+#: templates/dashboard.html:239 templates/scripts/index.html:217
 msgid "Loading..."
 msgstr "Á lódáil..."
 
@@ -12578,7 +12631,7 @@ msgstr "SQL Raw Query (SELECT amháin)"
 msgid "SELECT * FROM borg_repos LIMIT 10"
 msgstr "SELECT * FROM borg_repos LIMIT 10"
 
-#: templates/db_editor.html:46 templates/mergerfs/index.html:193
+#: templates/db_editor.html:46 templates/mergerfs/index.html:194
 #: templates/scripts/index.html:50 templates/scripts/index.html:71
 msgid "Run"
 msgstr "Rith"
@@ -12590,6 +12643,14 @@ msgstr "Roghnaigh tábla"
 #: templates/db_editor.html:59
 msgid "Add Row"
 msgstr "Cuir isteach an"
+
+#: templates/db_editor.html:69
+msgid "Previous page"
+msgstr "An leathanach roimhe seo"
+
+#: templates/db_editor.html:73
+msgid "Next page"
+msgstr "An chéad leathanach eile"
 
 #: templates/db_editor.html:82
 msgid "Select a table from the left"
@@ -12718,7 +12779,7 @@ msgstr "Cóip go léir"
 
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:53
-#: templates/scripts/index.html:220 templates/terminal/index.html:104
+#: templates/scripts/index.html:209 templates/terminal/index.html:104
 #: templates/updates/index.html:376
 msgid "Clear"
 msgstr "Glan"
@@ -12879,10 +12940,6 @@ msgstr "Siompóisearach"
 msgid "Permissions"
 msgstr "Ceadanna"
 
-#: templates/filebrowser/index.html:36 templates/wireguard/index.html:40
-msgid "Up"
-msgstr "Suas"
-
 #: templates/filebrowser/index.html:42 templates/filebrowser/index.html:216
 msgid "What takes up space here"
 msgstr "Cad a thógann suas spás anseo"
@@ -12903,12 +12960,12 @@ msgstr "Comhad nua"
 msgid "New folder"
 msgstr "fillteán nua"
 
-#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:498
+#: templates/filebrowser/index.html:49 templates/filebrowser/index.html:489
 msgid "New Folder"
 msgstr "Fillteán nua"
 
 #: templates/filebrowser/index.html:51 templates/filebrowser/index.html:52
-#: templates/filebrowser/index.html:488 templates/iperf3/index.html:54
+#: templates/filebrowser/index.html:479 templates/iperf3/index.html:54
 msgid "Upload"
 msgstr "Uaslódáil"
 
@@ -13232,138 +13289,138 @@ msgstr "Roghnaigh gach sraith"
 msgid "Show more"
 msgstr "Taispeáin níos mó"
 
-#: templates/filebrowser/index.html:316
+#: templates/filebrowser/index.html:307
 msgid "Share <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 msgstr "Roinn an leathanach <span class=\"font-mono\" id=\"share-name\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:321
+#: templates/filebrowser/index.html:312
 msgid "Expires after (days)"
 msgstr "Expires tar éis (lá)"
 
-#: templates/filebrowser/index.html:322
+#: templates/filebrowser/index.html:313
 msgid "0 = never"
 msgstr "0 = riamh"
 
-#: templates/filebrowser/index.html:323
+#: templates/filebrowser/index.html:314
 msgid "Downloads allowed"
 msgstr "Íoslódálacha a cheadaítear"
 
-#: templates/filebrowser/index.html:324
+#: templates/filebrowser/index.html:315
 msgid "0 = no limit"
 msgstr "0 = aon teorainn"
 
-#: templates/filebrowser/index.html:326
+#: templates/filebrowser/index.html:317
 msgid "Password (optional)"
 msgstr "Pasfhocal (roghnach)"
 
-#: templates/filebrowser/index.html:327
+#: templates/filebrowser/index.html:318
 msgid "Note for yourself"
 msgstr "Tabhair faoi deara duit féin"
 
-#: templates/filebrowser/index.html:330
+#: templates/filebrowser/index.html:321
 msgid "Create link"
 msgstr "Cruthaigh nasc"
 
-#: templates/filebrowser/index.html:336
+#: templates/filebrowser/index.html:327
 msgid "The share link server is off, so the link won't open yet."
 msgstr "Tá an freastalaí nasc scair as, mar sin ní bheidh an nasc oscailte go fóill."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "Turn it on in the Share links tab."
 msgstr "Cas sé ar an i na naisc Share tab."
 
-#: templates/filebrowser/index.html:337
+#: templates/filebrowser/index.html:328
 msgid "An administrator can turn it on."
 msgstr "Is féidir le riarthóir dul ar."
 
-#: templates/filebrowser/index.html:349
+#: templates/filebrowser/index.html:340
 msgid "Into folder"
 msgstr "fillteán Isteach"
 
-#: templates/filebrowser/index.html:361 templates/filebrowser/index.html:369
+#: templates/filebrowser/index.html:352 templates/filebrowser/index.html:360
 #: templates/kvm/index.html:664 templates/kvm/index.html:1036
 msgid "Compress"
 msgstr "Comhbhrúigh"
 
-#: templates/filebrowser/index.html:364
+#: templates/filebrowser/index.html:355
 msgid "Archive name"
 msgstr "Ainm an eagrais"
 
-#: templates/filebrowser/index.html:365 templates/filesystems/index.html:95
+#: templates/filebrowser/index.html:356 templates/filesystems/index.html:100
 #: templates/kvm/index.html:325 templates/kvm/index.html:502
 #: templates/kvm/index.html:917
 msgid "Format"
 msgstr "Formáidigh"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "ZIP (opens anywhere)"
 msgstr "ZIP (osclaíonn áit ar bith)"
 
-#: templates/filebrowser/index.html:366
+#: templates/filebrowser/index.html:357
 msgid "tar.gz (keeps owners and permissions)"
 msgstr "tar.gz (úinéirí agus ceadanna)"
 
-#: templates/filebrowser/index.html:384
+#: templates/filebrowser/index.html:375
 msgid "Ctrl+S saves"
 msgstr "Ctrl + S Sábhálann"
 
-#: templates/filebrowser/index.html:395 templates/zfs/index.html:242
+#: templates/filebrowser/index.html:386 templates/zfs/index.html:242
 msgid "Properties"
 msgstr "Airíonna"
 
-#: templates/filebrowser/index.html:399
+#: templates/filebrowser/index.html:390
 msgid "Owner and permissions"
 msgstr "Úinéir agus ceadanna"
 
-#: templates/filebrowser/index.html:407
+#: templates/filebrowser/index.html:398
 msgid "Everything inside too"
 msgstr "Gach rud taobh istigh ró"
 
-#: templates/filebrowser/index.html:420
+#: templates/filebrowser/index.html:411
 msgid "Sizes in <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 msgstr "Méideanna i <span class=\"font-mono\" id=\"sizes-path\" translate=\"no\"></span>"
 
-#: templates/filebrowser/index.html:429
+#: templates/filebrowser/index.html:420
 msgid "Symlink"
 msgstr "Nasc siombalach"
 
-#: templates/filebrowser/index.html:432
+#: templates/filebrowser/index.html:423
 msgid "Points to (existing file or folder)"
 msgstr "Pointí a (comhad nó fillteán atá ann cheana)"
 
-#: templates/filebrowser/index.html:434
+#: templates/filebrowser/index.html:425
 msgid "Link to create"
 msgstr "Nasc a chruthú"
 
-#: templates/filebrowser/index.html:436
+#: templates/filebrowser/index.html:427
 msgid "Must not exist yet"
 msgstr "Ní mór ann go fóill"
 
-#: templates/filebrowser/index.html:449
+#: templates/filebrowser/index.html:440
 msgid "Import existing symlinks"
 msgstr "Iompórtáil siompóistí atá ann cheana féin"
 
-#: templates/filebrowser/index.html:467
+#: templates/filebrowser/index.html:458
 msgid "Upload Files"
 msgstr "Comhaid a Uaslódáil"
 
-#: templates/filebrowser/index.html:476
+#: templates/filebrowser/index.html:467
 msgid "Drop files here or <strong>click to browse</strong>"
 msgstr "Comhaid Buail anseo nó <strong> cliceáil chun brabhsáil </strong>"
 
-#: templates/filebrowser/index.html:503
+#: templates/filebrowser/index.html:494
 msgid "Folder Name *"
 msgstr "Ainm Fillteán *"
 
-#: templates/filebrowser/index.html:504
+#: templates/filebrowser/index.html:495
 msgid "new-folder"
 msgstr "nua-fillteán"
 
-#: templates/filebrowser/index.html:519 templates/filebrowser/index.html:532
+#: templates/filebrowser/index.html:510 templates/filebrowser/index.html:523
 msgid "Rename"
 msgstr "Athainmnigh"
 
-#: templates/filebrowser/index.html:525
+#: templates/filebrowser/index.html:516
 msgid "New Name *"
 msgstr "Ainm Nua *"
 
@@ -13403,294 +13460,298 @@ msgstr "Formáidigh diosca —"
 msgid "<strong>WARNING:</strong> Formatting will permanently erase all data on this device."
 msgstr "<strong>RABHADH:</strong> Scriosfaidh formáidiú na sonraí go léir ar an ngléas seo go buan."
 
-#: templates/filesystems/index.html:79 templates/filesystems/index.html:168
+#: templates/filesystems/index.html:80 templates/filesystems/index.html:174
 msgid "Filesystem Type"
 msgstr "Cineál córais comhaid"
 
-#: templates/filesystems/index.html:81 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:82 templates/filesystems/index.html:218
 #: templates/sysbackup/index.html:143
 msgid "ext4"
 msgstr "ext4"
 
-#: templates/filesystems/index.html:82 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:83 templates/filesystems/index.html:218
 msgid "xfs"
 msgstr "xfs"
 
-#: templates/filesystems/index.html:83 templates/filesystems/index.html:212
+#: templates/filesystems/index.html:84 templates/filesystems/index.html:218
 msgid "btrfs"
 msgstr "btrfs"
 
-#: templates/filesystems/index.html:88
+#: templates/filesystems/index.html:89
 msgid "Label (optional)"
 msgstr "Lipéad (roghnach)"
 
-#: templates/filesystems/index.html:89
+#: templates/filesystems/index.html:90
 msgid "data"
 msgstr "sonraí"
 
-#: templates/filesystems/index.html:104
+#: templates/filesystems/index.html:93
+msgid "Type <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> to confirm"
+msgstr "Clóscríobh <strong class=\"font-mono\" id=\"format-confirm-name\"></strong> le deimhniú"
+
+#: templates/filesystems/index.html:109
 msgid "Secure Wipe —"
 msgstr "Glanadh slán —"
 
-#: templates/filesystems/index.html:110
+#: templates/filesystems/index.html:115
 msgid "<strong>WARNING:</strong> This overwrites the data on the device. It can't be undone or recovered."
 msgstr "<strong>RABHADH:</strong> Forscríobhann sé seo na sonraí ar an ngléas. Ní féidir é a chealú ná na sonraí a athshlánú."
 
-#: templates/filesystems/index.html:113 templates/kernel/index.html:78
+#: templates/filesystems/index.html:119 templates/kernel/index.html:78
 #: templates/sysbackup/index.html:148
 msgid "Write"
 msgstr "Scríobh"
 
-#: templates/filesystems/index.html:115
+#: templates/filesystems/index.html:121
 msgid "Zeros"
 msgstr "Nialais"
 
-#: templates/filesystems/index.html:116
+#: templates/filesystems/index.html:122
 msgid "Random data"
 msgstr "Sonraí randamach"
 
-#: templates/filesystems/index.html:120
+#: templates/filesystems/index.html:126
 msgid "How much"
 msgstr "Cé mhéad"
 
-#: templates/filesystems/index.html:122
+#: templates/filesystems/index.html:128
 msgid "The whole device"
 msgstr "An gléas ar fad"
 
-#: templates/filesystems/index.html:123
+#: templates/filesystems/index.html:129
 msgid "Only the start of the device"
 msgstr "Níl ach tús an fheiste"
 
-#: templates/filesystems/index.html:125
+#: templates/filesystems/index.html:131
 msgid "A whole disk can take many hours. You can stop it from the tasks list."
 msgstr "Is féidir le diosca iomlán a ghlacadh uair an chloig go leor. Is féidir leat é a stopadh ó liosta na gcúraimí."
 
-#: templates/filesystems/index.html:128
+#: templates/filesystems/index.html:134
 msgid "GiB to wipe from the start"
 msgstr "GiB le glanadh ón tús"
 
-#: templates/filesystems/index.html:132
+#: templates/filesystems/index.html:138
 msgid "Type <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> to confirm"
 msgstr "Clóscríobh <strong class=\"font-mono\" id=\"wipe-confirm-name\"></strong> chun deimhniú"
 
-#: templates/filesystems/index.html:139
+#: templates/filesystems/index.html:145
 msgid "Wipe"
 msgstr "Glan"
 
-#: templates/filesystems/index.html:148
+#: templates/filesystems/index.html:154
 msgid "Mount Filesystem"
 msgstr "Feistigh córas comhad"
 
-#: templates/filesystems/index.html:153
+#: templates/filesystems/index.html:159
 msgid "Device or image file *"
 msgstr "Feistí nó comhad íomhá *"
 
-#: templates/filesystems/index.html:155 templates/filesystems/index.html:197
+#: templates/filesystems/index.html:161 templates/filesystems/index.html:203
 msgid "/dev/sdb1, UUID=... or /srv/disk.img"
 msgstr "/dev/sdb1, UUID =... nó /srv/disk.img"
 
-#: templates/filesystems/index.html:156 templates/filesystems/index.html:198
+#: templates/filesystems/index.html:162 templates/filesystems/index.html:204
 msgid "Find a device"
 msgstr "Aimsigh gléas"
 
-#: templates/filesystems/index.html:160 templates/filesystems/index.html:202
+#: templates/filesystems/index.html:166 templates/filesystems/index.html:208
 msgid "Use a /dev/disk/by-id name, which stays the same after a reboot (/dev/sdb1 can become /dev/sdc1)"
 msgstr "Bain úsáid as ainm /dev/disk/by-id, a fhanann mar an gcéanna tar éis reboot ( Is féidir /dev/sdb1 a bheith /dev/sdc1)"
 
-#: templates/filesystems/index.html:163 templates/filesystems/index.html:205
+#: templates/filesystems/index.html:169 templates/filesystems/index.html:211
 msgid "Mountpoint *"
 msgstr "Mountpoint *"
 
-#: templates/filesystems/index.html:164 templates/filesystems/index.html:206
+#: templates/filesystems/index.html:170 templates/filesystems/index.html:212
 msgid "/mnt/data"
 msgstr "/mnt/data"
 
-#: templates/filesystems/index.html:169 templates/filesystems/index.html:214
+#: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:508 templates/kvm/index.html:576
-#: templates/kvm/index.html:783 templates/users/index.html:284
+#: templates/kvm/index.html:783 templates/users/index.html:279
 msgid "auto"
 msgstr "uath"
 
-#: templates/filesystems/index.html:176
+#: templates/filesystems/index.html:182
 msgid "Also mount at boot (adds it to /etc/fstab)"
 msgstr "Chomh maith leis sin mount ag tosaithe (Cuireann sé go /etc/fstab)"
 
-#: templates/filesystems/index.html:189
+#: templates/filesystems/index.html:195
 msgid "Add fstab Entry"
 msgstr "Cuir isteach fstab"
 
-#: templates/filesystems/index.html:195
+#: templates/filesystems/index.html:201
 msgid "Device, UUID or image file *"
 msgstr "Gléas, UUID nó comhad íomhá *"
 
-#: templates/filesystems/index.html:210
+#: templates/filesystems/index.html:216
 msgid "Filesystem *"
 msgstr "Córas comhaid *"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "zfs"
 msgstr "zfs"
 
-#: templates/filesystems/index.html:213
+#: templates/filesystems/index.html:219
 msgid "nfs"
 msgstr "sÃ os mó"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "nfs4"
 msgstr "sÃ os agus nÃ os mó"
 
-#: templates/filesystems/index.html:214
+#: templates/filesystems/index.html:220
 msgid "vfat"
 msgstr "vs saill"
 
-#: templates/filesystems/index.html:234
+#: templates/filesystems/index.html:240
 msgid "Move Mount Point"
 msgstr "Move Mount Point"
 
-#: templates/filesystems/index.html:239
+#: templates/filesystems/index.html:245
 msgid "Mounts <span class=\"font-mono\" id=\"move-old\"></span> somewhere else, and changes everything in ThothNAS that uses folders on it (shares, backups, jobs...) to the new place."
 msgstr "Mounts <span class=\"font-mono\" id=\"move-old\"></span> áit éigin eile, agus athruithe gach rud i ThothNAS a úsáideann fillteáin ar sé (scaireanna, cúltacaí, poist...) go dtí an áit nua."
 
-#: templates/filesystems/index.html:241
+#: templates/filesystems/index.html:247
 msgid "New mount point *"
 msgstr "Pointe mount nua *"
 
-#: templates/filesystems/index.html:243
+#: templates/filesystems/index.html:249
 msgid "/srv/media"
 msgstr "/srv/media"
 
-#: templates/filesystems/index.html:247
+#: templates/filesystems/index.html:253
 msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps working"
 msgstr "Fág nasc ag an sean-áit, mar sin aon rud a chur ar bun taobh amuigh ThothNAS Coinníonn ag obair"
 
-#: templates/filesystems/index.html:252 templates/kvm/index.html:675
+#: templates/filesystems/index.html:258 templates/kvm/index.html:675
 #: templates/kvm/index.html:947
 msgid "Move"
 msgstr "Bog"
 
-#: templates/filesystems/index.html:261
+#: templates/filesystems/index.html:267
 msgid "Filesystem settings"
 msgstr "Socruithe an chórais comhad"
 
-#: templates/filesystems/index.html:266
+#: templates/filesystems/index.html:272
 #, python-format
 msgid "Space kept for root (%%)"
 msgstr "Spás a choimeádtar do root (%%)"
 
-#: templates/filesystems/index.html:272
+#: templates/filesystems/index.html:278
 msgid "Check at boot every … mounts"
 msgstr "Seiceáil ag am tosaithe gach … feistiú"
 
-#: templates/filesystems/index.html:274
+#: templates/filesystems/index.html:280
 msgid "… or every … days"
 msgstr "… nó gach … lá"
 
-#: templates/filesystems/index.html:278
+#: templates/filesystems/index.html:284
 msgid "On an error"
 msgstr "Nuair a bhíonn earráid ann"
 
-#: templates/filesystems/index.html:280
+#: templates/filesystems/index.html:286
 msgid "Carry on"
 msgstr "Lean ar aghaidh ag rith"
 
-#: templates/filesystems/index.html:281
+#: templates/filesystems/index.html:287
 msgid "Make it read-only"
 msgstr "Déan inléite amháin é"
 
-#: templates/filesystems/index.html:282
+#: templates/filesystems/index.html:288
 msgid "Stop the system (panic)"
 msgstr "Stop an córas (panic)"
 
-#: templates/firewall/index.html:22
+#: templates/firewall/index.html:23
 msgid "Turn the firewall on"
 msgstr "Cas an balla dóiteáin ar"
 
-#: templates/firewall/index.html:23
+#: templates/firewall/index.html:24
 msgid "Connections to this NAS are refused unless the services below allow them. Answers to connections it makes itself, and the containers and VMs inside it, always get through."
 msgstr "Naisc leis an NAS a dhiúltú mura gceadaíonn na seirbhísí thíos iad. Freagraí ar naisc a dhéanann sé féin, agus na coimeádáin agus VMs taobh istigh sé, i gcónaí a fháil trí."
 
-#: templates/firewall/index.html:24
+#: templates/firewall/index.html:25
 msgid "Ping from"
 msgstr "Ag bualadh ó"
 
-#: templates/firewall/index.html:26 templates/firewall/index.html:39
+#: templates/firewall/index.html:27 templates/firewall/index.html:40
 msgid "The local network"
 msgstr "An líonra áitiúil"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Anyone"
 msgstr "Duine ar bith"
 
-#: templates/firewall/index.html:26
+#: templates/firewall/index.html:27
 msgid "Nobody"
 msgstr "Duine ar bith"
 
-#: templates/firewall/index.html:28
+#: templates/firewall/index.html:29
 msgid "Block these addresses completely"
 msgstr "Bloc na seoltaí go hiomlán"
 
-#: templates/firewall/index.html:30
+#: templates/firewall/index.html:31
 msgid "Keep a list of refused connections"
 msgstr "Coinnigh liosta de na naisc a diúltaíodh"
 
-#: templates/firewall/index.html:31
+#: templates/firewall/index.html:32
 msgid "Your address (<span class=\"font-mono\" id=\"me\"></span>) isn't allowed to reach this page with the saved settings. After a change you'd have 90 seconds to keep it from an address that is."
 msgstr "Ní cheadaítear do sheoladh ( <span class=\"font-mono\" id=\"me\"></span>) teacht ar an leathanach seo leis na socruithe a shábháil. Tar éis athrú gur mhaith leat go bhfuil 90 soicind a choinneáil ó sheoladh go bhfuil."
 
-#: templates/firewall/index.html:34
+#: templates/firewall/index.html:35
 msgid "Show the rules"
 msgstr "Taispeáin na rialacha"
 
-#: templates/firewall/index.html:41
+#: templates/firewall/index.html:42
 msgid "\"The local network\" means private addresses (like 192.168.x.x) and the networks this NAS is connected to, which includes IPv6 addresses from your provider. WireGuard clients count too."
 msgstr "ciallaíonn \"an líonra áitiúil\" seoltaí príobháideacha (cosúil le 192.168.x.x) agus na líonraí seo NAS ceangailte leis, lena n-áirítear IPv6 seoltaí ó do sholáthraí. WireGuard cliaint chomhaireamh freisin."
 
-#: templates/firewall/index.html:43
+#: templates/firewall/index.html:44
 msgid "Also count these networks as local"
 msgstr "Chomh maith leis sin comhaireamh na líonraí seo mar áitiúil"
 
-#: templates/firewall/index.html:51
+#: templates/firewall/index.html:52
 msgid "Who can connect to each service"
 msgstr "Cé atá in ann ceangal le gach seirbhís"
 
-#: templates/firewall/index.html:53 templates/firewall/index.html:65
-#: templates/firewall/index.html:89
+#: templates/firewall/index.html:54 templates/firewall/index.html:68
+#: templates/firewall/index.html:92
 msgid "Who can connect"
 msgstr "Cé a fhéadann ceangal"
 
-#: templates/firewall/index.html:56
+#: templates/firewall/index.html:57
 msgid "Services appear here once their feature is installed, and the rules follow when you change a service's port. Ports that containers publish (Compose) and VMs with their own address on the network aren't covered: their own settings decide who reaches them."
 msgstr "Seirbhísí le feiceáil anseo nuair a bhíonn a gcuid gné suiteáilte, agus na rialacha a leanúint nuair a athraíonn tú ar an gcalafort seirbhíse. Calafoirt a fhoilsíonn coimeádáin (Cuideachta) agus VMs lena seoladh féin ar an líonra nach bhfuil clúdaithe: a socruithe féin a chinneadh a shroicheann iad."
 
-#: templates/firewall/index.html:62
+#: templates/firewall/index.html:65
 msgid "Other ports"
 msgstr "Poirt eile"
 
-#: templates/firewall/index.html:67
+#: templates/firewall/index.html:70
 msgid "For programs ThothNAS doesn't know about, such as one you installed yourself."
 msgstr "I gcás cláir nach ThothNAS fhios faoi, mar shampla ceann suiteáilte tú féin."
 
-#: templates/firewall/index.html:71
+#: templates/firewall/index.html:74
 msgid "Refused recently"
 msgstr "Athleamh le déanaí"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "To port"
 msgstr "Chuig port"
 
-#: templates/firewall/index.html:74
+#: templates/firewall/index.html:77
 msgid "Network card"
 msgstr "Cárta líonra"
 
-#: templates/firewall/index.html:86
+#: templates/firewall/index.html:89
 msgid "Protocol"
 msgstr "Prótacal"
 
-#: templates/firewall/index.html:87
+#: templates/firewall/index.html:90
 msgid "Both"
 msgstr "An dá Theach"
 
-#: templates/firewall/index.html:102
+#: templates/firewall/index.html:105
 msgid "The rules (nftables)"
 msgstr "Na rialacha (nochtaí)"
 
@@ -13805,7 +13866,7 @@ msgstr "Tástáil"
 
 #: templates/iperf3/index.html:54 templates/kvm/index.html:982
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
-#: templates/settings/index.html:483
+#: templates/settings/index.html:483 templates/wireguard/index.html:91
 msgid "Download"
 msgstr "Íoslódáil"
 
@@ -14185,7 +14246,7 @@ msgstr "Líonra &amp; Taispeáin"
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:63
-#: templates/scripts/index.html:251 templates/sysbackup/index.html:45
+#: templates/scripts/index.html:240 templates/sysbackup/index.html:45
 msgid "Type"
 msgstr "Cineál"
 
@@ -14600,7 +14661,7 @@ msgstr "Forscríobh má tá sé ann"
 msgid "Add Backup Job"
 msgstr "Cuir Cúltaca an Phoist"
 
-#: templates/kvm/index.html:998 templates/scripts/index.html:315
+#: templates/kvm/index.html:998 templates/scripts/index.html:304
 msgid "Job Name *"
 msgstr "Ainm an Phoist *"
 
@@ -14844,7 +14905,7 @@ msgstr "Leibhéal"
 msgid "A new array can be used straight away while it syncs. Create a filesystem on it on the Filesystems page, or use it for LVM or encryption. Only disks and partitions with nothing on them are offered. A monthly check of every array is run by the system."
 msgstr "Is féidir le sraith nua a úsáid díreach ar shiúl agus syncs sé. Cruthaigh córas comhaid ar sé ar an leathanach Filesystems, nó é a úsáid le haghaidh LVM nó criptithe."
 
-#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:88
+#: templates/mergerfs/index.html:7 templates/mergerfs/index.html:89
 msgid "Add Pool"
 msgstr "Cuir linn leis"
 
@@ -14856,7 +14917,7 @@ msgstr "Linnte"
 msgid "Mount point"
 msgstr "Pointe gléasta"
 
-#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:112
+#: templates/mergerfs/index.html:22 templates/mergerfs/index.html:113
 msgid "Create policy"
 msgstr "Polasaí cruthaithe"
 
@@ -14907,6 +14968,10 @@ msgstr "ag am tosaithe"
 msgid "Unmount"
 msgstr "Dífheistigh"
 
+#: templates/mergerfs/index.html:62
+msgid "More…"
+msgstr "Tuilleadh…"
+
 #: templates/mergerfs/index.html:64
 msgid "Remove a folder…"
 msgstr "Bain fillteán…"
@@ -14919,120 +14984,120 @@ msgstr "Bain dúblaigh…"
 msgid "(in use)"
 msgstr "(in úsáid)"
 
-#: templates/mergerfs/index.html:76
+#: templates/mergerfs/index.html:77
 msgid "No pools yet. Add one to join the folders of several disks into one."
 msgstr "Níl aon linnte fós. Cuir ceann leis chun fillteáin roinnt dioscaí a chur le chéile in aon fhillteán amháin."
 
-#: templates/mergerfs/index.html:95 templates/users/index.html:280
+#: templates/mergerfs/index.html:96 templates/users/index.html:275
 msgid "media"
 msgstr "na meáin"
 
-#: templates/mergerfs/index.html:98
+#: templates/mergerfs/index.html:99
 msgid "Mount point *"
 msgstr "pointe Mount *"
 
-#: templates/mergerfs/index.html:100
+#: templates/mergerfs/index.html:101
 msgid "Where the joined folder appears. Share this folder, not the separate disks."
 msgstr "Nuair a chuma ar an fillteán ceangailte. Comhroinn an fillteán, ní na dioscaí ar leith."
 
-#: templates/mergerfs/index.html:107
+#: templates/mergerfs/index.html:108
 msgid "Folders *"
 msgstr "Fillteáin *"
 
-#: templates/mergerfs/index.html:109
+#: templates/mergerfs/index.html:110
 msgid "One folder per line. A pattern such as /srv/disk* takes every matching folder."
 msgstr "A patrún ar nós /srv/disk* Bíonn gach fillteán meaitseáil."
 
-#: templates/mergerfs/index.html:114
+#: templates/mergerfs/index.html:115
 #, python-format
 msgid "%(policy)s (%(name)s)"
 msgstr "%(policy)s (%(name)s)"
 
-#: templates/mergerfs/index.html:116
+#: templates/mergerfs/index.html:117
 msgid "Which disk new files go to. Percentage free random distribution (pfrd) fills the disks evenly."
 msgstr "Cén diosca comhaid nua dul go dtí. Céatadán dáileadh randamach saor in aisce (pfrd) Líonann na dioscaí go cothrom."
 
-#: templates/mergerfs/index.html:120
+#: templates/mergerfs/index.html:121
 msgid "Minimum free space"
 msgstr "Íosta spás saor in aisce"
 
-#: templates/mergerfs/index.html:124 templates/tempmon/index.html:88
+#: templates/mergerfs/index.html:125 templates/tempmon/index.html:88
 msgid "Unit"
 msgstr "Aonad an Aonaid"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Kilobytes"
 msgstr "Cilibheart"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Megabytes"
 msgstr "An t-eolas"
 
-#: templates/mergerfs/index.html:126
+#: templates/mergerfs/index.html:127
 msgid "Gigabytes"
 msgstr "Gigibheart"
 
-#: templates/mergerfs/index.html:130
+#: templates/mergerfs/index.html:131
 msgid "A disk with less free space than this gets no new files until every disk is that full."
 msgstr "A diosca le spás níos lú saor in aisce ná seo faigheann aon comhaid nua go dtí go bhfuil gach diosca go hiomlán."
 
-#: templates/mergerfs/index.html:134
+#: templates/mergerfs/index.html:135
 msgid "mergerfs mount options, separated by commas."
 msgstr "cumascfs mount roghanna, scartha ag commas."
 
-#: templates/mergerfs/index.html:137 templates/remotemount/index.html:93
+#: templates/mergerfs/index.html:138 templates/remotemount/index.html:93
 msgid "Mount at boot"
 msgstr "Feistigh ag an tosú"
 
-#: templates/mergerfs/index.html:138
+#: templates/mergerfs/index.html:139
 msgid "Mounts the pool now and every time the system starts, after its disks."
 msgstr "Mounts an linn snámha anois agus gach uair a thosaíonn an córas, tar éis a dioscaí."
 
-#: templates/mergerfs/index.html:152
+#: templates/mergerfs/index.html:153
 msgid "Remove a folder from"
 msgstr "Bain fillteán ó"
 
-#: templates/mergerfs/index.html:160
+#: templates/mergerfs/index.html:161
 msgid "The folder leaves the pool and its files are copied back into the pool, which spreads them over the other folders. Use this before taking a disk out."
 msgstr "Fágann an fillteán an linn snámha agus a chuid comhad a chóipeáil ar ais isteach sa linn snámha, a scaipeann iad thar na fillteáin eile. Bain úsáid as seo sula dtéann tú amach ar an diosca."
 
-#: templates/mergerfs/index.html:162
+#: templates/mergerfs/index.html:163
 msgid "Delete each file from the removed folder once it is copied"
 msgstr "Scrios gach comhad ón bhfillteán a bhaint nuair a tá sé chóipeáil"
 
-#: templates/mergerfs/index.html:166
+#: templates/mergerfs/index.html:167
 msgid "Remove and copy"
 msgstr "Bain agus cóip"
 
-#: templates/mergerfs/index.html:175
+#: templates/mergerfs/index.html:176
 msgid "Remove duplicates from"
 msgstr "Bain dúbailt ó"
 
-#: templates/mergerfs/index.html:180
+#: templates/mergerfs/index.html:181
 msgid "Finds files that exist on more than one disk of the pool and keeps one copy."
 msgstr "Comhaid a bhíonn ann ar níos mó ná diosca amháin den linn snámha agus coimeádann cóip amháin."
 
-#: templates/mergerfs/index.html:182
+#: templates/mergerfs/index.html:183
 msgid "Keep the copy that is"
 msgstr "Coinnigh an chóip go bhfuil"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Newest"
 msgstr "Is nuaí"
 
-#: templates/mergerfs/index.html:184
+#: templates/mergerfs/index.html:185
 msgid "Oldest"
 msgstr "Sean agus óg"
 
-#: templates/mergerfs/index.html:185
+#: templates/mergerfs/index.html:186
 msgid "Smallest"
 msgstr "Beagán níos lú"
 
-#: templates/mergerfs/index.html:186
+#: templates/mergerfs/index.html:187
 msgid "On the disk with the most free space"
 msgstr "Ar an diosca leis an spás is saor in aisce"
 
-#: templates/mergerfs/index.html:189
+#: templates/mergerfs/index.html:190
 msgid "Practice run: only list what would be removed"
 msgstr "Cleachtadh reáchtáil: ach liosta cad a bheadh a bhaint"
 
@@ -15359,8 +15424,8 @@ msgstr "Seoltaí"
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:217
-#: templates/wireguard/index.html:265
+#: templates/network/index.html:39 templates/wireguard/index.html:210
+#: templates/wireguard/index.html:258
 msgid "MTU"
 msgstr "MTU"
 
@@ -15416,7 +15481,7 @@ msgstr "Fearainn (roghnach)"
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:324
+#: templates/network/index.html:103 templates/wireguard/index.html:317
 msgid "DNS"
 msgstr "DNS"
 
@@ -15640,7 +15705,7 @@ msgstr "comhad glanphlean (/etc/netplan/10-thothnas.yaml )"
 msgid "NFS"
 msgstr "NFS"
 
-#: templates/nfs/index.html:14 templates/nfs/index.html:169
+#: templates/nfs/index.html:14 templates/nfs/index.html:161
 msgid "Add Export"
 msgstr "Cuir easpórtáil leis"
 
@@ -15657,7 +15722,7 @@ msgstr "Easpórtáil ghníomhach"
 msgid "Connected"
 msgstr "Ceangailte"
 
-#: templates/nfs/index.html:24 templates/nfs/index.html:126
+#: templates/nfs/index.html:24 templates/nfs/index.html:118
 msgid "Preview /etc/exports"
 msgstr "Réamhamhairc /etc/exports"
 
@@ -15677,101 +15742,101 @@ msgstr "cumasaithe"
 msgid "disabled"
 msgstr "díchumasaithe"
 
-#: templates/nfs/index.html:52 templates/scripts/index.html:123
+#: templates/nfs/index.html:52 templates/scripts/index.html:122
 msgid "Disabled"
 msgstr "Díchumasaithe"
 
-#: templates/nfs/index.html:88
+#: templates/nfs/index.html:80
 msgid "No clients yet, so this folder isn't shared. Click <strong>+ Client</strong> to choose who may connect."
 msgstr "Ní bheidh aon chliaint fós, mar sin nach bhfuil an fillteán roinnte. Cliceáil <strong> + Cliant </strong> a roghnú a d'fhéadfadh a nascadh."
 
-#: templates/nfs/index.html:94
+#: templates/nfs/index.html:86
 msgid "No NFS exports configured. Click <strong>Add Export</strong> to create one."
 msgstr "Uimh onnmhairithe NFS chumrú. Cliceáil <strong> Cuir Easpórtáil </strong> a chruthú amháin."
 
-#: templates/nfs/index.html:103
+#: templates/nfs/index.html:95
 msgid "Currently Active Exports (exportfs -v)"
 msgstr "Onnmhairí Gníomhacha Currently selected"
 
-#: templates/nfs/index.html:119
+#: templates/nfs/index.html:111
 #, python-format
 msgid "NFSv3 keeps no list of its clients, so for it only the addresses with a connection open are shown, and they can't be disconnected. A client you disconnect connects again by itself as long as the export allows it. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "Ní choinníonn NFSv3 liosta dá chliaint, mar sin ní thaispeántar dó ach na seoltaí a bhfuil nasc oscailte acu, agus ní féidir iad a dhícheangal. Nascann cliant a dhícheanglaíonn tú arís leis féin chomh fada is a cheadaíonn an t-easpórtáil é. Tá gach duine atá nasctha le haon seirbhís ar <a href=\"%(url)s\">Naisc</a>."
 
-#: templates/nfs/index.html:132
+#: templates/nfs/index.html:124
 msgid "ThothNAS writes only the lines between its BEGIN and END markers; the rest of the file is left as it is."
 msgstr "ThothNAS scríobhann ach na línte idir a BEGIN agus marcóirí END; an chuid eile den chomhad atá fágtha mar go bhfuil sé."
 
-#: templates/nfs/index.html:143 templates/processes/index.html:86
+#: templates/nfs/index.html:135 templates/processes/index.html:86
 msgid "Threads"
 msgstr "Snáitheanna"
 
-#: templates/nfs/index.html:145
+#: templates/nfs/index.html:137
 msgid "How many requests the server handles at once. 8 is plenty for a home network; raise it only when many computers use the shares heavily at the same time."
 msgstr "Cé mhéad iarratas a dhéanann an freastalaí ag an am céanna. 8 Is neart do líonra baile; é a ardú ach amháin nuair a úsáideann ríomhairí go leor na scaireanna go mór ag an am céanna."
 
-#: templates/nfs/index.html:148
+#: templates/nfs/index.html:140
 msgid "NFS versions"
 msgstr "NFS leaganacha"
 
-#: templates/nfs/index.html:155
+#: templates/nfs/index.html:147
 msgid "Computers connect with the newest version both sides have. Turn off version 3 if every computer can use version 4, which needs only one port through a firewall."
 msgstr "Ríomhairí nascadh leis an leagan is nua dá thaobh. Cas as leagan 3 más féidir le gach ríomhaire úsáid leagan 4, a riachtanais ach amháin port trí balla dóiteáin."
 
-#: templates/nfs/index.html:158
+#: templates/nfs/index.html:150
 msgid "Saving restarts the NFS server if these changed. Connected computers pause for a moment and then carry on."
 msgstr "Atosaíonn a shábháil ar an bhfreastalaí NFS má d'athraigh na."
 
-#: templates/nfs/index.html:175
+#: templates/nfs/index.html:167
 msgid "Export Path *"
 msgstr "* An t-eagrán is déanaí"
 
-#: templates/nfs/index.html:180
+#: templates/nfs/index.html:172
 msgid "Media share"
 msgstr "Comhroinnt meán"
 
-#: templates/nfs/index.html:200
+#: templates/nfs/index.html:192
 msgid "Import existing exports"
 msgstr "Allmhairí atá ann cheana féin a allmhairiú"
 
-#: templates/nfs/index.html:204
+#: templates/nfs/index.html:196
 msgid "These folders are shared in <code>/etc/exports</code> by something other than this page. Importing one moves it here, with the same clients and options, so you can change it on this page."
 msgstr "Tá na fillteáin roinnte i <code>/etc/exports</code> ag rud éigin eile seachas an leathanach seo. Iompórtáil bogann amháin sé anseo, leis na cliaint chéanna agus roghanna, ionas gur féidir leat é a athrú ar an leathanach seo."
 
-#: templates/nfs/index.html:218 templates/wireguard/index.html:77
-#: templates/wireguard/index.html:296
+#: templates/nfs/index.html:210 templates/wireguard/index.html:76
+#: templates/wireguard/index.html:289
 msgid "Add Client"
 msgstr "Cuir cliant leis"
 
-#: templates/nfs/index.html:225
+#: templates/nfs/index.html:217
 msgid "Host / Network *"
 msgstr "Óstáil / Líonra *"
 
-#: templates/nfs/index.html:227
+#: templates/nfs/index.html:219
 msgid "192.168.1.0/24  or  *.local  or  client.home"
 msgstr "192.168.1.0/24 nó *.áit nó cliant.home"
 
-#: templates/nfs/index.html:228
+#: templates/nfs/index.html:220
 msgid "An address, a network (<code>192.168.1.0/24</code>), a name (wildcards such as <code>*.lan</code> work), or <code>*</code> for everyone. <span id=\"client-host-many\">To add several with the same options, separate them with spaces.</span>"
 msgstr "Seoladh, líonra (<code>192.168.1.0/24</code>), ainm (cártaí cosúil le <code>*.lan</code> obair), nó <code>*</code> do gach duine. <span id=\"client-host-many\"> Chun roinnt leis na roghanna céanna, iad a scaradh le spásanna. </span>"
 
-#: templates/nfs/index.html:237
+#: templates/nfs/index.html:229
 msgid "Quick option presets:"
 msgstr "Réamhshocruithe rogha tapa:"
 
-#: templates/nfs/index.html:239
+#: templates/nfs/index.html:231
 msgid "Read-Write"
 msgstr "Léigh an Bhreise"
 
-#: templates/nfs/index.html:240
+#: templates/nfs/index.html:232
 msgid "Read-Only"
 msgstr "Léigh go hÁit"
 
-#: templates/nfs/index.html:241
+#: templates/nfs/index.html:233
 msgid "RW + no_root_squash"
 msgstr "RW + no_root_squash"
 
-#: templates/nfs/index.html:242
+#: templates/nfs/index.html:234
 msgid "RW Async"
 msgstr "RW Async"
 
@@ -15799,7 +15864,7 @@ msgstr "Tástáil go léir"
 msgid "Add channel"
 msgstr "Cuir cainéal"
 
-#: templates/notifications/index.html:36 templates/wireguard/index.html:123
+#: templates/notifications/index.html:36 templates/wireguard/index.html:116
 #: templates/zfs/index.html:86
 msgid "Sends"
 msgstr "Seolann"
@@ -16290,7 +16355,7 @@ msgstr "úsáid tírdhreach:"
 msgid "All users"
 msgstr "Gach úsáideoir"
 
-#: templates/processes/index.html:69
+#: templates/processes/index.html:69 templates/scripts/index.html:186
 msgid "View"
 msgstr "Féach ar an bpróifíl"
 
@@ -16335,8 +16400,8 @@ msgstr "Scríobh diosca"
 msgid "-20 runs first, 19 runs last"
 msgstr "-20 ritheann ar dtús, 19 ritheann deireanach"
 
-#: templates/processes/index.html:90 templates/scripts/index.html:172
-#: templates/scripts/index.html:226
+#: templates/processes/index.html:90 templates/scripts/index.html:165
+#: templates/scripts/index.html:215
 msgid "Started"
 msgstr "Tosaithe"
 
@@ -16408,7 +16473,7 @@ msgstr "Déanann an próiseas a chríochnú agus a dhúnadh go glan"
 
 #: templates/processes/index.html:138
 msgid "End"
-msgstr "Deireadh"
+msgstr "Críochnaigh"
 
 #: templates/processes/index.html:139
 msgid "Stops it at once, without letting it save or clean up"
@@ -16416,7 +16481,7 @@ msgstr "Stopann sé ag an am céanna, gan ligean dó a shábháil nó a ghlanadh
 
 #: templates/processes/index.html:140
 msgid "Force end"
-msgstr "Deireadh an Fhórsa"
+msgstr "Cuir deireadh leis le fórsa"
 
 #: templates/processes/index.html:143
 msgid "-20 runs first, 19 runs last; 0 is normal"
@@ -17408,11 +17473,11 @@ msgstr "Roghanna breise comhroinnte"
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:49
+#: templates/samba/index.html:149 templates/users/index.html:47
 msgid "Set password"
 msgstr "Socraigh do phasfhocal"
 
-#: templates/scripts/index.html:22 templates/scripts/index.html:240
+#: templates/scripts/index.html:22 templates/scripts/index.html:229
 msgid "New Script"
 msgstr "Script Nua"
 
@@ -17420,7 +17485,7 @@ msgstr "Script Nua"
 msgid "Run History"
 msgstr "Stair na rití"
 
-#: templates/scripts/index.html:31 templates/scripts/index.html:214
+#: templates/scripts/index.html:31 templates/scripts/index.html:203
 msgid "Command History"
 msgstr "Stair na gCeannas"
 
@@ -17444,222 +17509,222 @@ msgstr "systemctl status libvirtd --no-pager"
 msgid "Ctrl+Enter"
 msgstr "Ctrl + Aonán"
 
-#: templates/scripts/index.html:78
+#: templates/scripts/index.html:76
 msgid "Changes to this script"
 msgstr "Athruithe ar an script"
 
-#: templates/scripts/index.html:89
+#: templates/scripts/index.html:88
 msgid "No scripts"
 msgstr "Níl aon scripteanna"
 
-#: templates/scripts/index.html:107 templates/scripts/index.html:319
+#: templates/scripts/index.html:106 templates/scripts/index.html:308
 msgid "Runs"
 msgstr "Ritheann"
 
-#: templates/scripts/index.html:107
+#: templates/scripts/index.html:106
 msgid "As"
 msgstr "Mar"
 
-#: templates/scripts/index.html:115
+#: templates/scripts/index.html:114
 msgid "(script deleted)"
 msgstr "(scríbhinn a scriosadh)"
 
-#: templates/scripts/index.html:139
+#: templates/scripts/index.html:132
 msgid "No jobs"
 msgstr "Gan jabanna"
 
-#: templates/scripts/index.html:151
+#: templates/scripts/index.html:144
 msgid "Anacron tasks"
 msgstr "Anacron tascanna"
 
-#: templates/scripts/index.html:152
+#: templates/scripts/index.html:145
 msgid "Add task"
 msgstr "Cuir isteach tasc"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:391
+#: templates/scripts/index.html:148 templates/scripts/index.html:380
 msgid "Every"
 msgstr "Gach"
 
-#: templates/scripts/index.html:155
+#: templates/scripts/index.html:148
 msgid "Delay"
 msgstr "Moill"
 
-#: templates/scripts/index.html:155 templates/scripts/index.html:398
+#: templates/scripts/index.html:148 templates/scripts/index.html:387
 #: templates/tempmon/index.html:82
 msgid "Command"
 msgstr "Ordú"
 
-#: templates/scripts/index.html:158
+#: templates/scripts/index.html:151
 msgid "Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root."
 msgstr "Ritheann Anacron tasc uair amháin gach lá N, ag teacht suas tar éis an meaisín a bhí as, murab ionann agus post sceidealta go bhfuil caillte go simplí."
 
-#: templates/scripts/index.html:165
+#: templates/scripts/index.html:158
 msgid "Recent Run History"
 msgstr "Stair Rith le déanaí"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Duration"
 msgstr "Fad"
 
-#: templates/scripts/index.html:172
+#: templates/scripts/index.html:165
 msgid "Exit Code"
 msgstr "Cód scoir"
 
-#: templates/scripts/index.html:183
+#: templates/scripts/index.html:176
 msgid "Stopped"
 msgstr "Stoptha"
 
-#: templates/scripts/index.html:202
+#: templates/scripts/index.html:191
 msgid "No logs"
 msgstr "Gan logaí"
 
-#: templates/scripts/index.html:223
+#: templates/scripts/index.html:212
 #, python-format
 msgid "Commands from the Run a command box and scripts run with ▶: who ran them, when, and what they printed. The last %(history_keep)s are kept."
 msgstr "Orduithe ón Rith bosca ordú agus scripteanna reáchtáil le ○: a bhí ar siúl acu, nuair, agus cad a phriontáil siad. An %(history_keep)s deireanach a choinneáil."
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "By"
 msgstr "Ag"
 
-#: templates/scripts/index.html:226
+#: templates/scripts/index.html:215
 msgid "Ran"
 msgstr "Ritheadh"
 
-#: templates/scripts/index.html:226 templates/updates/index.html:345
+#: templates/scripts/index.html:215 templates/updates/index.html:345
 #: templates/updates/index.html:363
 msgid "Result"
 msgstr "Toradh"
 
-#: templates/scripts/index.html:253
+#: templates/scripts/index.html:242
 msgid "Bash (.sh)"
 msgstr "Bash (.sh)"
 
-#: templates/scripts/index.html:254
+#: templates/scripts/index.html:243
 msgid "Python (.py)"
 msgstr "Python (.py)"
 
-#: templates/scripts/index.html:255
+#: templates/scripts/index.html:244
 msgid "Perl (.pl)"
 msgstr "Perl (.pl)"
 
-#: templates/scripts/index.html:264
+#: templates/scripts/index.html:253
 msgid "Script Body"
 msgstr "Comhlacht na Scripte"
 
-#: templates/scripts/index.html:279
+#: templates/scripts/index.html:268
 msgid "Import scripts"
 msgstr "Scrioptúir Iompórtáil"
 
-#: templates/scripts/index.html:283
+#: templates/scripts/index.html:272
 msgid "Bring in scripts you already have. Each one becomes a script named after its file. <code>.sh</code>, <code>.py</code> and <code>.pl</code> files are recognized, and so are files without one of those endings that start with a <code>#!</code> line for bash, sh, Python or Perl."
 msgstr "Tagann gach duine script ainmnithe tar éis a comhad. <code>.sh</code>, <code>.py</code> agus <code>.pl</code> comhaid a aithnítear, agus mar sin tá comhaid gan ceann de na chríochnaigh a thosaíonn le líne <code>#!</code> do bash, sh, Python nó Perl."
 
-#: templates/scripts/index.html:285
+#: templates/scripts/index.html:274
 msgid "From this computer"
 msgstr "Ón an ríomhaire"
 
-#: templates/scripts/index.html:289
+#: templates/scripts/index.html:278
 msgid "Or from the NAS: a script, or a folder of them"
 msgstr "Nó ó na NAS: script, nó fillteán acu"
 
-#: templates/scripts/index.html:291
+#: templates/scripts/index.html:280
 msgid "/usr/local/bin"
 msgstr "/usr/local/bin"
 
-#: templates/scripts/index.html:292
+#: templates/scripts/index.html:281
 msgid "Choose a file"
 msgstr "Roghnaigh comhad"
 
-#: templates/scripts/index.html:293
+#: templates/scripts/index.html:282
 msgid "Choose a folder"
 msgstr "Roghnaigh fillteán"
 
-#: templates/scripts/index.html:295
+#: templates/scripts/index.html:284
 msgid "A folder brings in the scripts directly in it, not those in its subfolders."
 msgstr "Tugann fillteán sna scripteanna go díreach ann, ní iad siúd ina fhofhillteáin."
 
-#: templates/scripts/index.html:310
+#: templates/scripts/index.html:299
 msgid "Add Scheduled Job"
 msgstr "Cuir Sceidealta Post"
 
-#: templates/scripts/index.html:321
+#: templates/scripts/index.html:310
 msgid "A saved script"
 msgstr "script shábháil"
 
-#: templates/scripts/index.html:322
+#: templates/scripts/index.html:311
 msgid "A command"
 msgstr "A ordú"
 
-#: templates/scripts/index.html:327
+#: templates/scripts/index.html:316
 msgid "Script *"
 msgstr "Script *"
 
-#: templates/scripts/index.html:333
+#: templates/scripts/index.html:322
 msgid "Arguments"
 msgstr "Argóintí"
 
-#: templates/scripts/index.html:334
+#: templates/scripts/index.html:323
 msgid "arg1 arg2"
 msgstr "arg1 arg2"
 
-#: templates/scripts/index.html:338
+#: templates/scripts/index.html:327
 msgid "Command *"
 msgstr "Ordú *"
 
-#: templates/scripts/index.html:339
+#: templates/scripts/index.html:328
 msgid "find /srv/data/tmp -mtime +30 -delete"
 msgstr "find /srv/data/tmp -mtime +30 -delete"
 
-#: templates/scripts/index.html:340
+#: templates/scripts/index.html:329
 msgid "Run by bash, so pipes, &amp;&amp; and redirects work."
 msgstr "Rith ag bash, mar sin píopaí, &amp; &amp; agus atreoruithe obair."
 
-#: templates/scripts/index.html:343
+#: templates/scripts/index.html:332
 msgid "Run as"
 msgstr "Rith mar"
 
-#: templates/scripts/index.html:344
+#: templates/scripts/index.html:333
 msgid "root"
 msgstr "dath bláth: bándearg"
 
-#: templates/scripts/index.html:345
+#: templates/scripts/index.html:334
 msgid "The user account the job runs as. Leave empty for root."
 msgstr "Cuntas an t-úsáideoir ritheann an post mar. Fág folamh le haghaidh fréimhe."
 
-#: templates/scripts/index.html:349
+#: templates/scripts/index.html:338
 msgid "Cron Schedule"
 msgstr "Cron Sceideal an tSeanaid"
 
-#: templates/scripts/index.html:353
+#: templates/scripts/index.html:342
 msgid "Log retention (days)"
 msgstr "Logáil coinneáil (láta)"
 
-#: templates/scripts/index.html:386
+#: templates/scripts/index.html:375
 msgid "Anacron task"
 msgstr "Anacron tasc"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "N days"
 msgstr "N lá"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Month"
 msgstr "Míle Míosa"
 
-#: templates/scripts/index.html:393
+#: templates/scripts/index.html:382
 msgid "Year"
 msgstr "Bliain na Bliana"
 
-#: templates/scripts/index.html:394
+#: templates/scripts/index.html:383
 msgid "Days"
 msgstr "Laethanta"
 
-#: templates/scripts/index.html:396
+#: templates/scripts/index.html:385
 msgid "Delay after anacron starts (minutes)"
 msgstr "Moill tar éis anacron Tosaíonn (nóiméad)"
 
-#: templates/scripts/index.html:401
+#: templates/scripts/index.html:390
 msgid "Send the output as a notification"
 msgstr "Seol an t-aschur mar fhógra"
 
@@ -17887,7 +17952,7 @@ msgstr "<strong> Do chomhartha nua. </strong> Cóip sé anois: ní bheidh sé a 
 msgid "Send it in each request's <span class=\"font-mono\" translate=\"no\">Authorization</span> header, for example:"
 msgstr "Seol é i ngach iarratas ar <span class=\"font-mono\" translate=\"no\">Authorization</span> header, mar shampla:"
 
-#: templates/settings/index.html:251 templates/users/index.html:129
+#: templates/settings/index.html:251 templates/users/index.html:124
 msgid "May"
 msgstr "Féadfaidh"
 
@@ -19093,7 +19158,7 @@ msgstr "Nuashonruithe ar fáil"
 msgid "Held"
 msgstr "Coinnithe siar"
 
-#: templates/updates/index.html:18 templates/wireguard/index.html:218
+#: templates/updates/index.html:18 templates/wireguard/index.html:211
 #: templates/zfs/index.html:147
 msgid "Automatic"
 msgstr "Uathoibríoch"
@@ -19510,8 +19575,9 @@ msgstr "Úsáideoirí &amp; Grúpaí"
 msgid "Show system accounts"
 msgstr "Taispeáin cuntais chórais"
 
-#: templates/users/index.html:14 templates/users/index.html:53
-#: templates/users/index.html:129 templates/users/index.html:143
+#: templates/users/index.html:14 templates/users/index.html:50
+#: templates/users/index.html:59 templates/users/index.html:124
+#: templates/users/index.html:138
 msgid "Groups"
 msgstr "Grúpaí"
 
@@ -19519,7 +19585,7 @@ msgstr "Grúpaí"
 msgid "System Users"
 msgstr "Úsáideoirí Córas"
 
-#: templates/users/index.html:24 templates/users/index.html:159
+#: templates/users/index.html:24 templates/users/index.html:154
 msgid "Add User"
 msgstr "Cuir úsáideoir leis"
 
@@ -19527,7 +19593,7 @@ msgstr "Cuir úsáideoir leis"
 msgid "UID"
 msgstr "UID"
 
-#: templates/users/index.html:30 templates/users/index.html:170
+#: templates/users/index.html:30 templates/users/index.html:165
 msgid "Full Name"
 msgstr "Ainm iomlán"
 
@@ -19535,7 +19601,7 @@ msgstr "Ainm iomlán"
 msgid "Primary Group"
 msgstr "Príomhghrúpa"
 
-#: templates/users/index.html:31 templates/users/index.html:176
+#: templates/users/index.html:31 templates/users/index.html:171
 msgid "Shell"
 msgstr "Blaosc"
 
@@ -19543,151 +19609,151 @@ msgstr "Blaosc"
 msgid "Active"
 msgstr "Gníomhach"
 
-#: templates/users/index.html:57 templates/zfs/index.html:310
+#: templates/users/index.html:51 templates/zfs/index.html:310
 msgid "Lock"
 msgstr "Glasáil"
 
-#: templates/users/index.html:67
+#: templates/users/index.html:64
 msgid "No users"
 msgstr "Gan aon úsáideoir"
 
-#: templates/users/index.html:79
+#: templates/users/index.html:76
 msgid "System Groups"
 msgstr "Grúpaí Córas"
 
-#: templates/users/index.html:81 templates/users/index.html:274
+#: templates/users/index.html:78 templates/users/index.html:269
 msgid "Add Group"
 msgstr "An Grúpa Glas"
 
-#: templates/users/index.html:86
+#: templates/users/index.html:83
 msgid "GID"
 msgstr "GID"
 
-#: templates/users/index.html:86 templates/users/index.html:129
+#: templates/users/index.html:83 templates/users/index.html:124
 msgid "Members"
 msgstr "Baill"
 
-#: templates/users/index.html:109
+#: templates/users/index.html:104
 msgid "No groups"
 msgstr "Gan aon ghrúpa"
 
-#: templates/users/index.html:122
+#: templates/users/index.html:117
 msgid "Add Role"
 msgstr "Cuir ról leis"
 
-#: templates/users/index.html:125
+#: templates/users/index.html:120
 msgid "A role lets the members of a group see or use some sections without being administrators. <strong>View</strong> shows a page, <strong>operate</strong> runs what's set up there (such as starting a backup) and <strong>manage</strong> changes it. Sections that could change the whole system stay with administrators (the <span class=\"font-mono\" id=\"roles-admin-group\"></span> group). Members also need to be allowed to sign in (Settings › Server)."
 msgstr "Ligeann ról do chomhaltaí grúpa roinnt rannóga a fheiceáil nó a úsáid gan riarthóirí a bheith. <strong>Féach ar an bpróifíl</strong> Léiríonn leathanach, <strong>oibriú</strong> Ritheann cad atá ar bun ann (ar nós ag tosú cúltaca) agus <strong>bainistíocht bainistíocht bainistíocht</strong> athruithe air. Ailt a d'fhéadfadh athrú ar an gcóras iomlán fanacht le riarthóirí (an <span class=\"font-mono\" id=\"roles-admin-group\"></span> grúpa). Ní mór do na Feisirí a bheith in ann a shíniú i (Socruithe › Server)."
 
-#: templates/users/index.html:129 templates/users/index.html:138
+#: templates/users/index.html:124 templates/users/index.html:133
 msgid "Role"
 msgstr "Ról"
 
-#: templates/users/index.html:143
+#: templates/users/index.html:138
 msgid "backup-ops"
 msgstr "cúltaca de réir"
 
-#: templates/users/index.html:167
+#: templates/users/index.html:162
 msgid "john"
 msgstr "sean"
 
-#: templates/users/index.html:171
+#: templates/users/index.html:166
 msgid "John Smith"
 msgstr "John Smith"
 
-#: templates/users/index.html:178
+#: templates/users/index.html:173
 msgid "/bin/bash"
 msgstr "/bin/bash"
 
-#: templates/users/index.html:179
+#: templates/users/index.html:174
 msgid "/bin/sh"
 msgstr "/bin/sh"
 
-#: templates/users/index.html:180
+#: templates/users/index.html:175
 msgid "/usr/bin/zsh"
 msgstr "/usr/bin/zsh"
 
-#: templates/users/index.html:181
+#: templates/users/index.html:176
 msgid "/usr/bin/fish"
 msgstr "/usr/bin/fish"
 
-#: templates/users/index.html:182
+#: templates/users/index.html:177
 msgid "/sbin/nologin"
 msgstr "/sbin/nologin"
 
-#: templates/users/index.html:186
+#: templates/users/index.html:181
 msgid "Home Directory"
 msgstr "Baile Eolaire"
 
-#: templates/users/index.html:187
+#: templates/users/index.html:182
 msgid "/home/john"
 msgstr "/home/john"
 
-#: templates/users/index.html:193
+#: templates/users/index.html:188
 msgid "Leave blank to set later"
 msgstr "Fág bán a shocrú níos déanaí"
 
-#: templates/users/index.html:194
+#: templates/users/index.html:189
 msgid "Minimum 8 characters."
 msgstr "Íosta 8 carachtair."
 
-#: templates/users/index.html:197
+#: templates/users/index.html:192
 msgid "Additional Groups"
 msgstr "Grúpaí breise"
 
-#: templates/users/index.html:199
+#: templates/users/index.html:194
 msgid "Leave empty for a normal account. The thothnas group makes the user a ThothNAS administrator, and sudo lets them run anything as root."
 msgstr "Fág folamh le haghaidh cuntas gnáth. Déanann an grúpa thothnas an t-úsáideoir a riarthóir ThothNAS, agus sudo ligeann dóibh a reáchtáil rud ar bith mar fhréamh."
 
-#: templates/users/index.html:213
+#: templates/users/index.html:208
 msgid "Set Password –"
 msgstr "Pasfhocal Socraigh –"
 
-#: templates/users/index.html:218
+#: templates/users/index.html:213
 msgid "New Password *"
 msgstr "Pasfhocal Nua *"
 
-#: templates/users/index.html:222
+#: templates/users/index.html:217
 msgid "Confirm Password *"
 msgstr "Pasfhocal Dearbhaithe *"
 
-#: templates/users/index.html:228
+#: templates/users/index.html:223
 msgid "Set Password"
 msgstr "Socraigh Pasfhocal"
 
-#: templates/users/index.html:237
+#: templates/users/index.html:232
 msgid "Delete user <span id=\"du-username\"></span>?"
 msgstr "An t-úsáideoir <span id=\"du-username\"></span> a scriosadh?"
 
-#: templates/users/index.html:241
+#: templates/users/index.html:236
 msgid "The account can't sign in any more, and its Samba password and API tokens go too."
 msgstr "Ní féidir leis an gcuntas a shíniú in aon níos mó, agus a phasfhocal Samba agus comharthaí API dul freisin."
 
-#: templates/users/index.html:243
+#: templates/users/index.html:238
 msgid "Also delete the home folder <span class=\"font-mono text-sm\" id=\"du-home\"></span> and everything in it"
 msgstr "Chomh maith leis sin a scriosadh an fillteán baile <span class=\"font-mono text-sm\" id=\"du-home\"> </span> agus gach rud ann"
 
-#: templates/users/index.html:244
+#: templates/users/index.html:239
 msgid "Left unticked, the folder and its files stay where they are."
 msgstr "Clé unticked, an fillteán agus a chuid comhad fanacht nuair a bhíonn siad."
 
-#: templates/users/index.html:257
+#: templates/users/index.html:252
 msgid "Groups –"
 msgstr "Grúpaí –"
 
-#: templates/users/index.html:263
+#: templates/users/index.html:258
 msgid "group name"
 msgstr "ainm grúpa"
 
-#: templates/users/index.html:279
+#: templates/users/index.html:274
 msgid "Group Name *"
 msgstr "Ainm an Ghrúpa *"
 
-#: templates/users/index.html:283
+#: templates/users/index.html:278
 msgid "GID (optional)"
 msgstr "GID (roghnach)"
 
-#: templates/wireguard/index.html:7 templates/wireguard/index.html:235
+#: templates/wireguard/index.html:7 templates/wireguard/index.html:228
 msgid "Add Tunnel"
 msgstr "Cuir tollán leis"
 
@@ -19699,7 +19765,7 @@ msgstr "Tolláin"
 msgid "WireGuard Tunnels (Server)"
 msgstr "Tolláin WireGuard (Server)"
 
-#: templates/wireguard/index.html:26 templates/wireguard/index.html:82
+#: templates/wireguard/index.html:26 templates/wireguard/index.html:81
 msgid "Public Key"
 msgstr "Eochair phoiblí"
 
@@ -19707,208 +19773,208 @@ msgstr "Eochair phoiblí"
 msgid "Checking…"
 msgstr "Á sheiceáil…"
 
-#: templates/wireguard/index.html:46
+#: templates/wireguard/index.html:44
 msgid "Write config & reload"
 msgstr "Write config & reload"
 
-#: templates/wireguard/index.html:49
+#: templates/wireguard/index.html:47
 msgid "View config"
 msgstr "Féach ar an gcoigríoch"
 
-#: templates/wireguard/index.html:58
+#: templates/wireguard/index.html:57
 msgid "No tunnels configured"
 msgstr "Uimh tolláin chumraithe"
 
-#: templates/wireguard/index.html:70
+#: templates/wireguard/index.html:69
 msgid "Client Configurations"
 msgstr "Cliant Cumraíocht"
 
-#: templates/wireguard/index.html:73
+#: templates/wireguard/index.html:72
 msgid "All Tunnels"
 msgstr "Gach tollán"
 
-#: templates/wireguard/index.html:82
+#: templates/wireguard/index.html:81
 msgid "Tunnel"
 msgstr "Tollán"
 
-#: templates/wireguard/index.html:92
+#: templates/wireguard/index.html:91
 msgid "Download config"
 msgstr "Íoslódáil an gcoigríoch"
 
-#: templates/wireguard/index.html:95 templates/wireguard/index.html:371
+#: templates/wireguard/index.html:92 templates/wireguard/index.html:364
 msgid "QR Code"
 msgstr "Cód QR"
 
-#: templates/wireguard/index.html:104
+#: templates/wireguard/index.html:97
 msgid "No clients configured"
 msgstr "Uimh cliaint chumrú"
 
-#: templates/wireguard/index.html:116
+#: templates/wireguard/index.html:109
 msgid "Connections to Other WireGuard Servers"
 msgstr "Naisc le Freastalaithe WireGuard eile"
 
-#: templates/wireguard/index.html:118 templates/wireguard/index.html:137
+#: templates/wireguard/index.html:111 templates/wireguard/index.html:130
 msgid "Add Connection"
 msgstr "Cuir nasc leis"
 
-#: templates/wireguard/index.html:120
+#: templates/wireguard/index.html:113
 msgid "Here the NAS connects out to a WireGuard server somewhere else: a VPN provider, or a friend's or office network. Tunnels and Clients above are the other way round, for devices that connect in."
 msgstr "Anseo nascann an NAS amach le freastalaí WireGuard áit éigin eile: soláthraí VPN, nó líonra cara nó oifig. Tá Tollán agus Cliaint thuas an babhta ar bhealach eile, le haghaidh feistí a nascadh i."
 
-#: templates/wireguard/index.html:142
+#: templates/wireguard/index.html:135
 msgid "WireGuard file from the server or VPN provider"
 msgstr "WireGuard comhad ón bhfreastalaí nó soláthraí VPN"
 
-#: templates/wireguard/index.html:144
+#: templates/wireguard/index.html:137
 msgid "Paste the .conf file here, or pick it below. You can also fill in the fields by hand."
 msgstr "Greamaigh an .conf comhad anseo, nó roghnaigh sé thíos. Is féidir leat a líonadh freisin i réimsí de láimh."
 
-#: templates/wireguard/index.html:147
+#: templates/wireguard/index.html:140
 msgid "Fill in from file"
 msgstr "Líon isteach ó chomhad"
 
-#: templates/wireguard/index.html:157 templates/wireguard/index.html:245
+#: templates/wireguard/index.html:150 templates/wireguard/index.html:238
 msgid "Interface *"
 msgstr "Comhéadan *"
 
-#: templates/wireguard/index.html:162
+#: templates/wireguard/index.html:155
 msgid "What goes through the tunnel"
 msgstr "Cad a théann tríd an tollán"
 
-#: templates/wireguard/index.html:164
+#: templates/wireguard/index.html:157
 msgid "Only the networks on the other side (reach another site, an offsite backup, a friend's NAS)"
 msgstr "Ach na líonraí ar an taobh eile (a fhor-rochtana suíomh eile, cúltaca lasmuigh, cara NAS)"
 
-#: templates/wireguard/index.html:166
+#: templates/wireguard/index.html:159
 msgid "All internet traffic from the NAS and its containers (VPN provider)"
 msgstr "Gach trácht idirlín ó na NAS agus a choimeádáin (soláthraí VPN)"
 
-#: templates/wireguard/index.html:169
+#: templates/wireguard/index.html:162
 msgid "Networks on the other side *"
 msgstr "Líonraí ar an taobh eile *"
 
-#: templates/wireguard/index.html:171
+#: templates/wireguard/index.html:164
 msgid "They must not overlap your own home network."
 msgstr "Ní mór dóibh forluí do líonra baile féin."
 
-#: templates/wireguard/index.html:174
+#: templates/wireguard/index.html:167
 msgid "Your home network, this web page and devices connecting in through the Tunnels tab keep working. So do port forwards from your router."
 msgstr "Do líonra baile, an leathanach gréasáin agus feistí nascadh tríd an tab Tolláin a choinneáil ag obair."
 
-#: templates/wireguard/index.html:176
+#: templates/wireguard/index.html:169
 msgid "Kill switch"
 msgstr "Kill switch"
 
-#: templates/wireguard/index.html:177
+#: templates/wireguard/index.html:170
 msgid "While the tunnel is down, the NAS and its containers can't reach the internet at all, only the home network. Stays on when you press Disconnect; turn the connection off to lift it."
 msgstr "Cé go bhfuil an tollán síos, ní féidir leis an NAS agus a choimeádáin teacht ar an idirlíon ar chor ar bith, ach an líonra baile. Seasann ar nuair a phreas tú Dícheangal; cas an nasc amach a ardaitheoir é."
 
-#: templates/wireguard/index.html:181
+#: templates/wireguard/index.html:174
 msgid "Server address *"
 msgstr "Seoladh Freastalaí *"
 
-#: templates/wireguard/index.html:185
+#: templates/wireguard/index.html:178
 msgid "Server's public key *"
 msgstr "Freastalaí eochair phoiblí *"
 
-#: templates/wireguard/index.html:191
+#: templates/wireguard/index.html:184
 msgid "Tunnel address of this NAS *"
 msgstr "Seoladh tolláin seo NAS *"
 
-#: templates/wireguard/index.html:195
+#: templates/wireguard/index.html:188
 msgid "DNS servers"
 msgstr "Freastalaithe DNS"
 
-#: templates/wireguard/index.html:196
+#: templates/wireguard/index.html:189
 msgid "Leave empty to keep your usual ones"
 msgstr "Fág folamh a choinneáil do na cinn is gnách"
 
-#: templates/wireguard/index.html:200 templates/wireguard/index.html:280
-#: templates/wireguard/index.html:337
+#: templates/wireguard/index.html:193 templates/wireguard/index.html:273
+#: templates/wireguard/index.html:330
 msgid "Private key"
 msgstr "eochair phríobháideach"
 
-#: templates/wireguard/index.html:202
+#: templates/wireguard/index.html:195
 msgid "Leave empty to make a new key pair; you'll then get the public key to give the server's admin."
 msgstr "Fág folamh a dhéanamh le péire eochair nua; beidh tú ansin a fháil ar an eochair phoiblí a thabhairt ar an bhfreastalaí admin."
 
-#: templates/wireguard/index.html:205
+#: templates/wireguard/index.html:198
 msgid "More settings"
 msgstr "Tuilleadh roghanna..."
 
-#: templates/wireguard/index.html:208 templates/wireguard/index.html:341
+#: templates/wireguard/index.html:201 templates/wireguard/index.html:334
 msgid "Preshared key"
 msgstr "eochair réamhroinnte"
 
-#: templates/wireguard/index.html:212
+#: templates/wireguard/index.html:205
 msgid "Keepalive (seconds, 0 for off)"
 msgstr "Choimeádach (dara, 0 le haghaidh as)"
 
-#: templates/wireguard/index.html:222
+#: templates/wireguard/index.html:215
 msgid "On (connect at startup)"
 msgstr "Ar (nasc ag an tús)"
 
-#: templates/wireguard/index.html:242
+#: templates/wireguard/index.html:235
 msgid "home-vpn"
 msgstr "baile-vpn"
 
-#: templates/wireguard/index.html:251
+#: templates/wireguard/index.html:244
 msgid "Server Address (CIDR) *"
 msgstr "Seoladh Freastalaí (CIDR) *"
 
-#: templates/wireguard/index.html:255
+#: templates/wireguard/index.html:248
 msgid "Listen Port"
 msgstr "Port éisteachta"
 
-#: templates/wireguard/index.html:261
+#: templates/wireguard/index.html:254
 msgid "DNS for clients"
 msgstr "DNS do chliaint"
 
-#: templates/wireguard/index.html:270
+#: templates/wireguard/index.html:263
 msgid "PostUp"
 msgstr "PostUp"
 
-#: templates/wireguard/index.html:275
+#: templates/wireguard/index.html:268
 msgid "PostDown"
 msgstr "PostDown"
 
-#: templates/wireguard/index.html:282
+#: templates/wireguard/index.html:275
 msgid "Leave empty to make a new key pair. To move a tunnel from another server, paste its private key so the devices that already connect to it keep working."
 msgstr "Chun tollán a bhogadh ó fhreastalaí eile, greamaigh a eochair phríobháideach mar sin na feistí a nascann sé cheana féin a choinneáil ag obair."
 
-#: templates/wireguard/index.html:302
+#: templates/wireguard/index.html:295
 msgid "Client Name *"
 msgstr "Ainm an Chliant *"
 
-#: templates/wireguard/index.html:303
+#: templates/wireguard/index.html:296
 msgid "phone"
 msgstr "fón"
 
-#: templates/wireguard/index.html:306
+#: templates/wireguard/index.html:299
 msgid "Tunnel *"
 msgstr "Tollán *"
 
-#: templates/wireguard/index.html:314
+#: templates/wireguard/index.html:307
 msgid "Client Address *"
 msgstr "Seoladh Cliant *"
 
-#: templates/wireguard/index.html:318
+#: templates/wireguard/index.html:311
 msgid "Endpoint (host:port)"
 msgstr "Endpoint (óstach: port)"
 
-#: templates/wireguard/index.html:328
+#: templates/wireguard/index.html:321
 msgid "Allowed IPs"
 msgstr "IPs Ceadaithe"
 
-#: templates/wireguard/index.html:333
+#: templates/wireguard/index.html:326
 msgid "Keys from another server"
 msgstr "Keys from eile freastalaí"
 
-#: templates/wireguard/index.html:334
+#: templates/wireguard/index.html:327
 msgid "Leave these empty to make new keys. To move a client from another server without setting up the device again, paste the keys from its old config file."
 msgstr "Chun bogadh ó fhreastalaí eile gan a chur ar bun ar an gléas arís, greamaigh na heochracha as a comhad a choigríoch d'aois."
 
-#: templates/wireguard/index.html:358
+#: templates/wireguard/index.html:351
 msgid "Config"
 msgstr "Cumraíocht"
 
