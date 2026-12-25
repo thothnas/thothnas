@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: 日本語\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:474
+#: app.py:476
 msgid "action must be reboot or poweroff"
 msgstr "操作は reboot か poweroff のどちらかです"
 
-#: app.py:476
+#: app.py:478
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "このシステムはここから再起動できません（systemd がありません）"
 
-#: app.py:480
+#: app.py:482
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "再起動またはシャットダウンの前に、すでに更新をインストール中です"
 
@@ -414,7 +414,7 @@ msgstr "遅延は 0〜1440 分です"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:256 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -890,7 +890,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "詳細は path=/admin のように 1 行ずつ、255 文字以内で入力してください"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:221 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "コメントは 1 行です"
@@ -2342,7 +2342,7 @@ msgstr "DynHost ユーザー名"
 #: templates/network/index.html:271 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
-#: templates/samba/index.html:145 templates/settings/index.html:161
+#: templates/samba/index.html:149 templates/settings/index.html:161
 #: templates/systems/index.html:48 templates/users/index.html:189
 msgid "Password"
 msgstr "パスワード"
@@ -2566,7 +2566,7 @@ msgstr "テストするフォルダーかディスクを選んでください"
 msgid "that path can't be tested"
 msgstr "そのパスはテストできません"
 
-#: modules/disks.py:220
+#: modules/disks.py:220 modules/idlepower.py:295
 msgid "Send a JSON object"
 msgstr "JSON オブジェクトを送信してください"
 
@@ -3379,6 +3379,82 @@ msgstr "ユーザーガイド"
 #, python-format
 msgid "the guide has no section %(name)s"
 msgstr "ガイドに %(name)s という節はありません"
+
+#: modules/idlepower.py:46
+msgid "a task is running in ThothNAS"
+msgstr "ThothNAS でタスクが実行中です"
+
+#: modules/idlepower.py:47
+msgid "a RAID array is being checked or rebuilt"
+msgstr "RAID アレイを確認または再構築しています"
+
+#: modules/idlepower.py:48
+msgid "someone is logged in over SSH or at the console"
+msgstr "SSH またはコンソールでログインしている人がいます"
+
+#: modules/idlepower.py:49
+msgid "a terminal is open in ThothNAS"
+msgstr "ThothNAS でターミナルが開いています"
+
+#: modules/idlepower.py:50
+msgid "someone is using ThothNAS's pages"
+msgstr "ThothNAS のページを使っている人がいます"
+
+#: modules/idlepower.py:51
+msgid "not measured yet"
+msgstr "まだ測定していません"
+
+#: modules/idlepower.py:52
+msgid "there is network traffic"
+msgstr "ネットワークの通信があります"
+
+#: modules/idlepower.py:53
+msgid "the processor is busy"
+msgstr "プロセッサーが使用中です"
+
+#: modules/idlepower.py:54
+msgid "the disks are busy"
+msgstr "ディスクが使用中です"
+
+#: modules/idlepower.py:151
+#, python-format
+msgid "%(host)s is on"
+msgstr "%(host)s の電源が入っています"
+
+#: modules/idlepower.py:253 modules/powersched.py:211
+msgid "choose turn off or sleep"
+msgstr "オフかスリープを選んでください"
+
+#: modules/idlepower.py:261
+#, python-format
+msgid "enter %(low)s to %(high)s quiet minutes"
+msgstr "静かな時間を %(low)s～%(high)s 分で入力してください"
+
+#: modules/idlepower.py:262
+msgid "the limits are whole numbers; 0 leaves one out"
+msgstr "上限は整数です。0 にするとその上限を使いません"
+
+#: modules/idlepower.py:264
+msgid "enter times as HH:MM, such as 22:00"
+msgstr "時刻は 22:00 のように HH:MM で入力してください"
+
+#: modules/idlepower.py:266
+msgid "enter both times, or leave both empty for the whole day"
+msgstr "両方の時刻を入力するか、終日の場合は両方とも空にしてください"
+
+#: modules/idlepower.py:271
+#, python-format
+msgid "%(host)s is not a machine's name or address"
+msgstr "%(host)s はマシンの名前でもアドレスでもありません"
+
+#: modules/idlepower.py:273
+#, python-format
+msgid "list at most %(n)s machines"
+msgstr "指定できるマシンは %(n)s 台までです"
+
+#: modules/idlepower.py:276 modules/powersched.py:258
+msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
+msgstr "このマシンの時計にはウェイクアラームがないため、自分で電源を入れられません。オンにする時刻を空欄にするか、スリープを使って別の方法で起こしてください"
 
 #: modules/iperf3.py:32
 msgid "the iperf3 server is running; turn it off first"
@@ -5710,7 +5786,7 @@ msgstr "送信元アドレス（空欄ならユーザー名）"
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
 #: templates/minidlna/index.html:8 templates/nfs/index.html:131
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
-#: templates/s3/index.html:8 templates/samba/index.html:60
+#: templates/s3/index.html:8 templates/samba/index.html:62
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
 #: templates/tftp/index.html:7 templates/wireguard/index.html:113
@@ -6050,51 +6126,43 @@ msgstr "表示されたサイズから選んでください"
 msgid "select at least one package"
 msgstr "パッケージを 1 つ以上選んでください"
 
-#: modules/powersched.py:35 templates/settings/index.html:213
+#: modules/powersched.py:37 templates/settings/index.html:213
 msgid "Turn off"
 msgstr "オフにする"
 
-#: modules/powersched.py:35
+#: modules/powersched.py:37
 msgid "Sleep (suspend)"
 msgstr "スリープ（サスペンド）"
 
-#: modules/powersched.py:204
+#: modules/powersched.py:209
 msgid "the waiting time is a number of minutes"
 msgstr "待ち時間は分数で指定してください"
 
-#: modules/powersched.py:206
-msgid "choose turn off or sleep"
-msgstr "オフかスリープを選んでください"
-
-#: modules/powersched.py:208
+#: modules/powersched.py:213
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "オフにする時刻を 23:30 のように HH:MM で入力してください"
 
-#: modules/powersched.py:210
+#: modules/powersched.py:215
 msgid "choose the days to turn off on"
 msgstr "オフにする曜日を選んでください"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:218
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "オンにする時刻を 07:00 のように HH:MM で入力してください"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:220
 msgid "choose the days to turn on on"
 msgstr "オンにする曜日を選んでください"
 
-#: modules/powersched.py:219
+#: modules/powersched.py:224
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "NAS が使用中のときに待つのは最大 480 分です"
 
-#: modules/powersched.py:253
-msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
-msgstr "このマシンの時計にはウェイクアラームがないため、自分で電源を入れられません。オンにする時刻を空欄にするか、スリープを使って別の方法で起こしてください"
-
-#: modules/powersched.py:282
+#: modules/powersched.py:287
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "オフかスリープと、3〜60 分を選んでください"
 
-#: modules/powersched.py:284
+#: modules/powersched.py:289
 msgid "this machine's clock has no wake alarm"
 msgstr "このマシンの時計にはウェイクアラームがありません"
 
@@ -7691,7 +7759,7 @@ msgstr "5 分"
 msgid "10 minutes"
 msgstr "10 分"
 
-#: modules/spindown.py:36 templates/powersched/index.html:43
+#: modules/spindown.py:36 templates/powersched/index.html:74
 msgid "15 minutes"
 msgstr "15 分"
 
@@ -7703,7 +7771,7 @@ msgstr "20 分"
 msgid "30 minutes"
 msgstr "30 分"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 #: templates/tempmon/index.html:48
 msgid "1 hour"
 msgstr "1 時間"
@@ -7712,7 +7780,7 @@ msgstr "1 時間"
 msgid "1½ hours"
 msgstr "1 時間半"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 msgid "2 hours"
 msgstr "2 時間"
 
@@ -7720,7 +7788,7 @@ msgstr "2 時間"
 msgid "3 hours"
 msgstr "3 時間"
 
-#: modules/spindown.py:38 templates/powersched/index.html:44
+#: modules/spindown.py:38 templates/powersched/index.html:75
 msgid "4 hours"
 msgstr "4 時間"
 
@@ -8978,7 +9046,7 @@ msgstr "対象"
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
 #: templates/connections/index.html:17 templates/firewall/index.html:77
 #: templates/nfs/index.html:107 templates/rsync/index.html:28
-#: templates/samba/index.html:52 templates/zfs/index.html:247
+#: templates/samba/index.html:54 templates/zfs/index.html:247
 msgid "From"
 msgstr "発行元"
 
@@ -9134,30 +9202,30 @@ msgstr "自動で更新する"
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
 #: templates/nvmet/index.html:59 templates/nvmet/index.html:78
-#: templates/powersched/index.html:51 templates/proxy/index.html:37
-#: templates/proxy/index.html:102 templates/restic/index.html:101
-#: templates/restic/index.html:124 templates/restic/index.html:203
-#: templates/restic/index.html:270 templates/rsnapshot/index.html:42
-#: templates/rsnapshot/index.html:85 templates/rsync/index.html:52
-#: templates/rsync/index.html:136 templates/rsync/index.html:179
-#: templates/rsync/index.html:196 templates/s3/index.html:18
-#: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:258
-#: templates/scripts/index.html:356 templates/scripts/index.html:395
-#: templates/settings/index.html:325 templates/settings/index.html:505
-#: templates/sftp/index.html:21 templates/snapraid/index.html:84
-#: templates/snapraid/index.html:141 templates/snapraid/index.html:272
-#: templates/ssh/index.html:32 templates/sysbackup/index.html:63
-#: templates/sysbackup/index.html:116 templates/systems/index.html:76
-#: templates/tempmon/index.html:102 templates/terminal/index.html:175
-#: templates/tftp/index.html:25 templates/tgt/index.html:58
-#: templates/tgt/index.html:100 templates/updates/index.html:243
-#: templates/updates/index.html:325 templates/updates/index.html:343
-#: templates/usbbackup/index.html:68 templates/users/index.html:147
-#: templates/users/index.html:202 templates/wireguard/index.html:216
-#: templates/wireguard/index.html:277 templates/wireguard/index.html:339
-#: templates/writecache/index.html:52 templates/zfs/index.html:109
-#: templates/zfs/index.html:407
+#: templates/powersched/index.html:55 templates/powersched/index.html:82
+#: templates/proxy/index.html:37 templates/proxy/index.html:102
+#: templates/restic/index.html:101 templates/restic/index.html:124
+#: templates/restic/index.html:203 templates/restic/index.html:270
+#: templates/rsnapshot/index.html:42 templates/rsnapshot/index.html:85
+#: templates/rsync/index.html:52 templates/rsync/index.html:136
+#: templates/rsync/index.html:179 templates/rsync/index.html:196
+#: templates/s3/index.html:18 templates/s3/index.html:70
+#: templates/samba/index.html:95 templates/samba/index.html:137
+#: templates/scripts/index.html:258 templates/scripts/index.html:356
+#: templates/scripts/index.html:395 templates/settings/index.html:325
+#: templates/settings/index.html:505 templates/sftp/index.html:21
+#: templates/snapraid/index.html:84 templates/snapraid/index.html:141
+#: templates/snapraid/index.html:272 templates/ssh/index.html:32
+#: templates/sysbackup/index.html:63 templates/sysbackup/index.html:116
+#: templates/systems/index.html:76 templates/tempmon/index.html:102
+#: templates/terminal/index.html:175 templates/tftp/index.html:25
+#: templates/tgt/index.html:58 templates/tgt/index.html:100
+#: templates/updates/index.html:243 templates/updates/index.html:325
+#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/users/index.html:147 templates/users/index.html:202
+#: templates/wireguard/index.html:216 templates/wireguard/index.html:277
+#: templates/wireguard/index.html:339 templates/writecache/index.html:52
+#: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "保存"
 
@@ -9199,7 +9267,7 @@ msgstr "ログ"
 #: templates/nut/index.html:54 templates/processes/index.html:38
 #: templates/remotemount/index.html:18 templates/restic/index.html:65
 #: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
+#: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
 #: templates/sysbackup/index.html:126 templates/updates/index.html:251
@@ -9224,9 +9292,9 @@ msgstr "更新"
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
-#: templates/powersched/index.html:59 templates/remotemount/index.html:109
+#: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
-#: templates/s3/index.html:78 templates/samba/index.html:158
+#: templates/s3/index.html:78 templates/samba/index.html:162
 #: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
@@ -9310,7 +9378,7 @@ msgstr "追加"
 #: templates/rsnapshot/index.html:58 templates/rsync/index.html:28
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:148 templates/samba/index.html:29
-#: templates/samba/index.html:103 templates/scripts/index.html:62
+#: templates/samba/index.html:107 templates/scripts/index.html:62
 #: templates/scripts/index.html:105 templates/scripts/index.html:147
 #: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
@@ -9360,7 +9428,7 @@ msgstr "サイズ"
 #: templates/compose/index.html:54 templates/compose/index.html:269
 #: templates/iperf3/index.html:35 templates/kvm/index.html:172
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
-#: templates/powersched/index.html:31 templates/restic/index.html:36
+#: templates/powersched/index.html:62 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
 #: templates/rsync/index.html:28 templates/scripts/index.html:105
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
@@ -9518,10 +9586,10 @@ msgstr "更新のたびに"
 #: templates/clamav/index.html:91 templates/cloudsync/index.html:87
 #: templates/cloudsync/index.html:127 templates/ddns/index.html:49
 #: templates/iperf3/index.html:58 templates/iscsi/index.html:57
-#: templates/nfs/index.html:170 templates/powersched/index.html:47
+#: templates/nfs/index.html:170 templates/powersched/index.html:78
 #: templates/proxy/index.html:98 templates/rsync/index.html:129
 #: templates/rsync/index.html:149 templates/s3/index.html:67
-#: templates/samba/index.html:108 templates/scripts/index.html:388
+#: templates/samba/index.html:112 templates/scripts/index.html:388
 #: templates/sysbackup/index.html:42 templates/usbbackup/index.html:64
 #: templates/zfs/index.html:403
 msgid "Comment"
@@ -9579,13 +9647,13 @@ msgstr "予定更新の曜日"
 #: templates/nfs/index.html:181 templates/nfs/index.html:199
 #: templates/nfs/index.html:238 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:50 templates/proxy/index.html:101
+#: templates/powersched/index.html:81 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
 #: templates/restic/index.html:269 templates/restic/index.html:287
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
 #: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:257
+#: templates/s3/index.html:69 templates/samba/index.html:136
+#: templates/samba/index.html:152 templates/scripts/index.html:257
 #: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
@@ -10004,17 +10072,17 @@ msgstr "現在"
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
-#: templates/nvmet/index.html:56 templates/powersched/index.html:48
-#: templates/proxy/index.html:99 templates/restic/index.html:80
-#: templates/restic/index.html:165 templates/restic/index.html:263
-#: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
-#: templates/rsync/index.html:131 templates/rsync/index.html:170
-#: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:119 templates/scripts/index.html:354
-#: templates/scripts/index.html:391 templates/sftp/index.html:10
-#: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
-#: templates/tftp/index.html:9 templates/tgt/index.html:55
-#: templates/zfs/index.html:404
+#: templates/nvmet/index.html:56 templates/powersched/index.html:33
+#: templates/powersched/index.html:79 templates/proxy/index.html:99
+#: templates/restic/index.html:80 templates/restic/index.html:165
+#: templates/restic/index.html:263 templates/rsnapshot/index.html:69
+#: templates/rsync/index.html:46 templates/rsync/index.html:131
+#: templates/rsync/index.html:170 templates/samba/index.html:64
+#: templates/samba/index.html:122 templates/scripts/index.html:119
+#: templates/scripts/index.html:354 templates/scripts/index.html:391
+#: templates/sftp/index.html:10 templates/snapraid/index.html:164
+#: templates/sysbackup/index.html:113 templates/tftp/index.html:9
+#: templates/tgt/index.html:55 templates/zfs/index.html:404
 msgid "Enabled"
 msgstr "有効"
 
@@ -10180,7 +10248,7 @@ msgstr "管理者"
 #: templates/nut/index.html:29 templates/processes/index.html:63
 #: templates/processes/index.html:78 templates/processes/index.html:120
 #: templates/rsync/index.html:63 templates/s3/index.html:58
-#: templates/samba/index.html:41 templates/samba/index.html:52
+#: templates/samba/index.html:43 templates/samba/index.html:54
 #: templates/sftp/index.html:27 templates/sftp/index.html:30
 #: templates/sftp/index.html:44 templates/ssh/index.html:50
 #: templates/zfs/index.html:380
@@ -10556,7 +10624,7 @@ msgid "Passphrase"
 msgstr "パスフレーズ"
 
 #: templates/bcachefs/index.html:161 templates/rsync/index.html:193
-#: templates/samba/index.html:146 templates/zfs/index.html:286
+#: templates/samba/index.html:150 templates/zfs/index.html:286
 #: templates/zfs/index.html:316
 msgid "Again"
 msgstr "もう一度"
@@ -10846,7 +10914,7 @@ msgstr "ログインユーザー"
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:151 templates/samba/index.html:29
-#: templates/samba/index.html:107 templates/sftp/index.html:27
+#: templates/samba/index.html:111 templates/sftp/index.html:27
 #: templates/sftp/index.html:33 templates/tgt/index.html:69
 #: templates/writecache/index.html:31 templates/writecache/index.html:98
 msgid "Folder"
@@ -11829,7 +11897,7 @@ msgstr "新しい Dockerfile"
 #: templates/compose/index.html:209 templates/compose/index.html:419
 #: templates/compose/index.html:451 templates/compose/index.html:485
 #: templates/compose/index.html:796 templates/nut/index.html:18
-#: templates/nvmet/index.html:37 templates/samba/index.html:65
+#: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
 #: templates/settings/index.html:297 templates/updates/index.html:129
 #: templates/updates/index.html:169 templates/users/index.html:143
@@ -12325,7 +12393,7 @@ msgid "Turn off, keep history"
 msgstr "オフにして履歴を残す"
 
 #: templates/connections/index.html:7 templates/nfs/index.html:104
-#: templates/samba/index.html:49
+#: templates/samba/index.html:51
 msgid "Connected now"
 msgstr "現在の接続"
 
@@ -12338,12 +12406,12 @@ msgid "Refresh by itself"
 msgstr "自動で更新"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Using"
 msgstr "使用中"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Since"
 msgstr "開始時刻"
 
@@ -15521,7 +15589,7 @@ msgstr "テレビやプレーヤーに表示される名前"
 msgid "Top level shows"
 msgstr "最上位に表示する項目"
 
-#: templates/minidlna/index.html:16 templates/samba/index.html:85
+#: templates/minidlna/index.html:16 templates/samba/index.html:89
 msgid "Log level"
 msgstr "ログレベル"
 
@@ -16454,35 +16522,88 @@ msgstr "再起動時刻"
 msgid "Last time"
 msgstr "前回"
 
-#: templates/powersched/index.html:35
+#: templates/powersched/index.html:30
+msgid "When nobody uses it"
+msgstr "誰も使っていないとき"
+
+#: templates/powersched/index.html:32
+msgid "Turns the NAS off, or puts it to sleep, once it has been quiet for a while. It stays on during backups and other jobs, while someone is logged in or uses these pages, and while there is traffic, or the processor or disks are busy."
+msgstr "しばらく静かな状態が続くと、NAS の電源を切るかスリープさせます。バックアップやほかのジョブの実行中、誰かがログインしているときやこれらのページを使っているとき、通信があるとき、プロセッサーやディスクが使用中のときはオンのままです。"
+
+#: templates/powersched/index.html:35 templates/powersched/index.html:66
 msgid "What to do"
 msgstr "動作"
 
-#: templates/powersched/index.html:36 templates/updates/index.html:303
-msgid "At"
-msgstr "時刻"
+#: templates/powersched/index.html:36
+msgid "After this many quiet minutes"
+msgstr "静かな状態が続く分数"
 
-#: templates/powersched/index.html:38
-msgid "On these days"
-msgstr "曜日"
+#: templates/powersched/index.html:38 templates/powersched/index.html:40
+msgid "Only between"
+msgstr "この時間帯だけ"
 
-#: templates/powersched/index.html:40
+#: templates/powersched/index.html:39
+msgid "and"
+msgstr "～"
+
+#: templates/powersched/index.html:41
+msgid "Empty: at any time of the day."
+msgstr "空欄: 1 日のいつでも。"
+
+#: templates/powersched/index.html:42 templates/powersched/index.html:71
 msgid "Turn on again at"
 msgstr "再びオンにする時刻"
 
-#: templates/powersched/index.html:41
+#: templates/powersched/index.html:43 templates/powersched/index.html:72
 msgid "Empty: it stays off until you turn it on."
 msgstr "空欄: オンにするまでオフのままです。"
 
-#: templates/powersched/index.html:42
+#: templates/powersched/index.html:45
+msgid "Stay on while one of these machines is on"
+msgstr "次のマシンのどれかがオンの間はオンのままにする"
+
+#: templates/powersched/index.html:47
+msgid "Names or addresses, separated by commas. The NAS pings them."
+msgstr "名前またはアドレスをコンマで区切ります。NAS が ping を送ります。"
+
+#: templates/powersched/index.html:48
+msgid "What counts as busy"
+msgstr "使用中とみなす条件"
+
+#: templates/powersched/index.html:49
+msgid "Averages over a minute. If something small keeps the NAS on, raise its limit; 0 leaves it out."
+msgstr "1 分間の平均です。小さなことで NAS がオンのままになる場合は、その上限を上げてください。0 にすると使いません。"
+
+#: templates/powersched/index.html:51
+msgid "Network traffic (KB per second)"
+msgstr "ネットワーク通信(KB/秒)"
+
+#: templates/powersched/index.html:52
+#, python-format
+msgid "Processor (%%)"
+msgstr "プロセッサー(%%)"
+
+#: templates/powersched/index.html:53
+msgid "Disks, reading and writing (MB per second)"
+msgstr "ディスクの読み書き(MB/秒)"
+
+#: templates/powersched/index.html:67 templates/updates/index.html:303
+msgid "At"
+msgstr "時刻"
+
+#: templates/powersched/index.html:69
+msgid "On these days"
+msgstr "曜日"
+
+#: templates/powersched/index.html:73
 msgid "If busy, wait up to"
 msgstr "使用中なら最大で待つ時間"
 
-#: templates/powersched/index.html:43
+#: templates/powersched/index.html:74
 msgid "Don't wait, skip"
 msgstr "待たずにスキップ"
 
-#: templates/powersched/index.html:46
+#: templates/powersched/index.html:77
 msgid "Turn on again on these days"
 msgstr "これらの曜日に再びオンにする"
 
@@ -16800,7 +16921,7 @@ msgid "Usage"
 msgstr "使用率"
 
 #: templates/remotemount/index.html:33 templates/remotemount/index.html:70
-#: templates/samba/index.html:99
+#: templates/samba/index.html:103
 msgid "Share"
 msgstr "共有"
 
@@ -16922,7 +17043,7 @@ msgid "Certificate file"
 msgstr "証明書ファイル"
 
 #: templates/restic/index.html:102 templates/s3/index.html:36
-#: templates/samba/index.html:17 templates/samba/index.html:37
+#: templates/samba/index.html:17 templates/samba/index.html:39
 #: templates/users/index.html:8
 msgid "Users"
 msgstr "ユーザー"
@@ -17049,7 +17170,7 @@ msgstr "このタグのスナップショットのみ"
 msgid "Prune (free the space) afterwards"
 msgstr "その後で整理（容量を解放）"
 
-#: templates/restic/index.html:191 templates/samba/index.html:84
+#: templates/restic/index.html:191 templates/samba/index.html:88
 msgid "Advanced"
 msgstr "詳細設定"
 
@@ -17309,7 +17430,7 @@ msgstr "静かに"
 msgid "Module"
 msgstr "モジュール"
 
-#: templates/rsync/index.html:153 templates/samba/index.html:110
+#: templates/rsync/index.html:153 templates/samba/index.html:114
 msgid "Can read and write"
 msgstr "読み書きができる"
 
@@ -17321,7 +17442,7 @@ msgstr "両方が空なら誰でも"
 msgid "server users, separated by commas"
 msgstr "サーバーユーザー（カンマ区切り）"
 
-#: templates/rsync/index.html:156 templates/samba/index.html:113
+#: templates/rsync/index.html:156 templates/samba/index.html:117
 msgid "Can only read"
 msgstr "読み取りのみ可能"
 
@@ -17369,7 +17490,7 @@ msgstr "書き込み専用"
 msgid "Shown when someone lists the server's modules"
 msgstr "サーバーのモジュール一覧を表示したときに表示されます"
 
-#: templates/rsync/index.html:173 templates/samba/index.html:120
+#: templates/rsync/index.html:173 templates/samba/index.html:124
 msgid "Visible in lists"
 msgstr "一覧に表示"
 
@@ -17471,160 +17592,172 @@ msgid "Extras"
 msgstr "追加設定"
 
 #: templates/samba/index.html:32
+msgid "Do you use Macs? macOS improvements are off."
+msgstr "Mac を使っていますか?「macOS 向けの改善」はオフです。"
+
+#: templates/samba/index.html:33
+msgid "Show the setting"
+msgstr "設定を表示"
+
+#: templates/samba/index.html:34
 msgid "Open shares as <span class=\"font-mono\" id=\"unc\"></span> on Windows or <span class=\"font-mono\" id=\"smburl\"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group."
 msgstr "共有は、Windows では <span class=\"font-mono\" id=\"unc\"></span>、macOS と Linux では <span class=\"font-mono\" id=\"smburl\"></span> で開きます。ユーザーにはフォルダー自体の権限も必要です。「ファイル › 権限をリセット」でグループに設定できます。"
 
-#: templates/samba/index.html:39
+#: templates/samba/index.html:41
 msgid "Samba keeps its own passwords. Setting a user's password on the Users page sets it here too; users who had a password before Samba was installed need one set here."
 msgstr "Samba は独自のパスワードを持っています。「ユーザー」ページでユーザーのパスワードを設定すると、ここにも設定されます。Samba をインストールする前からパスワードがあったユーザーは、ここで設定し直す必要があります。"
 
-#: templates/samba/index.html:41 templates/samba/index.html:141
+#: templates/samba/index.html:43 templates/samba/index.html:145
 msgid "Samba password"
 msgstr "Samba パスワード"
 
-#: templates/samba/index.html:55
+#: templates/samba/index.html:57
 #, python-format
 msgid "A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "切断したデバイスは、次に共有を使うときに再接続します。いずれかのサービスに接続しているすべての人は<a href=\"%(url)s\">「接続」</a>にあります。"
 
-#: templates/samba/index.html:64
+#: templates/samba/index.html:66
 msgid "Workgroup"
 msgstr "ワークグループ"
 
-#: templates/samba/index.html:65
+#: templates/samba/index.html:67
 #, python-format
 msgid "ThothNAS on %%h"
 msgstr "%%h の ThothNAS"
 
-#: templates/samba/index.html:66
+#: templates/samba/index.html:68
 msgid "Oldest protocol allowed"
 msgstr "許可する最も古いプロトコル"
 
-#: templates/samba/index.html:68
+#: templates/samba/index.html:70
 msgid "SMB3 (Windows 8 and later)"
 msgstr "SMB3 (Windows 8以降)"
 
-#: templates/samba/index.html:69
+#: templates/samba/index.html:71
 msgid "SMB2 (Windows Vista and later)"
 msgstr "SMB2(Windows Vista以降)"
 
-#: templates/samba/index.html:70
+#: templates/samba/index.html:72
 msgid "SMB1 (old devices only; insecure)"
 msgstr "SMB1（古い機器専用、安全ではありません）"
 
-#: templates/samba/index.html:72
+#: templates/samba/index.html:74
 msgid "Empty recycle bins after (days, 0 = never)"
 msgstr "ごみ箱を空にするまでの日数（0 = 空にしない）"
 
-#: templates/samba/index.html:74
+#: templates/samba/index.html:76
 msgid "Empty every recycle bin now"
 msgstr "すべてのごみ箱を今すぐ空にする"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Lets Windows 10 and 11 find this server under Network"
 msgstr "Windows 10 と 11 の「ネットワーク」にこのサーバーが表示されるようにします"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Show in Windows Network"
 msgstr "Windows ネットワークに表示"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS, for very old Windows versions and some media players"
 msgstr "NetBIOS。とても古い Windows や一部のメディアプレーヤー用です"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS name service"
 msgstr "NetBIOS 名前サービス"
 
-#: templates/samba/index.html:79
-msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
-msgstr "Mac で速く安定します。Time Machine の共有でも自動でオンになります"
-
-#: templates/samba/index.html:79
-msgid "macOS improvements"
-msgstr "macOS の改善"
-
-#: templates/samba/index.html:80
+#: templates/samba/index.html:81
 msgid "Share each user's home folder"
 msgstr "各ユーザーのホームフォルダーを共有"
 
-#: templates/samba/index.html:81
+#: templates/samba/index.html:82
 msgid "Home folders visible in lists"
 msgstr "ホームフォルダーを一覧に表示"
 
-#: templates/samba/index.html:82
+#: templates/samba/index.html:83
 msgid "Recycle bin in home folders"
 msgstr "ホームフォルダーにごみ箱"
 
-#: templates/samba/index.html:88
+#: templates/samba/index.html:85
+msgid "Macs"
+msgstr "Mac"
+
+#: templates/samba/index.html:86
+msgid "macOS improvements"
+msgstr "macOS 向けの改善"
+
+#: templates/samba/index.html:87
+msgid "Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself."
+msgstr "Mac がある場合はオンにしてください。Finder が速くなり、タグと色が保たれ、._ ファイルが減ります。Time Machine バックアップ用の共有があると、すべての共有で自動的にオンになります。"
+
+#: templates/samba/index.html:92
 msgid "Extra [global] options"
 msgstr "追加の [global] オプション"
 
-#: templates/samba/index.html:104
+#: templates/samba/index.html:108
 msgid "Guests (no password)"
 msgstr "ゲスト（パスワードなし）"
 
-#: templates/samba/index.html:111
+#: templates/samba/index.html:115
 msgid "everyone with a Samba password"
 msgstr "Samba パスワードを持つ全員"
 
-#: templates/samba/index.html:112
+#: templates/samba/index.html:116
 msgid "users, or @group, separated by commas"
 msgstr "ユーザーまたは @group（カンマ区切り）"
 
-#: templates/samba/index.html:119
+#: templates/samba/index.html:123
 msgid "Read only for everyone"
 msgstr "全員読み取り専用"
 
-#: templates/samba/index.html:121
+#: templates/samba/index.html:125
 msgid "Hide dot files"
 msgstr "ドットで始まるファイルを隠す"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Deleted files go to .recycle in the share instead of disappearing"
 msgstr "削除したファイルは消えずに、共有内の .recycle に移ります"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Recycle bin"
 msgstr "ごみ箱"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "New files and folders take their permissions from the folder they are in"
 msgstr "新しいファイルとフォルダーは、置かれたフォルダーの権限を受け継ぎます"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "Inherit permissions"
 msgstr "権限を継承"
 
-#: templates/samba/index.html:124
+#: templates/samba/index.html:128
 msgid "Time Machine backups"
 msgstr "Time Machine バックアップ"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Windows shows the snapshots of this folder (Storage › Btrfs, ZFS or bcachefs) under Properties › Previous Versions"
 msgstr "Windows の「プロパティ › 以前のバージョン」に、このフォルダーのスナップショット（ストレージ › Btrfs、ZFS、bcachefs）が表示されます"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Snapshots as Previous Versions"
 msgstr "スナップショットを「以前のバージョン」として公開"
 
-#: templates/samba/index.html:127
+#: templates/samba/index.html:131
 msgid "Time Machine size limit"
 msgstr "Time Machine のサイズ上限"
 
-#: templates/samba/index.html:128
+#: templates/samba/index.html:132
 msgid "no limit, or such as 500G"
 msgstr "無制限、または 500G など"
 
-#: templates/samba/index.html:129
+#: templates/samba/index.html:133
 msgid "Extra share options"
 msgstr "追加の共有オプション"
 
-#: templates/samba/index.html:130
+#: templates/samba/index.html:134
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:46
+#: templates/samba/index.html:153 templates/users/index.html:46
 msgid "Set password"
 msgstr "パスワードを設定する"
 
@@ -20654,6 +20787,9 @@ msgstr "プールの最低限残す空き容量（%%）"
 #: templates/zfs/index.html:396
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "プールの使用量がこれを超えると、このジョブの古いスナップショットから削除されます（最新のものは常に残ります）。0 = オフ。"
+
+#~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
+#~ msgstr "Mac で速く安定します。Time Machine の共有でも自動でオンになります"
 
 #~ msgid "IP addresses, networks or initiator names, space separated; empty allows anyone"
 #~ msgstr "IP アドレス、ネットワーク、イニシエーター名（空白区切り）。空欄なら誰でも許可"

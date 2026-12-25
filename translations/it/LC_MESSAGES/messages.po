@@ -13,15 +13,15 @@ msgstr ""
 "X-Language-Name: Italiano\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:474
+#: app.py:476
 msgid "action must be reboot or poweroff"
 msgstr "l’azione deve essere reboot o poweroff"
 
-#: app.py:476
+#: app.py:478
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "questo sistema non può essere riavviato da qui (no systemd)"
 
-#: app.py:480
+#: app.py:482
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "gli aggiornamenti vengono già installati prima di un riavvio o di uno spegnimento"
 
@@ -413,7 +413,7 @@ msgstr "il ritardo è da 0 a 1440 minuti"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:256 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -891,7 +891,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "ogni dettaglio è una riga come path=/admin, di massimo 255 caratteri"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:221 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "il commento deve stare su una riga"
@@ -2346,7 +2346,7 @@ msgstr "Nome utente DynHost"
 #: templates/network/index.html:271 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
-#: templates/samba/index.html:145 templates/settings/index.html:161
+#: templates/samba/index.html:149 templates/settings/index.html:161
 #: templates/systems/index.html:48 templates/users/index.html:189
 msgid "Password"
 msgstr "Password"
@@ -2570,7 +2570,7 @@ msgstr "scegliere una cartella o un disco da testare"
 msgid "that path can't be tested"
 msgstr "quel percorso non può essere testato"
 
-#: modules/disks.py:220
+#: modules/disks.py:220 modules/idlepower.py:295
 msgid "Send a JSON object"
 msgstr "Invia un oggetto JSON"
 
@@ -3383,6 +3383,82 @@ msgstr "Guida utente"
 #, python-format
 msgid "the guide has no section %(name)s"
 msgstr "la guida non ha sezione %(name)s"
+
+#: modules/idlepower.py:46
+msgid "a task is running in ThothNAS"
+msgstr "è in corso un'attività in ThothNAS"
+
+#: modules/idlepower.py:47
+msgid "a RAID array is being checked or rebuilt"
+msgstr "un array RAID è in fase di controllo o ricostruzione"
+
+#: modules/idlepower.py:48
+msgid "someone is logged in over SSH or at the console"
+msgstr "qualcuno è connesso via SSH o alla console"
+
+#: modules/idlepower.py:49
+msgid "a terminal is open in ThothNAS"
+msgstr "c'è un terminale aperto in ThothNAS"
+
+#: modules/idlepower.py:50
+msgid "someone is using ThothNAS's pages"
+msgstr "qualcuno sta usando le pagine di ThothNAS"
+
+#: modules/idlepower.py:51
+msgid "not measured yet"
+msgstr "non ancora misurato"
+
+#: modules/idlepower.py:52
+msgid "there is network traffic"
+msgstr "c'è traffico di rete"
+
+#: modules/idlepower.py:53
+msgid "the processor is busy"
+msgstr "il processore è occupato"
+
+#: modules/idlepower.py:54
+msgid "the disks are busy"
+msgstr "i dischi sono occupati"
+
+#: modules/idlepower.py:151
+#, python-format
+msgid "%(host)s is on"
+msgstr "%(host)s è acceso"
+
+#: modules/idlepower.py:253 modules/powersched.py:211
+msgid "choose turn off or sleep"
+msgstr "scegli spegnimento o sospensione"
+
+#: modules/idlepower.py:261
+#, python-format
+msgid "enter %(low)s to %(high)s quiet minutes"
+msgstr "inserisci da %(low)s a %(high)s minuti di quiete"
+
+#: modules/idlepower.py:262
+msgid "the limits are whole numbers; 0 leaves one out"
+msgstr "i limiti sono numeri interi; 0 ne esclude uno"
+
+#: modules/idlepower.py:264
+msgid "enter times as HH:MM, such as 22:00"
+msgstr "inserisci gli orari come HH:MM, ad esempio 22:00"
+
+#: modules/idlepower.py:266
+msgid "enter both times, or leave both empty for the whole day"
+msgstr "inserisci entrambi gli orari, o lasciali entrambi vuoti per tutto il giorno"
+
+#: modules/idlepower.py:271
+#, python-format
+msgid "%(host)s is not a machine's name or address"
+msgstr "%(host)s non è un nome o un indirizzo di una macchina"
+
+#: modules/idlepower.py:273
+#, python-format
+msgid "list at most %(n)s machines"
+msgstr "indica al massimo %(n)s macchine"
+
+#: modules/idlepower.py:276 modules/powersched.py:258
+msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
+msgstr "l'orologio di questa macchina non ha una sveglia di accensione, quindi non può accendersi da sola; lascia vuota l'ora di accensione, o usa la sospensione e riattivala in un altro modo"
 
 #: modules/iperf3.py:32
 msgid "the iperf3 server is running; turn it off first"
@@ -5717,7 +5793,7 @@ msgstr "Indirizzo mittente (vuoto: il nome utente)"
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
 #: templates/minidlna/index.html:8 templates/nfs/index.html:131
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
-#: templates/s3/index.html:8 templates/samba/index.html:60
+#: templates/s3/index.html:8 templates/samba/index.html:62
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
 #: templates/tftp/index.html:7 templates/wireguard/index.html:113
@@ -6057,51 +6133,43 @@ msgstr "scegli una delle dimensioni proposte"
 msgid "select at least one package"
 msgstr "seleziona almeno un pacchetto"
 
-#: modules/powersched.py:35 templates/settings/index.html:213
+#: modules/powersched.py:37 templates/settings/index.html:213
 msgid "Turn off"
 msgstr "Spegni"
 
-#: modules/powersched.py:35
+#: modules/powersched.py:37
 msgid "Sleep (suspend)"
 msgstr "Sospensione"
 
-#: modules/powersched.py:204
+#: modules/powersched.py:209
 msgid "the waiting time is a number of minutes"
 msgstr "il tempo di attesa è un numero di minuti"
 
-#: modules/powersched.py:206
-msgid "choose turn off or sleep"
-msgstr "scegli spegnimento o sospensione"
-
-#: modules/powersched.py:208
+#: modules/powersched.py:213
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "inserisci l'ora di spegnimento come HH:MM, ad es. 23:30"
 
-#: modules/powersched.py:210
+#: modules/powersched.py:215
 msgid "choose the days to turn off on"
 msgstr "scegli i giorni in cui spegnere"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:218
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "inserisci l'ora di accensione come HH:MM, ad es. 07:00"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:220
 msgid "choose the days to turn on on"
 msgstr "scegli i giorni in cui accendere"
 
-#: modules/powersched.py:219
+#: modules/powersched.py:224
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "attendere al massimo 480 minuti per un NAS occupato"
 
-#: modules/powersched.py:253
-msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
-msgstr "l'orologio di questa macchina non ha una sveglia di accensione, quindi non può accendersi da sola; lascia vuota l'ora di accensione, o usa la sospensione e riattivala in un altro modo"
-
-#: modules/powersched.py:282
+#: modules/powersched.py:287
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "scegli spegnimento o sospensione, e da 3 a 60 minuti"
 
-#: modules/powersched.py:284
+#: modules/powersched.py:289
 msgid "this machine's clock has no wake alarm"
 msgstr "l'orologio di questa macchina non ha una sveglia di accensione"
 
@@ -7698,7 +7766,7 @@ msgstr "5 minuti"
 msgid "10 minutes"
 msgstr "10 minuti"
 
-#: modules/spindown.py:36 templates/powersched/index.html:43
+#: modules/spindown.py:36 templates/powersched/index.html:74
 msgid "15 minutes"
 msgstr "15 minuti"
 
@@ -7710,7 +7778,7 @@ msgstr "20 minuti"
 msgid "30 minutes"
 msgstr "30 minuti"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 #: templates/tempmon/index.html:48
 msgid "1 hour"
 msgstr "1 ora"
@@ -7719,7 +7787,7 @@ msgstr "1 ora"
 msgid "1½ hours"
 msgstr "1 ora e mezzo"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 msgid "2 hours"
 msgstr "2 ore"
 
@@ -7727,7 +7795,7 @@ msgstr "2 ore"
 msgid "3 hours"
 msgstr "3 ore"
 
-#: modules/spindown.py:38 templates/powersched/index.html:44
+#: modules/spindown.py:38 templates/powersched/index.html:75
 msgid "4 hours"
 msgstr "4 ore"
 
@@ -8986,7 +9054,7 @@ msgstr "Per"
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
 #: templates/connections/index.html:17 templates/firewall/index.html:77
 #: templates/nfs/index.html:107 templates/rsync/index.html:28
-#: templates/samba/index.html:52 templates/zfs/index.html:247
+#: templates/samba/index.html:54 templates/zfs/index.html:247
 msgid "From"
 msgstr "Da"
 
@@ -9142,30 +9210,30 @@ msgstr "Rinnova da solo"
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
 #: templates/nvmet/index.html:59 templates/nvmet/index.html:78
-#: templates/powersched/index.html:51 templates/proxy/index.html:37
-#: templates/proxy/index.html:102 templates/restic/index.html:101
-#: templates/restic/index.html:124 templates/restic/index.html:203
-#: templates/restic/index.html:270 templates/rsnapshot/index.html:42
-#: templates/rsnapshot/index.html:85 templates/rsync/index.html:52
-#: templates/rsync/index.html:136 templates/rsync/index.html:179
-#: templates/rsync/index.html:196 templates/s3/index.html:18
-#: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:258
-#: templates/scripts/index.html:356 templates/scripts/index.html:395
-#: templates/settings/index.html:325 templates/settings/index.html:505
-#: templates/sftp/index.html:21 templates/snapraid/index.html:84
-#: templates/snapraid/index.html:141 templates/snapraid/index.html:272
-#: templates/ssh/index.html:32 templates/sysbackup/index.html:63
-#: templates/sysbackup/index.html:116 templates/systems/index.html:76
-#: templates/tempmon/index.html:102 templates/terminal/index.html:175
-#: templates/tftp/index.html:25 templates/tgt/index.html:58
-#: templates/tgt/index.html:100 templates/updates/index.html:243
-#: templates/updates/index.html:325 templates/updates/index.html:343
-#: templates/usbbackup/index.html:68 templates/users/index.html:147
-#: templates/users/index.html:202 templates/wireguard/index.html:216
-#: templates/wireguard/index.html:277 templates/wireguard/index.html:339
-#: templates/writecache/index.html:52 templates/zfs/index.html:109
-#: templates/zfs/index.html:407
+#: templates/powersched/index.html:55 templates/powersched/index.html:82
+#: templates/proxy/index.html:37 templates/proxy/index.html:102
+#: templates/restic/index.html:101 templates/restic/index.html:124
+#: templates/restic/index.html:203 templates/restic/index.html:270
+#: templates/rsnapshot/index.html:42 templates/rsnapshot/index.html:85
+#: templates/rsync/index.html:52 templates/rsync/index.html:136
+#: templates/rsync/index.html:179 templates/rsync/index.html:196
+#: templates/s3/index.html:18 templates/s3/index.html:70
+#: templates/samba/index.html:95 templates/samba/index.html:137
+#: templates/scripts/index.html:258 templates/scripts/index.html:356
+#: templates/scripts/index.html:395 templates/settings/index.html:325
+#: templates/settings/index.html:505 templates/sftp/index.html:21
+#: templates/snapraid/index.html:84 templates/snapraid/index.html:141
+#: templates/snapraid/index.html:272 templates/ssh/index.html:32
+#: templates/sysbackup/index.html:63 templates/sysbackup/index.html:116
+#: templates/systems/index.html:76 templates/tempmon/index.html:102
+#: templates/terminal/index.html:175 templates/tftp/index.html:25
+#: templates/tgt/index.html:58 templates/tgt/index.html:100
+#: templates/updates/index.html:243 templates/updates/index.html:325
+#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/users/index.html:147 templates/users/index.html:202
+#: templates/wireguard/index.html:216 templates/wireguard/index.html:277
+#: templates/wireguard/index.html:339 templates/writecache/index.html:52
+#: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Salva"
 
@@ -9207,7 +9275,7 @@ msgstr "Log"
 #: templates/nut/index.html:54 templates/processes/index.html:38
 #: templates/remotemount/index.html:18 templates/restic/index.html:65
 #: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
+#: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
 #: templates/sysbackup/index.html:126 templates/updates/index.html:251
@@ -9232,9 +9300,9 @@ msgstr "Aggiorna"
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
-#: templates/powersched/index.html:59 templates/remotemount/index.html:109
+#: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
-#: templates/s3/index.html:78 templates/samba/index.html:158
+#: templates/s3/index.html:78 templates/samba/index.html:162
 #: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
@@ -9318,7 +9386,7 @@ msgstr "Aggiungi"
 #: templates/rsnapshot/index.html:58 templates/rsync/index.html:28
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:148 templates/samba/index.html:29
-#: templates/samba/index.html:103 templates/scripts/index.html:62
+#: templates/samba/index.html:107 templates/scripts/index.html:62
 #: templates/scripts/index.html:105 templates/scripts/index.html:147
 #: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
@@ -9368,7 +9436,7 @@ msgstr "Dimensione"
 #: templates/compose/index.html:54 templates/compose/index.html:269
 #: templates/iperf3/index.html:35 templates/kvm/index.html:172
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
-#: templates/powersched/index.html:31 templates/restic/index.html:36
+#: templates/powersched/index.html:62 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
 #: templates/rsync/index.html:28 templates/scripts/index.html:105
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
@@ -9526,10 +9594,10 @@ msgstr "Dopo ogni aggiornamento"
 #: templates/clamav/index.html:91 templates/cloudsync/index.html:87
 #: templates/cloudsync/index.html:127 templates/ddns/index.html:49
 #: templates/iperf3/index.html:58 templates/iscsi/index.html:57
-#: templates/nfs/index.html:170 templates/powersched/index.html:47
+#: templates/nfs/index.html:170 templates/powersched/index.html:78
 #: templates/proxy/index.html:98 templates/rsync/index.html:129
 #: templates/rsync/index.html:149 templates/s3/index.html:67
-#: templates/samba/index.html:108 templates/scripts/index.html:388
+#: templates/samba/index.html:112 templates/scripts/index.html:388
 #: templates/sysbackup/index.html:42 templates/usbbackup/index.html:64
 #: templates/zfs/index.html:403
 msgid "Comment"
@@ -9587,13 +9655,13 @@ msgstr "Aggiornamenti pianificati il"
 #: templates/nfs/index.html:181 templates/nfs/index.html:199
 #: templates/nfs/index.html:238 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:50 templates/proxy/index.html:101
+#: templates/powersched/index.html:81 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
 #: templates/restic/index.html:269 templates/restic/index.html:287
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
 #: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:257
+#: templates/s3/index.html:69 templates/samba/index.html:136
+#: templates/samba/index.html:152 templates/scripts/index.html:257
 #: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
@@ -10012,17 +10080,17 @@ msgstr "Ora"
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
-#: templates/nvmet/index.html:56 templates/powersched/index.html:48
-#: templates/proxy/index.html:99 templates/restic/index.html:80
-#: templates/restic/index.html:165 templates/restic/index.html:263
-#: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
-#: templates/rsync/index.html:131 templates/rsync/index.html:170
-#: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:119 templates/scripts/index.html:354
-#: templates/scripts/index.html:391 templates/sftp/index.html:10
-#: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
-#: templates/tftp/index.html:9 templates/tgt/index.html:55
-#: templates/zfs/index.html:404
+#: templates/nvmet/index.html:56 templates/powersched/index.html:33
+#: templates/powersched/index.html:79 templates/proxy/index.html:99
+#: templates/restic/index.html:80 templates/restic/index.html:165
+#: templates/restic/index.html:263 templates/rsnapshot/index.html:69
+#: templates/rsync/index.html:46 templates/rsync/index.html:131
+#: templates/rsync/index.html:170 templates/samba/index.html:64
+#: templates/samba/index.html:122 templates/scripts/index.html:119
+#: templates/scripts/index.html:354 templates/scripts/index.html:391
+#: templates/sftp/index.html:10 templates/snapraid/index.html:164
+#: templates/sysbackup/index.html:113 templates/tftp/index.html:9
+#: templates/tgt/index.html:55 templates/zfs/index.html:404
 msgid "Enabled"
 msgstr "Attivato"
 
@@ -10188,7 +10256,7 @@ msgstr "Amministratore"
 #: templates/nut/index.html:29 templates/processes/index.html:63
 #: templates/processes/index.html:78 templates/processes/index.html:120
 #: templates/rsync/index.html:63 templates/s3/index.html:58
-#: templates/samba/index.html:41 templates/samba/index.html:52
+#: templates/samba/index.html:43 templates/samba/index.html:54
 #: templates/sftp/index.html:27 templates/sftp/index.html:30
 #: templates/sftp/index.html:44 templates/ssh/index.html:50
 #: templates/zfs/index.html:380
@@ -10565,7 +10633,7 @@ msgid "Passphrase"
 msgstr "Passphrase"
 
 #: templates/bcachefs/index.html:161 templates/rsync/index.html:193
-#: templates/samba/index.html:146 templates/zfs/index.html:286
+#: templates/samba/index.html:150 templates/zfs/index.html:286
 #: templates/zfs/index.html:316
 msgid "Again"
 msgstr "Ripeti"
@@ -10855,7 +10923,7 @@ msgstr "Accede come"
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:151 templates/samba/index.html:29
-#: templates/samba/index.html:107 templates/sftp/index.html:27
+#: templates/samba/index.html:111 templates/sftp/index.html:27
 #: templates/sftp/index.html:33 templates/tgt/index.html:69
 #: templates/writecache/index.html:31 templates/writecache/index.html:98
 msgid "Folder"
@@ -11838,7 +11906,7 @@ msgstr "Nuovo Dockerfile"
 #: templates/compose/index.html:209 templates/compose/index.html:419
 #: templates/compose/index.html:451 templates/compose/index.html:485
 #: templates/compose/index.html:796 templates/nut/index.html:18
-#: templates/nvmet/index.html:37 templates/samba/index.html:65
+#: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
 #: templates/settings/index.html:297 templates/updates/index.html:129
 #: templates/updates/index.html:169 templates/users/index.html:143
@@ -12334,7 +12402,7 @@ msgid "Turn off, keep history"
 msgstr "Disattiva, conserva la cronologia"
 
 #: templates/connections/index.html:7 templates/nfs/index.html:104
-#: templates/samba/index.html:49
+#: templates/samba/index.html:51
 msgid "Connected now"
 msgstr "Connessi ora"
 
@@ -12347,12 +12415,12 @@ msgid "Refresh by itself"
 msgstr "Aggiorna da solo"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Using"
 msgstr "In uso"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Since"
 msgstr "Da"
 
@@ -15531,7 +15599,7 @@ msgstr "Nome mostrato su TV e lettori"
 msgid "Top level shows"
 msgstr "Livello superiore mostra"
 
-#: templates/minidlna/index.html:16 templates/samba/index.html:85
+#: templates/minidlna/index.html:16 templates/samba/index.html:89
 msgid "Log level"
 msgstr "Livello di log"
 
@@ -16464,35 +16532,88 @@ msgstr "Riacceso"
 msgid "Last time"
 msgstr "Ultima volta"
 
-#: templates/powersched/index.html:35
+#: templates/powersched/index.html:30
+msgid "When nobody uses it"
+msgstr "Quando nessuno lo usa"
+
+#: templates/powersched/index.html:32
+msgid "Turns the NAS off, or puts it to sleep, once it has been quiet for a while. It stays on during backups and other jobs, while someone is logged in or uses these pages, and while there is traffic, or the processor or disks are busy."
+msgstr "Spegne il NAS, o lo sospende, quando è rimasto tranquillo per un po'. Resta acceso durante i backup e altri job, mentre qualcuno è connesso o usa queste pagine, e mentre c'è traffico o il processore o i dischi sono occupati."
+
+#: templates/powersched/index.html:35 templates/powersched/index.html:66
 msgid "What to do"
 msgstr "Cosa fare"
 
-#: templates/powersched/index.html:36 templates/updates/index.html:303
-msgid "At"
-msgstr "Alle"
+#: templates/powersched/index.html:36
+msgid "After this many quiet minutes"
+msgstr "Dopo questi minuti di quiete"
 
-#: templates/powersched/index.html:38
-msgid "On these days"
-msgstr "In questi giorni"
+#: templates/powersched/index.html:38 templates/powersched/index.html:40
+msgid "Only between"
+msgstr "Solo tra"
 
-#: templates/powersched/index.html:40
+#: templates/powersched/index.html:39
+msgid "and"
+msgstr "e"
+
+#: templates/powersched/index.html:41
+msgid "Empty: at any time of the day."
+msgstr "Vuoto: a qualsiasi ora del giorno."
+
+#: templates/powersched/index.html:42 templates/powersched/index.html:71
 msgid "Turn on again at"
 msgstr "Riaccendi alle"
 
-#: templates/powersched/index.html:41
+#: templates/powersched/index.html:43 templates/powersched/index.html:72
 msgid "Empty: it stays off until you turn it on."
 msgstr "Vuoto: resta spento finché non lo accendi."
 
-#: templates/powersched/index.html:42
+#: templates/powersched/index.html:45
+msgid "Stay on while one of these machines is on"
+msgstr "Resta acceso finché una di queste macchine è accesa"
+
+#: templates/powersched/index.html:47
+msgid "Names or addresses, separated by commas. The NAS pings them."
+msgstr "Nomi o indirizzi, separati da virgole. Il NAS ne fa il ping."
+
+#: templates/powersched/index.html:48
+msgid "What counts as busy"
+msgstr "Cosa conta come occupato"
+
+#: templates/powersched/index.html:49
+msgid "Averages over a minute. If something small keeps the NAS on, raise its limit; 0 leaves it out."
+msgstr "Medie su un minuto. Se qualcosa di piccolo tiene acceso il NAS, alza il suo limite; 0 lo esclude."
+
+#: templates/powersched/index.html:51
+msgid "Network traffic (KB per second)"
+msgstr "Traffico di rete (KB al secondo)"
+
+#: templates/powersched/index.html:52
+#, python-format
+msgid "Processor (%%)"
+msgstr "Processore (%%)"
+
+#: templates/powersched/index.html:53
+msgid "Disks, reading and writing (MB per second)"
+msgstr "Dischi, lettura e scrittura (MB al secondo)"
+
+#: templates/powersched/index.html:67 templates/updates/index.html:303
+msgid "At"
+msgstr "Alle"
+
+#: templates/powersched/index.html:69
+msgid "On these days"
+msgstr "In questi giorni"
+
+#: templates/powersched/index.html:73
 msgid "If busy, wait up to"
 msgstr "Se occupato, attendi fino a"
 
-#: templates/powersched/index.html:43
+#: templates/powersched/index.html:74
 msgid "Don't wait, skip"
 msgstr "Non aspettare, salta"
 
-#: templates/powersched/index.html:46
+#: templates/powersched/index.html:77
 msgid "Turn on again on these days"
 msgstr "Riaccendi in questi giorni"
 
@@ -16810,7 +16931,7 @@ msgid "Usage"
 msgstr "Utilizzo"
 
 #: templates/remotemount/index.html:33 templates/remotemount/index.html:70
-#: templates/samba/index.html:99
+#: templates/samba/index.html:103
 msgid "Share"
 msgstr "Condivisione"
 
@@ -16932,7 +17053,7 @@ msgid "Certificate file"
 msgstr "File di certificato"
 
 #: templates/restic/index.html:102 templates/s3/index.html:36
-#: templates/samba/index.html:17 templates/samba/index.html:37
+#: templates/samba/index.html:17 templates/samba/index.html:39
 #: templates/users/index.html:8
 msgid "Users"
 msgstr "Utenti"
@@ -17059,7 +17180,7 @@ msgstr "Solo snapshot con il tag"
 msgid "Prune (free the space) afterwards"
 msgstr "Elimina i vecchi dati (libera lo spazio) dopo"
 
-#: templates/restic/index.html:191 templates/samba/index.html:84
+#: templates/restic/index.html:191 templates/samba/index.html:88
 msgid "Advanced"
 msgstr "Avanzato"
 
@@ -17319,7 +17440,7 @@ msgstr "Silenzioso"
 msgid "Module"
 msgstr "Modulo"
 
-#: templates/rsync/index.html:153 templates/samba/index.html:110
+#: templates/rsync/index.html:153 templates/samba/index.html:114
 msgid "Can read and write"
 msgstr "Può leggere e scrivere"
 
@@ -17331,7 +17452,7 @@ msgstr "chiunque, quando entrambi sono vuoti"
 msgid "server users, separated by commas"
 msgstr "utenti del server, separati da virgole"
 
-#: templates/rsync/index.html:156 templates/samba/index.html:113
+#: templates/rsync/index.html:156 templates/samba/index.html:117
 msgid "Can only read"
 msgstr "Può solo leggere"
 
@@ -17379,7 +17500,7 @@ msgstr "Sola scrittura"
 msgid "Shown when someone lists the server's modules"
 msgstr "Mostrato quando qualcuno elenca i moduli del server"
 
-#: templates/rsync/index.html:173 templates/samba/index.html:120
+#: templates/rsync/index.html:173 templates/samba/index.html:124
 msgid "Visible in lists"
 msgstr "Visibile nelle liste"
 
@@ -17481,160 +17602,172 @@ msgid "Extras"
 msgstr "Extra"
 
 #: templates/samba/index.html:32
+msgid "Do you use Macs? macOS improvements are off."
+msgstr "Usi dei Mac? «Miglioramenti per macOS» è disattivato."
+
+#: templates/samba/index.html:33
+msgid "Show the setting"
+msgstr "Mostra l'impostazione"
+
+#: templates/samba/index.html:34
 msgid "Open shares as <span class=\"font-mono\" id=\"unc\"></span> on Windows or <span class=\"font-mono\" id=\"smburl\"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group."
 msgstr "Apri le condivisioni come <span class=\"font-mono\" id=\"unc\"></span> su Windows o <span class=\"font-mono\" id=\"smburl\"></span> su macOS e Linux. Gli utenti hanno bisogno di permessi anche sulla cartella stessa; File › Reimposta autorizzazioni può darli a un gruppo."
 
-#: templates/samba/index.html:39
+#: templates/samba/index.html:41
 msgid "Samba keeps its own passwords. Setting a user's password on the Users page sets it here too; users who had a password before Samba was installed need one set here."
 msgstr "Samba ha le sue password. Impostare la password di un utente nella pagina Utenti la imposta anche qui; gli utenti che avevano una password prima dell'installazione di Samba ne hanno bisogno di una impostata qui."
 
-#: templates/samba/index.html:41 templates/samba/index.html:141
+#: templates/samba/index.html:43 templates/samba/index.html:145
 msgid "Samba password"
 msgstr "Password Samba"
 
-#: templates/samba/index.html:55
+#: templates/samba/index.html:57
 #, python-format
 msgid "A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "Un dispositivo che disconnetti si ricollega al prossimo uso della condivisione. Chiunque sia connesso a un servizio è in <a href=\"%(url)s\">Collegamenti</a>."
 
-#: templates/samba/index.html:64
+#: templates/samba/index.html:66
 msgid "Workgroup"
 msgstr "Gruppo di lavoro"
 
-#: templates/samba/index.html:65
+#: templates/samba/index.html:67
 #, python-format
 msgid "ThothNAS on %%h"
 msgstr "ThothNAS su %%h"
 
-#: templates/samba/index.html:66
+#: templates/samba/index.html:68
 msgid "Oldest protocol allowed"
 msgstr "Protocollo più vecchio ammesso"
 
-#: templates/samba/index.html:68
+#: templates/samba/index.html:70
 msgid "SMB3 (Windows 8 and later)"
 msgstr "SMB3 (Windows 8 e versioni successive)"
 
-#: templates/samba/index.html:69
+#: templates/samba/index.html:71
 msgid "SMB2 (Windows Vista and later)"
 msgstr "SMB2 (Windows Vista e versioni successive)"
 
-#: templates/samba/index.html:70
+#: templates/samba/index.html:72
 msgid "SMB1 (old devices only; insecure)"
 msgstr "SMB1 (solo vecchi dispositivi; non sicuro)"
 
-#: templates/samba/index.html:72
+#: templates/samba/index.html:74
 msgid "Empty recycle bins after (days, 0 = never)"
 msgstr "Svuota i cestini dopo (giorni, 0 = mai)"
 
-#: templates/samba/index.html:74
+#: templates/samba/index.html:76
 msgid "Empty every recycle bin now"
 msgstr "Svuota ora tutti i cestini"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Lets Windows 10 and 11 find this server under Network"
 msgstr "Permette a Windows 10 e 11 di trovare questo server in Rete"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Show in Windows Network"
 msgstr "Mostra in Rete di Windows"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS, for very old Windows versions and some media players"
 msgstr "NetBIOS, per versioni di Windows molto vecchie e alcuni lettori multimediali"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS name service"
 msgstr "Servizio nomi NetBIOS"
 
-#: templates/samba/index.html:79
-msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
-msgstr "Più veloce e affidabile per i Mac; attivato anche dalle condivisioni Time Machine"
-
-#: templates/samba/index.html:79
-msgid "macOS improvements"
-msgstr "miglioramenti macOS"
-
-#: templates/samba/index.html:80
+#: templates/samba/index.html:81
 msgid "Share each user's home folder"
 msgstr "Condividi la cartella home di ogni utente"
 
-#: templates/samba/index.html:81
+#: templates/samba/index.html:82
 msgid "Home folders visible in lists"
 msgstr "Cartelle home visibili negli elenchi"
 
-#: templates/samba/index.html:82
+#: templates/samba/index.html:83
 msgid "Recycle bin in home folders"
 msgstr "Cestino nelle cartelle home"
 
-#: templates/samba/index.html:88
+#: templates/samba/index.html:85
+msgid "Macs"
+msgstr "Mac"
+
+#: templates/samba/index.html:86
+msgid "macOS improvements"
+msgstr "Miglioramenti per macOS"
+
+#: templates/samba/index.html:87
+msgid "Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself."
+msgstr "Attivalo se hai dei Mac: il Finder è più veloce, conserva tag e colori e lascia meno file ._. Una condivisione per i backup di Time Machine lo attiva da sé per tutte le condivisioni."
+
+#: templates/samba/index.html:92
 msgid "Extra [global] options"
 msgstr "Opzioni [global] aggiuntive"
 
-#: templates/samba/index.html:104
+#: templates/samba/index.html:108
 msgid "Guests (no password)"
 msgstr "Ospiti (senza password)"
 
-#: templates/samba/index.html:111
+#: templates/samba/index.html:115
 msgid "everyone with a Samba password"
 msgstr "chiunque abbia una password Samba"
 
-#: templates/samba/index.html:112
+#: templates/samba/index.html:116
 msgid "users, or @group, separated by commas"
 msgstr "utenti, o @group, separati da virgole"
 
-#: templates/samba/index.html:119
+#: templates/samba/index.html:123
 msgid "Read only for everyone"
 msgstr "Sola lettura per tutti"
 
-#: templates/samba/index.html:121
+#: templates/samba/index.html:125
 msgid "Hide dot files"
 msgstr "Nascondi i file che iniziano con un punto"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Deleted files go to .recycle in the share instead of disappearing"
 msgstr "I file eliminati vanno in .recycle nella condivisione invece di sparire"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Recycle bin"
 msgstr "Cestino"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "New files and folders take their permissions from the folder they are in"
 msgstr "Nuovi file e cartelle prendono i permessi dalla cartella in cui si trovano"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "Inherit permissions"
 msgstr "Eredita i permessi"
 
-#: templates/samba/index.html:124
+#: templates/samba/index.html:128
 msgid "Time Machine backups"
 msgstr "Backup di Time Machine"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Windows shows the snapshots of this folder (Storage › Btrfs, ZFS or bcachefs) under Properties › Previous Versions"
 msgstr "Windows mostra gli snapshot di questa cartella (Archiviazione › Btrfs, ZFS o bcachefs) in Proprietà › Versioni precedenti"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Snapshots as Previous Versions"
 msgstr "Snapshot come Versioni precedenti"
 
-#: templates/samba/index.html:127
+#: templates/samba/index.html:131
 msgid "Time Machine size limit"
 msgstr "Limite di dimensione di Time Machine"
 
-#: templates/samba/index.html:128
+#: templates/samba/index.html:132
 msgid "no limit, or such as 500G"
 msgstr "nessun limite, oppure ad esempio 500G"
 
-#: templates/samba/index.html:129
+#: templates/samba/index.html:133
 msgid "Extra share options"
 msgstr "Opzioni aggiuntive della condivisione"
 
-#: templates/samba/index.html:130
+#: templates/samba/index.html:134
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:46
+#: templates/samba/index.html:153 templates/users/index.html:46
 msgid "Set password"
 msgstr "Imposta la password"
 
@@ -20664,6 +20797,9 @@ msgstr "Mantieni libera almeno questa parte del pool (%%)"
 #: templates/zfs/index.html:396
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Quando il pool è più pieno, gli snapshot più vecchi di questa attività vengono eliminati per primi (il più recente resta sempre). 0 = disattivato."
+
+#~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
+#~ msgstr "Più veloce e affidabile per i Mac; attivato anche dalle condivisioni Time Machine"
 
 #~ msgid "IP addresses, networks or initiator names, space separated; empty allows anyone"
 #~ msgstr "Indirizzi IP, reti o nomi di initiator, separati da spazi; vuoto consente a chiunque"

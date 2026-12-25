@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: Slovenčina\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:474
+#: app.py:476
 msgid "action must be reboot or poweroff"
 msgstr "akcia musí byť reštartovaná alebo vypínač"
 
-#: app.py:476
+#: app.py:478
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "tento systém nemožno reštartovať odtiaľto (žiadne systemd)"
 
-#: app.py:480
+#: app.py:482
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "aktualizácie sú už nainštalované pred reštartom alebo vypnutím"
 
@@ -414,7 +414,7 @@ msgstr "meškanie je 0 až 1440 minút,"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:256 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -894,7 +894,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "každý údaj je jeden riadok, napríklad path=/admin, do 255 znakov"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:221 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "poznámka je jedným riadok"
@@ -2352,7 +2352,7 @@ msgstr "DynHost meno užívateľa"
 #: templates/network/index.html:271 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
-#: templates/samba/index.html:145 templates/settings/index.html:161
+#: templates/samba/index.html:149 templates/settings/index.html:161
 #: templates/systems/index.html:48 templates/users/index.html:189
 msgid "Password"
 msgstr "Heslo"
@@ -2576,7 +2576,7 @@ msgstr "vybrať priečinok alebo disk na testovanie"
 msgid "that path can't be tested"
 msgstr "že cesta nemôže byť skúšaná"
 
-#: modules/disks.py:220
+#: modules/disks.py:220 modules/idlepower.py:295
 msgid "Send a JSON object"
 msgstr "Odošlite objekt JSON"
 
@@ -3389,6 +3389,82 @@ msgstr "Používateľská príručka"
 #, python-format
 msgid "the guide has no section %(name)s"
 msgstr "sprievodca nemá sekciu %(name)s"
+
+#: modules/idlepower.py:46
+msgid "a task is running in ThothNAS"
+msgstr "v ThothNAS beží úloha"
+
+#: modules/idlepower.py:47
+msgid "a RAID array is being checked or rebuilt"
+msgstr "kontroluje sa alebo obnovuje pole RAID"
+
+#: modules/idlepower.py:48
+msgid "someone is logged in over SSH or at the console"
+msgstr "niekto je prihlásený cez SSH alebo na konzole"
+
+#: modules/idlepower.py:49
+msgid "a terminal is open in ThothNAS"
+msgstr "v ThothNAS je otvorený terminál"
+
+#: modules/idlepower.py:50
+msgid "someone is using ThothNAS's pages"
+msgstr "niekto používa stránky ThothNAS"
+
+#: modules/idlepower.py:51
+msgid "not measured yet"
+msgstr "zatiaľ nezmerané"
+
+#: modules/idlepower.py:52
+msgid "there is network traffic"
+msgstr "v sieti je prevádzka"
+
+#: modules/idlepower.py:53
+msgid "the processor is busy"
+msgstr "procesor je vyťažený"
+
+#: modules/idlepower.py:54
+msgid "the disks are busy"
+msgstr "disky sú vyťažené"
+
+#: modules/idlepower.py:151
+#, python-format
+msgid "%(host)s is on"
+msgstr "%(host)s je zapnutý"
+
+#: modules/idlepower.py:253 modules/powersched.py:211
+msgid "choose turn off or sleep"
+msgstr "Vybrať vypnutie alebo spánok"
+
+#: modules/idlepower.py:261
+#, python-format
+msgid "enter %(low)s to %(high)s quiet minutes"
+msgstr "zadajte %(low)s až %(high)s pokojných minút"
+
+#: modules/idlepower.py:262
+msgid "the limits are whole numbers; 0 leaves one out"
+msgstr "limity sú celé čísla; 0 limit vynechá"
+
+#: modules/idlepower.py:264
+msgid "enter times as HH:MM, such as 22:00"
+msgstr "zadajte časy ako HH:MM, napríklad 22:00"
+
+#: modules/idlepower.py:266
+msgid "enter both times, or leave both empty for the whole day"
+msgstr "zadajte oba časy, alebo nechajte oba prázdne pre celý deň"
+
+#: modules/idlepower.py:271
+#, python-format
+msgid "%(host)s is not a machine's name or address"
+msgstr "%(host)s nie je názov ani adresa stroja"
+
+#: modules/idlepower.py:273
+#, python-format
+msgid "list at most %(n)s machines"
+msgstr "uveďte najviac %(n)s strojov"
+
+#: modules/idlepower.py:276 modules/powersched.py:258
+msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
+msgstr "hodiny tohto stroja nemajú budíček, takže sa nemôže zapnúť; nechajte čas zapnúť sa prázdny, alebo použite spánok a prebudiť ho iným spôsobom"
 
 #: modules/iperf3.py:32
 msgid "the iperf3 server is running; turn it off first"
@@ -5726,7 +5802,7 @@ msgstr "Z adresy (prázdne: užívateľské meno)"
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
 #: templates/minidlna/index.html:8 templates/nfs/index.html:131
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
-#: templates/s3/index.html:8 templates/samba/index.html:60
+#: templates/s3/index.html:8 templates/samba/index.html:62
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
 #: templates/tftp/index.html:7 templates/wireguard/index.html:113
@@ -6066,51 +6142,43 @@ msgstr "vyberte jednu z ponúkaných veľkostí"
 msgid "select at least one package"
 msgstr "vybrať aspoň jeden balík"
 
-#: modules/powersched.py:35 templates/settings/index.html:213
+#: modules/powersched.py:37 templates/settings/index.html:213
 msgid "Turn off"
 msgstr "Vypnúť"
 
-#: modules/powersched.py:35
+#: modules/powersched.py:37
 msgid "Sleep (suspend)"
 msgstr "Uspanie (suspend)"
 
-#: modules/powersched.py:204
+#: modules/powersched.py:209
 msgid "the waiting time is a number of minutes"
 msgstr "čakacia doba je počet minút"
 
-#: modules/powersched.py:206
-msgid "choose turn off or sleep"
-msgstr "Vybrať vypnutie alebo spánok"
-
-#: modules/powersched.py:208
+#: modules/powersched.py:213
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "Zadajte čas vypnutia ako HH:MM, ako je 23:30"
 
-#: modules/powersched.py:210
+#: modules/powersched.py:215
 msgid "choose the days to turn off on"
 msgstr "Vybrať dni, kedy sa zapne"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:218
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "Zadajte čas zapnutia ako HH:MM, ako je 07:00"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:220
 msgid "choose the days to turn on on"
 msgstr "Vybrať dni zapnúť"
 
-#: modules/powersched.py:219
+#: modules/powersched.py:224
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "najviac 480 minút počkajte na zaneprázdnený NAS"
 
-#: modules/powersched.py:253
-msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
-msgstr "hodiny tohto stroja nemajú budíček, takže sa nemôže zapnúť; nechajte čas zapnúť sa prázdny, alebo použite spánok a prebudiť ho iným spôsobom"
-
-#: modules/powersched.py:282
+#: modules/powersched.py:287
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "vybrať vypnutie alebo spánok, a 3 až 60 minút"
 
-#: modules/powersched.py:284
+#: modules/powersched.py:289
 msgid "this machine's clock has no wake alarm"
 msgstr "hodiny tohto stroja nemajú budík"
 
@@ -7707,7 +7775,7 @@ msgstr "5 minút"
 msgid "10 minutes"
 msgstr "10 minút"
 
-#: modules/spindown.py:36 templates/powersched/index.html:43
+#: modules/spindown.py:36 templates/powersched/index.html:74
 msgid "15 minutes"
 msgstr "15 minút"
 
@@ -7719,7 +7787,7 @@ msgstr "20 minút"
 msgid "30 minutes"
 msgstr "30 minút"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 #: templates/tempmon/index.html:48
 msgid "1 hour"
 msgstr "1 hodina"
@@ -7728,7 +7796,7 @@ msgstr "1 hodina"
 msgid "1½ hours"
 msgstr "11⁄2 hodiny"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 msgid "2 hours"
 msgstr "2 hodiny"
 
@@ -7736,7 +7804,7 @@ msgstr "2 hodiny"
 msgid "3 hours"
 msgstr "3 hodiny"
 
-#: modules/spindown.py:38 templates/powersched/index.html:44
+#: modules/spindown.py:38 templates/powersched/index.html:75
 msgid "4 hours"
 msgstr "4 hodiny"
 
@@ -8996,7 +9064,7 @@ msgstr "Za"
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
 #: templates/connections/index.html:17 templates/firewall/index.html:77
 #: templates/nfs/index.html:107 templates/rsync/index.html:28
-#: templates/samba/index.html:52 templates/zfs/index.html:247
+#: templates/samba/index.html:54 templates/zfs/index.html:247
 msgid "From"
 msgstr "Od"
 
@@ -9152,30 +9220,30 @@ msgstr "Obnoviť sám"
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
 #: templates/nvmet/index.html:59 templates/nvmet/index.html:78
-#: templates/powersched/index.html:51 templates/proxy/index.html:37
-#: templates/proxy/index.html:102 templates/restic/index.html:101
-#: templates/restic/index.html:124 templates/restic/index.html:203
-#: templates/restic/index.html:270 templates/rsnapshot/index.html:42
-#: templates/rsnapshot/index.html:85 templates/rsync/index.html:52
-#: templates/rsync/index.html:136 templates/rsync/index.html:179
-#: templates/rsync/index.html:196 templates/s3/index.html:18
-#: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:258
-#: templates/scripts/index.html:356 templates/scripts/index.html:395
-#: templates/settings/index.html:325 templates/settings/index.html:505
-#: templates/sftp/index.html:21 templates/snapraid/index.html:84
-#: templates/snapraid/index.html:141 templates/snapraid/index.html:272
-#: templates/ssh/index.html:32 templates/sysbackup/index.html:63
-#: templates/sysbackup/index.html:116 templates/systems/index.html:76
-#: templates/tempmon/index.html:102 templates/terminal/index.html:175
-#: templates/tftp/index.html:25 templates/tgt/index.html:58
-#: templates/tgt/index.html:100 templates/updates/index.html:243
-#: templates/updates/index.html:325 templates/updates/index.html:343
-#: templates/usbbackup/index.html:68 templates/users/index.html:147
-#: templates/users/index.html:202 templates/wireguard/index.html:216
-#: templates/wireguard/index.html:277 templates/wireguard/index.html:339
-#: templates/writecache/index.html:52 templates/zfs/index.html:109
-#: templates/zfs/index.html:407
+#: templates/powersched/index.html:55 templates/powersched/index.html:82
+#: templates/proxy/index.html:37 templates/proxy/index.html:102
+#: templates/restic/index.html:101 templates/restic/index.html:124
+#: templates/restic/index.html:203 templates/restic/index.html:270
+#: templates/rsnapshot/index.html:42 templates/rsnapshot/index.html:85
+#: templates/rsync/index.html:52 templates/rsync/index.html:136
+#: templates/rsync/index.html:179 templates/rsync/index.html:196
+#: templates/s3/index.html:18 templates/s3/index.html:70
+#: templates/samba/index.html:95 templates/samba/index.html:137
+#: templates/scripts/index.html:258 templates/scripts/index.html:356
+#: templates/scripts/index.html:395 templates/settings/index.html:325
+#: templates/settings/index.html:505 templates/sftp/index.html:21
+#: templates/snapraid/index.html:84 templates/snapraid/index.html:141
+#: templates/snapraid/index.html:272 templates/ssh/index.html:32
+#: templates/sysbackup/index.html:63 templates/sysbackup/index.html:116
+#: templates/systems/index.html:76 templates/tempmon/index.html:102
+#: templates/terminal/index.html:175 templates/tftp/index.html:25
+#: templates/tgt/index.html:58 templates/tgt/index.html:100
+#: templates/updates/index.html:243 templates/updates/index.html:325
+#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/users/index.html:147 templates/users/index.html:202
+#: templates/wireguard/index.html:216 templates/wireguard/index.html:277
+#: templates/wireguard/index.html:339 templates/writecache/index.html:52
+#: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Uložiť"
 
@@ -9217,7 +9285,7 @@ msgstr "Denník"
 #: templates/nut/index.html:54 templates/processes/index.html:38
 #: templates/remotemount/index.html:18 templates/restic/index.html:65
 #: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
+#: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
 #: templates/sysbackup/index.html:126 templates/updates/index.html:251
@@ -9242,9 +9310,9 @@ msgstr "Obnoviť"
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
-#: templates/powersched/index.html:59 templates/remotemount/index.html:109
+#: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
-#: templates/s3/index.html:78 templates/samba/index.html:158
+#: templates/s3/index.html:78 templates/samba/index.html:162
 #: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
@@ -9328,7 +9396,7 @@ msgstr "Pridať"
 #: templates/rsnapshot/index.html:58 templates/rsync/index.html:28
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:148 templates/samba/index.html:29
-#: templates/samba/index.html:103 templates/scripts/index.html:62
+#: templates/samba/index.html:107 templates/scripts/index.html:62
 #: templates/scripts/index.html:105 templates/scripts/index.html:147
 #: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
@@ -9378,7 +9446,7 @@ msgstr "Veľkosť"
 #: templates/compose/index.html:54 templates/compose/index.html:269
 #: templates/iperf3/index.html:35 templates/kvm/index.html:172
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
-#: templates/powersched/index.html:31 templates/restic/index.html:36
+#: templates/powersched/index.html:62 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
 #: templates/rsync/index.html:28 templates/scripts/index.html:105
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
@@ -9536,10 +9604,10 @@ msgstr "Po každej aktualizácii"
 #: templates/clamav/index.html:91 templates/cloudsync/index.html:87
 #: templates/cloudsync/index.html:127 templates/ddns/index.html:49
 #: templates/iperf3/index.html:58 templates/iscsi/index.html:57
-#: templates/nfs/index.html:170 templates/powersched/index.html:47
+#: templates/nfs/index.html:170 templates/powersched/index.html:78
 #: templates/proxy/index.html:98 templates/rsync/index.html:129
 #: templates/rsync/index.html:149 templates/s3/index.html:67
-#: templates/samba/index.html:108 templates/scripts/index.html:388
+#: templates/samba/index.html:112 templates/scripts/index.html:388
 #: templates/sysbackup/index.html:42 templates/usbbackup/index.html:64
 #: templates/zfs/index.html:403
 msgid "Comment"
@@ -9597,13 +9665,13 @@ msgstr "Plánované aktualizácie"
 #: templates/nfs/index.html:181 templates/nfs/index.html:199
 #: templates/nfs/index.html:238 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:50 templates/proxy/index.html:101
+#: templates/powersched/index.html:81 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
 #: templates/restic/index.html:269 templates/restic/index.html:287
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
 #: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:257
+#: templates/s3/index.html:69 templates/samba/index.html:136
+#: templates/samba/index.html:152 templates/scripts/index.html:257
 #: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
@@ -10022,17 +10090,17 @@ msgstr "Teraz"
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
-#: templates/nvmet/index.html:56 templates/powersched/index.html:48
-#: templates/proxy/index.html:99 templates/restic/index.html:80
-#: templates/restic/index.html:165 templates/restic/index.html:263
-#: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
-#: templates/rsync/index.html:131 templates/rsync/index.html:170
-#: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:119 templates/scripts/index.html:354
-#: templates/scripts/index.html:391 templates/sftp/index.html:10
-#: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
-#: templates/tftp/index.html:9 templates/tgt/index.html:55
-#: templates/zfs/index.html:404
+#: templates/nvmet/index.html:56 templates/powersched/index.html:33
+#: templates/powersched/index.html:79 templates/proxy/index.html:99
+#: templates/restic/index.html:80 templates/restic/index.html:165
+#: templates/restic/index.html:263 templates/rsnapshot/index.html:69
+#: templates/rsync/index.html:46 templates/rsync/index.html:131
+#: templates/rsync/index.html:170 templates/samba/index.html:64
+#: templates/samba/index.html:122 templates/scripts/index.html:119
+#: templates/scripts/index.html:354 templates/scripts/index.html:391
+#: templates/sftp/index.html:10 templates/snapraid/index.html:164
+#: templates/sysbackup/index.html:113 templates/tftp/index.html:9
+#: templates/tgt/index.html:55 templates/zfs/index.html:404
 msgid "Enabled"
 msgstr "Zapnuté"
 
@@ -10198,7 +10266,7 @@ msgstr "Správca"
 #: templates/nut/index.html:29 templates/processes/index.html:63
 #: templates/processes/index.html:78 templates/processes/index.html:120
 #: templates/rsync/index.html:63 templates/s3/index.html:58
-#: templates/samba/index.html:41 templates/samba/index.html:52
+#: templates/samba/index.html:43 templates/samba/index.html:54
 #: templates/sftp/index.html:27 templates/sftp/index.html:30
 #: templates/sftp/index.html:44 templates/ssh/index.html:50
 #: templates/zfs/index.html:380
@@ -10576,7 +10644,7 @@ msgid "Passphrase"
 msgstr "Heslová fráza"
 
 #: templates/bcachefs/index.html:161 templates/rsync/index.html:193
-#: templates/samba/index.html:146 templates/zfs/index.html:286
+#: templates/samba/index.html:150 templates/zfs/index.html:286
 #: templates/zfs/index.html:316
 msgid "Again"
 msgstr "Znova"
@@ -10866,7 +10934,7 @@ msgstr "Prihlasuje sa ako"
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:151 templates/samba/index.html:29
-#: templates/samba/index.html:107 templates/sftp/index.html:27
+#: templates/samba/index.html:111 templates/sftp/index.html:27
 #: templates/sftp/index.html:33 templates/tgt/index.html:69
 #: templates/writecache/index.html:31 templates/writecache/index.html:98
 msgid "Folder"
@@ -11849,7 +11917,7 @@ msgstr "Nové Dockerfile"
 #: templates/compose/index.html:209 templates/compose/index.html:419
 #: templates/compose/index.html:451 templates/compose/index.html:485
 #: templates/compose/index.html:796 templates/nut/index.html:18
-#: templates/nvmet/index.html:37 templates/samba/index.html:65
+#: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
 #: templates/settings/index.html:297 templates/updates/index.html:129
 #: templates/updates/index.html:169 templates/users/index.html:143
@@ -12345,7 +12413,7 @@ msgid "Turn off, keep history"
 msgstr "Vypni to, udrž históriu"
 
 #: templates/connections/index.html:7 templates/nfs/index.html:104
-#: templates/samba/index.html:49
+#: templates/samba/index.html:51
 msgid "Connected now"
 msgstr "Pripojený"
 
@@ -12358,12 +12426,12 @@ msgid "Refresh by itself"
 msgstr "Obnovovať samo"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Using"
 msgstr "Používa"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Since"
 msgstr "Od"
 
@@ -15543,7 +15611,7 @@ msgstr "Meno zobrazené v televízii a hráči"
 msgid "Top level shows"
 msgstr "Najvyššie úrovne"
 
-#: templates/minidlna/index.html:16 templates/samba/index.html:85
+#: templates/minidlna/index.html:16 templates/samba/index.html:89
 msgid "Log level"
 msgstr "Úroveň denníka"
 
@@ -16476,35 +16544,88 @@ msgstr "Znova zapnúť"
 msgid "Last time"
 msgstr "Naposledy"
 
-#: templates/powersched/index.html:35
+#: templates/powersched/index.html:30
+msgid "When nobody uses it"
+msgstr "Keď ho nikto nepoužíva"
+
+#: templates/powersched/index.html:32
+msgid "Turns the NAS off, or puts it to sleep, once it has been quiet for a while. It stays on during backups and other jobs, while someone is logged in or uses these pages, and while there is traffic, or the processor or disks are busy."
+msgstr "Vypne NAS alebo ho uspí, keď je nejaký čas pokoj. Zostane zapnutý počas záloh a iných úloh, kým je niekto prihlásený alebo používa tieto stránky a kým je v sieti prevádzka alebo sú vyťažené procesor či disky."
+
+#: templates/powersched/index.html:35 templates/powersched/index.html:66
 msgid "What to do"
 msgstr "Čo robiť"
 
-#: templates/powersched/index.html:36 templates/updates/index.html:303
-msgid "At"
-msgstr "Pri"
+#: templates/powersched/index.html:36
+msgid "After this many quiet minutes"
+msgstr "Po toľkých pokojných minútach"
 
-#: templates/powersched/index.html:38
-msgid "On these days"
-msgstr "V týchto dňoch"
+#: templates/powersched/index.html:38 templates/powersched/index.html:40
+msgid "Only between"
+msgstr "Len medzi"
 
-#: templates/powersched/index.html:40
-msgid "Turn on again at"
-msgstr "Zapnite znovu pri"
+#: templates/powersched/index.html:39
+msgid "and"
+msgstr "a"
 
 #: templates/powersched/index.html:41
+msgid "Empty: at any time of the day."
+msgstr "Prázdne: v ktorúkoľvek dennú dobu."
+
+#: templates/powersched/index.html:42 templates/powersched/index.html:71
+msgid "Turn on again at"
+msgstr "Znova zapnúť o"
+
+#: templates/powersched/index.html:43 templates/powersched/index.html:72
 msgid "Empty: it stays off until you turn it on."
 msgstr "Prázdne: zostane vypnuté, kým ho nezapnete."
 
-#: templates/powersched/index.html:42
+#: templates/powersched/index.html:45
+msgid "Stay on while one of these machines is on"
+msgstr "Zostať zapnutý, kým je zapnutý niektorý z týchto strojov"
+
+#: templates/powersched/index.html:47
+msgid "Names or addresses, separated by commas. The NAS pings them."
+msgstr "Názvy alebo adresy oddelené čiarkami. NAS na ne posiela ping."
+
+#: templates/powersched/index.html:48
+msgid "What counts as busy"
+msgstr "Čo sa počíta ako vyťaženie"
+
+#: templates/powersched/index.html:49
+msgid "Averages over a minute. If something small keeps the NAS on, raise its limit; 0 leaves it out."
+msgstr "Priemery za minútu. Ak NAS drží zapnutý niečo malé, zvýšte príslušný limit; 0 ho vynechá."
+
+#: templates/powersched/index.html:51
+msgid "Network traffic (KB per second)"
+msgstr "Sieťová prevádzka (KB za sekundu)"
+
+#: templates/powersched/index.html:52
+#, python-format
+msgid "Processor (%%)"
+msgstr "Procesor (%%)"
+
+#: templates/powersched/index.html:53
+msgid "Disks, reading and writing (MB per second)"
+msgstr "Disky, čítanie a zápis (MB za sekundu)"
+
+#: templates/powersched/index.html:67 templates/updates/index.html:303
+msgid "At"
+msgstr "Pri"
+
+#: templates/powersched/index.html:69
+msgid "On these days"
+msgstr "V týchto dňoch"
+
+#: templates/powersched/index.html:73
 msgid "If busy, wait up to"
 msgstr "Ak ste zaneprázdnení, počkajte na"
 
-#: templates/powersched/index.html:43
+#: templates/powersched/index.html:74
 msgid "Don't wait, skip"
 msgstr "Nečakaj, preskoč"
 
-#: templates/powersched/index.html:46
+#: templates/powersched/index.html:77
 msgid "Turn on again on these days"
 msgstr "Zapnite znovu zapnutie v týchto dňoch"
 
@@ -16822,7 +16943,7 @@ msgid "Usage"
 msgstr "Využitie"
 
 #: templates/remotemount/index.html:33 templates/remotemount/index.html:70
-#: templates/samba/index.html:99
+#: templates/samba/index.html:103
 msgid "Share"
 msgstr "Zdieľanie"
 
@@ -16944,7 +17065,7 @@ msgid "Certificate file"
 msgstr "Súbor certifikátu"
 
 #: templates/restic/index.html:102 templates/s3/index.html:36
-#: templates/samba/index.html:17 templates/samba/index.html:37
+#: templates/samba/index.html:17 templates/samba/index.html:39
 #: templates/users/index.html:8
 msgid "Users"
 msgstr "Používatelia"
@@ -17071,7 +17192,7 @@ msgstr "Iba snímky s tagom"
 msgid "Prune (free the space) afterwards"
 msgstr "Slivka (voľný priestor) potom"
 
-#: templates/restic/index.html:191 templates/samba/index.html:84
+#: templates/restic/index.html:191 templates/samba/index.html:88
 msgid "Advanced"
 msgstr "Pokročilé"
 
@@ -17331,7 +17452,7 @@ msgstr "Ticho"
 msgid "Module"
 msgstr "Modul"
 
-#: templates/rsync/index.html:153 templates/samba/index.html:110
+#: templates/rsync/index.html:153 templates/samba/index.html:114
 msgid "Can read and write"
 msgstr "Dokáže čítať a písať"
 
@@ -17343,7 +17464,7 @@ msgstr "niekto, keď sú obaja prázdne"
 msgid "server users, separated by commas"
 msgstr "serverov, oddelený čiarkami"
 
-#: templates/rsync/index.html:156 templates/samba/index.html:113
+#: templates/rsync/index.html:156 templates/samba/index.html:117
 msgid "Can only read"
 msgstr "Dokáže len čítať"
 
@@ -17391,7 +17512,7 @@ msgstr "Iba napísať"
 msgid "Shown when someone lists the server's modules"
 msgstr "Zobrazené, keď niekto uvádza serverové moduly"
 
-#: templates/rsync/index.html:173 templates/samba/index.html:120
+#: templates/rsync/index.html:173 templates/samba/index.html:124
 msgid "Visible in lists"
 msgstr "Viditeľné v zoznamoch"
 
@@ -17493,160 +17614,172 @@ msgid "Extras"
 msgstr "Doplnky"
 
 #: templates/samba/index.html:32
+msgid "Do you use Macs? macOS improvements are off."
+msgstr "Používate počítače Mac? „Vylepšenia pre macOS“ sú vypnuté."
+
+#: templates/samba/index.html:33
+msgid "Show the setting"
+msgstr "Zobraziť nastavenie"
+
+#: templates/samba/index.html:34
 msgid "Open shares as <span class=\"font-mono\" id=\"unc\"></span> on Windows or <span class=\"font-mono\" id=\"smburl\"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group."
 msgstr "Otvoriť akcie ako <span class=\"font-mono\" id=\"unc\"></span> na Windows alebo <span class=\"font-mono\" id=\"smburl\"></span> na macOS a Linux. Používatelia potrebujú tiež povolenie na samotný priečinok; Súbory › Resetovať práva ho môže nastaviť pre skupinu."
 
-#: templates/samba/index.html:39
+#: templates/samba/index.html:41
 msgid "Samba keeps its own passwords. Setting a user's password on the Users page sets it here too; users who had a password before Samba was installed need one set here."
 msgstr "Samba si zachováva svoje vlastné heslá. Nastavenie užívateľského hesla na stránke Užívateľská stránka ho nastaví aj tu; používatelia, ktorí mali heslo pred nainštalovaním Samba, potrebujú jednu sadu."
 
-#: templates/samba/index.html:41 templates/samba/index.html:141
+#: templates/samba/index.html:43 templates/samba/index.html:145
 msgid "Samba password"
 msgstr "Heslo Samba"
 
-#: templates/samba/index.html:55
+#: templates/samba/index.html:57
 #, python-format
 msgid "A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "Odpojené zariadenie sa znova pripojí, keď nabudúce použije zdieľaný priečinok. Všetci pripojení k akejkoľvek službe sú na stránke <a href=\"%(url)s\">Pripojenia</a>."
 
-#: templates/samba/index.html:64
+#: templates/samba/index.html:66
 msgid "Workgroup"
 msgstr "Pracovná skupina"
 
-#: templates/samba/index.html:65
+#: templates/samba/index.html:67
 #, python-format
 msgid "ThothNAS on %%h"
 msgstr "ThothNAS na %% h"
 
-#: templates/samba/index.html:66
+#: templates/samba/index.html:68
 msgid "Oldest protocol allowed"
 msgstr "Najstarší povolený protokol"
 
-#: templates/samba/index.html:68
+#: templates/samba/index.html:70
 msgid "SMB3 (Windows 8 and later)"
 msgstr "SMB3 (Windows 8 a nasl.)"
 
-#: templates/samba/index.html:69
+#: templates/samba/index.html:71
 msgid "SMB2 (Windows Vista and later)"
 msgstr "SMB2 (Windows Vista a nasl.)"
 
-#: templates/samba/index.html:70
+#: templates/samba/index.html:72
 msgid "SMB1 (old devices only; insecure)"
 msgstr "SMB1 (len staré zariadenia; nedostatočne upevnené)"
 
-#: templates/samba/index.html:72
+#: templates/samba/index.html:74
 msgid "Empty recycle bins after (days, 0 = never)"
 msgstr "Prázdne koše po (dni, 0 = nikdy)"
 
-#: templates/samba/index.html:74
+#: templates/samba/index.html:76
 msgid "Empty every recycle bin now"
 msgstr "Vyprázdniť každý recyklačný košík teraz"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Lets Windows 10 and 11 find this server under Network"
 msgstr "Umožňuje Windows 10 a 11 nájsť tento server v sieti"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Show in Windows Network"
 msgstr "Zobraziť v sieti Windows"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS, for very old Windows versions and some media players"
 msgstr "NetBIOS, pre veľmi staré verzie Windows a niektoré mediálne prehrávače"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS name service"
 msgstr "NetBIOS name service"
 
-#: templates/samba/index.html:79
-msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
-msgstr "Rýchlejšie a spoľahlivejšie pre Macs; tiež zapnutý Time Machine akcií"
-
-#: templates/samba/index.html:79
-msgid "macOS improvements"
-msgstr "zlepšenie macOS"
-
-#: templates/samba/index.html:80
+#: templates/samba/index.html:81
 msgid "Share each user's home folder"
 msgstr "Zdieľať domovský priečinok každého užívateľa"
 
-#: templates/samba/index.html:81
+#: templates/samba/index.html:82
 msgid "Home folders visible in lists"
 msgstr "Domovské priečinky viditeľné v zoznamoch"
 
-#: templates/samba/index.html:82
+#: templates/samba/index.html:83
 msgid "Recycle bin in home folders"
 msgstr "Recyklovať bin v domovských priečinkoch"
 
-#: templates/samba/index.html:88
+#: templates/samba/index.html:85
+msgid "Macs"
+msgstr "Počítače Mac"
+
+#: templates/samba/index.html:86
+msgid "macOS improvements"
+msgstr "Vylepšenia pre macOS"
+
+#: templates/samba/index.html:87
+msgid "Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself."
+msgstr "Zapnite, ak máte počítače Mac: Finder je rýchlejší, zachová štítky a farby a necháva menej súborov ._. Zdieľaný priečinok pre zálohy Time Machine to sám zapne pre všetky zdieľané priečinky."
+
+#: templates/samba/index.html:92
 msgid "Extra [global] options"
 msgstr "Extra [globálne] opcie"
 
-#: templates/samba/index.html:104
+#: templates/samba/index.html:108
 msgid "Guests (no password)"
 msgstr "Hostia (bez hesla)"
 
-#: templates/samba/index.html:111
+#: templates/samba/index.html:115
 msgid "everyone with a Samba password"
 msgstr "každý s heslom Samba"
 
-#: templates/samba/index.html:112
+#: templates/samba/index.html:116
 msgid "users, or @group, separated by commas"
 msgstr "používatelia, alebo @ skupina, oddelené čiarkami"
 
-#: templates/samba/index.html:119
+#: templates/samba/index.html:123
 msgid "Read only for everyone"
 msgstr "Čítajte len pre každého"
 
-#: templates/samba/index.html:121
+#: templates/samba/index.html:125
 msgid "Hide dot files"
 msgstr "Skryť súbory bodiek"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Deleted files go to .recycle in the share instead of disappearing"
 msgstr "Vymazané súbory prejdú na .recyklácia v podiele namiesto miznutia"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Recycle bin"
 msgstr "Kôš"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "New files and folders take their permissions from the folder they are in"
 msgstr "Nové súbory a priečinky majú svoje práva z priečinku, v ktorom sú"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "Inherit permissions"
 msgstr "Dediť povolenia"
 
-#: templates/samba/index.html:124
+#: templates/samba/index.html:128
 msgid "Time Machine backups"
 msgstr "Zálohy Time Machine"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Windows shows the snapshots of this folder (Storage › Btrfs, ZFS or bcachefs) under Properties › Previous Versions"
 msgstr "Windows zobrazuje snímky tohto priečinka (Storage › Btrfs, ZFS alebo bcachefs) pod Vlastnosti › Predchádzajúce verzie"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Snapshots as Previous Versions"
 msgstr "Snímky ako predchádzajúce verzie"
 
-#: templates/samba/index.html:127
+#: templates/samba/index.html:131
 msgid "Time Machine size limit"
 msgstr "Veľkostný limit Time Machine"
 
-#: templates/samba/index.html:128
+#: templates/samba/index.html:132
 msgid "no limit, or such as 500G"
 msgstr "bez limitu alebo ako 500G"
 
-#: templates/samba/index.html:129
+#: templates/samba/index.html:133
 msgid "Extra share options"
 msgstr "Ďalšie možnosti zdieľania"
 
-#: templates/samba/index.html:130
+#: templates/samba/index.html:134
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:46
+#: templates/samba/index.html:153 templates/users/index.html:46
 msgid "Set password"
 msgstr "Nastaviť heslo"
 
@@ -20676,6 +20809,9 @@ msgstr "Nechať voľnú aspoň túto časť poolu (%%)"
 #: templates/zfs/index.html:396
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Keď je pool plnší, najprv sa mažú staršie snímky tejto úlohy (najnovšia vždy zostáva). 0 = vypnuté."
+
+#~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
+#~ msgstr "Rýchlejšie a spoľahlivejšie pre Macs; tiež zapnutý Time Machine akcií"
 
 #~ msgid "IP addresses, networks or initiator names, space separated; empty allows anyone"
 #~ msgstr "IP adresy, siete alebo iniciátor mená, priestor oddelené; prázdne umožňuje každému"

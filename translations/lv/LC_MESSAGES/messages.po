@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: Latviešu\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:474
+#: app.py:476
 msgid "action must be reboot or poweroff"
 msgstr "darbībai jābūt reboot vai poweroff"
 
-#: app.py:476
+#: app.py:478
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "no šejienes nevar pārstartēt šo sistēmu (nav systemd )"
 
-#: app.py:480
+#: app.py:482
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "atjauninājumi jau tiek instalēti pirms pārstartēšanas vai izslēgšanas"
 
@@ -414,7 +414,7 @@ msgstr "kavējums ir 0 līdz 1440 minūtes"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:256 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -894,7 +894,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "katra detaļa ir viena rinda, piemēram, path=/admin, līdz 255 rakstzīmēm"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:221 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "komentārs ir viena rinda"
@@ -2352,7 +2352,7 @@ msgstr "DynHost lietotājvārds"
 #: templates/network/index.html:271 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
-#: templates/samba/index.html:145 templates/settings/index.html:161
+#: templates/samba/index.html:149 templates/settings/index.html:161
 #: templates/systems/index.html:48 templates/users/index.html:189
 msgid "Password"
 msgstr "Parole"
@@ -2576,7 +2576,7 @@ msgstr "izvēlieties pārbaudāmo mapi vai disku"
 msgid "that path can't be tested"
 msgstr "šo ceļu nevar testēt"
 
-#: modules/disks.py:220
+#: modules/disks.py:220 modules/idlepower.py:295
 msgid "Send a JSON object"
 msgstr "Nosūtiet JSON objektu"
 
@@ -3389,6 +3389,82 @@ msgstr "Lietotāja rokasgrāmata"
 #, python-format
 msgid "the guide has no section %(name)s"
 msgstr "vadlīnijai nav iedaļas %(name)s"
+
+#: modules/idlepower.py:46
+msgid "a task is running in ThothNAS"
+msgstr "ThothNAS darbojas uzdevums"
+
+#: modules/idlepower.py:47
+msgid "a RAID array is being checked or rebuilt"
+msgstr "tiek pārbaudīts vai atjaunots RAID masīvs"
+
+#: modules/idlepower.py:48
+msgid "someone is logged in over SSH or at the console"
+msgstr "kāds ir pieteicies caur SSH vai konsolē"
+
+#: modules/idlepower.py:49
+msgid "a terminal is open in ThothNAS"
+msgstr "ThothNAS ir atvērts terminālis"
+
+#: modules/idlepower.py:50
+msgid "someone is using ThothNAS's pages"
+msgstr "kāds lieto ThothNAS lapas"
+
+#: modules/idlepower.py:51
+msgid "not measured yet"
+msgstr "vēl nav izmērīts"
+
+#: modules/idlepower.py:52
+msgid "there is network traffic"
+msgstr "tīklā ir datplūsma"
+
+#: modules/idlepower.py:53
+msgid "the processor is busy"
+msgstr "procesors ir aizņemts"
+
+#: modules/idlepower.py:54
+msgid "the disks are busy"
+msgstr "diski ir aizņemti"
+
+#: modules/idlepower.py:151
+#, python-format
+msgid "%(host)s is on"
+msgstr "%(host)s ir ieslēgts"
+
+#: modules/idlepower.py:253 modules/powersched.py:211
+msgid "choose turn off or sleep"
+msgstr "izvēlēties izslēgt vai gulēt"
+
+#: modules/idlepower.py:261
+#, python-format
+msgid "enter %(low)s to %(high)s quiet minutes"
+msgstr "ievadiet no %(low)s līdz %(high)s klusām minūtēm"
+
+#: modules/idlepower.py:262
+msgid "the limits are whole numbers; 0 leaves one out"
+msgstr "ierobežojumi ir veseli skaitļi; 0 ierobežojumu izlaiž"
+
+#: modules/idlepower.py:264
+msgid "enter times as HH:MM, such as 22:00"
+msgstr "ievadiet laikus kā HH:MM, piemēram, 22:00"
+
+#: modules/idlepower.py:266
+msgid "enter both times, or leave both empty for the whole day"
+msgstr "ievadiet abus laikus vai atstājiet abus tukšus visai dienai"
+
+#: modules/idlepower.py:271
+#, python-format
+msgid "%(host)s is not a machine's name or address"
+msgstr "%(host)s nav mašīnas nosaukums vai adrese"
+
+#: modules/idlepower.py:273
+#, python-format
+msgid "list at most %(n)s machines"
+msgstr "norādiet ne vairāk kā %(n)s mašīnas"
+
+#: modules/idlepower.py:276 modules/powersched.py:258
+msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
+msgstr "šai mašīnai pulkstenim nav modināt trauksmes, tāpēc tas nevar ieslēgties, atstāt laiku, lai ieslēgtu tukšu, vai izmantot miegu un pamosties citā veidā"
 
 #: modules/iperf3.py:32
 msgid "the iperf3 server is running; turn it off first"
@@ -5726,7 +5802,7 @@ msgstr "No adreses (tukšs: lietotājvārds)"
 #: templates/iperf3/index.html:35 templates/iperf3/index.html:50
 #: templates/minidlna/index.html:8 templates/nfs/index.html:131
 #: templates/remotemount/index.html:65 templates/rsync/index.html:19
-#: templates/s3/index.html:8 templates/samba/index.html:60
+#: templates/s3/index.html:8 templates/samba/index.html:62
 #: templates/settings/index.html:76 templates/settings/index.html:375
 #: templates/sftp/index.html:8 templates/ssh/index.html:8
 #: templates/tftp/index.html:7 templates/wireguard/index.html:113
@@ -6066,51 +6142,43 @@ msgstr "izvēlēties vienu no piedāvātajiem izmēriem"
 msgid "select at least one package"
 msgstr "izvēlieties vismaz vienu pakotni"
 
-#: modules/powersched.py:35 templates/settings/index.html:213
+#: modules/powersched.py:37 templates/settings/index.html:213
 msgid "Turn off"
 msgstr "Izslēgt"
 
-#: modules/powersched.py:35
+#: modules/powersched.py:37
 msgid "Sleep (suspend)"
 msgstr "Miega režīms (suspend)"
 
-#: modules/powersched.py:204
+#: modules/powersched.py:209
 msgid "the waiting time is a number of minutes"
 msgstr "gaidīšanas laiks ir vairākas minūtes"
 
-#: modules/powersched.py:206
-msgid "choose turn off or sleep"
-msgstr "izvēlēties izslēgt vai gulēt"
-
-#: modules/powersched.py:208
+#: modules/powersched.py:213
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "ievadiet laiku, kad izslēgt kā HH:MM, piemēram, 23:30"
 
-#: modules/powersched.py:210
+#: modules/powersched.py:215
 msgid "choose the days to turn off on"
 msgstr "izvēlēties dienas, kurās izslēgt"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:218
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "ievadiet laiku, kad ieslēgts kā HH:MM, piemēram 07:00"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:220
 msgid "choose the days to turn on on"
 msgstr "izvēlēties dienas, kurās ieslēgt"
 
-#: modules/powersched.py:219
+#: modules/powersched.py:224
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "ne ilgāk kā 480 minūtes aizņemts NAS"
 
-#: modules/powersched.py:253
-msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
-msgstr "šai mašīnai pulkstenim nav modināt trauksmes, tāpēc tas nevar ieslēgties, atstāt laiku, lai ieslēgtu tukšu, vai izmantot miegu un pamosties citā veidā"
-
-#: modules/powersched.py:282
+#: modules/powersched.py:287
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "izvēlēties izslēgt vai gulēt, un 3 līdz 60 minūtes"
 
-#: modules/powersched.py:284
+#: modules/powersched.py:289
 msgid "this machine's clock has no wake alarm"
 msgstr "šīs mašīnas pulkstenim nav trauksmes signāla"
 
@@ -7707,7 +7775,7 @@ msgstr "5 minūtes"
 msgid "10 minutes"
 msgstr "10 minūtes"
 
-#: modules/spindown.py:36 templates/powersched/index.html:43
+#: modules/spindown.py:36 templates/powersched/index.html:74
 msgid "15 minutes"
 msgstr "15 minūtes"
 
@@ -7719,7 +7787,7 @@ msgstr "20 minūtes"
 msgid "30 minutes"
 msgstr "30 minūtes"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 #: templates/tempmon/index.html:48
 msgid "1 hour"
 msgstr "1 stunda"
@@ -7728,7 +7796,7 @@ msgstr "1 stunda"
 msgid "1½ hours"
 msgstr "11⁄2 stundas"
 
-#: modules/spindown.py:37 templates/powersched/index.html:44
+#: modules/spindown.py:37 templates/powersched/index.html:75
 msgid "2 hours"
 msgstr "2 stundas"
 
@@ -7736,7 +7804,7 @@ msgstr "2 stundas"
 msgid "3 hours"
 msgstr "3 stundas"
 
-#: modules/spindown.py:38 templates/powersched/index.html:44
+#: modules/spindown.py:38 templates/powersched/index.html:75
 msgid "4 hours"
 msgstr "4 stundas"
 
@@ -8996,7 +9064,7 @@ msgstr "Par"
 #: templates/acme/index.html:24 templates/aptrepos/index.html:189
 #: templates/connections/index.html:17 templates/firewall/index.html:77
 #: templates/nfs/index.html:107 templates/rsync/index.html:28
-#: templates/samba/index.html:52 templates/zfs/index.html:247
+#: templates/samba/index.html:54 templates/zfs/index.html:247
 msgid "From"
 msgstr "No"
 
@@ -9152,30 +9220,30 @@ msgstr "Atjaunot pats"
 #: templates/notifications/index.html:128
 #: templates/notifications/index.html:180 templates/nut/index.html:48
 #: templates/nvmet/index.html:59 templates/nvmet/index.html:78
-#: templates/powersched/index.html:51 templates/proxy/index.html:37
-#: templates/proxy/index.html:102 templates/restic/index.html:101
-#: templates/restic/index.html:124 templates/restic/index.html:203
-#: templates/restic/index.html:270 templates/rsnapshot/index.html:42
-#: templates/rsnapshot/index.html:85 templates/rsync/index.html:52
-#: templates/rsync/index.html:136 templates/rsync/index.html:179
-#: templates/rsync/index.html:196 templates/s3/index.html:18
-#: templates/s3/index.html:70 templates/samba/index.html:91
-#: templates/samba/index.html:133 templates/scripts/index.html:258
-#: templates/scripts/index.html:356 templates/scripts/index.html:395
-#: templates/settings/index.html:325 templates/settings/index.html:505
-#: templates/sftp/index.html:21 templates/snapraid/index.html:84
-#: templates/snapraid/index.html:141 templates/snapraid/index.html:272
-#: templates/ssh/index.html:32 templates/sysbackup/index.html:63
-#: templates/sysbackup/index.html:116 templates/systems/index.html:76
-#: templates/tempmon/index.html:102 templates/terminal/index.html:175
-#: templates/tftp/index.html:25 templates/tgt/index.html:58
-#: templates/tgt/index.html:100 templates/updates/index.html:243
-#: templates/updates/index.html:325 templates/updates/index.html:343
-#: templates/usbbackup/index.html:68 templates/users/index.html:147
-#: templates/users/index.html:202 templates/wireguard/index.html:216
-#: templates/wireguard/index.html:277 templates/wireguard/index.html:339
-#: templates/writecache/index.html:52 templates/zfs/index.html:109
-#: templates/zfs/index.html:407
+#: templates/powersched/index.html:55 templates/powersched/index.html:82
+#: templates/proxy/index.html:37 templates/proxy/index.html:102
+#: templates/restic/index.html:101 templates/restic/index.html:124
+#: templates/restic/index.html:203 templates/restic/index.html:270
+#: templates/rsnapshot/index.html:42 templates/rsnapshot/index.html:85
+#: templates/rsync/index.html:52 templates/rsync/index.html:136
+#: templates/rsync/index.html:179 templates/rsync/index.html:196
+#: templates/s3/index.html:18 templates/s3/index.html:70
+#: templates/samba/index.html:95 templates/samba/index.html:137
+#: templates/scripts/index.html:258 templates/scripts/index.html:356
+#: templates/scripts/index.html:395 templates/settings/index.html:325
+#: templates/settings/index.html:505 templates/sftp/index.html:21
+#: templates/snapraid/index.html:84 templates/snapraid/index.html:141
+#: templates/snapraid/index.html:272 templates/ssh/index.html:32
+#: templates/sysbackup/index.html:63 templates/sysbackup/index.html:116
+#: templates/systems/index.html:76 templates/tempmon/index.html:102
+#: templates/terminal/index.html:175 templates/tftp/index.html:25
+#: templates/tgt/index.html:58 templates/tgt/index.html:100
+#: templates/updates/index.html:243 templates/updates/index.html:325
+#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/users/index.html:147 templates/users/index.html:202
+#: templates/wireguard/index.html:216 templates/wireguard/index.html:277
+#: templates/wireguard/index.html:339 templates/writecache/index.html:52
+#: templates/zfs/index.html:109 templates/zfs/index.html:407
 msgid "Save"
 msgstr "Saglabāt"
 
@@ -9217,7 +9285,7 @@ msgstr "Žurnāls"
 #: templates/nut/index.html:54 templates/processes/index.html:38
 #: templates/remotemount/index.html:18 templates/restic/index.html:65
 #: templates/restic/index.html:129 templates/rsnapshot/index.html:47
-#: templates/rsync/index.html:81 templates/samba/index.html:50
+#: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
 #: templates/sysbackup/index.html:126 templates/updates/index.html:251
@@ -9242,9 +9310,9 @@ msgstr "Atsvaidzināt"
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
-#: templates/powersched/index.html:59 templates/remotemount/index.html:109
+#: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
-#: templates/s3/index.html:78 templates/samba/index.html:158
+#: templates/s3/index.html:78 templates/samba/index.html:162
 #: templates/scripts/index.html:365 templates/settings/index.html:551
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
@@ -9328,7 +9396,7 @@ msgstr "Pievienot"
 #: templates/rsnapshot/index.html:58 templates/rsync/index.html:28
 #: templates/rsync/index.html:73 templates/rsync/index.html:93
 #: templates/rsync/index.html:148 templates/samba/index.html:29
-#: templates/samba/index.html:103 templates/scripts/index.html:62
+#: templates/samba/index.html:107 templates/scripts/index.html:62
 #: templates/scripts/index.html:105 templates/scripts/index.html:147
 #: templates/scripts/index.html:378 templates/settings/index.html:251
 #: templates/settings/index.html:291 templates/settings/index.html:533
@@ -9378,7 +9446,7 @@ msgstr "Izmērs"
 #: templates/compose/index.html:54 templates/compose/index.html:269
 #: templates/iperf3/index.html:35 templates/kvm/index.html:172
 #: templates/microvm/index.html:24 templates/microvm/index.html:93
-#: templates/powersched/index.html:31 templates/restic/index.html:36
+#: templates/powersched/index.html:62 templates/restic/index.html:36
 #: templates/restic/index.html:46 templates/rsnapshot/index.html:21
 #: templates/rsync/index.html:28 templates/scripts/index.html:105
 #: templates/snapraid/index.html:155 templates/zfs/index.html:72
@@ -9536,10 +9604,10 @@ msgstr "Pēc katras atjaunināšanas"
 #: templates/clamav/index.html:91 templates/cloudsync/index.html:87
 #: templates/cloudsync/index.html:127 templates/ddns/index.html:49
 #: templates/iperf3/index.html:58 templates/iscsi/index.html:57
-#: templates/nfs/index.html:170 templates/powersched/index.html:47
+#: templates/nfs/index.html:170 templates/powersched/index.html:78
 #: templates/proxy/index.html:98 templates/rsync/index.html:129
 #: templates/rsync/index.html:149 templates/s3/index.html:67
-#: templates/samba/index.html:108 templates/scripts/index.html:388
+#: templates/samba/index.html:112 templates/scripts/index.html:388
 #: templates/sysbackup/index.html:42 templates/usbbackup/index.html:64
 #: templates/zfs/index.html:403
 msgid "Comment"
@@ -9597,13 +9665,13 @@ msgstr "Plānotie atjauninājumi"
 #: templates/nfs/index.html:181 templates/nfs/index.html:199
 #: templates/nfs/index.html:238 templates/notifications/index.html:178
 #: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:50 templates/proxy/index.html:101
+#: templates/powersched/index.html:81 templates/proxy/index.html:101
 #: templates/remotemount/index.html:99 templates/restic/index.html:202
 #: templates/restic/index.html:269 templates/restic/index.html:287
 #: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
 #: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:132
-#: templates/samba/index.html:148 templates/scripts/index.html:257
+#: templates/s3/index.html:69 templates/samba/index.html:136
+#: templates/samba/index.html:152 templates/scripts/index.html:257
 #: templates/scripts/index.html:355 templates/scripts/index.html:394
 #: templates/settings/index.html:204 templates/settings/index.html:326
 #: templates/settings/index.html:541 templates/snapraid/index.html:140
@@ -10022,17 +10090,17 @@ msgstr "Tagad"
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
-#: templates/nvmet/index.html:56 templates/powersched/index.html:48
-#: templates/proxy/index.html:99 templates/restic/index.html:80
-#: templates/restic/index.html:165 templates/restic/index.html:263
-#: templates/rsnapshot/index.html:69 templates/rsync/index.html:46
-#: templates/rsync/index.html:131 templates/rsync/index.html:170
-#: templates/samba/index.html:62 templates/samba/index.html:118
-#: templates/scripts/index.html:119 templates/scripts/index.html:354
-#: templates/scripts/index.html:391 templates/sftp/index.html:10
-#: templates/snapraid/index.html:164 templates/sysbackup/index.html:113
-#: templates/tftp/index.html:9 templates/tgt/index.html:55
-#: templates/zfs/index.html:404
+#: templates/nvmet/index.html:56 templates/powersched/index.html:33
+#: templates/powersched/index.html:79 templates/proxy/index.html:99
+#: templates/restic/index.html:80 templates/restic/index.html:165
+#: templates/restic/index.html:263 templates/rsnapshot/index.html:69
+#: templates/rsync/index.html:46 templates/rsync/index.html:131
+#: templates/rsync/index.html:170 templates/samba/index.html:64
+#: templates/samba/index.html:122 templates/scripts/index.html:119
+#: templates/scripts/index.html:354 templates/scripts/index.html:391
+#: templates/sftp/index.html:10 templates/snapraid/index.html:164
+#: templates/sysbackup/index.html:113 templates/tftp/index.html:9
+#: templates/tgt/index.html:55 templates/zfs/index.html:404
 msgid "Enabled"
 msgstr "Iespējots"
 
@@ -10198,7 +10266,7 @@ msgstr "Administrators"
 #: templates/nut/index.html:29 templates/processes/index.html:63
 #: templates/processes/index.html:78 templates/processes/index.html:120
 #: templates/rsync/index.html:63 templates/s3/index.html:58
-#: templates/samba/index.html:41 templates/samba/index.html:52
+#: templates/samba/index.html:43 templates/samba/index.html:54
 #: templates/sftp/index.html:27 templates/sftp/index.html:30
 #: templates/sftp/index.html:44 templates/ssh/index.html:50
 #: templates/zfs/index.html:380
@@ -10576,7 +10644,7 @@ msgid "Passphrase"
 msgstr "Ieejas frāze"
 
 #: templates/bcachefs/index.html:161 templates/rsync/index.html:193
-#: templates/samba/index.html:146 templates/zfs/index.html:286
+#: templates/samba/index.html:150 templates/zfs/index.html:286
 #: templates/zfs/index.html:316
 msgid "Again"
 msgstr "Atkārtoti"
@@ -10866,7 +10934,7 @@ msgstr "Piesakās kā"
 #: templates/microvm/index.html:82 templates/microvm/index.html:93
 #: templates/restic/index.html:149 templates/rsync/index.html:73
 #: templates/rsync/index.html:151 templates/samba/index.html:29
-#: templates/samba/index.html:107 templates/sftp/index.html:27
+#: templates/samba/index.html:111 templates/sftp/index.html:27
 #: templates/sftp/index.html:33 templates/tgt/index.html:69
 #: templates/writecache/index.html:31 templates/writecache/index.html:98
 msgid "Folder"
@@ -11849,7 +11917,7 @@ msgstr "Jauns Dockerfile"
 #: templates/compose/index.html:209 templates/compose/index.html:419
 #: templates/compose/index.html:451 templates/compose/index.html:485
 #: templates/compose/index.html:796 templates/nut/index.html:18
-#: templates/nvmet/index.html:37 templates/samba/index.html:65
+#: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
 #: templates/settings/index.html:297 templates/updates/index.html:129
 #: templates/updates/index.html:169 templates/users/index.html:143
@@ -12345,7 +12413,7 @@ msgid "Turn off, keep history"
 msgstr "Izslēgt, saglabāt vēsturi"
 
 #: templates/connections/index.html:7 templates/nfs/index.html:104
-#: templates/samba/index.html:49
+#: templates/samba/index.html:51
 msgid "Connected now"
 msgstr "Savienots tagad"
 
@@ -12358,12 +12426,12 @@ msgid "Refresh by itself"
 msgstr "Atsvaidzināt pašam"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Using"
 msgstr "Izmanto"
 
 #: templates/connections/index.html:17 templates/nfs/index.html:107
-#: templates/samba/index.html:52
+#: templates/samba/index.html:54
 msgid "Since"
 msgstr "Kopš"
 
@@ -15543,7 +15611,7 @@ msgstr "Vārds, kas redzams televīzijā un atskaņotājos"
 msgid "Top level shows"
 msgstr "Augšējā līmeņa šovi"
 
-#: templates/minidlna/index.html:16 templates/samba/index.html:85
+#: templates/minidlna/index.html:16 templates/samba/index.html:89
 msgid "Log level"
 msgstr "Žurnalēšanas līmenis"
 
@@ -16476,35 +16544,88 @@ msgstr "Atkal ieslēgts"
 msgid "Last time"
 msgstr "Pēdējoreiz"
 
-#: templates/powersched/index.html:35
+#: templates/powersched/index.html:30
+msgid "When nobody uses it"
+msgstr "Kad neviens to nelieto"
+
+#: templates/powersched/index.html:32
+msgid "Turns the NAS off, or puts it to sleep, once it has been quiet for a while. It stays on during backups and other jobs, while someone is logged in or uses these pages, and while there is traffic, or the processor or disks are busy."
+msgstr "Izslēdz NAS vai pārslēdz to miega režīmā, kad kādu laiku ir bijis kluss. Tas paliek ieslēgts dublēšanas un citu darbu laikā, kamēr kāds ir pieteicies vai lieto šīs lapas un kamēr ir datplūsma vai ir aizņemts procesors vai diski."
+
+#: templates/powersched/index.html:35 templates/powersched/index.html:66
 msgid "What to do"
 msgstr "Kā rīkoties"
 
-#: templates/powersched/index.html:36 templates/updates/index.html:303
-msgid "At"
-msgstr "At"
+#: templates/powersched/index.html:36
+msgid "After this many quiet minutes"
+msgstr "Pēc tik klusām minūtēm"
 
-#: templates/powersched/index.html:38
-msgid "On these days"
-msgstr "Šajās dienās"
+#: templates/powersched/index.html:38 templates/powersched/index.html:40
+msgid "Only between"
+msgstr "Tikai starp"
 
-#: templates/powersched/index.html:40
-msgid "Turn on again at"
-msgstr "Ieslēgts atkal pie"
+#: templates/powersched/index.html:39
+msgid "and"
+msgstr "un"
 
 #: templates/powersched/index.html:41
+msgid "Empty: at any time of the day."
+msgstr "Tukšs: jebkurā diennakts laikā."
+
+#: templates/powersched/index.html:42 templates/powersched/index.html:71
+msgid "Turn on again at"
+msgstr "Atkal ieslēgt plkst."
+
+#: templates/powersched/index.html:43 templates/powersched/index.html:72
 msgid "Empty: it stays off until you turn it on."
 msgstr "Tukšs: tas paliek izslēgts, līdz to ieslēdz."
 
-#: templates/powersched/index.html:42
+#: templates/powersched/index.html:45
+msgid "Stay on while one of these machines is on"
+msgstr "Palikt ieslēgtam, kamēr kāda no šīm mašīnām ir ieslēgta"
+
+#: templates/powersched/index.html:47
+msgid "Names or addresses, separated by commas. The NAS pings them."
+msgstr "Nosaukumi vai adreses, atdalīti ar komatiem. NAS tiem sūta ping."
+
+#: templates/powersched/index.html:48
+msgid "What counts as busy"
+msgstr "Kas skaitās aizņemts"
+
+#: templates/powersched/index.html:49
+msgid "Averages over a minute. If something small keeps the NAS on, raise its limit; 0 leaves it out."
+msgstr "Vidējās vērtības minūtē. Ja kaut kas mazs notur NAS ieslēgtu, palieliniet tā ierobežojumu; 0 to izlaiž."
+
+#: templates/powersched/index.html:51
+msgid "Network traffic (KB per second)"
+msgstr "Tīkla datplūsma (KB sekundē)"
+
+#: templates/powersched/index.html:52
+#, python-format
+msgid "Processor (%%)"
+msgstr "Procesors (%%)"
+
+#: templates/powersched/index.html:53
+msgid "Disks, reading and writing (MB per second)"
+msgstr "Diski, lasīšana un rakstīšana (MB sekundē)"
+
+#: templates/powersched/index.html:67 templates/updates/index.html:303
+msgid "At"
+msgstr "At"
+
+#: templates/powersched/index.html:69
+msgid "On these days"
+msgstr "Šajās dienās"
+
+#: templates/powersched/index.html:73
 msgid "If busy, wait up to"
 msgstr "Ja ir aizņemts, pagaidiet līdz"
 
-#: templates/powersched/index.html:43
+#: templates/powersched/index.html:74
 msgid "Don't wait, skip"
 msgstr "Negaidiet, izlaidiet"
 
-#: templates/powersched/index.html:46
+#: templates/powersched/index.html:77
 msgid "Turn on again on these days"
 msgstr "Ieslēdziet šo dienu vēlreiz"
 
@@ -16822,7 +16943,7 @@ msgid "Usage"
 msgstr "Lietojums"
 
 #: templates/remotemount/index.html:33 templates/remotemount/index.html:70
-#: templates/samba/index.html:99
+#: templates/samba/index.html:103
 msgid "Share"
 msgstr "Koplietojums"
 
@@ -16944,7 +17065,7 @@ msgid "Certificate file"
 msgstr "Sertifikāta dokumentācija"
 
 #: templates/restic/index.html:102 templates/s3/index.html:36
-#: templates/samba/index.html:17 templates/samba/index.html:37
+#: templates/samba/index.html:17 templates/samba/index.html:39
 #: templates/users/index.html:8
 msgid "Users"
 msgstr "Lietotāji"
@@ -17071,7 +17192,7 @@ msgstr "Tikai momentuzņēmumi ar tagu"
 msgid "Prune (free the space) afterwards"
 msgstr "Prune (brīva vieta) pēc tam"
 
-#: templates/restic/index.html:191 templates/samba/index.html:84
+#: templates/restic/index.html:191 templates/samba/index.html:88
 msgid "Advanced"
 msgstr "Paplašināti"
 
@@ -17331,7 +17452,7 @@ msgstr "Kluss"
 msgid "Module"
 msgstr "Modulis"
 
-#: templates/rsync/index.html:153 templates/samba/index.html:110
+#: templates/rsync/index.html:153 templates/samba/index.html:114
 msgid "Can read and write"
 msgstr "Spēj lasīt un rakstīt"
 
@@ -17343,7 +17464,7 @@ msgstr "ikviens, ja abi ir tukši"
 msgid "server users, separated by commas"
 msgstr "servera lietotāji, atdalīti ar komatiem"
 
-#: templates/rsync/index.html:156 templates/samba/index.html:113
+#: templates/rsync/index.html:156 templates/samba/index.html:117
 msgid "Can only read"
 msgstr "Var tikai nolasīt"
 
@@ -17391,7 +17512,7 @@ msgstr "Tikai rakstīt"
 msgid "Shown when someone lists the server's modules"
 msgstr "Parādīts, kad kāds uzskaita servera moduļus"
 
-#: templates/rsync/index.html:173 templates/samba/index.html:120
+#: templates/rsync/index.html:173 templates/samba/index.html:124
 msgid "Visible in lists"
 msgstr "Redzams sarakstos"
 
@@ -17493,160 +17614,172 @@ msgid "Extras"
 msgstr "Papildus"
 
 #: templates/samba/index.html:32
+msgid "Do you use Macs? macOS improvements are off."
+msgstr "Vai lietojat Mac datorus? “macOS uzlabojumi” ir izslēgti."
+
+#: templates/samba/index.html:33
+msgid "Show the setting"
+msgstr "Rādīt iestatījumu"
+
+#: templates/samba/index.html:34
 msgid "Open shares as <span class=\"font-mono\" id=\"unc\"></span> on Windows or <span class=\"font-mono\" id=\"smburl\"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group."
 msgstr "Atvērt daļas kā <span class=\"font-mono\" id=\"unc\"></span> Windows vai <span class=\"font-mono\" id=\"smburl\"></span> uz macOS un Linux. Lietotājiem ir nepieciešama arī atļauja uz pašas mapes; Faili › Atiestatīšanas atļaujas var iestatīt to grupai."
 
-#: templates/samba/index.html:39
+#: templates/samba/index.html:41
 msgid "Samba keeps its own passwords. Setting a user's password on the Users page sets it here too; users who had a password before Samba was installed need one set here."
 msgstr "Samba saglabā savas paroles. Lietotāja paroles iestatīšanai arī šeit ir jābūt. Lietotājiem, kuriem bija parole pirms Samba uzstādīšanas, ir nepieciešama viena no šeit minētajām parolēm."
 
-#: templates/samba/index.html:41 templates/samba/index.html:141
+#: templates/samba/index.html:43 templates/samba/index.html:145
 msgid "Samba password"
 msgstr "Samba parole"
 
-#: templates/samba/index.html:55
+#: templates/samba/index.html:57
 #, python-format
 msgid "A device you disconnect connects again when the share is next used. Everyone connected to any service is on <a href=\"%(url)s\">Connections</a>."
 msgstr "Atvienota ierīce pieslēdzas atkal, kad nākamreiz izmanto koplietojumu. Visi, kas pieslēgti jebkuram pakalpojumam, ir lapā <a href=\"%(url)s\">Savienojumi</a>."
 
-#: templates/samba/index.html:64
+#: templates/samba/index.html:66
 msgid "Workgroup"
 msgstr "Darba grupa"
 
-#: templates/samba/index.html:65
+#: templates/samba/index.html:67
 #, python-format
 msgid "ThothNAS on %%h"
 msgstr "ThothNAS uz %% h"
 
-#: templates/samba/index.html:66
+#: templates/samba/index.html:68
 msgid "Oldest protocol allowed"
 msgstr "Vecākais atļautais protokols"
 
-#: templates/samba/index.html:68
+#: templates/samba/index.html:70
 msgid "SMB3 (Windows 8 and later)"
 msgstr "SMB3 (8. un turpmākie logi)"
 
-#: templates/samba/index.html:69
+#: templates/samba/index.html:71
 msgid "SMB2 (Windows Vista and later)"
 msgstr "SMB2 (Windows Vista un vēlāk)"
 
-#: templates/samba/index.html:70
+#: templates/samba/index.html:72
 msgid "SMB1 (old devices only; insecure)"
 msgstr "SMB1 (tikai vecas ierīces; nedrošs)"
 
-#: templates/samba/index.html:72
+#: templates/samba/index.html:74
 msgid "Empty recycle bins after (days, 0 = never)"
 msgstr "Pēc pārstrādes tukšās tvertnes (dienas, 0 = nekad)"
 
-#: templates/samba/index.html:74
+#: templates/samba/index.html:76
 msgid "Empty every recycle bin now"
 msgstr "Iztukšojiet katru otrreizējās pārstrādes tvertni tagad"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Lets Windows 10 and 11 find this server under Network"
 msgstr "Ļauj Windows 10 un 11 atrast šo serveri zem Tīkla"
 
-#: templates/samba/index.html:77
+#: templates/samba/index.html:79
 msgid "Show in Windows Network"
 msgstr "Rādīt Windows tīklā"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS, for very old Windows versions and some media players"
 msgstr "NetBIOS, ļoti vecām Windows versijām un dažiem multivides atskaņotājiem"
 
-#: templates/samba/index.html:78
+#: templates/samba/index.html:80
 msgid "NetBIOS name service"
 msgstr "NetBIOS nosaukuma pakalpojums"
 
-#: templates/samba/index.html:79
-msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
-msgstr "Ātrāk un uzticamāki Mac; arī ieslēdza Time Machine akcijas"
-
-#: templates/samba/index.html:79
-msgid "macOS improvements"
-msgstr "makOS uzlabošanās"
-
-#: templates/samba/index.html:80
+#: templates/samba/index.html:81
 msgid "Share each user's home folder"
 msgstr "Kopīgot katra lietotāja mājas mapi"
 
-#: templates/samba/index.html:81
+#: templates/samba/index.html:82
 msgid "Home folders visible in lists"
 msgstr "Mājas mapes redzamas sarakstos"
 
-#: templates/samba/index.html:82
+#: templates/samba/index.html:83
 msgid "Recycle bin in home folders"
 msgstr "Pārstrādāt bin mājas mapēs"
 
-#: templates/samba/index.html:88
+#: templates/samba/index.html:85
+msgid "Macs"
+msgstr "Mac datori"
+
+#: templates/samba/index.html:86
+msgid "macOS improvements"
+msgstr "macOS uzlabojumi"
+
+#: templates/samba/index.html:87
+msgid "Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself."
+msgstr "Ieslēdziet, ja jums ir Mac datori: Finder ir ātrāks, saglabā tagus un krāsas un atstāj mazāk ._ failu. Koplietota mape Time Machine kopijām to pati ieslēdz visām koplietotajām mapēm."
+
+#: templates/samba/index.html:92
 msgid "Extra [global] options"
 msgstr "Papildu [globālie] opcijas"
 
-#: templates/samba/index.html:104
+#: templates/samba/index.html:108
 msgid "Guests (no password)"
 msgstr "Viesi (nav paroles)"
 
-#: templates/samba/index.html:111
+#: templates/samba/index.html:115
 msgid "everyone with a Samba password"
 msgstr "visiem ar Samba paroli"
 
-#: templates/samba/index.html:112
+#: templates/samba/index.html:116
 msgid "users, or @group, separated by commas"
 msgstr "lietotāji, vai @group, atdalīti ar komatiem"
 
-#: templates/samba/index.html:119
+#: templates/samba/index.html:123
 msgid "Read only for everyone"
 msgstr "Lasīt tikai ikvienam"
 
-#: templates/samba/index.html:121
+#: templates/samba/index.html:125
 msgid "Hide dot files"
 msgstr "Slēpt punktu"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Deleted files go to .recycle in the share instead of disappearing"
 msgstr "Dzēstie faili iet uz .recycle jo daļu, nevis izzūd"
 
-#: templates/samba/index.html:122
+#: templates/samba/index.html:126
 msgid "Recycle bin"
 msgstr "Atkritne"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "New files and folders take their permissions from the folder they are in"
 msgstr "Jauni faili un mapes izmanto savas atļaujas no mapes, kurā tie atrodas"
 
-#: templates/samba/index.html:123
+#: templates/samba/index.html:127
 msgid "Inherit permissions"
 msgstr "Mantot atļaujas"
 
-#: templates/samba/index.html:124
+#: templates/samba/index.html:128
 msgid "Time Machine backups"
 msgstr "Time Machine rezerves kopijas"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Windows shows the snapshots of this folder (Storage › Btrfs, ZFS or bcachefs) under Properties › Previous Versions"
 msgstr "Logi rāda šīs mapes momentuzņēmumus (Uzglabājums › Btrfs, ZFS vai bcachefs ) zem Properties › Iepriekšējās versijas"
 
-#: templates/samba/index.html:125
+#: templates/samba/index.html:129
 msgid "Snapshots as Previous Versions"
 msgstr "Momentuzņēmumu kā iepriekšējās versijas"
 
-#: templates/samba/index.html:127
+#: templates/samba/index.html:131
 msgid "Time Machine size limit"
 msgstr "Time Machine izmēra ierobežojums"
 
-#: templates/samba/index.html:128
+#: templates/samba/index.html:132
 msgid "no limit, or such as 500G"
 msgstr "bez ierobežojuma vai piemēram, 500G"
 
-#: templates/samba/index.html:129
+#: templates/samba/index.html:133
 msgid "Extra share options"
 msgstr "Papildu koplietojuma opcijas"
 
-#: templates/samba/index.html:130
+#: templates/samba/index.html:134
 msgid "hosts allow = 192.168.1."
 msgstr "hosts allow = 192.168.1."
 
-#: templates/samba/index.html:149 templates/users/index.html:46
+#: templates/samba/index.html:153 templates/users/index.html:46
 msgid "Set password"
 msgstr "Iestatīt paroli"
 
@@ -20676,6 +20809,9 @@ msgstr "Turēt brīvu vismaz šādu pūla daļu (%%)"
 #: templates/zfs/index.html:396
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Kad pūls ir pilnāks, vispirms tiek dzēsti šī darba vecākie momentuzņēmumi (jaunākais vienmēr paliek). 0 = izslēgts."
+
+#~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
+#~ msgstr "Ātrāk un uzticamāki Mac; arī ieslēdza Time Machine akcijas"
 
 #~ msgid "IP addresses, networks or initiator names, space separated; empty allows anyone"
 #~ msgstr "IP adreses, tīkli vai iniciatoru nosaukumi, atdalīta vieta; tukšs ļauj ikvienam"
