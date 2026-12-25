@@ -37,8 +37,8 @@ On the **Settings** tab, tick **Enabled** and click **Save**. The status turns
 - **Description**: the name shown next to the NAS in network lists.
 - **Show in Windows Network**: makes the NAS appear under *Network* in Windows
   File Explorer.
-- **macOS improvements**: better behavior with Mac Finder (file colors, tags,
-  and fewer `._` files). Tick it if you have Macs.
+- **macOS improvements**, under **Macs**: tick it if you have Macs (see
+  [Macs](#macs)).
 - **Share each user's home folder**: everyone also gets a private share with
   their own name.
 - **Empty recycle bins after**: how many days deleted files stay in a share's
@@ -88,6 +88,22 @@ give them one.
 > allow those users to read and write the folder. If people get *Access denied*,
 > use *System › Files › Permissions* to give the group access (see
 > [Files](08-system.md#files)).
+
+#### Macs
+
+Macs keep extra things with a file, such as tags and colors. With **macOS
+improvements** on the **Settings** tab, Samba stores them the way a Mac expects:
+Finder is faster and leaves fewer `._` files behind. Turn it on before you copy
+files from a Mac, then disconnect the share on the Mac and connect again.
+
+To back up a Mac with **Time Machine**:
+
+1. Add a share of its own for it, such as `TimeMachine`, tick **Time Machine
+   backups**, and set a **size limit**. Without one, the backups grow until the
+   disk is full. This also turns on the macOS improvements.
+2. On the Mac, open *System Settings › General › Time Machine*, click **Add
+   Backup Disk** and choose the share. It's in the list by itself while the
+   Mac is on the same network. Sign in with your Samba name and password.
 
 #### Connecting from your devices
 

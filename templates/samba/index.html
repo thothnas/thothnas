@@ -29,6 +29,8 @@
         <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Folder") }}</th><th>{{ _("Access") }}</th><th>{{ _("Extras") }}</th><th></th></tr></thead>
         <tbody id="shares"></tbody></table></div>
     </section>
+    <p class="text-muted text-sm mt-3" id="mac-hint" hidden>{{ _("Do you use Macs? macOS improvements are off.") }}
+      <button class="btn btn-sm btn-secondary" onclick="showMacs()">{{ _("Show the setting") }}</button></p>
     <p class="text-muted text-sm mt-3"> {% trans %}Open shares as <span class="font-mono" id="unc"></span> on Windows or <span class="font-mono" id="smburl"></span> on macOS and Linux. Users also need permission on the folder itself; Files › Reset permissions can set it for a group.{% endtrans %} </p>
   </div>
 
@@ -76,11 +78,13 @@
         <div class="checks mb-3">
           <label title="{{ _('Lets Windows 10 and 11 find this server under Network') }}"><input type="checkbox" id="s-wsdd"> {{ _("Show in Windows Network") }}</label>
           <label title="{{ _('NetBIOS, for very old Windows versions and some media players') }}"><input type="checkbox" id="s-netbios"> {{ _("NetBIOS name service") }}</label>
-          <label title="{{ _('Faster and more reliable for Macs; also turned on by Time Machine shares') }}"><input type="checkbox" id="s-macos"> {{ _("macOS improvements") }}</label>
           <label><input type="checkbox" id="s-homes"> {% trans %}Share each user's home folder{% endtrans %}</label>
           <label><input type="checkbox" id="s-homes_browseable"> {{ _("Home folders visible in lists") }}</label>
           <label><input type="checkbox" id="s-homes_recycle"> {{ _("Recycle bin in home folders") }}</label>
         </div>
+        <div class="form-group" id="macs"><label class="form-label">{{ _("Macs") }}</label>
+          <div class="checks"><label><input type="checkbox" id="s-macos"> {{ _("macOS improvements") }}</label></div>
+          <div class="text-sm text-muted mt-1">{{ _("Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself.") }}</div></div>
         <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Advanced") }}</summary>
           <div class="form-group mt-2"><label class="form-label">{{ _("Log level") }}</label>
             <input class="form-control" id="s-loglevel" type="number" min="0" max="10" style="max-width:120px"></div>
@@ -192,6 +196,7 @@ async function load() {
         ${u.samba ? `<button class="btn btn-sm btn-danger" title="${esc(_('Remove Samba access'))}" onclick="removeUser(${jsq(u.name)})"><i class="fa fa-user-slash"></i> ${esc(_('Remove'))}</button>` : ''}
       </div></td></tr>`).join('') : `<tr><td colspan="3" class="text-muted">${esc(_('No users yet. Add them on the Users page.'))}</td></tr>`;
 
+  document.getElementById('mac-hint').hidden = !st.shares.length || st.settings.macos === '1' || st.shares.some(sh => sh.enabled && sh.timemachine);
   document.getElementById('shares').innerHTML = st.shares.length ? st.shares.map(sh => {
     const who = sh.guest === 'only' ? _('guests only')
       : [sh.users_rw ? _('read/write: {users}', { users: sh.users_rw }) : '',
@@ -243,6 +248,12 @@ async function save() {
   CHECKS.forEach(k => { body[k] = document.getElementById(`s-${k}`).checked; });
   try { const r = await put('/samba/api/settings', body); followTask(r.task, _('Samba'), load); }
   catch (e) { showToast(e.message, 'error'); }
+}
+
+function showMacs() {
+  document.querySelector('.tab[data-tab="tab-settings"]').click();
+  document.getElementById('macs').scrollIntoView({ block: 'center' });
+  document.getElementById('s-macos').focus();
 }
 
 function tmToggle() {
