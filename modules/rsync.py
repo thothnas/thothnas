@@ -204,6 +204,7 @@ def _job_values(d, job_id=None) -> dict:
     v["mode"] = v["mode"] or "local"
     v["email"] = str(d.get("email") or "onerror")
     v["enabled"] = 1 if svc.flag(d.get("enabled", True)) else 0
+    v["catchup"] = 1 if svc.flag(d.get("catchup")) else 0
     v["quiet"] = 1 if svc.flag(d.get("quiet")) else 0
     for o in OPTIONS:
         v[o] = 1 if svc.flag(d.get(o, o == "archive")) else 0

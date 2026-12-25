@@ -24,6 +24,7 @@ Usage: jobrunner.py kvm-backup <id>
        jobrunner.py cloudsync <id>
        jobrunner.py acme 1
        jobrunner.py power <id>
+       jobrunner.py catchup 1   (from the server: jobs missed while the NAS was off)
        jobrunner.py usb-backup <id>   (from udev, when the job's drive is plugged in)
 """
 
@@ -103,6 +104,14 @@ def main():
     from modules import svc
     svc.private_log(JOB_LOG)
     _write(f"[{datetime.now():%Y-%m-%d %H:%M:%S}] {kind} {job_id}\n")
+    from modules import catchup
+    if kind == "catchup":
+        return catchup.run_missed(_write)
+    try:
+        catchup.note_start(kind, job_id)
+    except Exception as e:
+        # Only makes a run look missed; no reason not to do it
+        _write(f"The start couldn't be noted: {e}\n")
     if kind == "kvm-backup":
         return run_kvm_backup(job_id)
     if kind == "compose-job":

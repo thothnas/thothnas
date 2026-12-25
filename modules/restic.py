@@ -737,6 +737,7 @@ def _job_values(d) -> dict:
         "exclude_if_present": "\n".join(_markers(str(d.get("exclude_if_present", "")))),
         "cron": str(d.get("cron", "")).strip(),
         "enabled": 1 if _bool(d.get("enabled", True)) else 0,
+        "catchup": 1 if _bool(d.get("catchup")) else 0,
         "email": d.get("email", "never"),
         "prescript": str(d.get("prescript", "")),
         "postscript": str(d.get("postscript", "")),

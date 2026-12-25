@@ -73,7 +73,7 @@ STACK_FILE_MAX = 1024 * 1024
 # History, not setup: emptied in the backup's copy of the database
 HISTORY_TABLES = ("error_log", "metrics_samples", "tempmon_readings", "script_logs", "command_history",
                   "notify_messages", "notify_deliveries", "notify_state", "dedupe_groups", "dedupe_files",
-                  "login_sessions")
+                  "login_sessions", "job_catchup")
 # Not counted when deciding whether this system has been set up yet
 NOT_SETUP_TABLES = HISTORY_TABLES + ("settings", "user_prefs", "tempmon_sensors", "borg_archives")
 PREFIX = "confbackup_"

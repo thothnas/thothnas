@@ -1315,7 +1315,17 @@ def init_db():
             last_run DATETIME
         );
         """)
+        # Scheduled jobs that run later when missed (modules/catchup.py), and
+        # when each was last started, in seconds since the epoch
+        conn.execute("CREATE TABLE IF NOT EXISTS job_catchup (kind TEXT NOT NULL, job_id INTEGER NOT NULL, "
+                     "schedule TEXT NOT NULL, started INTEGER NOT NULL, PRIMARY KEY (kind, job_id))")
+        # mDNS announcements added by hand (modules/avahi.py); txt is one key=value per line
+        conn.execute("CREATE TABLE IF NOT EXISTS avahi_services (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                     "name TEXT NOT NULL, type TEXT NOT NULL, port INTEGER NOT NULL, txt TEXT DEFAULT '', "
+                     "enabled INTEGER DEFAULT 1, comment TEXT DEFAULT '')")
         # Columns added after the initial schema
+        for table in ("rsync_jobs", "borg_archives", "restic_jobs", "cloudsync_jobs", "script_jobs"):
+            _add_column(conn, table, "catchup", "INTEGER DEFAULT 0")
         _add_column(conn, "kvm_backups", "incremental", "INTEGER DEFAULT 0")
         # Script jobs (modules/scripts.py): a command in place of a script, and who runs it ("" = root)
         _add_column(conn, "script_jobs", "command", "TEXT")

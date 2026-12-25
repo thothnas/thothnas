@@ -1066,6 +1066,7 @@ def _job_values(d, existing=None) -> dict:
         "compact": 1 if _bool(d.get("compact")) else 0,
         "compact_threshold": _int(d.get("compact_threshold"), 10, 0, 99),
         "enabled": 1 if _bool(d.get("enabled", True)) else 0,
+        "catchup": 1 if _bool(d.get("catchup")) else 0,
         "cron": "; ".join(_schedules(d.get("cron"))),
         "email": notify_mode(d.get("email")),
         "pre_script": str(d.get("pre_script") or ""),

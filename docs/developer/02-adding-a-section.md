@@ -412,6 +412,11 @@ sampling, belongs in a thread in the server instead (`modules/metrics.py`,
    For a result the owner should hear about, use `notify.send()` (see the next part),
    never `mail`: notifications may go to a phone rather than an inbox.
 
+5. If a missed run is worth making up for (a backup, not a cleanup), offer
+   "Run later if missed": a `catchup` column (`_add_column`), the checkbox as in
+   `templates/rsync/index.html`, and the kind and table in `TABLES` in
+   `modules/catchup.py`.
+
 ### Notifications
 
 `modules/notify.py` sends everything the owner should hear about, to the

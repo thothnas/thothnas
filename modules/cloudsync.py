@@ -326,6 +326,7 @@ def _job_values(d, job_id=None) -> dict:
     v["excludes"] = "\n".join(l.strip() for l in str(d.get("excludes", "") or "").splitlines() if l.strip())
     v["email"] = str(d.get("email") or "onerror")
     v["enabled"] = 1 if svc.flag(d.get("enabled", True)) else 0
+    v["catchup"] = 1 if svc.flag(d.get("catchup")) else 0
     try:
         v["remote_id"] = int(d.get("remote_id"))
     except (TypeError, ValueError):

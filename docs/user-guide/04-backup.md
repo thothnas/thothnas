@@ -41,6 +41,11 @@ A few words used on these pages:
   fields for minute, hour, day of month, month and day of week. `30 2 * * *`
   means 2:30 every night; `0 8 * * 1` means 8:00 every Monday. `*` means
   "every".
+- **Run later if missed** is for a NAS that isn't on all the time. If the NAS was
+  off or asleep when a job was due, the job runs once, a few minutes after the
+  NAS is on again, however many times it was missed. Several missed jobs run one
+  after another. BorgBackup, restic, rsync and Cloud Sync jobs have it, and so do
+  [scheduled jobs](06-automation.md). It counts from when you tick it.
 
 ## BorgBackup
 

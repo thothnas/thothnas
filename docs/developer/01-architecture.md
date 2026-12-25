@@ -92,7 +92,9 @@ cron:       /etc/cron.d/thothnas ──▶ jobrunner.py example <id> ──▶ m
   tasks don't survive a restart of the server.
 - **Cron.** Scheduled jobs are rows in the database. `sync_cron()` writes one
   line per job, each running `jobrunner.py <kind> <id>`, which calls the same
-  function as the page's "Run now" button.
+  function as the page's "Run now" button. cron skips what was due while the
+  NAS was off: jobs with `catchup` set are started later by a thread
+  (`modules/catchup.py`), in a systemd unit of their own.
 - **Signed requests.** Requests passed on from another ThothNAS are checked
   by `SignedRequests`, WSGI middleware around the app ([Running other
   systems](05-systems.md)).

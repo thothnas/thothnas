@@ -207,7 +207,8 @@
       </div>
       <div class="grid-2">
         <div class="form-group"><label class="form-label">{{ _("Schedule (cron; separate several with ;)") }}</label><input class="form-control font-mono" data-j="cron" placeholder="30 3 * * *">
-          <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" data-j="enabled"> {{ _("Enabled") }}</label></div>
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer"><input type="checkbox" data-j="enabled"> {{ _("Enabled") }}</label>
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer" title="{{ _('If the NAS was off or asleep at the scheduled time, the job runs once, a few minutes after it is on again') }}"><input type="checkbox" data-j="catchup"> {{ _("Run later if missed") }}</label></div>
         <div class="form-group"><label class="form-label">{{ _("Notify") }}</label>
           <select class="form-control" data-j="email"><option value="">{{ _("Never") }}</option><option value="onerror">{{ _("When it fails") }}</option><option value="always">{{ _("After every run") }}</option></select></div>
       </div>

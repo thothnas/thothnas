@@ -458,7 +458,8 @@ def _job_values(d) -> tuple:
     except ValueError:
         raise ValueError(_("the arguments have an unclosed quote"))
     return (name, script_id or None, None if command else d.get("args"), command or None, run_as,
-            1 if d.get("enabled", True) else 0, cron, notify_mode(d.get("email")), log_days)
+            1 if d.get("enabled", True) else 0, cron, notify_mode(d.get("email")), log_days,
+            1 if d.get("catchup") else 0)
 
 
 @scripts_bp.route("/api/jobs", methods=["POST"])
@@ -470,8 +471,8 @@ def create_job():
         return jsonify({"error": str(e)}), 400
     with get_db() as conn:
         conn.execute(
-            "INSERT INTO script_jobs (name, script_id, args, command, run_as, enabled, cron, email, log_days) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", v)
+            "INSERT INTO script_jobs (name, script_id, args, command, run_as, enabled, cron, email, log_days, "
+            "catchup) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", v)
     sync_cron()
     return jsonify({"ok": True})
 
@@ -486,7 +487,7 @@ def update_job(job_id):
     with get_db() as conn:
         conn.execute(
             "UPDATE script_jobs SET name=?, script_id=?, args=?, command=?, run_as=?, enabled=?, cron=?, email=?, "
-            "log_days=? "
+            "log_days=?, catchup=? "
             "WHERE id=?", (*v, job_id))
     sync_cron()
     return jsonify({"ok": True})

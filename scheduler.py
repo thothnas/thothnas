@@ -136,7 +136,12 @@ def sync_cron():
             f.write(content)
         os.chmod(tmp, 0o644)
         os.replace(tmp, CRON_FILE)
-        return True
     except Exception as e:
         logger.error("sync_cron: cannot write %s: %s", CRON_FILE, e)
         return False
+    from modules import catchup
+    try:
+        catchup.sync()
+    except Exception:
+        logger.exception("sync_cron: noting the jobs to catch up on")
+    return True

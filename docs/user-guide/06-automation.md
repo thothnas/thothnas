@@ -70,6 +70,8 @@ Click **Add Job** and choose:
   pick a less powerful user when the job only needs that user's files;
 - the **schedule**, in cron notation: minute, hour, day of month, month, day of
   week. `0 8 * * 1` is 8:00 every Monday; `*/15 * * * *` is every 15 minutes;
+- **Run later if missed**: if the NAS was off or asleep at that time, the job
+  runs once, a few minutes after it's on again;
 - **Log retention**: how many days to keep each run's output;
 - **Notify**: when to send a [notification](08-system.md#notifications), such as
   when it fails.
@@ -84,8 +86,8 @@ overnight.
 
 ## Anacron
 
-A cron schedule only runs if the NAS is on at that moment. **Anacron** (its own
-feature) runs a task **once every so many days**, and catches up after the
+A cron schedule only runs if the NAS is on at that moment, unless the job has
+**Run later if missed** ticked. **Anacron** (its own feature) runs a task **once every so many days**, and catches up after the
 machine was switched off. Use it for jobs on a NAS that isn't on all the time,
 such as a weekly clean-up.
 

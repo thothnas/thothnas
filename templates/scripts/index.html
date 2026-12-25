@@ -147,7 +147,7 @@
         <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Every") }}</th><th>{{ _("Delay") }}</th><th>{{ _("Command") }}</th><th></th></tr></thead>
         <tbody id="ana-rows"><tr><td colspan="5" class="text-muted">{{ _("Loading…") }}</td></tr></tbody></table></div>
     </div>
-    <p class="text-muted text-sm mt-3">{{ _("Anacron runs a task once every N days, catching up after the machine was off, unlike a scheduled job that is simply missed. Tasks run as root.") }}</p>
+    <p class="text-muted text-sm mt-3">{{ _("Anacron runs a task once every N days, catching up after the machine was off. A scheduled job only does that with Run later if missed ticked. Tasks run as root.") }}</p>
   </div>
 
   <!-- Logs -->
@@ -336,6 +336,7 @@
         <div class="form-group">
           <label class="form-label">{{ _("Cron Schedule") }}</label>
           <input class="form-control font-mono" id="job-cron" placeholder="0 4 * * *">
+          <label class="flex items-center gap-2 mt-1" style="cursor:pointer" title="{{ _('If the NAS was off or asleep at the scheduled time, the job runs once, a few minutes after it is on again') }}"><input type="checkbox" id="job-catchup"> {{ _("Run later if missed") }}</label>
         </div>
         <div class="form-group">
           <label class="form-label">{{ _("Log retention (days)") }}</label>
@@ -660,6 +661,7 @@ function openJob(id) {
   const notify = j.email || '';
   document.getElementById('job-email').value = ['', 'onerror', 'always'].includes(notify) ? notify : (notify.includes('@') ? 'always' : '');
   document.getElementById('job-enabled').checked = !!j.enabled;
+  document.getElementById('job-catchup').checked = !!j.catchup;
   openModal('job-modal');
 }
 
@@ -686,6 +688,7 @@ async function saveJob() {
     log_days: +document.getElementById('job-logdays').value,
     email: document.getElementById('job-email').value,
     enabled: document.getElementById('job-enabled').checked,
+    catchup: document.getElementById('job-catchup').checked,
   };
   try {
     if (editingJob) await put(`/scripts/api/jobs/${editingJob.id}`, data);
