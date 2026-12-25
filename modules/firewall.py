@@ -143,7 +143,7 @@ def services() -> list:
     acme_http = acme_http["challenge"] == "http" and bool(acme_http["domains"])
     out += [
         ("samba", N_("Samba (Windows and Mac file sharing)"), "samba", [139, 445, 5357], [137, 138, 3702], "lan", ""),
-        ("mdns", N_("Finding this NAS by name (name.local)"), "samba", [], [5353], "lan",
+        ("mdns", N_("Finding this NAS by name (name.local)"), "avahi", [], [5353], "lan",
          N_("Only works on the local network anyway.")),
         ("nfs", "NFS", "nfs", [111, 2049], [111, 2049], "lan",
          N_("NFS version 4. Version 3 clients also use ports that change at each start; give them a rule below.")),

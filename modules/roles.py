@@ -118,6 +118,7 @@ SECTIONS = {
     "firewall": (N_("Firewall"), N_("Network"), None),
     "proxy": (N_("Reverse proxy"), N_("Network"), None),
     "ddns": (N_("Dynamic DNS"), N_("Network"), "manage"),
+    "avahi": (N_("Network discovery"), N_("Network"), None),
     "fail2ban": (N_("fail2ban"), N_("Network"), None),
     "iperf3": (N_("Speed test"), N_("Network"), "manage"),
     # System

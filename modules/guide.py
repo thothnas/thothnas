@@ -74,6 +74,7 @@ HELP = {
     "firewall": "07-network#firewall",
     "proxy": "07-network#reverse-proxy",
     "ddns": "07-network#dynamic-dns",
+    "avahi": "07-network#network-discovery",
     "fail2ban": "07-network#fail2ban",
     "iperf3": "07-network#speed-test",
     "s3": "03-sharing#s3-storage",

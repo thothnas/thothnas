@@ -98,6 +98,7 @@ SHOTS = [
                                             "'IPv4: <span class=\"font-mono\">203.0.113.24</span><br>"
                                             "IPv6 (this NAS): <span class=\"font-mono\">2001:db8:4f2a::50</span>'")]),
     ("s3", "/s3/", []),
+    ("avahi", "/avahi/", []),
     ("fail2ban", "/fail2ban/", []),
     ("iperf3", "/iperf3/", []),
     ("files", "/filebrowser/", []),

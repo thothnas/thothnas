@@ -178,7 +178,7 @@ Sections and their apply step today, as found in the code:
 | | filesystems | `apply_fstab` |
 | | mergerfs, snapraid, remotemount | `apply_units` (mount units), `write_configs`, `apply_mounts` |
 | sharing | samba, nfs, sftp, minidlna, tftp, aptmirror, tgt, nvmet, rsync, share links | `apply` / `_apply` |
-| services | wireguard (`apply_tunnel` per tunnel), firewall, fail2ban, clamav, nut, iperf3, anacron, aptrepos (the repositories and pinning rules added on its page), updates (held packages) | `apply` and friends |
+| services | wireguard (`apply_tunnel` per tunnel), firewall, fail2ban, clamav, nut, iperf3, avahi, anacron, aptrepos (the repositories and pinning rules added on its page), updates (held packages) | `apply` and friends |
 | | compose | `apply_docker_settings`, `write_stack_file`; stacks are brought up only if they were running (open question 3) |
 | | microvm | `sync_conf`, autostart units |
 | backup | restic, rsnapshot, borgbackup, sysbackup, timeshift | `write_configs`, `write_conf`, `write_config`; borgbackup's `serve_apply` rewrites its clients' keys in each user's `authorized_keys` |

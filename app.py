@@ -68,7 +68,9 @@ from modules.rsync import rsync_bp
 from modules.network import network_bp
 from modules.sysbackup import sysbackup_bp
 from modules.timeshift import timeshift_bp
+from modules import catchup
 from modules.anacron import anacron_bp
+from modules.avahi import avahi_bp, start_watcher as start_avahi_watcher
 from modules.fail2ban import fail2ban_bp
 from modules.firewall import firewall_bp, start_watcher as start_firewall_watcher
 from modules.iperf3 import iperf3_bp
@@ -220,6 +222,7 @@ app.register_blueprint(anacron_bp, url_prefix="/anacron")
 app.register_blueprint(fail2ban_bp, url_prefix="/fail2ban")
 app.register_blueprint(firewall_bp, url_prefix="/firewall")
 app.register_blueprint(iperf3_bp, url_prefix="/iperf3")
+app.register_blueprint(avahi_bp, url_prefix="/avahi")
 app.register_blueprint(disks_bp, url_prefix="/disks")
 app.register_blueprint(spindown_bp, url_prefix="/spindown")
 app.register_blueprint(diskbench_bp, url_prefix="/diskbench")
@@ -538,6 +541,8 @@ if __name__ == "__main__":
     start_firewall_watcher()
     start_proxy_watcher()
     start_ddns()
+    start_avahi_watcher()
+    catchup.start()
     start_sharelinks_refresher()
     upgrade_s3_unit()
     end_old_console_bridges()

@@ -73,6 +73,7 @@ CONVERTED = [
     ("proxy/gate.html", {"host": "app.example.com", "error": "", "code": False, "next": "/", "gate": "/_tn"}),
     ("proxy/gate.html", {"host": "app.example.com", "error": "", "code": True, "next": "/", "gate": "/_tn"}),
     ("ddns/index.html", {}),
+    ("avahi/index.html", {}),
     ("hardware/index.html", {}),
     ("tempmon/index.html", {"units": ("C", "F", "RPM", "V", "mV", "%")}),
     ("cpupower/index.html", {}),

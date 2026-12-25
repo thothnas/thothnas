@@ -345,6 +345,45 @@ you get a notification (the *Dynamic DNS* kind on System › Notifications).
 A name only gets you to your router. To reach a service on the NAS from
 outside, the router must also forward its port to the NAS.
 
+## Network discovery
+
+*Network › Network discovery* (the **avahi** feature) lets other machines find
+the NAS by itself: as `nas.local` instead of its address, and in the lists where
+Macs, iPhones and Linux desktops show what's on the network. This is also called
+mDNS, Avahi or, by Apple, Bonjour. Samba uses it as well, so with Samba installed
+the page is there already.
+
+- **Enabled** turns it on. With it off, `nas.local` stops working and Macs no
+  longer show the NAS by themselves.
+- **Announce on the network**: tick what others should see: the ThothNAS web
+  page, SSH, SFTP and the NFS folders. Each is announced only while it runs, and
+  a changed port is followed within a minute. Samba shares and Time Machine
+  aren't in the list, because Samba announces them itself.
+- **Use IPv6 too** also answers over IPv6.
+- **Pass announcements between networks** is for a NAS connected to several
+  networks, such as VLANs: machines on one then find what's announced on the
+  others. Leave it off with only one network.
+
+By default all network interfaces are used. On a NAS with Docker or virtual
+machines that can go wrong: the NAS hears itself through one of their networks,
+takes it for another machine with the same name, and becomes `nas-2.local`. If
+that happens, choose only your home network's interface on the **Where services
+listen** tab of *Network › Network*.
+
+### Your own announcements
+
+**Add announcement** tells other machines about an app, for example one in a
+Docker container:
+
+- **Name**: what they show. `%h` becomes the name of the NAS.
+- **Type**: what it is, such as `_http._tcp` for a web page. Pick one from the
+  list, or type the one the app's documentation gives.
+- **Port**: the port the app uses on the NAS.
+- **Details**: rarely needed; one per line, such as `path=/admin` for a web page
+  that isn't at the top address.
+
+An announcement only says where something is. It doesn't open the firewall.
+
 ## fail2ban
 
 *Network › fail2ban* (the **fail2ban** feature) watches for someone guessing

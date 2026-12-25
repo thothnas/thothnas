@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Network discovery") }}{% endblock %}
+{% block page_title %}{{ _("Network discovery") }}{% endblock %}
+
+{% block content %}
+<section class="card" style="max-width:760px">
+  <div class="card-header"><span class="card-title">{{ _("Settings") }}</span><span id="status"></span></div>
+  <div class="card-body">
+    <label class="flex items-center gap-2 mb-1" style="cursor:pointer"><input type="checkbox" id="s-enabled"> {{ _("Enabled") }}</label>
+    <p class="text-sm text-muted mb-3" id="hint"></p>
+    <div class="form-label">{{ _("Announce on the network") }}</div>
+    <div id="builtin" class="mb-1"></div>
+    <p class="text-sm text-muted mb-3" id="samba" hidden>{{ _("Samba announces its shares itself, Time Machine included.") }}</p>
+    <div class="flex gap-4 mb-3" style="flex-wrap:wrap">
+      <label class="flex items-center gap-2" style="cursor:pointer"><input type="checkbox" id="s-ipv6"> {{ _("Use IPv6 too") }}</label>
+      <label class="flex items-center gap-2" style="cursor:pointer" title="{{ _('For a NAS on several networks, such as VLANs: machines on one also find what is announced on the others') }}">
+        <input type="checkbox" id="s-reflector"> {{ _("Pass announcements between networks") }}</label>
+    </div>
+    <p class="text-sm text-muted mb-3" id="s-listen"></p>
+    <button class="btn btn-primary needs-manage" data-save onclick="save()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+  </div>
+</section>
+
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("Your own announcements") }}</span>
+    <button class="btn btn-sm btn-primary needs-manage" onclick="edit(null)"><i class="fa fa-plus"></i> {{ _("Add announcement") }}</button></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Type") }}</th><th>{{ _("Port") }}</th><th>{{ _("Details") }}</th><th></th></tr></thead>
+    <tbody id="rows"></tbody></table></div>
+  <div class="card-body text-sm text-muted" id="others" hidden></div>
+</section>
+
+<div class="modal-backdrop" id="svc-modal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-header"><span class="modal-title" id="svc-title">{{ _("Announcement") }}</span>
+      <button class="modal-close" onclick="closeModal('svc-modal')">&times;</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="a-name">{{ _("Name") }}</label>
+        <input class="form-control" id="a-name" maxlength="63">
+        <div class="text-sm text-muted mt-1">{{ _("What other machines show. %(code)s becomes the name of the NAS.", code="%h") }}</div></div>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="a-type">{{ _("Type") }}</label>
+          <input class="form-control font-mono" id="a-type" list="a-types" placeholder="_http._tcp" translate="no">
+          <datalist id="a-types" translate="no">
+            <option value="_http._tcp"></option><option value="_https._tcp"></option><option value="_ssh._tcp"></option>
+            <option value="_sftp-ssh._tcp"></option><option value="_webdav._tcp"></option><option value="_webdavs._tcp"></option>
+            <option value="_nfs._tcp"></option><option value="_ftp._tcp"></option><option value="_rfb._tcp"></option>
+            <option value="_ipp._tcp"></option><option value="_printer._tcp"></option><option value="_daap._tcp"></option>
+            <option value="_mqtt._tcp"></option><option value="_home-assistant._tcp"></option>
+          </datalist></div>
+        <div class="form-group"><label class="form-label" for="a-port">{{ _("Port") }}</label>
+          <input class="form-control" id="a-port" type="number" min="1" max="65535"></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="a-txt">{{ _("Details (optional, one per line)") }}</label>
+        <textarea class="form-control font-mono" id="a-txt" rows="2" placeholder="path=/admin" translate="no"></textarea></div>
+      <div class="form-group"><label class="form-label" for="a-comment">{{ _("Comment") }}</label><input class="form-control" id="a-comment"></div>
+      <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="a-enabled"> {{ _("Enabled") }}</label>
+      <div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-secondary" onclick="closeModal('svc-modal')">{{ _("Cancel") }}</button>
+        <button class="btn btn-primary needs-manage" onclick="saveService()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const $ = id => document.getElementById(id);
+const FLAGS = ['enabled', 'ipv6', 'reflector'];
+const FIELDS = ['name', 'type', 'port', 'txt', 'comment', 'enabled'];
+let editing = null;
+
+async function load() {
+  let st;
+  try { st = await get('/avahi/api/state'); } catch (e) { showToast(e.message, 'error'); return; }
+  FLAGS.forEach(k => { $(`s-${k}`).checked = st.settings[k] === '1'; });
+  $('status').innerHTML = statusBadge(st.active);
+  $('hint').innerHTML = _('Other machines on the network find this NAS as {name}.', { name: `<span class="font-mono" translate="no">${esc(st.name)}</span>` });
+  $('builtin').innerHTML = st.builtin.map(b => `<label class="flex items-center gap-2 mb-1" style="cursor:pointer">
+    <input type="checkbox" id="b-${b.id}" ${b.on ? 'checked' : ''}> ${esc(b.label)}
+    <span class="text-sm text-muted">${b.running ? `<span class="font-mono" translate="no">${esc(b.type)} ${b.port}</span>`
+      : esc(_('not running, so not announced'))}</span></label>`).join('');
+  $('samba').hidden = !st.samba;
+  $('s-listen').innerHTML = listenHint(st.listen);
+  $('others').hidden = !st.others.length;
+  $('others').innerHTML = _('Also announced, by files ThothNAS did not make: {files}', { files: `<span class="font-mono" translate="no">${esc(st.others.join(', '))}</span>` });
+  const tb = $('rows');
+  tb.innerHTML = st.services.length ? '' : `<tr><td colspan="5" class="text-muted">${esc(_('None yet. Add one for an app, so other machines find it by itself.'))}</td></tr>`;
+  st.services.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span translate="no">${esc(s.name)}</span>${s.enabled ? '' : ` <span class="badge badge-muted">${esc(_('disabled'))}</span>`}
+        ${s.comment ? `<div class="text-sm text-muted" translate="no">${esc(s.comment)}</div>` : ''}</td>
+      <td class="font-mono text-sm" translate="no">${esc(s.type)}</td><td>${s.port}</td>
+      <td class="font-mono text-sm" translate="no" style="white-space:pre-line">${esc(s.txt || '')}</td>
+      <td><div class="flex gap-2" style="justify-content:flex-end">
+        <button class="btn btn-sm btn-secondary e needs-manage"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
+        <button class="btn btn-sm btn-danger d needs-manage"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td>`;
+    tr.querySelector('.e').onclick = () => edit(s);
+    tr.querySelector('.d').onclick = async () => {
+      if (!await confirmDialog({ ask: _('Delete {name}?', { name: s.name }), confirm: _('Delete'), danger: true })) return;
+      try { await del(`/avahi/api/services/${s.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+    };
+    tb.appendChild(tr);
+  });
+}
+
+async function save() {
+  const body = {};
+  FLAGS.forEach(k => { body[k] = $(`s-${k}`).checked; });
+  document.querySelectorAll('#builtin input').forEach(el => { body[el.id.slice(2)] = el.checked; });
+  try { const r = await put('/avahi/api/settings', body); followTask(r.task, _('Network discovery'), load); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
+function edit(s) {
+  editing = s;
+  const v = s || { name: '', type: '_http._tcp', enabled: 1 };
+  $('svc-title').textContent = s ? _('Edit {name}', { name: s.name }) : _('Add announcement');
+  FIELDS.forEach(k => { const el = $(`a-${k}`); if (el.type === 'checkbox') el.checked = !!v[k]; else el.value = v[k] ?? ''; });
+  openModal('svc-modal');
+}
+
+async function saveService() {
+  const body = readForm('a-', FIELDS);
+  try {
+    if (editing) await put(`/avahi/api/services/${editing.id}`, body); else await post('/avahi/api/services', body);
+    closeModal('svc-modal'); load();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+load();
+</script>
+{% endblock %}
