@@ -109,6 +109,12 @@ def _cleanup():
             _tasks.pop(tid, None)
 
 
+def running() -> list:
+    """The tasks not finished yet, whoever started them."""
+    with _lock:
+        return [t for t in _tasks.values() if not t.done]
+
+
 def current_task():
     return getattr(_local, "task", None)
 

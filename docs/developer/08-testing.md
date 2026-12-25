@@ -66,6 +66,7 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_nfs.py` | NFS clients, paths and options, ThothNAS's block of `/etc/exports` and the lines outside it, importing hand-made exports, the routes |
 | `tests/test_scheduler.py` | `valid_cron`, the cron file built from every section's jobs, nothing injected through a schedule, a `jobrunner.py` handler for every kind |
 | `tests/test_catchup.py` | When a cron schedule was last due, which jobs count as missed, each made up for once, waiting after a start or a resume |
+| `tests/test_idlepower.py` | Turning off when nobody uses the NAS: what counts as in use, when the quiet time is over, its hours, staying on without a needed alarm |
 | `tests/test_avahi.py` | Network discovery: `avahi-daemon.conf` changed in place, the announcement files, following a service's port |
 | `tests/test_mergerfs.py` | MergerFS pools: what's accepted, their mount units, other programs' units left alone, the routes |
 | `tests/test_wireguard.py` | WireGuard keys and config files, reading a provider's `.conf`, checking a connection, the connection routes |

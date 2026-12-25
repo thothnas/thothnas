@@ -26,6 +26,37 @@
   <div class="card-body text-muted text-sm" id="busy"></div>
 </section>
 
+<section class="card mt-4">
+  <div class="card-header"><span class="card-title">{{ _("When nobody uses it") }}</span><span id="i-status"></span></div>
+  <div class="card-body">
+    <p class="text-muted text-sm mb-3">{{ _("Turns the NAS off, or puts it to sleep, once it has been quiet for a while. It stays on during backups and other jobs, while someone is logged in or uses these pages, and while there is traffic, or the processor or disks are busy.") }}</p>
+    <label class="flex items-center gap-2 mb-3" style="cursor:pointer"><input type="checkbox" id="i-enabled"> {{ _("Enabled") }}</label>
+    <div class="grid-2">
+      <div class="form-group"><label class="form-label" for="i-action">{{ _("What to do") }}</label><select class="form-control" id="i-action"></select></div>
+      <div class="form-group"><label class="form-label" for="i-minutes">{{ _("After this many quiet minutes") }}</label>
+        <input class="form-control" id="i-minutes" type="number" min="10" max="720"></div>
+      <div class="form-group"><label class="form-label" for="i-from">{{ _("Only between") }}</label>
+        <div class="flex gap-2 items-center"><input class="form-control" id="i-from" type="time"><span class="text-sm">{{ _("and") }}</span>
+          <input class="form-control" id="i-until" type="time" aria-label="{{ _('Only between') }}"></div>
+        <div class="text-muted text-sm mt-1">{{ _("Empty: at any time of the day.") }}</div></div>
+      <div class="form-group"><label class="form-label" for="i-on_time">{{ _("Turn on again at") }}</label><input class="form-control" id="i-on_time" type="time">
+        <div class="text-muted text-sm mt-1">{{ _("Empty: it stays off until you turn it on.") }}</div></div>
+    </div>
+    <div class="form-group"><label class="form-label" for="i-hosts">{{ _("Stay on while one of these machines is on") }}</label>
+      <input class="form-control font-mono" id="i-hosts" translate="no" placeholder="192.168.1.20, tv.lan">
+      <div class="text-muted text-sm mt-1">{{ _("Names or addresses, separated by commas. The NAS pings them.") }}</div></div>
+    <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("What counts as busy") }}</summary>
+      <p class="text-muted text-sm mt-2 mb-3">{{ _("Averages over a minute. If something small keeps the NAS on, raise its limit; 0 leaves it out.") }}</p>
+      <div class="grid-2">
+        <div class="form-group"><label class="form-label" for="i-net">{{ _("Network traffic (KB per second)") }}</label><input class="form-control" id="i-net" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label" for="i-cpu">{{ _("Processor (%%)") }}</label><input class="form-control" id="i-cpu" type="number" min="0" max="100"></div>
+        <div class="form-group"><label class="form-label" for="i-disk">{{ _("Disks, reading and writing (MB per second)") }}</label><input class="form-control" id="i-disk" type="number" min="0"></div>
+      </div></details>
+    <div class="flex gap-3 items-center"><button class="btn btn-primary needs-manage" onclick="saveIdle()"><i class="fa fa-save"></i> {{ _("Save") }}</button>
+      <span class="text-muted text-sm" id="i-last"></span></div>
+  </div>
+</section>
+
 <div class="modal-backdrop" id="sched-modal">
   <div class="modal" style="max-width:560px">
     <div class="modal-header"><span class="modal-title" id="sched-title">{{ _("Schedule") }}</span>
@@ -150,6 +181,36 @@ async function saveSchedule() {
   } catch (e) { showToast(e.message, 'error'); }
 }
 
+const IDLE = ['enabled', 'action', 'minutes', 'from', 'until', 'on_time', 'hosts', 'net', 'cpu', 'disk'];
+
+function showIdleStatus(r) {
+  const el = document.getElementById('i-status');
+  if (!r.status) { el.innerHTML = ''; return; }
+  const n = r.status.quiet;
+  el.innerHTML = `<span class="badge badge-dot ${r.status.reason ? 'badge-success' : 'badge-info'}"></span>`;
+  el.firstChild.textContent = r.status.reason ? _('In use: {reason}', { reason: r.status.reason })
+    : _n('Quiet for {n} minute', 'Quiet for {n} minutes', n);
+}
+
+async function loadIdle() {
+  let r;
+  try { r = await get('/powersched/api/idle'); } catch (e) { showToast(e.message, 'error'); return; }
+  const s = r.settings, sel = document.getElementById('i-action');
+  if (!sel.options.length) Object.entries(st.actions).forEach(([k, v]) => sel.add(new Option(v, k)));
+  IDLE.forEach(k => {
+    const el = document.getElementById(`i-${k}`);
+    if (el.type === 'checkbox') el.checked = s[k]; else el.value = k === 'hosts' ? s[k].split(' ').join(', ') : s[k];
+  });
+  document.getElementById('i-on_time').disabled = !st.rtc.wakealarm && !s.on_time;
+  document.getElementById('i-last').textContent = s.last_run ? _('Last time: {result} ({when})', { result: s.last_result, when: s.last_run }) : '';
+  showIdleStatus(r);
+}
+
+async function saveIdle() {
+  try { await put('/powersched/api/idle', readForm('i-', IDLE)); showToast(_('Saved'), 'success'); loadIdle(); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+
 async function runTest() {
   const action = document.getElementById('t-action').value, minutes = document.getElementById('t-minutes').value;
   if (!await confirmDialog({
@@ -159,6 +220,11 @@ async function runTest() {
   runTask('/powersched/api/test', { action, minutes }, _('Power schedule test'));
 }
 
-load();
+load().then(() => { if (st) loadIdle(); });
+// Only the line in the header, so what is being typed stays
+setInterval(async () => {
+  if (document.hidden) return;
+  try { showIdleStatus(await get('/powersched/api/idle')); } catch (e) { /* the next one may do */ }
+}, 60000);
 </script>
 {% endblock %}

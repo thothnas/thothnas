@@ -130,6 +130,9 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
 - `modules/powersched.py`: System › Power schedule. Cron runs `jobrunner.py power <id>`,
   which waits while busy (ThothNAS job locks, backup programs), sets the RTC wake
   alarm (`rtcwake -m no`) and powers off or suspends through systemd.
+- `modules/idlepower.py`: "When nobody uses it" on the Power schedule page. A thread
+  looks once a minute (jobs, tasks, logins, page use, the samples of `metrics.py`, pings)
+  and turns the NAS off after enough quiet minutes. What it can't tell counts as in use.
 - `modules/apitokens.py` + `auth.api_token`: API tokens (`Authorization: Bearer tn_...`).
   A token request gets a cookie-less session of its owner's (`auth.token_session`, used by
   app.py's session interface); read-only tokens get GET only and no Socket.IO login. An administrator's read-only
@@ -341,7 +344,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   `test_diskpage.py` (Storage › Disks: health, SMART reports and self-tests, which tabs a role
   gets), `test_spindown.py` (Disk power and `bin/tn-spindown`'s loop), `test_diskbench.py`,
   `test_ddns.py` (what each provider is sent, when an update happens), `test_powersched.py`
-  (wake times, waiting while busy, never off without a needed alarm), `test_apitokens.py`
+  (wake times, waiting while busy, never off without a needed alarm), `test_idlepower.py` (what counts as in use, the quiet time
+  and its hours), `test_apitokens.py`
   (token logins, read-only tokens, revoking), `test_terminal.py` (shells kept after the page
   is left and reattached with their output, dialog consoles ending with the dialog, other
   logins kept out, the reaper, its settings, the bottom panel's page cost), `test_features.py` (a feature's slow

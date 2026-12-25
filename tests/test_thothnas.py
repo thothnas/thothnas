@@ -8863,6 +8863,38 @@ def t_powersched_crud(ctx):
     c.ok("DELETE", f"/powersched/api/schedules/{s['id']}")
 
 
+@test("powersched", "crud")
+def t_powersched_idle(ctx):
+    """Power schedule: the settings for turning off when idle are saved, turned off (nothing is ever turned off)"""
+    c = ctx.c
+    old = c.get("/powersched/api/idle")["settings"]
+    ctx.cleanup(c.put, "/powersched/api/idle", old)
+    c.put("/powersched/api/idle", {**old, "enabled": False, "minutes": 5}, expect=400)
+    c.put("/powersched/api/idle", {**old, "enabled": False, "hosts": "-f"}, expect=400)
+    c.ok("PUT", "/powersched/api/idle", {**old, "enabled": False, "minutes": 45, "hosts": "tv.lan, 192.0.2.7"})
+    s = c.get("/powersched/api/idle")
+    assert s["settings"]["minutes"] == 45 and s["settings"]["hosts"] == "tv.lan 192.0.2.7", s
+    assert s["status"] is None, s
+
+
+@test("powersched", "disposable")
+def t_d_powersched_idle(ctx):
+    """Power schedule: what is using the NAS shows while idle turn-off is on (720 minutes, so it can't happen)"""
+    c = ctx.c
+    old = c.get("/powersched/api/idle")["settings"]
+    ctx.cleanup(c.put, "/powersched/api/idle", {**old, "enabled": False})
+    assert ctx.sh("ping -c 1 -W 2 -- 127.0.0.1"), "ping isn't installed"
+    c.ok("PUT", "/powersched/api/idle", {**old, "enabled": True, "minutes": 720, "hosts": "127.0.0.1",
+                                         "net": 0, "cpu": 0, "disk": 0})
+    # The first look only starts the wait, the second one looks around
+    for _i in range(20):
+        time.sleep(10)
+        st = c.get("/powersched/api/idle")["status"]
+        if st and st["reason"]:
+            break
+    assert st and st["reason"], f"nothing keeps it on, though 127.0.0.1 answers: {st}"
+
+
 @test("apitokens", "read")
 def t_apitokens_read(ctx):
     """API tokens: listed without their hashes; a wrong token is refused, cookie or not"""

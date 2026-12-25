@@ -69,6 +69,7 @@ from modules.network import network_bp
 from modules.sysbackup import sysbackup_bp
 from modules.timeshift import timeshift_bp
 from modules import catchup
+from modules import idlepower
 from modules.anacron import anacron_bp
 from modules.avahi import avahi_bp, start_watcher as start_avahi_watcher
 from modules.fail2ban import fail2ban_bp
@@ -306,6 +307,7 @@ def handle_hmac_login():
 
 # After the HMAC login, so a link that logs in is checked too
 app.before_request(check_access)
+app.before_request(idlepower.note_request)
 # After the access check: only an administrator's changes are recorded
 app.before_request(confighistory.before_request)
 app.teardown_request(confighistory.teardown_request)
@@ -543,6 +545,7 @@ if __name__ == "__main__":
     start_ddns()
     start_avahi_watcher()
     catchup.start()
+    idlepower.start()
     start_sharelinks_refresher()
     upgrade_s3_unit()
     end_old_console_bridges()

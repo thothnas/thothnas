@@ -321,6 +321,12 @@ def _panel_context():
     return {"terminal_panel": terminal_panel}
 
 
+def watched() -> bool:
+    """Whether somebody has a terminal open now (modules/idlepower.py)."""
+    with sessions_lock:
+        return any(s.viewers and not s.ending for s in sessions.values())
+
+
 def _reap():
     """End shells nobody has watched for keep_minutes, those of logins
     that were signed out or timed out, of tokens or other systems taken back

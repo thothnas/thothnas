@@ -223,8 +223,41 @@ be switched on with it from off. Before you rely on it, choose how and click
 later. If it doesn't, turn it on with its button, and use the schedule only to
 turn off, or wake the NAS with Wake-on-LAN from another machine.
 
+### When nobody uses it
+
+This card turns the NAS off, or puts it to sleep, whenever it has been quiet for
+a while, instead of at a set time. Tick **Enabled**, choose how many quiet
+minutes to wait, and click **Save**. The badge at the top of the card then says
+what is using the NAS now, or how long it has been quiet.
+
+The wait starts again whenever:
+
+- a backup, job, task, update or RAID check is running,
+- someone is logged in over SSH, has a terminal open, or uses ThothNAS's pages
+  (a page left open doesn't count),
+- there is network traffic, such as copying files or watching a film, or the
+  processor or the disks are busy.
+
+The other settings:
+
+- **Only between**: the hours it may happen in, such as 22:00 and 07:00. Leave
+  both empty for the whole day.
+- **Turn on again at**: when the NAS switches itself on, every day. It needs the
+  wake alarm described above. Empty: you turn it on yourself, or wake it with
+  Wake-on-LAN.
+- **Stay on while one of these machines is on**: for a PC or TV that uses the
+  NAS now and then. The NAS stays on as long as one of them answers a ping.
+  Phones and some PCs don't always answer.
+- **What counts as busy**: the limits for traffic, processor and disks. If the
+  badge keeps naming one of them while nobody uses the NAS, raise it a little.
+
+> **Careful:** Apps, websites and virtual machines on the NAS stop with it. They
+> only keep it on while they cause traffic or work. If you open an app rarely,
+> the NAS may be off just then.
+
 While the NAS is off, nothing on it works: shares, apps and backups that would
-run at night. Move scheduled jobs to a time when it's on.
+run at night. Move scheduled jobs to a time when it's on, or tick **Run later if
+missed** in the job, so it runs once the NAS is on again.
 
 ## NVIDIA graphics card
 

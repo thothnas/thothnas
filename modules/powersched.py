@@ -10,7 +10,9 @@ from off, so the page offers a short test.
 
 Before turning off it waits, up to the schedule's limit, while the NAS is
 busy: a ThothNAS job holding its lock, a backup or sync program, or a package
-install. Still busy then, it skips that night rather than cut a job off."""
+install. Still busy then, it skips that night rather than cut a job off.
+
+Turning off when nobody uses the NAS is modules/idlepower.py, on the same page."""
 
 import fcntl
 import glob
@@ -130,6 +132,16 @@ def set_alarm(when, write) -> bool:
     return rc == 0
 
 
+def arm(when, write) -> str:
+    """Set the wake alarm, or say why the NAS has to stay on."""
+    if not rtc_info()["wakealarm"]:
+        return "This machine's clock has no wake alarm, so it couldn't turn on again; it stays on"
+    if not set_alarm(when, write):
+        return "The wake alarm couldn't be set, so it stays on"
+    write(f"Wake alarm set for {when:%a %Y-%m-%d %H:%M}\n")
+    return ""
+
+
 def _record(row_id, result):
     if row_id:
         svc.record_result("power_schedules", row_id, result)
@@ -163,19 +175,12 @@ def run_schedule(row, write, sleep=time.sleep, now=None) -> int:
         return 0
     wake = next_wake(row, now)
     if wake:
-        if not rtc_info()["wakealarm"]:
-            msg = "This machine's clock has no wake alarm, so it couldn't turn on again; it stays on"
+        msg = arm(wake, write)
+        if msg:
             write(msg + "\n")
             _record(row["id"], msg)
             notify.send("power", f"{label} failed", msg, level="error")
             return 1
-        if not set_alarm(wake, write):
-            msg = "The wake alarm couldn't be set, so it stays on"
-            write(msg + "\n")
-            _record(row["id"], msg)
-            notify.send("power", f"{label} failed", msg, level="error")
-            return 1
-        write(f"Wake alarm set for {wake:%a %Y-%m-%d %H:%M}\n")
     done = f"{ACTIONS[row['action']]} at {datetime.now():%H:%M}" + (f", on again {wake:%a %H:%M}" if wake else "")
     _record(row["id"], done)
     notify.send("power", f"{label}: {done}", "The power schedule turned the NAS " +
