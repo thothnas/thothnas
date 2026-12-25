@@ -121,6 +121,12 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
 - `modules/ddns.py`: Network › Dynamic DNS, a thread in the server (no packages)
   that updates names when the public address changes, backs off on failures and
   stops for good on a refusal until the entry is saved.
+- `modules/avahi.py`: Network › Network discovery (Avahi). Changes only its own settings in
+  `avahi-daemon.conf`, in place; its announcements are `/etc/avahi/services/thothnas-*.service`,
+  and a thread keeps the built-in ones on their service's port. Samba announces itself.
+- `modules/catchup.py`: "Run later if missed" (a job's `catchup` column). `jobrunner.py`
+  notes each start in `job_catchup`; a thread starts what was due while the NAS was off
+  or asleep in `thothnas-catchup.service` (`jobrunner.py catchup 1`), one job after another.
 - `modules/powersched.py`: System › Power schedule. Cron runs `jobrunner.py power <id>`,
   which waits while busy (ThothNAS job locks, backup programs), sets the RTC wake
   alarm (`rtcwake -m no`) and powers off or suspends through systemd.
@@ -314,7 +320,9 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   `test_nfs.py` (clients, paths and options, ThothNAS's block of `/etc/exports`,
   importing hand-made exports), `test_scheduler.py` (the cron file from every
   section's jobs, nothing injected through a schedule, a jobrunner handler for every
-  kind), `test_mergerfs.py` (pools and their mount units), `test_wireguard.py`
+  kind), `test_catchup.py` (schedules read as cron does, what counts as missed, each run once),
+  `test_avahi.py` (`avahi-daemon.conf` changed in place, announcement files, a service's port
+  followed), `test_mergerfs.py` (pools and their mount units), `test_wireguard.py`
   (keys, config files, reading a provider's .conf, checking a connection),
   `test_remotemount.py` (SMB, NFS, WebDAV and rclone units and credentials),
   `test_snapraid.py` (snapraid.conf, the AIO settings as bash reads them),

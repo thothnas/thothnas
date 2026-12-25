@@ -8762,6 +8762,85 @@ def t_ddns_crud(ctx):
     c.ok("DELETE", f"/ddns/api/hosts/{h['id']}")
 
 
+@test("avahi", "crud")
+def t_avahi_crud(ctx):
+    """Network discovery: an announcement is refused, saved, edited and removed (turned off, so never sent)"""
+    need_feature(ctx, "avahi")
+    c = ctx.c
+    good = {"name": PREFIX, "type": "_http._tcp", "port": 8099, "enabled": False}
+    for bad in ({"type": "http"}, {"port": 0}, {"name": ""}, {"txt": "=x"}):
+        c.post("/avahi/api/services", dict(good, **bad), expect=400)
+    c.ok("POST", "/avahi/api/services", good)
+    row = need(c.get("/avahi/api/state")["services"], name=PREFIX)
+    ctx.cleanup(c.delete, f"/avahi/api/services/{row['id']}")
+    c.post("/avahi/api/services", good, expect=400)
+    c.ok("PUT", f"/avahi/api/services/{row['id']}", dict(good, comment="edited"))
+    assert need(c.get("/avahi/api/state")["services"], name=PREFIX)["comment"] == "edited"
+    c.ok("DELETE", f"/avahi/api/services/{row['id']}")
+
+
+@test("avahi", "disposable")
+def t_d_avahi(ctx):
+    """Network discovery: the web page and an announcement of one's own are really on the network, and go again"""
+    need_feature(ctx, "avahi")
+    c = ctx.c
+    ctx.sh("command -v avahi-browse >/dev/null || "
+           "DEBIAN_FRONTEND=noninteractive apt-get install -y avahi-utils >/dev/null")
+
+    def browse():
+        # -k: the types as they are, not "SSH Remote Terminal"
+        return ctx.sh("timeout 20 avahi-browse -artpk 2>/dev/null || true")
+
+    def seen(text, want=True, tries=6):
+        for _ in range(tries):
+            if (text in browse()) == want:
+                return True
+            time.sleep(2)
+        return False
+
+    _service_on(ctx, "/avahi/api", web=True, ssh=True)
+    assert seen("_ssh._tcp"), browse()
+    assert "thothnas-web.service" in ctx.sh("ls /etc/avahi/services")
+    ctx.step("one of its own")
+    c.ok("POST", "/avahi/api/services", {"name": PREFIX, "type": "_http._tcp", "port": 8099, "txt": "path=/hello"})
+    row = need(c.get("/avahi/api/state")["services"], name=PREFIX)
+    ctx.cleanup(c.delete, f"/avahi/api/services/{row['id']}")
+    assert seen("path=/hello"), browse()
+    c.ok("DELETE", f"/avahi/api/services/{row['id']}")
+    assert seen("path=/hello", want=False), "still announced after it was deleted"
+    ctx.step("off and on")
+    s = c.get("/avahi/api/state")["settings"]
+    c.task(c.put("/avahi/api/settings", dict(s, enabled=False)))
+    assert ctx.sh("systemctl is-active avahi-daemon.service avahi-daemon.socket || true").split() == ["inactive"] * 2
+    c.task(c.put("/avahi/api/settings", dict(s, enabled=True)))
+    assert c.get("/avahi/api/state")["active"]
+
+
+@test("catchup", "disposable")
+def t_d_catchup(ctx):
+    """Run later if missed: a job due while the NAS was off runs once, by itself, in a unit of its own"""
+    c = ctx.c
+    out = f"/tmp/{PREFIX}-catchup"
+    ctx.cleanup(ctx.sh, f"rm -f {out}")
+    # Due an hour and a half ago, so cron won't start it during the test
+    hour, minute = ctx.sh("date -d '90 minutes ago' '+%-H %-M'").split()
+    c.ok("POST", "/scripts/api/jobs", {"name": PREFIX, "command": f"echo ran:$HOME >> {out}", "log_days": 1,
+                                       "cron": f"{minute} {hour} * * *", "catchup": True})
+    jid = need(c.get("/scripts/api/jobs"), name=PREFIX)["id"]
+    ctx.cleanup(c.delete, f"/scripts/api/jobs/{jid}")
+    ctx.step("nothing from before it was ticked")
+    ctx.sh(f"python3 /opt/thothnas/jobrunner.py catchup 1 >/dev/null; test ! -e {out}")
+    ctx.step("missed while off")
+    ctx.sh("python3 -c \"import sqlite3; d = sqlite3.connect('/etc/thothnas.db', timeout=30); "
+           f"d.execute('UPDATE job_catchup SET started = started - 86400 WHERE job_id = {jid}'); d.commit()\"")
+    deadline = time.time() + 300          # the thread waits 3 minutes after a start
+    while time.time() < deadline and ctx.sh(f"cat {out} 2>/dev/null || true") == "":
+        time.sleep(5)
+    assert ctx.sh(f"cat {out}").strip() == "ran:/root", "it didn't run by itself"
+    time.sleep(70)
+    assert ctx.sh(f"cat {out}").strip() == "ran:/root", "it ran again"
+
+
 @test("powersched", "read")
 def t_powersched_read(ctx):
     """Power schedule: what the clock offers, and schedules it refuses"""
