@@ -353,6 +353,8 @@ Macs, iPhones and Linux desktops show what's on the network. This is also called
 mDNS, Avahi or, by Apple, Bonjour. Samba uses it as well, so with Samba installed
 the page is there already.
 
+![Network discovery](images/avahi.png)
+
 - **Enabled** turns it on. With it off, `nas.local` stops working and Macs no
   longer show the NAS by themselves.
 - **Announce on the network**: tick what others should see: the ThothNAS web
