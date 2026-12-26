@@ -158,29 +158,29 @@ msgstr "Așteaptă câteva minute și apoi semnează din nou."
 msgid "That code isn't right. Use the code the app shows now, or a recovery code."
 msgstr "Folosește codul pe care îl arată aplicația acum sau un cod de recuperare."
 
-#: db.py:1475 db.py:1509 db.py:1527 db.py:1547
+#: db.py:1479 db.py:1513 db.py:1531 db.py:1551
 msgid "Invalid table name"
 msgstr "Nume tabel nevalidă"
 
-#: db.py:1500
+#: db.py:1504
 #, python-format
 msgid "no table named %(table)s"
 msgstr "niciun tabel numit %(table)s"
 
-#: db.py:1502
+#: db.py:1506
 #, python-format
 msgid "no column named %(columns)s in %(table)s"
 msgstr "nicio coloană numită %(columns)s în %(table)s"
 
-#: db.py:1512 db.py:1530
+#: db.py:1516 db.py:1534
 msgid "No data provided"
 msgstr "Nu sunt furnizate date"
 
-#: db.py:1560
+#: db.py:1564
 msgid "No SQL provided"
 msgstr "Nu există SQL furnizat"
 
-#: db.py:1563
+#: db.py:1567
 msgid "Only SELECT queries allowed in raw query interface"
 msgstr "Numai interogările SELECT permise în interfața interogare brută"
 
@@ -842,8 +842,8 @@ msgid "Network discovery"
 msgstr "Descoperire în rețea"
 
 #: modules/avahi.py:51 modules/fail2ban.py:73 modules/firewall.py:97
-#: modules/iperf3.py:36 modules/network.py:444 modules/network.py:451
-#: modules/network.py:608 modules/network.py:612 modules/network.py:631
+#: modules/iperf3.py:36 modules/network.py:463 modules/network.py:470
+#: modules/network.py:639 modules/network.py:643 modules/network.py:662
 #: modules/notify.py:87 modules/proxy.py:99 modules/roles.py:115
 #: modules/roles.py:116 modules/roles.py:117 modules/roles.py:118
 #: modules/roles.py:119 modules/roles.py:120 modules/roles.py:121
@@ -854,7 +854,7 @@ msgstr "Descoperire în rețea"
 #: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Network"
 msgstr "Rețea"
 
@@ -2181,19 +2181,19 @@ msgstr "acest backup este de la ThothNAS %(theirs)s, mai nou decât acesta (%(ou
 msgid "this system is already set up; confirm that the backup should replace it"
 msgstr "acest sistem este deja configurat; confirmați că backupul trebuie să îl înlocuiască"
 
-#: modules/confighistory.py:580
+#: modules/confighistory.py:685
 msgid "not a file in the history"
 msgstr "nu este un fișier în istorie"
 
-#: modules/confighistory.py:595
+#: modules/confighistory.py:700
 msgid "This file isn't in the history at that point."
 msgstr "Acest dosar nu este în istorie în acel moment."
 
-#: modules/confighistory.py:629 modules/confighistory.py:660
+#: modules/confighistory.py:734 modules/confighistory.py:765
 msgid "not a change in the history"
 msgstr "Nici o schimbare în istorie"
 
-#: modules/confighistory.py:704
+#: modules/confighistory.py:809
 msgid "The history needs git, which isn't installed"
 msgstr "Istoria are nevoie de un git, care nu este instalat"
 
@@ -2207,7 +2207,7 @@ msgstr "NVMe peste TCP"
 msgid "signing in"
 msgstr "autentificare în curs"
 
-#: modules/connections.py:382 modules/network.py:1861
+#: modules/connections.py:382 modules/network.py:2113
 msgid "no such service"
 msgstr "nu există un astfel de serviciu"
 
@@ -2349,7 +2349,7 @@ msgstr "Nume utilizator DynHost"
 
 #: modules/ddns.py:66 modules/ddns.py:73 templates/cloudsync/index.html:65
 #: templates/kvm/spice.html:61 templates/login.html:135
-#: templates/network/index.html:271 templates/nut/index.html:30
+#: templates/network/index.html:272 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
 #: templates/samba/index.html:149 templates/settings/index.html:161
@@ -3367,15 +3367,15 @@ msgstr "introduce adresele care se pot conecta"
 msgid "no such rule"
 msgstr "nu există această regulă"
 
-#: modules/firewall.py:677 modules/network.py:1710
+#: modules/firewall.py:677 modules/network.py:1960
 msgid "nothing to keep"
 msgstr "Nimic de păstrat"
 
-#: modules/firewall.py:679 modules/network.py:1712
+#: modules/firewall.py:679 modules/network.py:1962
 msgid "the change is still being applied"
 msgstr "modificarea este încă în curs de aplicare"
 
-#: modules/firewall.py:689 modules/network.py:1722
+#: modules/firewall.py:689 modules/network.py:1972
 msgid "nothing to undo"
 msgstr "Nimic de desfacut"
 
@@ -4932,334 +4932,456 @@ msgstr "acel dosar este deja partajat"
 msgid "the DLNA server isn't running"
 msgstr "serverul DLNA nu rulează"
 
-#: modules/network.py:208
+#: modules/netlosses.py:103 modules/netlosses.py:134
+msgid "the whole interface: ThothNAS doesn't set up this kind"
+msgstr "întreaga interfață: ThothNAS nu configurează acest tip"
+
+#: modules/netlosses.py:106
+#, python-format
+msgid "its connection type (%(method)s)"
+msgstr "tipul ei de conexiune (%(method)s)"
+
+#: modules/netlosses.py:109
+#, python-format
+msgid "commands run when it goes up or down (%(names)s)"
+msgstr "comenzile rulate când este activată sau dezactivată (%(names)s)"
+
+#: modules/netlosses.py:115 modules/netlosses.py:145 modules/netlosses.py:207
+#: modules/networkmanager.py:145
+msgid "a changed MAC address"
+msgstr "o adresă MAC modificată"
+
+#: modules/netlosses.py:116 modules/netlosses.py:146 modules/netlosses.py:153
+#, python-format
+msgid "the option %(name)s"
+msgstr "opțiunea %(name)s"
+
+#: modules/netlosses.py:130
+msgid "the whole file, which can't be read as YAML"
+msgstr "întregul fișier, care nu poate fi citit ca YAML"
+
+#: modules/netlosses.py:141
+msgid "the whole interface: no network card is connected to it"
+msgstr "întreaga interfață: nicio placă de rețea nu este conectată la ea"
+
+#: modules/netlosses.py:151 modules/netlosses.py:196
+#, python-format
+msgid "static routes to %(networks)s"
+msgstr "rutele statice către %(networks)s"
+
+#: modules/netlosses.py:165
+msgid "nothing, but this file sets it up too and may win over ThothNAS's settings; move it away first"
+msgstr "nimic, dar și acest fișier o configurează și poate avea prioritate față de setările ThothNAS; mutați-l mai întâi în altă parte"
+
+#: modules/netlosses.py:193
+#, python-format
+msgid "another gateway (%(gateway)s)"
+msgstr "un alt gateway (%(gateway)s)"
+
+#: modules/netlosses.py:199
+msgid "routing rules (ip rule), if the network settings made them"
+msgstr "regulile de rutare (ip rule), dacă au fost create de setările de rețea"
+
+#: modules/netlosses.py:209
+msgid "VLAN filtering on the bridge"
+msgstr "filtrarea VLAN pe bridge"
+
+#: modules/netlosses.py:212
+msgid "its address from DHCP: it has fixed addresses too, and only those are kept"
+msgstr "adresa ei prin DHCP: are și adrese fixe, și doar acestea se păstrează"
+
+#: modules/netlosses.py:252
+#, python-format
+msgid "its name, which the old settings gave it: after a restart it would be called something else, such as %(name)s"
+msgstr "numele ei, dat de setările vechi: după o repornire s-ar numi altfel, de exemplu %(name)s"
+
+#: modules/netlosses.py:269
+#, python-format
+msgid "the Wi-Fi network it's on now, %(ssid)s: ThothNAS can't set up its kind of login, or didn't find its password"
+msgstr "rețeaua Wi-Fi la care este conectată acum, %(ssid)s: ThothNAS nu poate configura acest tip de autentificare sau nu i-a găsit parola"
+
+#: modules/network.py:220
 #, python-format
 msgid "the host (%(container)s)"
 msgstr "gazda (%(container)s)"
 
-#: modules/network.py:365
+#: modules/network.py:377
 msgid "address: an IPv4 or IPv6 address, such as 192.168.1.20"
 msgstr "Adresa: o adresă IPv4 sau IPv6, cum ar fi 192.168.1.20"
 
-#: modules/network.py:370
+#: modules/network.py:382
 msgid "names: one or more host names, separated by spaces"
 msgstr "nume: unul sau mai multe nume gazdă, separate prin spații"
 
-#: modules/network.py:373
+#: modules/network.py:385
 #, python-format
 msgid "%(n)s isn't a host name: use letters, numbers, dashes and dots, such as printer or printer.home.arpa"
 msgstr "%(n)s nu este un nume gazdă: utilizați litere, numere, dale și puncte, cum ar fi imprimantă sau imprimantă.home.arpa"
 
-#: modules/network.py:376
+#: modules/network.py:388
 msgid "note: up to 200 characters"
 msgstr "nota: pana la 200 de caractere"
 
-#: modules/network.py:381
+#: modules/network.py:393
 #, python-format
 msgid "%(name)s is already in another entry"
 msgstr "%(name)s este deja într-o altă intrare"
 
-#: modules/network.py:440
+#: modules/network.py:459
 #, python-format
 msgid "%(other)s is installed and keeps the time here; remove it first to use chrony"
 msgstr "%(other)s este instalat și păstrează timpul aici; eliminați-l mai întâi pentru a utiliza cronony"
 
-#: modules/network.py:444
+#: modules/network.py:463
 msgid "Time sync (chrony)"
 msgstr "Sincronizare temporală (cronică)"
 
-#: modules/network.py:445
+#: modules/network.py:464
 msgid "Keep the clock right from time servers you choose, and let other machines on the network set their clocks from this NAS."
 msgstr "Păstrați ceasul dreapta de la serverele de timp pe care le alegeți, și lăsați alte mașini pe rețeaua setați ceasurile lor de la acest NAS."
 
-#: modules/network.py:450
+#: modules/network.py:469
 msgid "Replaces systemd-timesyncd, if it's installed."
 msgstr "Înlocuiește systemd-timesyncd, dacă este instalat."
 
-#: modules/network.py:452
+#: modules/network.py:471
 msgid "the clock, which belongs to the host"
 msgstr "Ceasul, care aparține gazdei"
 
-#: modules/network.py:594
-msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
-msgstr "NetworkManager administrează rețeaua aici, ca pe o instalare desktop, și ThothNAS setează cu systemd -rețea în schimb"
+#: modules/network.py:616
+msgid "NetworkManager sets up the network here, and the Network page changes its settings directly"
+msgstr "Aici NetworkManager configurează rețeaua, iar pagina Rețea îi modifică direct setările"
 
-#: modules/network.py:608
+#: modules/network.py:639
 msgid "Network settings"
 msgstr "Configurări rețea"
 
-#: modules/network.py:609
+#: modules/network.py:640
 msgid "Set up network interfaces, bridges for virtual machines, bonds and VLANs on the Network page."
 msgstr "Configurați interfețele de rețea, bridge-urile pentru mașini virtuale, bond-urile și VLAN-urile în pagina Rețea."
 
-#: modules/network.py:613
+#: modules/network.py:644
 msgid "control of the network, which belongs to the host"
 msgstr "controlul rețelei, care aparține gazdei"
 
-#: modules/network.py:631 templates/network/index.html:26
+#: modules/network.py:662 templates/network/index.html:27
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: modules/network.py:632
+#: modules/network.py:663
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
 msgstr "Conectați acest NAS la o rețea Wi-Fi pe pagina Rețea."
 
-#: modules/network.py:635
+#: modules/network.py:666
 msgid "Network › Wi-Fi"
 msgstr "Rețea › Wi-Fi"
 
-#: modules/network.py:636
+#: modules/network.py:667
 msgid "the Wi-Fi card, which belongs to the host"
 msgstr "placa Wi-Fi, care aparține gazdei"
 
-#: modules/network.py:673
+#: modules/network.py:704
 msgid "the network name is 1 to 32 characters long"
 msgstr "numele rețelei are între 1 și 32 de caractere"
 
-#: modules/network.py:675
+#: modules/network.py:706
 msgid "the network name can't hold control characters"
 msgstr "numele rețelei nu poate conține caractere de control"
 
-#: modules/network.py:677
+#: modules/network.py:708
 msgid "unknown kind of Wi-Fi security"
 msgstr "tip necunoscut de securitate Wi-Fi"
 
-#: modules/network.py:686
+#: modules/network.py:720
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
 msgstr "parola Wi-Fi are între 8 și 63 de litere, cifre și simboluri (fără diacritice)"
 
-#: modules/network.py:770
+#: modules/network.py:804
 msgid "install Wi-Fi on the Features page first"
 msgstr "instalați mai întâi Wi-Fi pe pagina Funcții"
 
-#: modules/network.py:777 modules/network.py:779
+#: modules/network.py:811 modules/network.py:813
 msgid "scanning failed"
 msgstr "căutarea a eșuat"
 
-#: modules/network.py:945
+#: modules/network.py:979
 #, python-format
 msgid "ThothNAS is running in %(container)s, whose network belongs to the host"
 msgstr "ThothNAS rulează în %(container)s, a cărui rețea aparține gazdei"
 
-#: modules/network.py:947
+#: modules/network.py:981
 msgid "install Network settings on the Features page first"
 msgstr "instalează setările de rețea pe pagina Caracteristicile mai întâi"
 
-#: modules/network.py:1031
+#: modules/network.py:1100
 #, python-format
 msgid "%(a)s is not an address with a prefix, such as %(example)s"
 msgstr "%(a)s nu este o adresă cu prefix, cum ar fi %(example)s"
 
-#: modules/network.py:1033
+#: modules/network.py:1102
 #, python-format
 msgid "%(a)s is not an IPv%(version)s address with a prefix"
 msgstr "%(a)s nu este o adresă IPv %(version)s cu un prefix"
 
-#: modules/network.py:1052
+#: modules/network.py:1121
 msgid "MTU and VLAN ID are numbers"
 msgstr "MTU și VLAN ID sunt numere"
 
-#: modules/network.py:1054
+#: modules/network.py:1123
 msgid "unknown kind of interface or address setting"
 msgstr "tip necunoscut de interfață sau setare adrese"
 
-#: modules/network.py:1056
+#: modules/network.py:1125
 msgid "name: up to 15 letters, numbers, dots, dashes and underscores, starting with a letter"
 msgstr "Nume: până la 15 litere, numere, puncte, borduri și accente, începând cu o literă"
 
-#: modules/network.py:1059
+#: modules/network.py:1128
 #, python-format
 msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s nu este un card de rețea în această mașină"
 
-#: modules/network.py:1061
+#: modules/network.py:1130
 #, python-format
 msgid "%(name)s is a Wi-Fi card"
 msgstr "%(name)s este o placă Wi-Fi"
 
-#: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
+#: modules/network.py:1132 modules/network.py:2005 modules/network.py:2029
 #, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
 msgstr "%(name)s nu este o placă Wi-Fi din acest calculator"
 
-#: modules/network.py:1065
+#: modules/network.py:1134
 #, python-format
 msgid "%(name)s is the name of a network card"
 msgstr "%(name)s este numele unui card de rețea"
 
-#: modules/network.py:1067
+#: modules/network.py:1136
 msgid "a VLAN needs an ID from 1 to 4094 and the interface it runs on"
 msgstr "un VLAN are nevoie de un ID de la 1 la 4094 și interfața pe care rulează"
 
-#: modules/network.py:1069
+#: modules/network.py:1138
 msgid "unknown bond mode"
 msgstr "mod de bond necunoscut"
 
-#: modules/network.py:1071
+#: modules/network.py:1140
 msgid "a bond needs at least one network card"
 msgstr "un bond are nevoie de cel puțin o placă de rețea"
 
-#: modules/network.py:1075
+#: modules/network.py:1144
 msgid "MTU: 576 to 9216"
 msgstr "MTU: 576-9216"
 
-#: modules/network.py:1079
+#: modules/network.py:1148
 msgid "a fixed IPv4 setting needs an address, such as 192.168.1.10/24"
 msgstr "o setare IPv4 fixă necesită o adresă, cum ar fi 192.168.1.10/24"
 
-#: modules/network.py:1081
+#: modules/network.py:1150
 msgid "a fixed IPv6 setting needs an address, such as fd00::10/64"
 msgstr "o setare IPv6 fixă necesită o adresă, cum ar fi fd00::10/64"
 
-#: modules/network.py:1090
+#: modules/network.py:1159
 #, python-format
 msgid "the IPv%(version)s gateway is not an IPv%(version)s address"
 msgstr "Poarta IPv %(version)s nu este o adresă IPv %(version)s"
 
-#: modules/network.py:1093
+#: modules/network.py:1162
 #, python-format
 msgid "%(name)s is already set up"
 msgstr "%(name)s este deja configurat"
 
-#: modules/network.py:1104
+#: modules/network.py:1173
 #, python-format
 msgid "%(name)s includes %(m)s, which isn't set up"
 msgstr "%(name)s include %(m)s, care nu este configurat"
 
-#: modules/network.py:1106
+#: modules/network.py:1175
 #, python-format
 msgid "%(m)s is in both %(parent)s and %(name)s"
 msgstr "%(m)s este atât în %(parent)s cât și în %(name)s"
 
-#: modules/network.py:1108
+#: modules/network.py:1177
 #, python-format
 msgid "a bond is made of network cards; %(m)s isn't one"
 msgstr "un bond este format din plăci de rețea; %(m)s nu este una"
 
-#: modules/network.py:1110
+#: modules/network.py:1179
 #, python-format
 msgid "a bridge can't contain the bridge %(m)s"
 msgstr "un pod nu poate conține podul. %(m)s"
 
-#: modules/network.py:1112
+#: modules/network.py:1181
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
 msgstr "%(m)s este o placă Wi-Fi, care nu poate face parte dintr-un bridge sau bond"
 
-#: modules/network.py:1115
+#: modules/network.py:1184
 #, python-format
 msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "VLAN %(name)s ruleaza pe %(vlan_link)s, care nu este configurat"
 
-#: modules/network.py:1117
+#: modules/network.py:1186
 #, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
 msgstr "VLAN-ul %(name)s nu poate rula pe placa Wi-Fi %(vlan_link)s"
 
-#: modules/network.py:1122
+#: modules/network.py:1191
 msgid "no interface would get an address, so nothing could reach this NAS"
 msgstr "nici o interfață nu ar avea o adresă, așa că nimic nu ar putea ajunge la acest NAS."
 
-#: modules/network.py:1125
+#: modules/network.py:1194
 #, python-format
 msgid "only one interface can have the %(family)s gateway"
 msgstr "Doar o singură interfață poate avea poarta %(family)s"
 
-#: modules/network.py:1129
+#: modules/network.py:1198
 #, python-format
 msgid "%(names)s isn't in this machine any more"
 msgstr "%(names)s nu mai este în această mașinărie."
 
-#: modules/network.py:1131
+#: modules/network.py:1200
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
 msgstr "instalați mai întâi Wi-Fi pe pagina Funcții pentru a vă conecta la rețele Wi-Fi"
 
-#: modules/network.py:1498
+#: modules/network.py:1297
+msgid "The file can't be read as YAML."
+msgstr "Fișierul nu poate fi citit ca YAML."
+
+#: modules/network.py:1724
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
 msgstr "nume gazda: pana la 63 litere, numere si borduri, neinceperea sau sfarsitul cu o bordura"
 
-#: modules/network.py:1500
+#: modules/network.py:1726
 msgid "domain: names of letters, numbers and dashes separated by dots, such as home.arpa"
 msgstr "domeniu: nume de litere, numere și borduri separate de puncte, cum ar fi home.arpa"
 
-#: modules/network.py:1524 modules/network.py:1534
+#: modules/network.py:1750 modules/network.py:1760
 msgid "entry not found"
 msgstr "intrare negăsită"
 
-#: modules/network.py:1544
+#: modules/network.py:1770
 #, python-format
 msgid "DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet"
 msgstr "Serverele DNS sunt setate de %(manager)s, nu systemd -rezolvate, asa ca ThothNAS nu le poate schimba inca"
 
-#: modules/network.py:1550
+#: modules/network.py:1776
 #, python-format
 msgid "%(address)s is not an IP address"
 msgstr "%(address)s nu este o adresă IP"
 
-#: modules/network.py:1552
+#: modules/network.py:1778
 msgid "up to 8 servers, and search domains such as home.arpa"
 msgstr "până la 8 servere și domenii de căutare precum home.arpa"
 
-#: modules/network.py:1566
+#: modules/network.py:1792
 #, python-format
 msgid "unknown time zone %(tz)s"
 msgstr "fus orar necunoscut %(tz)s"
 
-#: modules/network.py:1573
+#: modules/network.py:1799
 msgid "time servers: up to 8 host names or addresses"
 msgstr "servere timp: până la 8 nume sau adrese gazdă"
 
-#: modules/network.py:1575
+#: modules/network.py:1801
 msgid "install time sync (chrony) first"
 msgstr "instalați mai întâi sincronizarea timpului (cronie)"
 
-#: modules/network.py:1596 modules/network.py:1700 modules/network.py:1733
+#: modules/network.py:1822 modules/network.py:1950 modules/network.py:1983
 msgid "a change is waiting to be kept or undone first"
 msgstr "o schimbare așteaptă să fie păstrate sau anulată mai întâi"
 
-#: modules/network.py:1638 modules/network.py:1663
+#: modules/network.py:1872 modules/network.py:1897
 msgid "no such interface"
 msgstr "nicio astfel de interfață"
 
-#: modules/network.py:1667
+#: modules/network.py:1901
 #, python-format
 msgid "%(name)s is used by %(users)s; change that first"
 msgstr "%(name)s este utilizat de %(users)s; modificați prima"
 
-#: modules/network.py:1698
+#: modules/network.py:1927
+msgid "nothing was changed"
+msgstr "nu s-a modificat nimic"
+
+#: modules/network.py:1935
+#, python-format
+msgid "Switching over would lose: %(losses)s"
+msgstr "La comutare s-ar pierde: %(losses)s"
+
+#: modules/network.py:1938
+#, python-format
+msgid "%(file)s was changed outside ThothNAS, and applying would replace it"
+msgstr "%(file)s a fost modificat în afara ThothNAS și ar fi înlocuit la aplicare"
+
+#: modules/network.py:1948
 msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS nu gestionează rețeaua"
 
-#: modules/network.py:1762
+#: modules/network.py:2008
 msgid "set up the interfaces first"
 msgstr "configurați mai întâi interfețele"
 
-#: modules/network.py:1765
+#: modules/network.py:2011
 #, python-format
 msgid "%(name)s is set up as another kind of interface"
 msgstr "%(name)s este configurat ca alt tip de interfață"
 
-#: modules/network.py:1796
+#: modules/network.py:2042
 msgid "the country is a two-letter code, such as DE or US"
 msgstr "țara este un cod din două litere, de exemplu DE sau US"
 
-#: modules/network.py:1812 modules/network.py:1836
+#: modules/network.py:2058 modules/network.py:2088
 msgid "no such Wi-Fi network"
 msgstr "nu există o astfel de rețea Wi-Fi"
 
-#: modules/network.py:1819
+#: modules/network.py:2067
+msgid "a password that starts or ends with a space can't be set here"
+msgstr "aici nu se poate seta o parolă care începe sau se termină cu un spațiu"
+
+#: modules/network.py:2071
 #, python-format
 msgid "%(ssid)s is already saved"
 msgstr "%(ssid)s este deja salvată"
 
-#: modules/network.py:1863
+#: modules/network.py:2115
 #, python-format
 msgid "%(name)s isn't installed"
 msgstr "%(name)s nu este instalat"
 
-#: modules/network.py:1866
+#: modules/network.py:2118
 msgid "interfaces is a list of names"
 msgstr "interfețele este o listă de nume"
+
+#: modules/networkmanager.py:139
+msgid "static routes"
+msgstr "rute statice"
+
+#: modules/networkmanager.py:141
+msgid "routing rules"
+msgstr "reguli de rutare"
+
+#: modules/networkmanager.py:143 templates/wireguard/index.html:185
+msgid "DNS servers"
+msgstr "Servere DNS"
+
+#: modules/networkmanager.py:147
+msgid "sharing its connection with others"
+msgstr "partajarea conexiunii ei cu alții"
+
+#: modules/networkmanager.py:149
+msgid "a fixed address next to DHCP"
+msgstr "o adresă fixă pe lângă DHCP"
+
+#: modules/networkmanager.py:151
+msgid "a login to the network (802.1X)"
+msgstr "o autentificare la rețea (802.1X)"
+
+#: modules/networkmanager.py:153
+msgid "VLAN filtering"
+msgstr "filtrare VLAN"
+
+#: modules/networkmanager.py:415
+msgid "and the new Wi-Fi password"
+msgstr "și noua parolă Wi-Fi"
 
 #: modules/nfs.py:34
 #, python-format
@@ -5673,8 +5795,8 @@ msgid "The NAS's public address changed, or a name couldn't be updated"
 msgstr "Adresa publică a NAS-ului s-a schimbat, sau un nume nu a putut fi actualizat."
 
 #: modules/notify.py:89 modules/notify.py:91 modules/notify.py:94
-#: modules/notify.py:95 templates/network/index.html:266
-#: templates/network/index.html:292
+#: modules/notify.py:95 templates/network/index.html:267
+#: templates/network/index.html:293
 msgid "Security"
 msgstr "Securitate"
 
@@ -7845,7 +7967,7 @@ msgid "254 · fastest, most power"
 msgstr "254 · cea mai rapida, cea mai mare putere"
 
 #: modules/spindown.py:41 modules/spindown.py:43
-#: templates/network/index.html:231 templates/notifications/index.html:48
+#: templates/network/index.html:232 templates/notifications/index.html:48
 #: templates/powersched/index.html:24
 msgid "Off"
 msgstr "Oprit"
@@ -9266,7 +9388,7 @@ msgid "Other programs on this NAS can use the same two files; they are replaced 
 msgstr "Alte programe de pe acest NAS pot folosi aceleași două fișiere; acestea sunt înlocuite în loc la fiecare reînnoire."
 
 #: templates/acme/index.html:42 templates/ddns/index.html:16
-#: templates/network/index.html:125 templates/network/index.html:175
+#: templates/network/index.html:126 templates/network/index.html:176
 msgid "Names"
 msgstr "Nume"
 
@@ -9328,7 +9450,7 @@ msgstr "Un <span class=\"font-mono\">NAME=value</span> pe linie, din lista de ma
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
 #: templates/connections/index.html:17 templates/firewall/index.html:54
-#: templates/network/index.html:162 templates/processes/index.html:86
+#: templates/network/index.html:163 templates/processes/index.html:86
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
 msgid "Service"
@@ -9372,10 +9494,10 @@ msgstr "Reînnoirea de la sine"
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
-#: templates/minidlna/index.html:29 templates/network/index.html:98
-#: templates/network/index.html:112 templates/network/index.html:149
-#: templates/network/index.html:182 templates/network/index.html:198
-#: templates/network/index.html:252 templates/network/index.html:279
+#: templates/minidlna/index.html:29 templates/network/index.html:99
+#: templates/network/index.html:113 templates/network/index.html:150
+#: templates/network/index.html:183 templates/network/index.html:199
+#: templates/network/index.html:253 templates/network/index.html:280
 #: templates/nfs/index.html:150 templates/nfs/index.html:182
 #: templates/nfs/index.html:239 templates/notifications/index.html:72
 #: templates/notifications/index.html:111
@@ -9440,8 +9562,8 @@ msgstr "Jurnal"
 #: templates/kvm/index.html:136 templates/kvm/index.html:153
 #: templates/kvm/index.html:200 templates/luks/index.html:22
 #: templates/lvm/index.html:17 templates/mdadm/index.html:18
-#: templates/mergerfs/index.html:10 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
+#: templates/mergerfs/index.html:10 templates/network/index.html:38
+#: templates/network/index.html:122 templates/network/index.html:160
 #: templates/nfs/index.html:95 templates/nfs/index.html:105
 #: templates/nfs/index.html:118 templates/notifications/index.html:150
 #: templates/nut/index.html:54 templates/processes/index.html:38
@@ -9470,7 +9592,7 @@ msgstr "Reîmprospătează"
 #: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
-#: templates/minidlna/index.html:49 templates/network/index.html:304
+#: templates/minidlna/index.html:49 templates/network/index.html:305
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
@@ -9515,7 +9637,7 @@ msgstr "Oglinzi"
 #: templates/clamav/index.html:66 templates/kvm/index.html:545
 #: templates/kvm/index.html:578 templates/kvm/index.html:589
 #: templates/kvm/index.html:596 templates/kvm/index.html:623
-#: templates/minidlna/index.html:41 templates/network/index.html:120
+#: templates/minidlna/index.html:41 templates/network/index.html:121
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
 #: templates/systems/index.html:55 templates/users/index.html:262
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
@@ -9546,8 +9668,8 @@ msgstr "Adaugă"
 #: templates/microvm/index.html:82 templates/microvm/index.html:119
 #: templates/microvm/index.html:154 templates/microvm/index.html:182
 #: templates/microvm/index.html:210 templates/microvm/index.html:254
-#: templates/network/index.html:39 templates/network/index.html:57
-#: templates/network/index.html:210 templates/notifications/index.html:36
+#: templates/network/index.html:40 templates/network/index.html:58
+#: templates/network/index.html:211 templates/notifications/index.html:36
 #: templates/notifications/index.html:169 templates/nvmet/index.html:36
 #: templates/processes/index.html:77 templates/processes/index.html:120
 #: templates/proxy/index.html:48 templates/proxy/index.html:58
@@ -9651,8 +9773,8 @@ msgstr "Un alt depozit"
 #: templates/aptmirror/index.html:47 templates/bcachefs/index.html:59
 #: templates/btrfs/index.html:53 templates/cloudsync/index.html:35
 #: templates/cloudsync/index.html:56 templates/microvm/index.html:82
-#: templates/microvm/index.html:254 templates/network/index.html:39
-#: templates/network/index.html:57 templates/notifications/index.html:36
+#: templates/microvm/index.html:254 templates/network/index.html:40
+#: templates/network/index.html:58 templates/notifications/index.html:36
 #: templates/notifications/index.html:166 templates/sysbackup/index.html:42
 msgid "Kind"
 msgstr "Tip"
@@ -9822,9 +9944,9 @@ msgstr "Actualizări programate"
 #: templates/microvm/index.html:167 templates/microvm/index.html:196
 #: templates/microvm/index.html:219 templates/microvm/index.html:235
 #: templates/microvm/index.html:279 templates/microvm/index.html:296
-#: templates/microvm/index.html:320 templates/network/index.html:181
-#: templates/network/index.html:197 templates/network/index.html:251
-#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/microvm/index.html:320 templates/network/index.html:182
+#: templates/network/index.html:198 templates/network/index.html:252
+#: templates/network/index.html:279 templates/nfs/index.html:181
 #: templates/nfs/index.html:199 templates/nfs/index.html:238
 #: templates/notifications/index.html:178 templates/nvmet/index.html:58
 #: templates/nvmet/index.html:77 templates/powersched/index.html:81
@@ -9962,8 +10084,8 @@ msgid "Repository"
 msgstr "Depozit"
 
 #: templates/aptrepos/index.html:55 templates/aptrepos/index.html:83
-#: templates/aptrepos/index.html:116 templates/network/index.html:125
-#: templates/network/index.html:173 templates/nvmet/index.html:25
+#: templates/aptrepos/index.html:116 templates/network/index.html:126
+#: templates/network/index.html:174 templates/nvmet/index.html:25
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:23
@@ -10228,7 +10350,7 @@ msgstr "Întotdeauna, chiar și merge înapoi la o versiune mai veche (1001)"
 msgid "Another priority…"
 msgstr "Altă prioritate…"
 
-#: templates/aptrepos/index.html:206 templates/network/index.html:178
+#: templates/aptrepos/index.html:206 templates/network/index.html:179
 msgid "Note (optional)"
 msgstr "Notă (opțional)"
 
@@ -10237,7 +10359,7 @@ msgid "Why this rule is here"
 msgstr "De ce această regulă este aici"
 
 #: templates/aptrepos/index.html:223 templates/cpupower/index.html:39
-#: templates/disks/_power.html:7 templates/network/index.html:138
+#: templates/disks/_power.html:7 templates/network/index.html:139
 #: templates/writecache/index.html:61
 msgid "Now"
 msgstr "Acum"
@@ -10637,7 +10759,7 @@ msgstr "Domeniu de defectare"
 
 #: templates/bcachefs/index.html:48 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/microvm/index.html:33
-#: templates/network/index.html:39 templates/services/index.html:47
+#: templates/network/index.html:40 templates/services/index.html:47
 msgid "State"
 msgstr "Stare"
 
@@ -10834,7 +10956,7 @@ msgstr "Șterge și creează"
 
 #: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
 #: templates/filesystems/index.html:224 templates/mergerfs/index.html:132
-#: templates/microvm/index.html:44 templates/network/index.html:57
+#: templates/microvm/index.html:44 templates/network/index.html:58
 #: templates/nfs/index.html:63 templates/nfs/index.html:223
 #: templates/remotemount/index.html:88
 msgid "Options"
@@ -10886,7 +11008,7 @@ msgstr "Modificările se aplică imediat; datele existente sunt mutate pentru a 
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
 #: templates/kvm/index.html:443 templates/kvm/index.html:1115
-#: templates/network/index.html:66 templates/nvidia/index.html:35
+#: templates/network/index.html:67 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Aplică"
 
@@ -11173,7 +11295,7 @@ msgid "Not encrypted, but tamper-proof (authenticated)"
 msgstr "Necriptate, dar neprotejate (autentificate)"
 
 #: templates/borgbackup/index.html:114 templates/borgbackup/index.html:173
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "None"
 msgstr "Niciunul"
 
@@ -13044,7 +13166,7 @@ msgstr "Indică spre"
 msgid "Leave empty to keep the one saved."
 msgstr "Lasă-l gol pe cel salvat."
 
-#: templates/ddns/index.html:43 templates/network/index.html:232
+#: templates/ddns/index.html:43 templates/network/index.html:233
 msgid "IPv4 address"
 msgstr "Adresa IPv4"
 
@@ -13056,7 +13178,7 @@ msgstr "Publică-l"
 msgid "Don't publish"
 msgstr "Nu publica"
 
-#: templates/ddns/index.html:45 templates/network/index.html:236
+#: templates/ddns/index.html:45 templates/network/index.html:237
 msgid "IPv6 address"
 msgstr "Adresa IPv6"
 
@@ -13586,7 +13708,7 @@ msgstr "Ce ar putea merge de la <span class=\"font-mono\" id=\"clean-mount\" tra
 msgid "Find duplicates"
 msgstr "Găsiți duplicate"
 
-#: templates/filebrowser/index.html:214 templates/network/index.html:296
+#: templates/filebrowser/index.html:214 templates/network/index.html:297
 msgid "Look again"
 msgstr "Verifică din nou"
 
@@ -15661,7 +15783,7 @@ msgstr "Prima adresă este poarta; fiecare VM primește una fixă din restul."
 msgid "Run DHCP and DNS for guests that ask"
 msgstr "Rulați DHCP și DNS pentru oaspeții care solicită"
 
-#: templates/microvm/index.html:163 templates/network/index.html:50
+#: templates/microvm/index.html:163 templates/network/index.html:51
 msgid "Bridge"
 msgstr "Bridge"
 
@@ -15818,310 +15940,310 @@ msgstr "Linii suplimentare minidlna.conf"
 msgid "Rescan media"
 msgstr "Rescan media"
 
-#: templates/network/index.html:25 templates/network/index.html:34
-#: templates/network/index.html:190
+#: templates/network/index.html:26 templates/network/index.html:35
+#: templates/network/index.html:191
 msgid "Interfaces"
 msgstr "Interfețe"
 
-#: templates/network/index.html:27
+#: templates/network/index.html:28
 msgid "Names and DNS"
 msgstr "Nume și DNS"
 
-#: templates/network/index.html:28 templates/network/index.html:136
+#: templates/network/index.html:29 templates/network/index.html:137
 #: templates/restic/index.html:71 templates/services/index.html:66
 msgid "Time"
 msgstr "Ora"
 
-#: templates/network/index.html:29 templates/network/index.html:158
+#: templates/network/index.html:30 templates/network/index.html:159
 msgid "Where services listen"
 msgstr "În cazul în care serviciile asculta"
 
-#: templates/network/index.html:36
+#: templates/network/index.html:37
 msgid "Show virtual interfaces"
 msgstr "Arată interfețe virtuale"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "Addresses"
 msgstr "Adrese"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:207
+#: templates/network/index.html:40 templates/wireguard/index.html:207
 #: templates/wireguard/index.html:255
 msgid "MTU"
 msgstr "MTU"
 
-#: templates/network/index.html:42
+#: templates/network/index.html:43
 msgid "Set up by <span id=\"manager\"></span>."
 msgstr "Înființat de <span id=\"manager\"> </span>."
 
-#: templates/network/index.html:48
+#: templates/network/index.html:49
 msgid "Interface settings"
 msgstr "Configurări interfață"
 
-#: templates/network/index.html:51
+#: templates/network/index.html:52
 msgid "Bond"
 msgstr "Bond"
 
-#: templates/network/index.html:52
+#: templates/network/index.html:53
 msgid "VLAN"
 msgstr "VLAN"
 
-#: templates/network/index.html:53
+#: templates/network/index.html:54
 msgid "The netplan file these settings make"
 msgstr "Fișierul netplan aceste setări fac"
 
-#: templates/network/index.html:57 templates/network/index.html:225
+#: templates/network/index.html:58 templates/network/index.html:226
 msgid "IPv4"
 msgstr "IPv4"
 
-#: templates/network/index.html:57 templates/network/index.html:228
+#: templates/network/index.html:58 templates/network/index.html:229
 msgid "IPv6"
 msgstr "IPv6"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Put back the network settings from before ThothNAS took over"
 msgstr "Pune la loc setările de rețea de la înainte ca ThothNAS să preia"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Hand the network back…"
 msgstr "Predă rețeaua înapoi…"
 
-#: templates/network/index.html:65
+#: templates/network/index.html:66
 msgid "Discard changes"
 msgstr "A se elimina modificările"
 
-#: templates/network/index.html:89 templates/network/index.html:92
+#: templates/network/index.html:90 templates/network/index.html:93
 msgid "Host name"
 msgstr "Numele gazdei"
 
-#: templates/network/index.html:94
+#: templates/network/index.html:95
 msgid "Domain (optional)"
 msgstr "Domeniu (opțional)"
 
-#: templates/network/index.html:95 templates/network/index.html:110
+#: templates/network/index.html:96 templates/network/index.html:111
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:314
+#: templates/network/index.html:104 templates/wireguard/index.html:314
 msgid "DNS"
 msgstr "DNS"
 
-#: templates/network/index.html:106
+#: templates/network/index.html:107
 msgid "Servers"
 msgstr "Servere"
 
-#: templates/network/index.html:107
+#: templates/network/index.html:108
 msgid "those from DHCP or the network settings"
 msgstr "cele de la DHCP sau setările rețelei"
 
-#: templates/network/index.html:108
+#: templates/network/index.html:109
 msgid "IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9"
 msgstr "Adrese IP separate de spații, cum ar fi 1.1.1.1 9.9.9.9"
 
-#: templates/network/index.html:109
+#: templates/network/index.html:110
 msgid "Search domains"
 msgstr "Domenii de căutare"
 
-#: templates/network/index.html:118
+#: templates/network/index.html:119
 msgid "Hosts file"
 msgstr "Fișier gazdă"
 
-#: templates/network/index.html:122
+#: templates/network/index.html:123
 msgid "Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself."
 msgstr "Nume acest NAS știe pentru alte mașini fără a cere DNS, de exemplu, o imprimantă sau un server cu o adresă fixă. Acestea sunt utilizate doar pe NAS în sine."
 
-#: templates/network/index.html:125
+#: templates/network/index.html:126
 msgid "Note"
 msgstr "Notă"
 
-#: templates/network/index.html:128
+#: templates/network/index.html:129
 msgid "Other entries in /etc/hosts (<span id=\"hosts-others-count\"></span>), left as they are"
 msgstr "Alte intrări în /etc/hosts (<span id=\"hosts-others-count\"> </span>), stânga așa cum sunt"
 
-#: templates/network/index.html:138
+#: templates/network/index.html:139
 msgid "Kept by"
 msgstr "Keep by"
 
-#: templates/network/index.html:139
+#: templates/network/index.html:140
 msgid "Time zone"
 msgstr "Fus orar"
 
-#: templates/network/index.html:142
+#: templates/network/index.html:143
 msgid "Set the clock from time servers"
 msgstr "Setează ceasul de la serverele de timp"
 
-#: templates/network/index.html:143
+#: templates/network/index.html:144
 msgid "Time servers"
 msgstr "Servere temporale"
 
-#: templates/network/index.html:144
+#: templates/network/index.html:145
 msgid "the defaults, or those from DHCP"
 msgstr "impliciturile sau cele de la DHCP"
 
-#: templates/network/index.html:145
+#: templates/network/index.html:146
 msgid "host names or addresses, separated by spaces. These are used first, with the defaults as a fallback."
 msgstr "numele gazdelor sau adresele, separate prin spații. Acestea sunt utilizate mai întâi, cu implicitul ca rezervă."
 
-#: templates/network/index.html:146
+#: templates/network/index.html:147
 msgid "Let other machines on the network set their clocks from this NAS"
 msgstr "Lasă alte mașini de pe rețea setați ceasurile lor din acest NAS"
 
-#: templates/network/index.html:147
+#: templates/network/index.html:148
 msgid "Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab."
 msgstr "Pentru a răspunde doar la unele rețele, alege interfețe pentru serverul de timp de pe tab-ul Unde serviciile asculta."
 
-#: templates/network/index.html:150
+#: templates/network/index.html:151
 msgid "Install time sync"
 msgstr "Instalează sincronizarea timpului"
 
-#: templates/network/index.html:160
+#: templates/network/index.html:161
 msgid "Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change."
 msgstr "Limitați un serviciu la unele interfețe, de exemplu Samba la rețeaua de origine și nu la tunelul VPN. Serviciile urmează adresele interfețelor lor pe măsură ce acestea se schimbă."
 
-#: templates/network/index.html:162
+#: templates/network/index.html:163
 msgid "Listens on"
 msgstr "Ascultă pe"
 
-#: templates/network/index.html:170
+#: templates/network/index.html:171
 msgid "Hosts entry"
 msgstr "Intrarea gazdelor"
 
-#: templates/network/index.html:176
+#: templates/network/index.html:177
 msgid "printer printer.home.arpa"
 msgstr "printer printer.home.arpa"
 
-#: templates/network/index.html:177
+#: templates/network/index.html:178
 msgid "one or more names for this address, separated by spaces"
 msgstr "unul sau mai multe nume pentru această adresă, separate prin spații"
 
-#: templates/network/index.html:193
+#: templates/network/index.html:194
 msgid "All interfaces"
 msgstr "Toate interfețele"
 
-#: templates/network/index.html:206 templates/wireguard/index.html:23
+#: templates/network/index.html:207 templates/wireguard/index.html:23
 msgid "Interface"
 msgstr "Interfață"
 
-#: templates/network/index.html:212
+#: templates/network/index.html:213
 msgid "Bond mode"
 msgstr "Modul bond"
 
-#: templates/network/index.html:214
+#: templates/network/index.html:215
 msgid "VLAN ID"
 msgstr "ID VLAN"
 
-#: templates/network/index.html:216
+#: templates/network/index.html:217
 msgid "Runs on"
 msgstr "Merge pe"
 
-#: templates/network/index.html:219
+#: templates/network/index.html:220
 msgid "Network cards in it"
 msgstr "Carduri de rețea în ea"
 
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "Automatic (DHCP)"
 msgstr "Automat (DHCP)"
 
-#: templates/network/index.html:227 templates/network/index.html:231
+#: templates/network/index.html:228 templates/network/index.html:232
 msgid "Fixed address"
 msgstr "Adresa fixă"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "Automatic (router advertisements)"
 msgstr "Automat (anunturi de rutare)"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "DHCPv6"
 msgstr "DHCPv6"
 
-#: templates/network/index.html:234
+#: templates/network/index.html:235
 msgid "IPv4 gateway (optional)"
 msgstr "Poarta IPv4 (opțional)"
 
-#: templates/network/index.html:237
+#: templates/network/index.html:238
 msgid "fd00::10/64"
 msgstr "fd00::10/64"
 
-#: templates/network/index.html:238
+#: templates/network/index.html:239
 msgid "IPv6 gateway (optional)"
 msgstr "Poarta IPv6 (opțional)"
 
-#: templates/network/index.html:243
+#: templates/network/index.html:244
 msgid "MTU (empty = 1500)"
 msgstr "MTU (gol = 1500)"
 
-#: templates/network/index.html:244
+#: templates/network/index.html:245
 msgid "1500, or 9000 for jumbo frames"
 msgstr "1500 sau 9000 pentru rame jumbo"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Needed only when the bridge connects to the network in more than one place"
 msgstr "Necesar doar atunci când podul se conectează la rețea în mai multe locuri"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Spanning tree (STP)"
 msgstr "Arbore de spanting (SPT)"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Lets another machine switch this NAS on over the network"
 msgstr "Permite un alt aparat să comuta acest NAS pe rețeaua"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: templates/network/index.html:254 templates/network/index.html:281
+#: templates/network/index.html:255 templates/network/index.html:282
 msgid "Nothing changes until you apply."
 msgstr "Nimic nu se schimbă până nu te înscrii."
 
-#: templates/network/index.html:261
+#: templates/network/index.html:262
 msgid "Wi-Fi network"
 msgstr "Rețea Wi-Fi"
 
-#: templates/network/index.html:264
+#: templates/network/index.html:265
 msgid "Network name (SSID)"
 msgstr "Numele rețelei (SSID)"
 
-#: templates/network/index.html:268
+#: templates/network/index.html:269
 msgid "WPA2 or WPA3 Personal"
 msgstr "WPA2 sau WPA3 Personal"
 
-#: templates/network/index.html:269
+#: templates/network/index.html:270
 msgid "WPA3 Personal only"
 msgstr "Doar WPA3 Personal"
 
-#: templates/network/index.html:270
+#: templates/network/index.html:271
 msgid "Open (no password)"
 msgstr "Deschisă (fără parolă)"
 
-#: templates/network/index.html:275
+#: templates/network/index.html:276
 msgid "A network that does not show its name has to be looked for by name"
 msgstr "O rețea care nu își arată numele trebuie căutată după nume"
 
-#: templates/network/index.html:276
+#: templates/network/index.html:277
 msgid "Hidden network (it doesn't show its name)"
 msgstr "Rețea ascunsă (nu își arată numele)"
 
-#: templates/network/index.html:288
+#: templates/network/index.html:289
 msgid "Wi-Fi networks nearby"
 msgstr "Rețele Wi-Fi din apropiere"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Signal"
 msgstr "Semnal"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Band"
 msgstr "Bandă"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:296
 msgid "Hidden network…"
 msgstr "Rețea ascunsă…"
 
-#: templates/network/index.html:312
+#: templates/network/index.html:313
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
 msgstr "fișier netplan (/etc/netplan/10-thothnas.yaml)"
 
@@ -20314,10 +20436,6 @@ msgstr "Cheia publică a serverului *"
 msgid "Tunnel address of this NAS *"
 msgstr "Adresa tunelului acestui NAS *"
 
-#: templates/wireguard/index.html:185
-msgid "DNS servers"
-msgstr "Servere DNS"
-
 #: templates/wireguard/index.html:186
 msgid "Leave empty to keep your usual ones"
 msgstr "Nu lăsați nimic gol pentru a le păstra pe cele obișnuite."
@@ -21008,6 +21126,9 @@ msgstr "Păstrează liberă cel puțin această parte a pool-ului (%%)"
 #: templates/zfs/index.html:401
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Când pool-ul este mai plin, cele mai vechi instantanee ale acestei sarcini sunt șterse primele (cel mai nou rămâne mereu). 0 = oprit."
+
+#~ msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
+#~ msgstr "NetworkManager administrează rețeaua aici, ca pe o instalare desktop, și ThothNAS setează cu systemd -rețea în schimb"
 
 #~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
 #~ msgstr "Mai rapid și mai fiabil pentru Macs; de asemenea, activat de către Time Machine acțiuni"

@@ -158,29 +158,29 @@ msgstr "För många felaktiga koder. Vänta några minuter och logga sedan in ig
 msgid "That code isn't right. Use the code the app shows now, or a recovery code."
 msgstr "Den koden är inte rätt. Använd koden appen visar nu, eller en återställningskod."
 
-#: db.py:1475 db.py:1509 db.py:1527 db.py:1547
+#: db.py:1479 db.py:1513 db.py:1531 db.py:1551
 msgid "Invalid table name"
 msgstr "Ogiltigt tabellnamn"
 
-#: db.py:1500
+#: db.py:1504
 #, python-format
 msgid "no table named %(table)s"
 msgstr "Ingen tabell med namnet %(table)s"
 
-#: db.py:1502
+#: db.py:1506
 #, python-format
 msgid "no column named %(columns)s in %(table)s"
 msgstr "Ingen kolumn med namnet %(columns)s i %(table)s"
 
-#: db.py:1512 db.py:1530
+#: db.py:1516 db.py:1534
 msgid "No data provided"
 msgstr "Inga data skickades"
 
-#: db.py:1560
+#: db.py:1564
 msgid "No SQL provided"
 msgstr "Ingen SQL skickades"
 
-#: db.py:1563
+#: db.py:1567
 msgid "Only SELECT queries allowed in raw query interface"
 msgstr "Endast SELECT-frågor är tillåtna i gränssnittet för råa frågor"
 
@@ -840,8 +840,8 @@ msgid "Network discovery"
 msgstr "Nätverksidentifiering"
 
 #: modules/avahi.py:51 modules/fail2ban.py:73 modules/firewall.py:97
-#: modules/iperf3.py:36 modules/network.py:444 modules/network.py:451
-#: modules/network.py:608 modules/network.py:612 modules/network.py:631
+#: modules/iperf3.py:36 modules/network.py:463 modules/network.py:470
+#: modules/network.py:639 modules/network.py:643 modules/network.py:662
 #: modules/notify.py:87 modules/proxy.py:99 modules/roles.py:115
 #: modules/roles.py:116 modules/roles.py:117 modules/roles.py:118
 #: modules/roles.py:119 modules/roles.py:120 modules/roles.py:121
@@ -852,7 +852,7 @@ msgstr "Nätverksidentifiering"
 #: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Network"
 msgstr "Nätverk"
 
@@ -2176,19 +2176,19 @@ msgstr "Denna säkerhetskopia är från ThothNAS %(theirs)s, nyare än denna (%(
 msgid "this system is already set up; confirm that the backup should replace it"
 msgstr "det här systemet är redan konfigurerat; bekräfta att säkerhetskopian ska ersätta det"
 
-#: modules/confighistory.py:580
+#: modules/confighistory.py:685
 msgid "not a file in the history"
 msgstr "inte en fil i historiken"
 
-#: modules/confighistory.py:595
+#: modules/confighistory.py:700
 msgid "This file isn't in the history at that point."
 msgstr "Den här filen finns inte i historiken vid den tidpunkten."
 
-#: modules/confighistory.py:629 modules/confighistory.py:660
+#: modules/confighistory.py:734 modules/confighistory.py:765
 msgid "not a change in the history"
 msgstr "inte en ändring i historiken"
 
-#: modules/confighistory.py:704
+#: modules/confighistory.py:809
 msgid "The history needs git, which isn't installed"
 msgstr "Historiken behöver git, som inte är installerat"
 
@@ -2202,7 +2202,7 @@ msgstr "NVMe över TCP"
 msgid "signing in"
 msgstr "loggar in"
 
-#: modules/connections.py:382 modules/network.py:1861
+#: modules/connections.py:382 modules/network.py:2113
 msgid "no such service"
 msgstr "Ingen sådan tjänst"
 
@@ -2344,7 +2344,7 @@ msgstr "DynHost-användarnamn"
 
 #: modules/ddns.py:66 modules/ddns.py:73 templates/cloudsync/index.html:65
 #: templates/kvm/spice.html:61 templates/login.html:135
-#: templates/network/index.html:271 templates/nut/index.html:30
+#: templates/network/index.html:272 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
 #: templates/samba/index.html:149 templates/settings/index.html:161
@@ -3362,15 +3362,15 @@ msgstr "ange adresserna som kan ansluta"
 msgid "no such rule"
 msgstr "Ingen sådan regel"
 
-#: modules/firewall.py:677 modules/network.py:1710
+#: modules/firewall.py:677 modules/network.py:1960
 msgid "nothing to keep"
 msgstr "inget att behålla"
 
-#: modules/firewall.py:679 modules/network.py:1712
+#: modules/firewall.py:679 modules/network.py:1962
 msgid "the change is still being applied"
 msgstr "Ändringen tillämpas fortfarande"
 
-#: modules/firewall.py:689 modules/network.py:1722
+#: modules/firewall.py:689 modules/network.py:1972
 msgid "nothing to undo"
 msgstr "ingenting att ångra"
 
@@ -4924,334 +4924,456 @@ msgstr "Den mappen är redan delad"
 msgid "the DLNA server isn't running"
 msgstr "DLNA-servern körs inte"
 
-#: modules/network.py:208
+#: modules/netlosses.py:103 modules/netlosses.py:134
+msgid "the whole interface: ThothNAS doesn't set up this kind"
+msgstr "hela gränssnittet: ThothNAS ställer inte in den här sorten"
+
+#: modules/netlosses.py:106
+#, python-format
+msgid "its connection type (%(method)s)"
+msgstr "dess anslutningstyp (%(method)s)"
+
+#: modules/netlosses.py:109
+#, python-format
+msgid "commands run when it goes up or down (%(names)s)"
+msgstr "kommandon som körs när det aktiveras eller inaktiveras (%(names)s)"
+
+#: modules/netlosses.py:115 modules/netlosses.py:145 modules/netlosses.py:207
+#: modules/networkmanager.py:145
+msgid "a changed MAC address"
+msgstr "en ändrad MAC-adress"
+
+#: modules/netlosses.py:116 modules/netlosses.py:146 modules/netlosses.py:153
+#, python-format
+msgid "the option %(name)s"
+msgstr "alternativet %(name)s"
+
+#: modules/netlosses.py:130
+msgid "the whole file, which can't be read as YAML"
+msgstr "hela filen, som inte går att läsa som YAML"
+
+#: modules/netlosses.py:141
+msgid "the whole interface: no network card is connected to it"
+msgstr "hela gränssnittet: inget nätverkskort är anslutet till det"
+
+#: modules/netlosses.py:151 modules/netlosses.py:196
+#, python-format
+msgid "static routes to %(networks)s"
+msgstr "statiska rutter till %(networks)s"
+
+#: modules/netlosses.py:165
+msgid "nothing, but this file sets it up too and may win over ThothNAS's settings; move it away first"
+msgstr "ingenting, men den här filen ställer också in det och kan gå före ThothNAS inställningar; flytta bort den först"
+
+#: modules/netlosses.py:193
+#, python-format
+msgid "another gateway (%(gateway)s)"
+msgstr "en till gateway (%(gateway)s)"
+
+#: modules/netlosses.py:199
+msgid "routing rules (ip rule), if the network settings made them"
+msgstr "routningsregler (ip rule), om nätverksinställningarna skapade dem"
+
+#: modules/netlosses.py:209
+msgid "VLAN filtering on the bridge"
+msgstr "VLAN-filtrering på bryggan"
+
+#: modules/netlosses.py:212
+msgid "its address from DHCP: it has fixed addresses too, and only those are kept"
+msgstr "dess adress från DHCP: det har också fasta adresser, och bara de behålls"
+
+#: modules/netlosses.py:252
+#, python-format
+msgid "its name, which the old settings gave it: after a restart it would be called something else, such as %(name)s"
+msgstr "dess namn, som de gamla inställningarna gav det: efter en omstart skulle det heta något annat, till exempel %(name)s"
+
+#: modules/netlosses.py:269
+#, python-format
+msgid "the Wi-Fi network it's on now, %(ssid)s: ThothNAS can't set up its kind of login, or didn't find its password"
+msgstr "Wi-Fi-nätverket det är anslutet till nu, %(ssid)s: ThothNAS kan inte ställa in den sortens inloggning eller hittade inte lösenordet"
+
+#: modules/network.py:220
 #, python-format
 msgid "the host (%(container)s)"
 msgstr "värden (%(container)s)"
 
-#: modules/network.py:365
+#: modules/network.py:377
 msgid "address: an IPv4 or IPv6 address, such as 192.168.1.20"
 msgstr "adress: en IPv4- eller IPv6-adress, till exempel 192.168.1.20"
 
-#: modules/network.py:370
+#: modules/network.py:382
 msgid "names: one or more host names, separated by spaces"
 msgstr "namn: ett eller flera värdnamn, åtskilda med mellanslag"
 
-#: modules/network.py:373
+#: modules/network.py:385
 #, python-format
 msgid "%(n)s isn't a host name: use letters, numbers, dashes and dots, such as printer or printer.home.arpa"
 msgstr "%(n)s är inte ett värdnamn: använd bokstäver, siffror, bindestreck och punkter, som printer eller printer.home.arpa"
 
-#: modules/network.py:376
+#: modules/network.py:388
 msgid "note: up to 200 characters"
 msgstr "Notera: upp till 200 tecken"
 
-#: modules/network.py:381
+#: modules/network.py:393
 #, python-format
 msgid "%(name)s is already in another entry"
 msgstr "%(name)s är redan i en annan post"
 
-#: modules/network.py:440
+#: modules/network.py:459
 #, python-format
 msgid "%(other)s is installed and keeps the time here; remove it first to use chrony"
 msgstr "%(other)s är installerat och håller tiden här; ta bort det först för att använda chrony"
 
-#: modules/network.py:444
+#: modules/network.py:463
 msgid "Time sync (chrony)"
 msgstr "Tidssynkronisering (chrony)"
 
-#: modules/network.py:445
+#: modules/network.py:464
 msgid "Keep the clock right from time servers you choose, and let other machines on the network set their clocks from this NAS."
 msgstr "Håll klockan rätt med tidsservrar du väljer, och låt andra maskiner i nätverket ställa sina klockor efter den här NAS:en."
 
-#: modules/network.py:450
+#: modules/network.py:469
 msgid "Replaces systemd-timesyncd, if it's installed."
 msgstr "Ersätter systemd -timesyncd, om den är installerad."
 
-#: modules/network.py:452
+#: modules/network.py:471
 msgid "the clock, which belongs to the host"
 msgstr "klockan, som tillhör värden"
 
-#: modules/network.py:594
-msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
-msgstr "NetworkManager hanterar nätverket här, som vid en skrivbordsinstallation, medan ThothNAS konfigurerar det med systemd-networkd"
+#: modules/network.py:616
+msgid "NetworkManager sets up the network here, and the Network page changes its settings directly"
+msgstr "NetworkManager ställer in nätverket här, och sidan Nätverk ändrar dess inställningar direkt"
 
-#: modules/network.py:608
+#: modules/network.py:639
 msgid "Network settings"
 msgstr "Nätverksinställningar"
 
-#: modules/network.py:609
+#: modules/network.py:640
 msgid "Set up network interfaces, bridges for virtual machines, bonds and VLANs on the Network page."
 msgstr "Ställ in nätverkskort, bryggor för virtuella maskiner, bonds och VLAN på sidan Nätverk."
 
-#: modules/network.py:613
+#: modules/network.py:644
 msgid "control of the network, which belongs to the host"
 msgstr "kontroll över nätverket, som tillhör värden"
 
-#: modules/network.py:631 templates/network/index.html:26
+#: modules/network.py:662 templates/network/index.html:27
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: modules/network.py:632
+#: modules/network.py:663
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
 msgstr "Anslut den här NAS:en till ett wifinätverk på sidan Nätverk."
 
-#: modules/network.py:635
+#: modules/network.py:666
 msgid "Network › Wi-Fi"
 msgstr "Nätverk › Wi-Fi"
 
-#: modules/network.py:636
+#: modules/network.py:667
 msgid "the Wi-Fi card, which belongs to the host"
 msgstr "wifikortet, som hör till värden"
 
-#: modules/network.py:673
+#: modules/network.py:704
 msgid "the network name is 1 to 32 characters long"
 msgstr "nätverksnamnet är 1 till 32 tecken långt"
 
-#: modules/network.py:675
+#: modules/network.py:706
 msgid "the network name can't hold control characters"
 msgstr "nätverksnamnet får inte innehålla styrtecken"
 
-#: modules/network.py:677
+#: modules/network.py:708
 msgid "unknown kind of Wi-Fi security"
 msgstr "okänd sorts wifisäkerhet"
 
-#: modules/network.py:686
+#: modules/network.py:720
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
 msgstr "wifilösenordet är 8 till 63 bokstäver, siffror och symboler (inga bokstäver med accent)"
 
-#: modules/network.py:770
+#: modules/network.py:804
 msgid "install Wi-Fi on the Features page first"
 msgstr "installera först Wi-Fi på sidan Funktioner"
 
-#: modules/network.py:777 modules/network.py:779
+#: modules/network.py:811 modules/network.py:813
 msgid "scanning failed"
 msgstr "sökningen misslyckades"
 
-#: modules/network.py:945
+#: modules/network.py:979
 #, python-format
 msgid "ThothNAS is running in %(container)s, whose network belongs to the host"
 msgstr "ThothNAS körs i %(container)s, vars nätverk tillhör värden"
 
-#: modules/network.py:947
+#: modules/network.py:981
 msgid "install Network settings on the Features page first"
 msgstr "installera Nätverksinställningar på sidan Funktioner först"
 
-#: modules/network.py:1031
+#: modules/network.py:1100
 #, python-format
 msgid "%(a)s is not an address with a prefix, such as %(example)s"
 msgstr "%(a)s är inte en adress med ett prefix, till exempel %(example)s"
 
-#: modules/network.py:1033
+#: modules/network.py:1102
 #, python-format
 msgid "%(a)s is not an IPv%(version)s address with a prefix"
 msgstr "%(a)s är inte en IPv%(version)s-adress med prefix"
 
-#: modules/network.py:1052
+#: modules/network.py:1121
 msgid "MTU and VLAN ID are numbers"
 msgstr "MTU och VLAN-ID är tal"
 
-#: modules/network.py:1054
+#: modules/network.py:1123
 msgid "unknown kind of interface or address setting"
 msgstr "okänd typ av gränssnitt eller adressinställning"
 
-#: modules/network.py:1056
+#: modules/network.py:1125
 msgid "name: up to 15 letters, numbers, dots, dashes and underscores, starting with a letter"
 msgstr "namn: upp till 15 bokstäver, siffror, punkter, bindestreck och understreck, som börjar med en bokstav"
 
-#: modules/network.py:1059
+#: modules/network.py:1128
 #, python-format
 msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s är inte ett nätverkskort i den här maskinen"
 
-#: modules/network.py:1061
+#: modules/network.py:1130
 #, python-format
 msgid "%(name)s is a Wi-Fi card"
 msgstr "%(name)s är ett wifikort"
 
-#: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
+#: modules/network.py:1132 modules/network.py:2005 modules/network.py:2029
 #, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
 msgstr "%(name)s är inte ett wifikort i den här datorn"
 
-#: modules/network.py:1065
+#: modules/network.py:1134
 #, python-format
 msgid "%(name)s is the name of a network card"
 msgstr "%(name)s är namnet på ett nätverkskort"
 
-#: modules/network.py:1067
+#: modules/network.py:1136
 msgid "a VLAN needs an ID from 1 to 4094 and the interface it runs on"
 msgstr "ett VLAN behöver ett ID från 1 till 4094 och gränssnittet det körs på"
 
-#: modules/network.py:1069
+#: modules/network.py:1138
 msgid "unknown bond mode"
 msgstr "okänt bond-läge"
 
-#: modules/network.py:1071
+#: modules/network.py:1140
 msgid "a bond needs at least one network card"
 msgstr "en bond behöver minst ett nätverkskort"
 
-#: modules/network.py:1075
+#: modules/network.py:1144
 msgid "MTU: 576 to 9216"
 msgstr "MTU: 576 till 9216"
 
-#: modules/network.py:1079
+#: modules/network.py:1148
 msgid "a fixed IPv4 setting needs an address, such as 192.168.1.10/24"
 msgstr "en fast IPv4-inställning behöver en adress, till exempel 192.168.1.10/24"
 
-#: modules/network.py:1081
+#: modules/network.py:1150
 msgid "a fixed IPv6 setting needs an address, such as fd00::10/64"
 msgstr "en fast IPv6 inställning behöver en adress, till exempel fd00::10/64"
 
-#: modules/network.py:1090
+#: modules/network.py:1159
 #, python-format
 msgid "the IPv%(version)s gateway is not an IPv%(version)s address"
 msgstr "IPv%(version)s-gatewayen är inte en IPv%(version)s-adress"
 
-#: modules/network.py:1093
+#: modules/network.py:1162
 #, python-format
 msgid "%(name)s is already set up"
 msgstr "%(name)s är redan inställt"
 
-#: modules/network.py:1104
+#: modules/network.py:1173
 #, python-format
 msgid "%(name)s includes %(m)s, which isn't set up"
 msgstr "%(name)s innehåller %(m)s, som inte är inställt"
 
-#: modules/network.py:1106
+#: modules/network.py:1175
 #, python-format
 msgid "%(m)s is in both %(parent)s and %(name)s"
 msgstr "%(m)s är i både %(parent)s och %(name)s"
 
-#: modules/network.py:1108
+#: modules/network.py:1177
 #, python-format
 msgid "a bond is made of network cards; %(m)s isn't one"
 msgstr "en bond består av nätverkskort; %(m)s är inte ett"
 
-#: modules/network.py:1110
+#: modules/network.py:1179
 #, python-format
 msgid "a bridge can't contain the bridge %(m)s"
 msgstr "en brygga kan inte innehålla bryggan %(m)s"
 
-#: modules/network.py:1112
+#: modules/network.py:1181
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
 msgstr "%(m)s är ett wifikort och kan inte ingå i en brygga eller bond"
 
-#: modules/network.py:1115
+#: modules/network.py:1184
 #, python-format
 msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "VLAN %(name)s körs på %(vlan_link)s, som inte är inställd"
 
-#: modules/network.py:1117
+#: modules/network.py:1186
 #, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
 msgstr "VLAN:et %(name)s kan inte köras på wifikortet %(vlan_link)s"
 
-#: modules/network.py:1122
+#: modules/network.py:1191
 msgid "no interface would get an address, so nothing could reach this NAS"
 msgstr "Inget gränssnitt skulle få en adress, så ingenting kunde nå denna NAS"
 
-#: modules/network.py:1125
+#: modules/network.py:1194
 #, python-format
 msgid "only one interface can have the %(family)s gateway"
 msgstr "endast ett gränssnitt kan ha %(family)s-gateway"
 
-#: modules/network.py:1129
+#: modules/network.py:1198
 #, python-format
 msgid "%(names)s isn't in this machine any more"
 msgstr "%(names)s är inte i denna maskin längre"
 
-#: modules/network.py:1131
+#: modules/network.py:1200
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
 msgstr "installera först Wi-Fi på sidan Funktioner för att ansluta till wifinätverk"
 
-#: modules/network.py:1498
+#: modules/network.py:1297
+msgid "The file can't be read as YAML."
+msgstr "Filen går inte att läsa som YAML."
+
+#: modules/network.py:1724
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
 msgstr "värdnamn: upp till 63 bokstäver, siffror och bindestreck, inte först eller sist ett bindestreck"
 
-#: modules/network.py:1500
+#: modules/network.py:1726
 msgid "domain: names of letters, numbers and dashes separated by dots, such as home.arpa"
 msgstr "domän: namn av bokstäver, siffror och bindestreck åtskilda med punkter, som home.arpa"
 
-#: modules/network.py:1524 modules/network.py:1534
+#: modules/network.py:1750 modules/network.py:1760
 msgid "entry not found"
 msgstr "posten hittades inte"
 
-#: modules/network.py:1544
+#: modules/network.py:1770
 #, python-format
 msgid "DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet"
 msgstr "DNS-servrar här ställs in av %(manager)s, inte systemd-resolved, så ThothNAS kan inte ändra dem än"
 
-#: modules/network.py:1550
+#: modules/network.py:1776
 #, python-format
 msgid "%(address)s is not an IP address"
 msgstr "%(address)s är inte en IP-adress"
 
-#: modules/network.py:1552
+#: modules/network.py:1778
 msgid "up to 8 servers, and search domains such as home.arpa"
 msgstr "upp till 8 servrar och sökdomäner som home.arpa"
 
-#: modules/network.py:1566
+#: modules/network.py:1792
 #, python-format
 msgid "unknown time zone %(tz)s"
 msgstr "Okänd tidszon %(tz)s"
 
-#: modules/network.py:1573
+#: modules/network.py:1799
 msgid "time servers: up to 8 host names or addresses"
 msgstr "Tidsservrar: upp till 8 värdnamn eller adresser"
 
-#: modules/network.py:1575
+#: modules/network.py:1801
 msgid "install time sync (chrony) first"
 msgstr "installera tidssynkronisering (chrony) först"
 
-#: modules/network.py:1596 modules/network.py:1700 modules/network.py:1733
+#: modules/network.py:1822 modules/network.py:1950 modules/network.py:1983
 msgid "a change is waiting to be kept or undone first"
 msgstr "en ändring väntar på att behållas eller ångras först"
 
-#: modules/network.py:1638 modules/network.py:1663
+#: modules/network.py:1872 modules/network.py:1897
 msgid "no such interface"
 msgstr "Inget sådant gränssnitt"
 
-#: modules/network.py:1667
+#: modules/network.py:1901
 #, python-format
 msgid "%(name)s is used by %(users)s; change that first"
 msgstr "%(name)s används av %(users)s; ändra det först"
 
-#: modules/network.py:1698
+#: modules/network.py:1927
+msgid "nothing was changed"
+msgstr "ingenting ändrades"
+
+#: modules/network.py:1935
+#, python-format
+msgid "Switching over would lose: %(losses)s"
+msgstr "Vid bytet skulle detta gå förlorat: %(losses)s"
+
+#: modules/network.py:1938
+#, python-format
+msgid "%(file)s was changed outside ThothNAS, and applying would replace it"
+msgstr "%(file)s har ändrats utanför ThothNAS och skulle ersättas när du verkställer"
+
+#: modules/network.py:1948
 msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS hanterar inte nätverket"
 
-#: modules/network.py:1762
+#: modules/network.py:2008
 msgid "set up the interfaces first"
 msgstr "ställ in gränssnitten först"
 
-#: modules/network.py:1765
+#: modules/network.py:2011
 #, python-format
 msgid "%(name)s is set up as another kind of interface"
 msgstr "%(name)s är inställt som en annan sorts gränssnitt"
 
-#: modules/network.py:1796
+#: modules/network.py:2042
 msgid "the country is a two-letter code, such as DE or US"
 msgstr "landet är en kod med två bokstäver, till exempel DE eller US"
 
-#: modules/network.py:1812 modules/network.py:1836
+#: modules/network.py:2058 modules/network.py:2088
 msgid "no such Wi-Fi network"
 msgstr "det wifinätverket finns inte"
 
-#: modules/network.py:1819
+#: modules/network.py:2067
+msgid "a password that starts or ends with a space can't be set here"
+msgstr "ett lösenord som börjar eller slutar med ett mellanslag kan inte ställas in här"
+
+#: modules/network.py:2071
 #, python-format
 msgid "%(ssid)s is already saved"
 msgstr "%(ssid)s är redan sparat"
 
-#: modules/network.py:1863
+#: modules/network.py:2115
 #, python-format
 msgid "%(name)s isn't installed"
 msgstr "%(name)s är inte installerat"
 
-#: modules/network.py:1866
+#: modules/network.py:2118
 msgid "interfaces is a list of names"
 msgstr "gränssnitt är en lista över namn"
+
+#: modules/networkmanager.py:139
+msgid "static routes"
+msgstr "statiska rutter"
+
+#: modules/networkmanager.py:141
+msgid "routing rules"
+msgstr "routningsregler"
+
+#: modules/networkmanager.py:143 templates/wireguard/index.html:185
+msgid "DNS servers"
+msgstr "DNS-servrar"
+
+#: modules/networkmanager.py:147
+msgid "sharing its connection with others"
+msgstr "delning av dess anslutning med andra"
+
+#: modules/networkmanager.py:149
+msgid "a fixed address next to DHCP"
+msgstr "en fast adress vid sidan av DHCP"
+
+#: modules/networkmanager.py:151
+msgid "a login to the network (802.1X)"
+msgstr "en inloggning till nätverket (802.1X)"
+
+#: modules/networkmanager.py:153
+msgid "VLAN filtering"
+msgstr "VLAN-filtrering"
+
+#: modules/networkmanager.py:415
+msgid "and the new Wi-Fi password"
+msgstr "och det nya Wi-Fi-lösenordet"
 
 #: modules/nfs.py:34
 #, python-format
@@ -5665,8 +5787,8 @@ msgid "The NAS's public address changed, or a name couldn't be updated"
 msgstr "NAS:ens offentliga adress ändrades, eller ett namn kunde inte uppdateras"
 
 #: modules/notify.py:89 modules/notify.py:91 modules/notify.py:94
-#: modules/notify.py:95 templates/network/index.html:266
-#: templates/network/index.html:292
+#: modules/notify.py:95 templates/network/index.html:267
+#: templates/network/index.html:293
 msgid "Security"
 msgstr "Säkerhet"
 
@@ -7837,7 +7959,7 @@ msgid "254 · fastest, most power"
 msgstr "254 · snabbast, mest ström"
 
 #: modules/spindown.py:41 modules/spindown.py:43
-#: templates/network/index.html:231 templates/notifications/index.html:48
+#: templates/network/index.html:232 templates/notifications/index.html:48
 #: templates/powersched/index.html:24
 msgid "Off"
 msgstr "Av"
@@ -9257,7 +9379,7 @@ msgid "Other programs on this NAS can use the same two files; they are replaced 
 msgstr "Andra program på den här NAS:en kan använda samma två filer; de ersätts på plats vid varje förnyelse."
 
 #: templates/acme/index.html:42 templates/ddns/index.html:16
-#: templates/network/index.html:125 templates/network/index.html:175
+#: templates/network/index.html:126 templates/network/index.html:176
 msgid "Names"
 msgstr "Namn"
 
@@ -9319,7 +9441,7 @@ msgstr "En <span class=\"font-mono\">NAME=value</span> per rad, från listan ova
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
 #: templates/connections/index.html:17 templates/firewall/index.html:54
-#: templates/network/index.html:162 templates/processes/index.html:86
+#: templates/network/index.html:163 templates/processes/index.html:86
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
 msgid "Service"
@@ -9363,10 +9485,10 @@ msgstr "Förnya automatiskt"
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
-#: templates/minidlna/index.html:29 templates/network/index.html:98
-#: templates/network/index.html:112 templates/network/index.html:149
-#: templates/network/index.html:182 templates/network/index.html:198
-#: templates/network/index.html:252 templates/network/index.html:279
+#: templates/minidlna/index.html:29 templates/network/index.html:99
+#: templates/network/index.html:113 templates/network/index.html:150
+#: templates/network/index.html:183 templates/network/index.html:199
+#: templates/network/index.html:253 templates/network/index.html:280
 #: templates/nfs/index.html:150 templates/nfs/index.html:182
 #: templates/nfs/index.html:239 templates/notifications/index.html:72
 #: templates/notifications/index.html:111
@@ -9431,8 +9553,8 @@ msgstr "Logg"
 #: templates/kvm/index.html:136 templates/kvm/index.html:153
 #: templates/kvm/index.html:200 templates/luks/index.html:22
 #: templates/lvm/index.html:17 templates/mdadm/index.html:18
-#: templates/mergerfs/index.html:10 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
+#: templates/mergerfs/index.html:10 templates/network/index.html:38
+#: templates/network/index.html:122 templates/network/index.html:160
 #: templates/nfs/index.html:95 templates/nfs/index.html:105
 #: templates/nfs/index.html:118 templates/notifications/index.html:150
 #: templates/nut/index.html:54 templates/processes/index.html:38
@@ -9461,7 +9583,7 @@ msgstr "Uppdatera"
 #: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
-#: templates/minidlna/index.html:49 templates/network/index.html:304
+#: templates/minidlna/index.html:49 templates/network/index.html:305
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
@@ -9506,7 +9628,7 @@ msgstr "Speglar"
 #: templates/clamav/index.html:66 templates/kvm/index.html:545
 #: templates/kvm/index.html:578 templates/kvm/index.html:589
 #: templates/kvm/index.html:596 templates/kvm/index.html:623
-#: templates/minidlna/index.html:41 templates/network/index.html:120
+#: templates/minidlna/index.html:41 templates/network/index.html:121
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
 #: templates/systems/index.html:55 templates/users/index.html:262
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
@@ -9537,8 +9659,8 @@ msgstr "Lägg till"
 #: templates/microvm/index.html:82 templates/microvm/index.html:119
 #: templates/microvm/index.html:154 templates/microvm/index.html:182
 #: templates/microvm/index.html:210 templates/microvm/index.html:254
-#: templates/network/index.html:39 templates/network/index.html:57
-#: templates/network/index.html:210 templates/notifications/index.html:36
+#: templates/network/index.html:40 templates/network/index.html:58
+#: templates/network/index.html:211 templates/notifications/index.html:36
 #: templates/notifications/index.html:169 templates/nvmet/index.html:36
 #: templates/processes/index.html:77 templates/processes/index.html:120
 #: templates/proxy/index.html:48 templates/proxy/index.html:58
@@ -9642,8 +9764,8 @@ msgstr "Ett annat repository"
 #: templates/aptmirror/index.html:47 templates/bcachefs/index.html:59
 #: templates/btrfs/index.html:53 templates/cloudsync/index.html:35
 #: templates/cloudsync/index.html:56 templates/microvm/index.html:82
-#: templates/microvm/index.html:254 templates/network/index.html:39
-#: templates/network/index.html:57 templates/notifications/index.html:36
+#: templates/microvm/index.html:254 templates/network/index.html:40
+#: templates/network/index.html:58 templates/notifications/index.html:36
 #: templates/notifications/index.html:166 templates/sysbackup/index.html:42
 msgid "Kind"
 msgstr "Typ"
@@ -9813,9 +9935,9 @@ msgstr "Schemalagda uppdateringar på"
 #: templates/microvm/index.html:167 templates/microvm/index.html:196
 #: templates/microvm/index.html:219 templates/microvm/index.html:235
 #: templates/microvm/index.html:279 templates/microvm/index.html:296
-#: templates/microvm/index.html:320 templates/network/index.html:181
-#: templates/network/index.html:197 templates/network/index.html:251
-#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/microvm/index.html:320 templates/network/index.html:182
+#: templates/network/index.html:198 templates/network/index.html:252
+#: templates/network/index.html:279 templates/nfs/index.html:181
 #: templates/nfs/index.html:199 templates/nfs/index.html:238
 #: templates/notifications/index.html:178 templates/nvmet/index.html:58
 #: templates/nvmet/index.html:77 templates/powersched/index.html:81
@@ -9953,8 +10075,8 @@ msgid "Repository"
 msgstr "Repository"
 
 #: templates/aptrepos/index.html:55 templates/aptrepos/index.html:83
-#: templates/aptrepos/index.html:116 templates/network/index.html:125
-#: templates/network/index.html:173 templates/nvmet/index.html:25
+#: templates/aptrepos/index.html:116 templates/network/index.html:126
+#: templates/network/index.html:174 templates/nvmet/index.html:25
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:23
@@ -10219,7 +10341,7 @@ msgstr "Alltid, även för att gå tillbaka till en äldre version (1001)"
 msgid "Another priority…"
 msgstr "Annan prioritet…"
 
-#: templates/aptrepos/index.html:206 templates/network/index.html:178
+#: templates/aptrepos/index.html:206 templates/network/index.html:179
 msgid "Note (optional)"
 msgstr "Note (valfritt)"
 
@@ -10228,7 +10350,7 @@ msgid "Why this rule is here"
 msgstr "Varför regeln finns"
 
 #: templates/aptrepos/index.html:223 templates/cpupower/index.html:39
-#: templates/disks/_power.html:7 templates/network/index.html:138
+#: templates/disks/_power.html:7 templates/network/index.html:139
 #: templates/writecache/index.html:61
 msgid "Now"
 msgstr "Nu"
@@ -10627,7 +10749,7 @@ msgstr "Feldomän"
 
 #: templates/bcachefs/index.html:48 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/microvm/index.html:33
-#: templates/network/index.html:39 templates/services/index.html:47
+#: templates/network/index.html:40 templates/services/index.html:47
 msgid "State"
 msgstr "Tillstånd"
 
@@ -10824,7 +10946,7 @@ msgstr "Radera och skapa"
 
 #: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
 #: templates/filesystems/index.html:224 templates/mergerfs/index.html:132
-#: templates/microvm/index.html:44 templates/network/index.html:57
+#: templates/microvm/index.html:44 templates/network/index.html:58
 #: templates/nfs/index.html:63 templates/nfs/index.html:223
 #: templates/remotemount/index.html:88
 msgid "Options"
@@ -10876,7 +10998,7 @@ msgstr "Ändringar gäller direkt; befintliga data flyttas i bakgrunden för att
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
 #: templates/kvm/index.html:443 templates/kvm/index.html:1115
-#: templates/network/index.html:66 templates/nvidia/index.html:35
+#: templates/network/index.html:67 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Verkställ"
 
@@ -11163,7 +11285,7 @@ msgid "Not encrypted, but tamper-proof (authenticated)"
 msgstr "Okrypterat, men skyddat mot ändringar (authenticated)"
 
 #: templates/borgbackup/index.html:114 templates/borgbackup/index.html:173
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "None"
 msgstr "Ingen"
 
@@ -13034,7 +13156,7 @@ msgstr "Pekar på"
 msgid "Leave empty to keep the one saved."
 msgstr "Lämna tomt för att behålla den sparade."
 
-#: templates/ddns/index.html:43 templates/network/index.html:232
+#: templates/ddns/index.html:43 templates/network/index.html:233
 msgid "IPv4 address"
 msgstr "IPv4-adress"
 
@@ -13046,7 +13168,7 @@ msgstr "Publicera den"
 msgid "Don't publish"
 msgstr "Publicera inte"
 
-#: templates/ddns/index.html:45 templates/network/index.html:236
+#: templates/ddns/index.html:45 templates/network/index.html:237
 msgid "IPv6 address"
 msgstr "IPv6-adress"
 
@@ -13576,7 +13698,7 @@ msgstr "Det som kan tas bort från <span class=\"font-mono\" id=\"clean-mount\" 
 msgid "Find duplicates"
 msgstr "Hitta dubbletter"
 
-#: templates/filebrowser/index.html:214 templates/network/index.html:296
+#: templates/filebrowser/index.html:214 templates/network/index.html:297
 msgid "Look again"
 msgstr "Titta igen"
 
@@ -15650,7 +15772,7 @@ msgstr "Den första adressen är gatewayen; varje VM får en fast adress bland r
 msgid "Run DHCP and DNS for guests that ask"
 msgstr "Ge DHCP och DNS till gäster som ber om det"
 
-#: templates/microvm/index.html:163 templates/network/index.html:50
+#: templates/microvm/index.html:163 templates/network/index.html:51
 msgid "Bridge"
 msgstr "Brygga"
 
@@ -15807,310 +15929,310 @@ msgstr "Extra rader i minidlna.conf"
 msgid "Rescan media"
 msgstr "Skanna om media"
 
-#: templates/network/index.html:25 templates/network/index.html:34
-#: templates/network/index.html:190
+#: templates/network/index.html:26 templates/network/index.html:35
+#: templates/network/index.html:191
 msgid "Interfaces"
 msgstr "Gränssnitt"
 
-#: templates/network/index.html:27
+#: templates/network/index.html:28
 msgid "Names and DNS"
 msgstr "Namn och DNS"
 
-#: templates/network/index.html:28 templates/network/index.html:136
+#: templates/network/index.html:29 templates/network/index.html:137
 #: templates/restic/index.html:71 templates/services/index.html:66
 msgid "Time"
 msgstr "Tid"
 
-#: templates/network/index.html:29 templates/network/index.html:158
+#: templates/network/index.html:30 templates/network/index.html:159
 msgid "Where services listen"
 msgstr "Var tjänsterna lyssnar"
 
-#: templates/network/index.html:36
+#: templates/network/index.html:37
 msgid "Show virtual interfaces"
 msgstr "Visa virtuella gränssnitt"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "Addresses"
 msgstr "Adresser"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:207
+#: templates/network/index.html:40 templates/wireguard/index.html:207
 #: templates/wireguard/index.html:255
 msgid "MTU"
 msgstr "MTU"
 
-#: templates/network/index.html:42
+#: templates/network/index.html:43
 msgid "Set up by <span id=\"manager\"></span>."
 msgstr "Inställt av <span id=\"manager\"></span>."
 
-#: templates/network/index.html:48
+#: templates/network/index.html:49
 msgid "Interface settings"
 msgstr "Gränssnittsinställningar"
 
-#: templates/network/index.html:51
+#: templates/network/index.html:52
 msgid "Bond"
 msgstr "Bond"
 
-#: templates/network/index.html:52
+#: templates/network/index.html:53
 msgid "VLAN"
 msgstr "VLAN"
 
-#: templates/network/index.html:53
+#: templates/network/index.html:54
 msgid "The netplan file these settings make"
 msgstr "netplan-filen som de här inställningarna ger"
 
-#: templates/network/index.html:57 templates/network/index.html:225
+#: templates/network/index.html:58 templates/network/index.html:226
 msgid "IPv4"
 msgstr "IPv4"
 
-#: templates/network/index.html:57 templates/network/index.html:228
+#: templates/network/index.html:58 templates/network/index.html:229
 msgid "IPv6"
 msgstr "IPv6"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Put back the network settings from before ThothNAS took over"
 msgstr "Sätt tillbaka nätverksinställningarna från innan ThothNAS tog över"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Hand the network back…"
 msgstr "Lämna tillbaka nätverket…"
 
-#: templates/network/index.html:65
+#: templates/network/index.html:66
 msgid "Discard changes"
 msgstr "Ignorera ändringarna"
 
-#: templates/network/index.html:89 templates/network/index.html:92
+#: templates/network/index.html:90 templates/network/index.html:93
 msgid "Host name"
 msgstr "Värdnamn"
 
-#: templates/network/index.html:94
+#: templates/network/index.html:95
 msgid "Domain (optional)"
 msgstr "Domän (valfritt)"
 
-#: templates/network/index.html:95 templates/network/index.html:110
+#: templates/network/index.html:96 templates/network/index.html:111
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:314
+#: templates/network/index.html:104 templates/wireguard/index.html:314
 msgid "DNS"
 msgstr "DNS"
 
-#: templates/network/index.html:106
+#: templates/network/index.html:107
 msgid "Servers"
 msgstr "Servrar"
 
-#: templates/network/index.html:107
+#: templates/network/index.html:108
 msgid "those from DHCP or the network settings"
 msgstr "de från DHCP eller nätverksinställningarna"
 
-#: templates/network/index.html:108
+#: templates/network/index.html:109
 msgid "IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9"
 msgstr "IP-adresser åtskilda med mellanslag, till exempel 1.1.1.1 9.9.9.9"
 
-#: templates/network/index.html:109
+#: templates/network/index.html:110
 msgid "Search domains"
 msgstr "Sök domäner"
 
-#: templates/network/index.html:118
+#: templates/network/index.html:119
 msgid "Hosts file"
 msgstr "Hosts-fil"
 
-#: templates/network/index.html:122
+#: templates/network/index.html:123
 msgid "Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself."
 msgstr "Namn som den här NAS:en känner till för andra maskiner utan att fråga DNS, till exempel en skrivare eller en server med fast adress. De används bara på själva NAS:en."
 
-#: templates/network/index.html:125
+#: templates/network/index.html:126
 msgid "Note"
 msgstr "Anteckning"
 
-#: templates/network/index.html:128
+#: templates/network/index.html:129
 msgid "Other entries in /etc/hosts (<span id=\"hosts-others-count\"></span>), left as they are"
 msgstr "Andra poster i /etc/hosts (<span id=\"hosts-others-count\"></span>), lämnade som de är"
 
-#: templates/network/index.html:138
+#: templates/network/index.html:139
 msgid "Kept by"
 msgstr "Sköts av"
 
-#: templates/network/index.html:139
+#: templates/network/index.html:140
 msgid "Time zone"
 msgstr "Tidszon"
 
-#: templates/network/index.html:142
+#: templates/network/index.html:143
 msgid "Set the clock from time servers"
 msgstr "Ställ klockan efter tidsservrar"
 
-#: templates/network/index.html:143
+#: templates/network/index.html:144
 msgid "Time servers"
 msgstr "Tidsservrar"
 
-#: templates/network/index.html:144
+#: templates/network/index.html:145
 msgid "the defaults, or those from DHCP"
 msgstr "standardservrarna, eller de från DHCP"
 
-#: templates/network/index.html:145
+#: templates/network/index.html:146
 msgid "host names or addresses, separated by spaces. These are used first, with the defaults as a fallback."
 msgstr "värdnamn eller adresser, åtskilda med mellanslag. De används först, med standardservrarna som reserv."
 
-#: templates/network/index.html:146
+#: templates/network/index.html:147
 msgid "Let other machines on the network set their clocks from this NAS"
 msgstr "Låt andra maskiner i nätverket ställa sina klockor efter den här NAS:en"
 
-#: templates/network/index.html:147
+#: templates/network/index.html:148
 msgid "Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab."
 msgstr "Ange den här NAS:ens adress som tidsserver hos dem. För att bara svara vissa nätverk väljer du gränssnitt för tidsservern på fliken Där tjänster lyssnar."
 
-#: templates/network/index.html:150
+#: templates/network/index.html:151
 msgid "Install time sync"
 msgstr "Installera tidssynkronisering"
 
-#: templates/network/index.html:160
+#: templates/network/index.html:161
 msgid "Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change."
 msgstr "Begränsa en tjänst till vissa gränssnitt, till exempel Samba till hemnätverket och inte VPN-tunneln. Tjänster följer sina gränssnittsadresser när de ändras."
 
-#: templates/network/index.html:162
+#: templates/network/index.html:163
 msgid "Listens on"
 msgstr "Lyssnar på"
 
-#: templates/network/index.html:170
+#: templates/network/index.html:171
 msgid "Hosts entry"
 msgstr "Hosts-post"
 
-#: templates/network/index.html:176
+#: templates/network/index.html:177
 msgid "printer printer.home.arpa"
 msgstr "printer printer.home.arpa"
 
-#: templates/network/index.html:177
+#: templates/network/index.html:178
 msgid "one or more names for this address, separated by spaces"
 msgstr "ett eller flera namn för den här adressen, åtskilda med mellanslag"
 
-#: templates/network/index.html:193
+#: templates/network/index.html:194
 msgid "All interfaces"
 msgstr "Alla gränssnitt"
 
-#: templates/network/index.html:206 templates/wireguard/index.html:23
+#: templates/network/index.html:207 templates/wireguard/index.html:23
 msgid "Interface"
 msgstr "Gränssnitt"
 
-#: templates/network/index.html:212
+#: templates/network/index.html:213
 msgid "Bond mode"
 msgstr "Bond-läge"
 
-#: templates/network/index.html:214
+#: templates/network/index.html:215
 msgid "VLAN ID"
 msgstr "VLAN ID"
 
-#: templates/network/index.html:216
+#: templates/network/index.html:217
 msgid "Runs on"
 msgstr "Kör på"
 
-#: templates/network/index.html:219
+#: templates/network/index.html:220
 msgid "Network cards in it"
 msgstr "Nätverkskort i den"
 
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "Automatic (DHCP)"
 msgstr "Automatisk (DHCP)"
 
-#: templates/network/index.html:227 templates/network/index.html:231
+#: templates/network/index.html:228 templates/network/index.html:232
 msgid "Fixed address"
 msgstr "Fast adress"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "Automatic (router advertisements)"
 msgstr "Automatisk (routerannonser)"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "DHCPv6"
 msgstr "DHCPv6"
 
-#: templates/network/index.html:234
+#: templates/network/index.html:235
 msgid "IPv4 gateway (optional)"
 msgstr "IPv4-gateway (valfritt)"
 
-#: templates/network/index.html:237
+#: templates/network/index.html:238
 msgid "fd00::10/64"
 msgstr "fd00::10/64"
 
-#: templates/network/index.html:238
+#: templates/network/index.html:239
 msgid "IPv6 gateway (optional)"
 msgstr "IPv6-gateway (valfritt)"
 
-#: templates/network/index.html:243
+#: templates/network/index.html:244
 msgid "MTU (empty = 1500)"
 msgstr "MTU (tom = 1500)"
 
-#: templates/network/index.html:244
+#: templates/network/index.html:245
 msgid "1500, or 9000 for jumbo frames"
 msgstr "1500, eller 9000 för jumboramar"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Needed only when the bridge connects to the network in more than one place"
 msgstr "Behövs bara när bryggan ansluter till nätverket på mer än ett ställe"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Spanning tree (STP)"
 msgstr "Spanning tree (STP)"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Lets another machine switch this NAS on over the network"
 msgstr "Låter en annan maskin slå på den här NAS:en via nätverket"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: templates/network/index.html:254 templates/network/index.html:281
+#: templates/network/index.html:255 templates/network/index.html:282
 msgid "Nothing changes until you apply."
 msgstr "Inget ändras förrän du tillämpar."
 
-#: templates/network/index.html:261
+#: templates/network/index.html:262
 msgid "Wi-Fi network"
 msgstr "Wifinätverk"
 
-#: templates/network/index.html:264
+#: templates/network/index.html:265
 msgid "Network name (SSID)"
 msgstr "Nätverksnamn (SSID)"
 
-#: templates/network/index.html:268
+#: templates/network/index.html:269
 msgid "WPA2 or WPA3 Personal"
 msgstr "WPA2 eller WPA3 Personal"
 
-#: templates/network/index.html:269
+#: templates/network/index.html:270
 msgid "WPA3 Personal only"
 msgstr "Endast WPA3 Personal"
 
-#: templates/network/index.html:270
+#: templates/network/index.html:271
 msgid "Open (no password)"
 msgstr "Öppet (inget lösenord)"
 
-#: templates/network/index.html:275
+#: templates/network/index.html:276
 msgid "A network that does not show its name has to be looked for by name"
 msgstr "Ett nätverk som inte visar sitt namn måste sökas efter med namnet"
 
-#: templates/network/index.html:276
+#: templates/network/index.html:277
 msgid "Hidden network (it doesn't show its name)"
 msgstr "Dolt nätverk (det visar inte sitt namn)"
 
-#: templates/network/index.html:288
+#: templates/network/index.html:289
 msgid "Wi-Fi networks nearby"
 msgstr "Wifinätverk i närheten"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Signal"
 msgstr "Signal"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Band"
 msgstr "Band"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:296
 msgid "Hidden network…"
 msgstr "Dolt nätverk…"
 
-#: templates/network/index.html:312
+#: templates/network/index.html:313
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
 msgstr "netplanfil (/etc/netplan/10-thothnas.yaml)"
 
@@ -20303,10 +20425,6 @@ msgstr "Serverns publika nyckel *"
 msgid "Tunnel address of this NAS *"
 msgstr "Tunneladress för den här NAS:en *"
 
-#: templates/wireguard/index.html:185
-msgid "DNS servers"
-msgstr "DNS-servrar"
-
 #: templates/wireguard/index.html:186
 msgid "Leave empty to keep your usual ones"
 msgstr "Lämna tomt för att behålla dina vanliga"
@@ -20997,6 +21115,9 @@ msgstr "Håll åtminstone så här mycket av poolen ledigt (%%)"
 #: templates/zfs/index.html:401
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "När poolen är fullare tas jobbets äldre ögonblicksbilder bort först (den nyaste behålls alltid). 0 = av."
+
+#~ msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
+#~ msgstr "NetworkManager hanterar nätverket här, som vid en skrivbordsinstallation, medan ThothNAS konfigurerar det med systemd-networkd"
 
 #~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
 #~ msgstr "Snabbare och pålitligare för Mac; slås också på av Time Machine-utdelningar"

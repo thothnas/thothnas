@@ -158,29 +158,29 @@ msgstr "太多錯誤的密碼,等一下,再籤一次"
 msgid "That code isn't right. Use the code the app shows now, or a recovery code."
 msgstr "密碼不對 用現在的應用程式顯示的密碼 或恢復密碼"
 
-#: db.py:1475 db.py:1509 db.py:1527 db.py:1547
+#: db.py:1479 db.py:1513 db.py:1531 db.py:1551
 msgid "Invalid table name"
 msgstr "無效的表格名稱"
 
-#: db.py:1500
+#: db.py:1504
 #, python-format
 msgid "no table named %(table)s"
 msgstr "無表格名稱 %(table)s"
 
-#: db.py:1502
+#: db.py:1506
 #, python-format
 msgid "no column named %(columns)s in %(table)s"
 msgstr "無列名稱 %(columns)s 內 %(table)s"
 
-#: db.py:1512 db.py:1530
+#: db.py:1516 db.py:1534
 msgid "No data provided"
 msgstr "未提供資料"
 
-#: db.py:1560
+#: db.py:1564
 msgid "No SQL provided"
 msgstr "未提供 SQL"
 
-#: db.py:1563
+#: db.py:1567
 msgid "Only SELECT queries allowed in raw query interface"
 msgstr "僅允許在原始查詢介面中進行 SELECT 查詢"
 
@@ -838,8 +838,8 @@ msgid "Network discovery"
 msgstr "網路探索"
 
 #: modules/avahi.py:51 modules/fail2ban.py:73 modules/firewall.py:97
-#: modules/iperf3.py:36 modules/network.py:444 modules/network.py:451
-#: modules/network.py:608 modules/network.py:612 modules/network.py:631
+#: modules/iperf3.py:36 modules/network.py:463 modules/network.py:470
+#: modules/network.py:639 modules/network.py:643 modules/network.py:662
 #: modules/notify.py:87 modules/proxy.py:99 modules/roles.py:115
 #: modules/roles.py:116 modules/roles.py:117 modules/roles.py:118
 #: modules/roles.py:119 modules/roles.py:120 modules/roles.py:121
@@ -850,7 +850,7 @@ msgstr "網路探索"
 #: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Network"
 msgstr "網路"
 
@@ -2171,19 +2171,19 @@ msgstr "此備份來自 ThothNAS %(theirs)s,比此更新(%(ours)s; 更新 ThothN
 msgid "this system is already set up; confirm that the backup should replace it"
 msgstr "此系統已設定好；請確認要以備份取代它"
 
-#: modules/confighistory.py:580
+#: modules/confighistory.py:685
 msgid "not a file in the history"
 msgstr "歷史中不是一個檔案"
 
-#: modules/confighistory.py:595
+#: modules/confighistory.py:700
 msgid "This file isn't in the history at that point."
 msgstr "這份檔案當時沒有被載入史冊."
 
-#: modules/confighistory.py:629 modules/confighistory.py:660
+#: modules/confighistory.py:734 modules/confighistory.py:765
 msgid "not a change in the history"
 msgstr "歷史沒有改變"
 
-#: modules/confighistory.py:704
+#: modules/confighistory.py:809
 msgid "The history needs git, which isn't installed"
 msgstr "歷史需要的,沒有安裝"
 
@@ -2197,7 +2197,7 @@ msgstr "NVMe 結束 TCP"
 msgid "signing in"
 msgstr "正在登入"
 
-#: modules/connections.py:382 modules/network.py:1861
+#: modules/connections.py:382 modules/network.py:2113
 msgid "no such service"
 msgstr "不得提供此類服務"
 
@@ -2339,7 +2339,7 @@ msgstr "DynHost 使用者名稱"
 
 #: modules/ddns.py:66 modules/ddns.py:73 templates/cloudsync/index.html:65
 #: templates/kvm/spice.html:61 templates/login.html:135
-#: templates/network/index.html:271 templates/nut/index.html:30
+#: templates/network/index.html:272 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
 #: templates/samba/index.html:149 templates/settings/index.html:161
@@ -3357,15 +3357,15 @@ msgstr "輸入可能連線的地址"
 msgid "no such rule"
 msgstr "沒有這樣的規則"
 
-#: modules/firewall.py:677 modules/network.py:1710
+#: modules/firewall.py:677 modules/network.py:1960
 msgid "nothing to keep"
 msgstr "沒有什麼可以保留"
 
-#: modules/firewall.py:679 modules/network.py:1712
+#: modules/firewall.py:679 modules/network.py:1962
 msgid "the change is still being applied"
 msgstr "更改仍在應用中"
 
-#: modules/firewall.py:689 modules/network.py:1722
+#: modules/firewall.py:689 modules/network.py:1972
 msgid "nothing to undo"
 msgstr "無所可撤銷"
 
@@ -4916,334 +4916,456 @@ msgstr "資料夾已經共享"
 msgid "the DLNA server isn't running"
 msgstr "DLNA 伺服器沒有執行"
 
-#: modules/network.py:208
+#: modules/netlosses.py:103 modules/netlosses.py:134
+msgid "the whole interface: ThothNAS doesn't set up this kind"
+msgstr "整個介面：ThothNAS 不設定這種類型"
+
+#: modules/netlosses.py:106
+#, python-format
+msgid "its connection type (%(method)s)"
+msgstr "其連線類型（%(method)s）"
+
+#: modules/netlosses.py:109
+#, python-format
+msgid "commands run when it goes up or down (%(names)s)"
+msgstr "啟用或停用時執行的命令（%(names)s）"
+
+#: modules/netlosses.py:115 modules/netlosses.py:145 modules/netlosses.py:207
+#: modules/networkmanager.py:145
+msgid "a changed MAC address"
+msgstr "變更過的 MAC 位址"
+
+#: modules/netlosses.py:116 modules/netlosses.py:146 modules/netlosses.py:153
+#, python-format
+msgid "the option %(name)s"
+msgstr "選項 %(name)s"
+
+#: modules/netlosses.py:130
+msgid "the whole file, which can't be read as YAML"
+msgstr "整個檔案，它無法以 YAML 讀取"
+
+#: modules/netlosses.py:141
+msgid "the whole interface: no network card is connected to it"
+msgstr "整個介面：沒有網路卡與它相連"
+
+#: modules/netlosses.py:151 modules/netlosses.py:196
+#, python-format
+msgid "static routes to %(networks)s"
+msgstr "到 %(networks)s 的靜態路由"
+
+#: modules/netlosses.py:165
+msgid "nothing, but this file sets it up too and may win over ThothNAS's settings; move it away first"
+msgstr "無，但這個檔案也會設定它，並可能優先於 ThothNAS 的設定；請先將它移走"
+
+#: modules/netlosses.py:193
+#, python-format
+msgid "another gateway (%(gateway)s)"
+msgstr "另一個閘道（%(gateway)s）"
+
+#: modules/netlosses.py:199
+msgid "routing rules (ip rule), if the network settings made them"
+msgstr "路由規則（ip rule），如果它們來自網路設定"
+
+#: modules/netlosses.py:209
+msgid "VLAN filtering on the bridge"
+msgstr "橋接器上的 VLAN 過濾"
+
+#: modules/netlosses.py:212
+msgid "its address from DHCP: it has fixed addresses too, and only those are kept"
+msgstr "其 DHCP 位址：它還有固定位址，只有固定位址會保留"
+
+#: modules/netlosses.py:252
+#, python-format
+msgid "its name, which the old settings gave it: after a restart it would be called something else, such as %(name)s"
+msgstr "其名稱，由舊設定指定：重新啟動後它會改用其他名稱，例如 %(name)s"
+
+#: modules/netlosses.py:269
+#, python-format
+msgid "the Wi-Fi network it's on now, %(ssid)s: ThothNAS can't set up its kind of login, or didn't find its password"
+msgstr "它目前連線的 Wi-Fi 網路 %(ssid)s：ThothNAS 無法設定這種登入方式，或找不到其密碼"
+
+#: modules/network.py:220
 #, python-format
 msgid "the host (%(container)s)"
 msgstr "主機（%(container)s）"
 
-#: modules/network.py:365
+#: modules/network.py:377
 msgid "address: an IPv4 or IPv6 address, such as 192.168.1.20"
 msgstr "地址:IPv4或IPv6地址,如:192.168.1.20"
 
-#: modules/network.py:370
+#: modules/network.py:382
 msgid "names: one or more host names, separated by spaces"
 msgstr "名稱: 一個或多個主機名稱, 由空格分隔"
 
-#: modules/network.py:373
+#: modules/network.py:385
 #, python-format
 msgid "%(n)s isn't a host name: use letters, numbers, dashes and dots, such as printer or printer.home.arpa"
 msgstr "%(n)s不是一個主機名:使用字母,數字,破折號和點,如印表機或印表機. home.arpa"
 
-#: modules/network.py:376
+#: modules/network.py:388
 msgid "note: up to 200 characters"
 msgstr "注:最多200個字元"
 
-#: modules/network.py:381
+#: modules/network.py:393
 #, python-format
 msgid "%(name)s is already in another entry"
 msgstr "%(name)s 已經出現在另一個條目中"
 
-#: modules/network.py:440
+#: modules/network.py:459
 #, python-format
 msgid "%(other)s is installed and keeps the time here; remove it first to use chrony"
 msgstr "%(other)s 安裝並保留這裡的時間; 首先刪除該時間以使用 chrony"
 
-#: modules/network.py:444
+#: modules/network.py:463
 msgid "Time sync (chrony)"
 msgstr "時間同步（chrony）"
 
-#: modules/network.py:445
+#: modules/network.py:464
 msgid "Keep the clock right from time servers you choose, and let other machines on the network set their clocks from this NAS."
 msgstr "將時鐘從您選擇的時間伺服器中保持正確,讓網路上的其他機器從這個NAS中設定出時鐘."
 
-#: modules/network.py:450
+#: modules/network.py:469
 msgid "Replaces systemd-timesyncd, if it's installed."
 msgstr "如已安裝 systemd-timesyncd，將取代它。"
 
-#: modules/network.py:452
+#: modules/network.py:471
 msgid "the clock, which belongs to the host"
 msgstr "屬於主機的時鐘"
 
-#: modules/network.py:594
-msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
-msgstr "網路管理員管理這裡的網路,就像桌面安裝一樣,以及 ThothNAS 裝配起來 systemd- 換成網路"
+#: modules/network.py:616
+msgid "NetworkManager sets up the network here, and the Network page changes its settings directly"
+msgstr "這裡由 NetworkManager 設定網路，「網路」頁面會直接變更它的設定"
 
-#: modules/network.py:608
+#: modules/network.py:639
 msgid "Network settings"
 msgstr "網路設定"
 
-#: modules/network.py:609
+#: modules/network.py:640
 msgid "Set up network interfaces, bridges for virtual machines, bonds and VLANs on the Network page."
 msgstr "在「網路」頁面設定網路介面、虛擬機器的橋接器、網路卡綁定和 VLAN。"
 
-#: modules/network.py:613
+#: modules/network.py:644
 msgid "control of the network, which belongs to the host"
 msgstr "屬於主機的網路控制"
 
-#: modules/network.py:631 templates/network/index.html:26
+#: modules/network.py:662 templates/network/index.html:27
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: modules/network.py:632
+#: modules/network.py:663
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
 msgstr "在「網路」頁面將此 NAS 連線到 Wi-Fi 網路。"
 
-#: modules/network.py:635
+#: modules/network.py:666
 msgid "Network › Wi-Fi"
 msgstr "網路 › Wi-Fi"
 
-#: modules/network.py:636
+#: modules/network.py:667
 msgid "the Wi-Fi card, which belongs to the host"
 msgstr "無線網卡，它屬於主機"
 
-#: modules/network.py:673
+#: modules/network.py:704
 msgid "the network name is 1 to 32 characters long"
 msgstr "網路名稱長度為 1 到 32 個字元"
 
-#: modules/network.py:675
+#: modules/network.py:706
 msgid "the network name can't hold control characters"
 msgstr "網路名稱不能包含控制字元"
 
-#: modules/network.py:677
+#: modules/network.py:708
 msgid "unknown kind of Wi-Fi security"
 msgstr "未知的 Wi-Fi 安全性類型"
 
-#: modules/network.py:686
+#: modules/network.py:720
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
 msgstr "Wi-Fi 密碼為 8 到 63 個字母、數字和符號（不能有帶重音的字母）"
 
-#: modules/network.py:770
+#: modules/network.py:804
 msgid "install Wi-Fi on the Features page first"
 msgstr "請先在「功能」頁面安裝 Wi-Fi"
 
-#: modules/network.py:777 modules/network.py:779
+#: modules/network.py:811 modules/network.py:813
 msgid "scanning failed"
 msgstr "掃描失敗"
 
-#: modules/network.py:945
+#: modules/network.py:979
 #, python-format
 msgid "ThothNAS is running in %(container)s, whose network belongs to the host"
 msgstr "ThothNAS 正在執行中 %(container)s,其網路屬於主機"
 
-#: modules/network.py:947
+#: modules/network.py:981
 msgid "install Network settings on the Features page first"
 msgstr "將網路設定先安裝在地物頁面"
 
-#: modules/network.py:1031
+#: modules/network.py:1100
 #, python-format
 msgid "%(a)s is not an address with a prefix, such as %(example)s"
 msgstr "%(a)s 不是一個帶有字首的地址, 例如 %(example)s"
 
-#: modules/network.py:1033
+#: modules/network.py:1102
 #, python-format
 msgid "%(a)s is not an IPv%(version)s address with a prefix"
 msgstr "%(a)s 不是一個IPv%(version)s 地址,字首"
 
-#: modules/network.py:1052
+#: modules/network.py:1121
 msgid "MTU and VLAN ID are numbers"
 msgstr "技術股和 VLAN 身份證是數字"
 
-#: modules/network.py:1054
+#: modules/network.py:1123
 msgid "unknown kind of interface or address setting"
 msgstr "未知的介面或地址設定"
 
-#: modules/network.py:1056
+#: modules/network.py:1125
 msgid "name: up to 15 letters, numbers, dots, dashes and underscores, starting with a letter"
 msgstr "名稱: 最多15個字母、數字、點、破折號和下劃線, 以字母開頭"
 
-#: modules/network.py:1059
+#: modules/network.py:1128
 #, python-format
 msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s 這臺機器裡不是網路卡"
 
-#: modules/network.py:1061
+#: modules/network.py:1130
 #, python-format
 msgid "%(name)s is a Wi-Fi card"
 msgstr "%(name)s 是無線網卡"
 
-#: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
+#: modules/network.py:1132 modules/network.py:2005 modules/network.py:2029
 #, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
 msgstr "%(name)s 不是這台機器上的無線網卡"
 
-#: modules/network.py:1065
+#: modules/network.py:1134
 #, python-format
 msgid "%(name)s is the name of a network card"
 msgstr "%(name)s 是網路卡的名稱"
 
-#: modules/network.py:1067
+#: modules/network.py:1136
 msgid "a VLAN needs an ID from 1 to 4094 and the interface it runs on"
 msgstr "a VLAN 需要1到4094的ID 和它執行的介面"
 
-#: modules/network.py:1069
+#: modules/network.py:1138
 msgid "unknown bond mode"
 msgstr "未知的綁定模式"
 
-#: modules/network.py:1071
+#: modules/network.py:1140
 msgid "a bond needs at least one network card"
 msgstr "綁定至少需要一張網路卡"
 
-#: modules/network.py:1075
+#: modules/network.py:1144
 msgid "MTU: 576 to 9216"
 msgstr "MTU: 576至9216"
 
-#: modules/network.py:1079
+#: modules/network.py:1148
 msgid "a fixed IPv4 setting needs an address, such as 192.168.1.10/24"
 msgstr "a 固定數額 IPv4 設定需要地址,例如192.168.1.10/24"
 
-#: modules/network.py:1081
+#: modules/network.py:1150
 msgid "a fixed IPv6 setting needs an address, such as fd00::10/64"
 msgstr "a 固定數額 IPv6 設定需要一個地址, 如 fd00: : 10/64"
 
-#: modules/network.py:1090
+#: modules/network.py:1159
 #, python-format
 msgid "the IPv%(version)s gateway is not an IPv%(version)s address"
 msgstr "IPv 軟體%(version)s 閘道器不是IPv%(version)s 地址"
 
-#: modules/network.py:1093
+#: modules/network.py:1162
 #, python-format
 msgid "%(name)s is already set up"
 msgstr "%(name)s 已經設定"
 
-#: modules/network.py:1104
+#: modules/network.py:1173
 #, python-format
 msgid "%(name)s includes %(m)s, which isn't set up"
 msgstr "%(name)s 包括 %(m)s,這是沒有設定"
 
-#: modules/network.py:1106
+#: modules/network.py:1175
 #, python-format
 msgid "%(m)s is in both %(parent)s and %(name)s"
 msgstr "%(m)s為%(parent)s和%(name)s."
 
-#: modules/network.py:1108
+#: modules/network.py:1177
 #, python-format
 msgid "a bond is made of network cards; %(m)s isn't one"
 msgstr "綁定由網路卡組成；%(m)s 不是網路卡"
 
-#: modules/network.py:1110
+#: modules/network.py:1179
 #, python-format
 msgid "a bridge can't contain the bridge %(m)s"
 msgstr "橋不能控制橋 %(m)s"
 
-#: modules/network.py:1112
+#: modules/network.py:1181
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
 msgstr "%(m)s 是無線網卡，不能加入橋接器或綁定"
 
-#: modules/network.py:1115
+#: modules/network.py:1184
 #, python-format
 msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "編號 VLAN %(name)s 執行在 %(vlan_link)s,這是沒有設定"
 
-#: modules/network.py:1117
+#: modules/network.py:1186
 #, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
 msgstr "VLAN %(name)s 不能在無線網卡 %(vlan_link)s 上執行"
 
-#: modules/network.py:1122
+#: modules/network.py:1191
 msgid "no interface would get an address, so nothing could reach this NAS"
 msgstr "沒有介面會找到地址, 所以沒有東西可以到達這個 NAS"
 
-#: modules/network.py:1125
+#: modules/network.py:1194
 #, python-format
 msgid "only one interface can have the %(family)s gateway"
 msgstr "只有一個介面可以擁有 %(family)s 閘道器"
 
-#: modules/network.py:1129
+#: modules/network.py:1198
 #, python-format
 msgid "%(names)s isn't in this machine any more"
 msgstr "%(names)s 已經不在機器裡了"
 
-#: modules/network.py:1131
+#: modules/network.py:1200
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
 msgstr "請先在「功能」頁面安裝 Wi-Fi，才能連線到 Wi-Fi 網路"
 
-#: modules/network.py:1498
+#: modules/network.py:1297
+msgid "The file can't be read as YAML."
+msgstr "這個檔案無法以 YAML 讀取。"
+
+#: modules/network.py:1724
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
 msgstr "主機名:最多63個字母、數字和破折號,不以破折號開頭或結束"
 
-#: modules/network.py:1500
+#: modules/network.py:1726
 msgid "domain: names of letters, numbers and dashes separated by dots, such as home.arpa"
 msgstr "域名:用點分隔的字母、數字和破折號的名稱,例如 home.arpa"
 
-#: modules/network.py:1524 modules/network.py:1534
+#: modules/network.py:1750 modules/network.py:1760
 msgid "entry not found"
 msgstr "未找到條目"
 
-#: modules/network.py:1544
+#: modules/network.py:1770
 #, python-format
 msgid "DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet"
 msgstr "DNS 這裡的伺服器由 %(manager)s,沒有 systemd- 解開了,所以 ThothNAS 還沒能改變他們"
 
-#: modules/network.py:1550
+#: modules/network.py:1776
 #, python-format
 msgid "%(address)s is not an IP address"
 msgstr "%(address)s 不是IP地址( T)"
 
-#: modules/network.py:1552
+#: modules/network.py:1778
 msgid "up to 8 servers, and search domains such as home.arpa"
 msgstr "最多8個伺服器,搜尋home.arpa等域"
 
-#: modules/network.py:1566
+#: modules/network.py:1792
 #, python-format
 msgid "unknown time zone %(tz)s"
 msgstr "未知的時區 %(tz)s"
 
-#: modules/network.py:1573
+#: modules/network.py:1799
 msgid "time servers: up to 8 host names or addresses"
 msgstr "時間伺服器:最多8個主機名稱或地址"
 
-#: modules/network.py:1575
+#: modules/network.py:1801
 msgid "install time sync (chrony) first"
 msgstr "第一次安裝時間同步( chrony)"
 
-#: modules/network.py:1596 modules/network.py:1700 modules/network.py:1733
+#: modules/network.py:1822 modules/network.py:1950 modules/network.py:1983
 msgid "a change is waiting to be kept or undone first"
 msgstr "更改正在等待儲存或先被撤銷"
 
-#: modules/network.py:1638 modules/network.py:1663
+#: modules/network.py:1872 modules/network.py:1897
 msgid "no such interface"
 msgstr "沒有此介面"
 
-#: modules/network.py:1667
+#: modules/network.py:1901
 #, python-format
 msgid "%(name)s is used by %(users)s; change that first"
 msgstr "%(name)s 用於 %(users)s; 更改第一個"
 
-#: modules/network.py:1698
+#: modules/network.py:1927
+msgid "nothing was changed"
+msgstr "未做任何變更"
+
+#: modules/network.py:1935
+#, python-format
+msgid "Switching over would lose: %(losses)s"
+msgstr "切換會遺失：%(losses)s"
+
+#: modules/network.py:1938
+#, python-format
+msgid "%(file)s was changed outside ThothNAS, and applying would replace it"
+msgstr "%(file)s 在 ThothNAS 之外被變更過，套用會將它取代"
+
+#: modules/network.py:1948
 msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS 不管理網路"
 
-#: modules/network.py:1762
+#: modules/network.py:2008
 msgid "set up the interfaces first"
 msgstr "請先設定網路介面"
 
-#: modules/network.py:1765
+#: modules/network.py:2011
 #, python-format
 msgid "%(name)s is set up as another kind of interface"
 msgstr "%(name)s 已設定為另一種介面"
 
-#: modules/network.py:1796
+#: modules/network.py:2042
 msgid "the country is a two-letter code, such as DE or US"
 msgstr "國家是兩個字母的代碼，例如 DE 或 US"
 
-#: modules/network.py:1812 modules/network.py:1836
+#: modules/network.py:2058 modules/network.py:2088
 msgid "no such Wi-Fi network"
 msgstr "沒有這個 Wi-Fi 網路"
 
-#: modules/network.py:1819
+#: modules/network.py:2067
+msgid "a password that starts or ends with a space can't be set here"
+msgstr "這裡不能設定以空格開頭或結尾的密碼"
+
+#: modules/network.py:2071
 #, python-format
 msgid "%(ssid)s is already saved"
 msgstr "%(ssid)s 已經儲存"
 
-#: modules/network.py:1863
+#: modules/network.py:2115
 #, python-format
 msgid "%(name)s isn't installed"
 msgstr "%(name)s 尚未安裝"
 
-#: modules/network.py:1866
+#: modules/network.py:2118
 msgid "interfaces is a list of names"
 msgstr "介面是名稱列表"
+
+#: modules/networkmanager.py:139
+msgid "static routes"
+msgstr "靜態路由"
+
+#: modules/networkmanager.py:141
+msgid "routing rules"
+msgstr "路由規則"
+
+#: modules/networkmanager.py:143 templates/wireguard/index.html:185
+msgid "DNS servers"
+msgstr "DNS 伺服器"
+
+#: modules/networkmanager.py:147
+msgid "sharing its connection with others"
+msgstr "與他人分享其連線"
+
+#: modules/networkmanager.py:149
+msgid "a fixed address next to DHCP"
+msgstr "DHCP 之外的固定位址"
+
+#: modules/networkmanager.py:151
+msgid "a login to the network (802.1X)"
+msgstr "網路登入（802.1X）"
+
+#: modules/networkmanager.py:153
+msgid "VLAN filtering"
+msgstr "VLAN 過濾"
+
+#: modules/networkmanager.py:415
+msgid "and the new Wi-Fi password"
+msgstr "以及新的 Wi-Fi 密碼"
 
 #: modules/nfs.py:34
 #, python-format
@@ -5657,8 +5779,8 @@ msgid "The NAS's public address changed, or a name couldn't be updated"
 msgstr "國家統計局的公開地址有變,或者名字不能更新"
 
 #: modules/notify.py:89 modules/notify.py:91 modules/notify.py:94
-#: modules/notify.py:95 templates/network/index.html:266
-#: templates/network/index.html:292
+#: modules/notify.py:95 templates/network/index.html:267
+#: templates/network/index.html:293
 msgid "Security"
 msgstr "安全性"
 
@@ -7829,7 +7951,7 @@ msgid "254 · fastest, most power"
 msgstr "254- 最快、最強的電力"
 
 #: modules/spindown.py:41 modules/spindown.py:43
-#: templates/network/index.html:231 templates/notifications/index.html:48
+#: templates/network/index.html:232 templates/notifications/index.html:48
 #: templates/powersched/index.html:24
 msgid "Off"
 msgstr "關"
@@ -9248,7 +9370,7 @@ msgid "Other programs on this NAS can use the same two files; they are replaced 
 msgstr "此 NAS 上的其他程式可以使用相同的兩個檔案;它們每次續作時都會被替換到原地."
 
 #: templates/acme/index.html:42 templates/ddns/index.html:16
-#: templates/network/index.html:125 templates/network/index.html:175
+#: templates/network/index.html:126 templates/network/index.html:176
 msgid "Names"
 msgstr "名稱"
 
@@ -9310,7 +9432,7 @@ msgstr "一個 <span class=\"font-mono\">NAME=value</span> 。從上面的列表
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
 #: templates/connections/index.html:17 templates/firewall/index.html:54
-#: templates/network/index.html:162 templates/processes/index.html:86
+#: templates/network/index.html:163 templates/processes/index.html:86
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
 msgid "Service"
@@ -9354,10 +9476,10 @@ msgstr "本身的更新"
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
-#: templates/minidlna/index.html:29 templates/network/index.html:98
-#: templates/network/index.html:112 templates/network/index.html:149
-#: templates/network/index.html:182 templates/network/index.html:198
-#: templates/network/index.html:252 templates/network/index.html:279
+#: templates/minidlna/index.html:29 templates/network/index.html:99
+#: templates/network/index.html:113 templates/network/index.html:150
+#: templates/network/index.html:183 templates/network/index.html:199
+#: templates/network/index.html:253 templates/network/index.html:280
 #: templates/nfs/index.html:150 templates/nfs/index.html:182
 #: templates/nfs/index.html:239 templates/notifications/index.html:72
 #: templates/notifications/index.html:111
@@ -9422,8 +9544,8 @@ msgstr "記錄"
 #: templates/kvm/index.html:136 templates/kvm/index.html:153
 #: templates/kvm/index.html:200 templates/luks/index.html:22
 #: templates/lvm/index.html:17 templates/mdadm/index.html:18
-#: templates/mergerfs/index.html:10 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
+#: templates/mergerfs/index.html:10 templates/network/index.html:38
+#: templates/network/index.html:122 templates/network/index.html:160
 #: templates/nfs/index.html:95 templates/nfs/index.html:105
 #: templates/nfs/index.html:118 templates/notifications/index.html:150
 #: templates/nut/index.html:54 templates/processes/index.html:38
@@ -9452,7 +9574,7 @@ msgstr "重新整理"
 #: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
-#: templates/minidlna/index.html:49 templates/network/index.html:304
+#: templates/minidlna/index.html:49 templates/network/index.html:305
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
@@ -9497,7 +9619,7 @@ msgstr "映象"
 #: templates/clamav/index.html:66 templates/kvm/index.html:545
 #: templates/kvm/index.html:578 templates/kvm/index.html:589
 #: templates/kvm/index.html:596 templates/kvm/index.html:623
-#: templates/minidlna/index.html:41 templates/network/index.html:120
+#: templates/minidlna/index.html:41 templates/network/index.html:121
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
 #: templates/systems/index.html:55 templates/users/index.html:262
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
@@ -9528,8 +9650,8 @@ msgstr "新增"
 #: templates/microvm/index.html:82 templates/microvm/index.html:119
 #: templates/microvm/index.html:154 templates/microvm/index.html:182
 #: templates/microvm/index.html:210 templates/microvm/index.html:254
-#: templates/network/index.html:39 templates/network/index.html:57
-#: templates/network/index.html:210 templates/notifications/index.html:36
+#: templates/network/index.html:40 templates/network/index.html:58
+#: templates/network/index.html:211 templates/notifications/index.html:36
 #: templates/notifications/index.html:169 templates/nvmet/index.html:36
 #: templates/processes/index.html:77 templates/processes/index.html:120
 #: templates/proxy/index.html:48 templates/proxy/index.html:58
@@ -9633,8 +9755,8 @@ msgstr "另一個儲存器"
 #: templates/aptmirror/index.html:47 templates/bcachefs/index.html:59
 #: templates/btrfs/index.html:53 templates/cloudsync/index.html:35
 #: templates/cloudsync/index.html:56 templates/microvm/index.html:82
-#: templates/microvm/index.html:254 templates/network/index.html:39
-#: templates/network/index.html:57 templates/notifications/index.html:36
+#: templates/microvm/index.html:254 templates/network/index.html:40
+#: templates/network/index.html:58 templates/notifications/index.html:36
 #: templates/notifications/index.html:166 templates/sysbackup/index.html:42
 msgid "Kind"
 msgstr "種類"
@@ -9804,9 +9926,9 @@ msgstr "預定更新時間"
 #: templates/microvm/index.html:167 templates/microvm/index.html:196
 #: templates/microvm/index.html:219 templates/microvm/index.html:235
 #: templates/microvm/index.html:279 templates/microvm/index.html:296
-#: templates/microvm/index.html:320 templates/network/index.html:181
-#: templates/network/index.html:197 templates/network/index.html:251
-#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/microvm/index.html:320 templates/network/index.html:182
+#: templates/network/index.html:198 templates/network/index.html:252
+#: templates/network/index.html:279 templates/nfs/index.html:181
 #: templates/nfs/index.html:199 templates/nfs/index.html:238
 #: templates/notifications/index.html:178 templates/nvmet/index.html:58
 #: templates/nvmet/index.html:77 templates/powersched/index.html:81
@@ -9944,8 +10066,8 @@ msgid "Repository"
 msgstr "軟體庫"
 
 #: templates/aptrepos/index.html:55 templates/aptrepos/index.html:83
-#: templates/aptrepos/index.html:116 templates/network/index.html:125
-#: templates/network/index.html:173 templates/nvmet/index.html:25
+#: templates/aptrepos/index.html:116 templates/network/index.html:126
+#: templates/network/index.html:174 templates/nvmet/index.html:25
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:23
@@ -10210,7 +10332,7 @@ msgstr "總是,甚至回到一箇舊版本(1001年)"
 msgid "Another priority…"
 msgstr "其他優先順序…"
 
-#: templates/aptrepos/index.html:206 templates/network/index.html:178
+#: templates/aptrepos/index.html:206 templates/network/index.html:179
 msgid "Note (optional)"
 msgstr "說明(可選)"
 
@@ -10219,7 +10341,7 @@ msgid "Why this rule is here"
 msgstr "為何要這樣?"
 
 #: templates/aptrepos/index.html:223 templates/cpupower/index.html:39
-#: templates/disks/_power.html:7 templates/network/index.html:138
+#: templates/disks/_power.html:7 templates/network/index.html:139
 #: templates/writecache/index.html:61
 msgid "Now"
 msgstr "目前"
@@ -10617,7 +10739,7 @@ msgstr "故障域"
 
 #: templates/bcachefs/index.html:48 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/microvm/index.html:33
-#: templates/network/index.html:39 templates/services/index.html:47
+#: templates/network/index.html:40 templates/services/index.html:47
 msgid "State"
 msgstr "狀態"
 
@@ -10814,7 +10936,7 @@ msgstr "清除並建立"
 
 #: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
 #: templates/filesystems/index.html:224 templates/mergerfs/index.html:132
-#: templates/microvm/index.html:44 templates/network/index.html:57
+#: templates/microvm/index.html:44 templates/network/index.html:58
 #: templates/nfs/index.html:63 templates/nfs/index.html:223
 #: templates/remotemount/index.html:88
 msgid "Options"
@@ -10866,7 +10988,7 @@ msgstr "更改立即應用; 移動現有資料以匹配背景。"
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
 #: templates/kvm/index.html:443 templates/kvm/index.html:1115
-#: templates/network/index.html:66 templates/nvidia/index.html:35
+#: templates/network/index.html:67 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "套用"
 
@@ -11153,7 +11275,7 @@ msgid "Not encrypted, but tamper-proof (authenticated)"
 msgstr "不加密,但防篡改(認證)"
 
 #: templates/borgbackup/index.html:114 templates/borgbackup/index.html:173
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "None"
 msgstr "無"
 
@@ -13024,7 +13146,7 @@ msgstr "指向"
 msgid "Leave empty to keep the one saved."
 msgstr "留空以保取所救之相."
 
-#: templates/ddns/index.html:43 templates/network/index.html:232
+#: templates/ddns/index.html:43 templates/network/index.html:233
 msgid "IPv4 address"
 msgstr "IPv4 地址"
 
@@ -13036,7 +13158,7 @@ msgstr "發表吧"
 msgid "Don't publish"
 msgstr "別發表"
 
-#: templates/ddns/index.html:45 templates/network/index.html:236
+#: templates/ddns/index.html:45 templates/network/index.html:237
 msgid "IPv6 address"
 msgstr "IPv6 地址"
 
@@ -13566,7 +13688,7 @@ msgstr "我們能從何而去 <span class=\"font-mono\" id=\"clean-mount\" trans
 msgid "Find duplicates"
 msgstr "查詢重複內容"
 
-#: templates/filebrowser/index.html:214 templates/network/index.html:296
+#: templates/filebrowser/index.html:214 templates/network/index.html:297
 msgid "Look again"
 msgstr "再來看"
 
@@ -15639,7 +15761,7 @@ msgstr "第一個地址是閘道器;每個VM都得到一個固定的其餘地址
 msgid "Run DHCP and DNS for guests that ask"
 msgstr "為要問的客人執行 DHCP 和 DNS"
 
-#: templates/microvm/index.html:163 templates/network/index.html:50
+#: templates/microvm/index.html:163 templates/network/index.html:51
 msgid "Bridge"
 msgstr "橋接器"
 
@@ -15796,310 +15918,310 @@ msgstr "額外 minidlna.conf 線條"
 msgid "Rescan media"
 msgstr "重新掃描媒體"
 
-#: templates/network/index.html:25 templates/network/index.html:34
-#: templates/network/index.html:190
+#: templates/network/index.html:26 templates/network/index.html:35
+#: templates/network/index.html:191
 msgid "Interfaces"
 msgstr "網路介面"
 
-#: templates/network/index.html:27
+#: templates/network/index.html:28
 msgid "Names and DNS"
 msgstr "名稱和 DNS"
 
-#: templates/network/index.html:28 templates/network/index.html:136
+#: templates/network/index.html:29 templates/network/index.html:137
 #: templates/restic/index.html:71 templates/services/index.html:66
 msgid "Time"
 msgstr "時間"
 
-#: templates/network/index.html:29 templates/network/index.html:158
+#: templates/network/index.html:30 templates/network/index.html:159
 msgid "Where services listen"
 msgstr "服務監聽"
 
-#: templates/network/index.html:36
+#: templates/network/index.html:37
 msgid "Show virtual interfaces"
 msgstr "顯示虛擬介面"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "Addresses"
 msgstr "位址"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:207
+#: templates/network/index.html:40 templates/wireguard/index.html:207
 #: templates/wireguard/index.html:255
 msgid "MTU"
 msgstr "MTU"
 
-#: templates/network/index.html:42
+#: templates/network/index.html:43
 msgid "Set up by <span id=\"manager\"></span>."
 msgstr "由佈置 : <span id=\"manager\"></span>."
 
-#: templates/network/index.html:48
+#: templates/network/index.html:49
 msgid "Interface settings"
 msgstr "介面設定"
 
-#: templates/network/index.html:51
+#: templates/network/index.html:52
 msgid "Bond"
 msgstr "綁定"
 
-#: templates/network/index.html:52
+#: templates/network/index.html:53
 msgid "VLAN"
 msgstr "VLAN"
 
-#: templates/network/index.html:53
+#: templates/network/index.html:54
 msgid "The netplan file these settings make"
 msgstr "netplan 檔案這些設定製作"
 
-#: templates/network/index.html:57 templates/network/index.html:225
+#: templates/network/index.html:58 templates/network/index.html:226
 msgid "IPv4"
 msgstr "IPv4"
 
-#: templates/network/index.html:57 templates/network/index.html:228
+#: templates/network/index.html:58 templates/network/index.html:229
 msgid "IPv6"
 msgstr "IPv6"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Put back the network settings from before ThothNAS took over"
 msgstr "在 ThothNAS 接管之前將網路設定放回"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Hand the network back…"
 msgstr "交還網路…"
 
-#: templates/network/index.html:65
+#: templates/network/index.html:66
 msgid "Discard changes"
 msgstr "丟棄更改"
 
-#: templates/network/index.html:89 templates/network/index.html:92
+#: templates/network/index.html:90 templates/network/index.html:93
 msgid "Host name"
 msgstr "主機名稱"
 
-#: templates/network/index.html:94
+#: templates/network/index.html:95
 msgid "Domain (optional)"
 msgstr "域 (可選)"
 
-#: templates/network/index.html:95 templates/network/index.html:110
+#: templates/network/index.html:96 templates/network/index.html:111
 msgid "home.arpa"
 msgstr "家,阿爾帕"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:314
+#: templates/network/index.html:104 templates/wireguard/index.html:314
 msgid "DNS"
 msgstr "DNS"
 
-#: templates/network/index.html:106
+#: templates/network/index.html:107
 msgid "Servers"
 msgstr "伺服器"
 
-#: templates/network/index.html:107
+#: templates/network/index.html:108
 msgid "those from DHCP or the network settings"
 msgstr "DHCP 或網路設定中"
 
-#: templates/network/index.html:108
+#: templates/network/index.html:109
 msgid "IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9"
 msgstr "IP地址按空格分隔,例如1.1.1.1 9.9.9"
 
-#: templates/network/index.html:109
+#: templates/network/index.html:110
 msgid "Search domains"
 msgstr "搜尋域"
 
-#: templates/network/index.html:118
+#: templates/network/index.html:119
 msgid "Hosts file"
 msgstr "主機檔案"
 
-#: templates/network/index.html:122
+#: templates/network/index.html:123
 msgid "Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself."
 msgstr "名稱此 NAS 對其他機器知道,而不詢問 DNS, 例如印表機或有固定地址的伺服器, 它們只用於 NAS 本身 。"
 
-#: templates/network/index.html:125
+#: templates/network/index.html:126
 msgid "Note"
 msgstr "附註"
 
-#: templates/network/index.html:128
+#: templates/network/index.html:129
 msgid "Other entries in /etc/hosts (<span id=\"hosts-others-count\"></span>), left as they are"
 msgstr "其他條目 /etc/hosts (<span id=\"hosts-others-count\"></span>),左起如來."
 
-#: templates/network/index.html:138
+#: templates/network/index.html:139
 msgid "Kept by"
 msgstr "靜觀其變"
 
-#: templates/network/index.html:139
+#: templates/network/index.html:140
 msgid "Time zone"
 msgstr "時區"
 
-#: templates/network/index.html:142
+#: templates/network/index.html:143
 msgid "Set the clock from time servers"
 msgstr "從時間伺服器設定時鐘"
 
-#: templates/network/index.html:143
+#: templates/network/index.html:144
 msgid "Time servers"
 msgstr "時間伺服器"
 
-#: templates/network/index.html:144
+#: templates/network/index.html:145
 msgid "the defaults, or those from DHCP"
 msgstr "預設,或來自 DHCP 的預設"
 
-#: templates/network/index.html:145
+#: templates/network/index.html:146
 msgid "host names or addresses, separated by spaces. These are used first, with the defaults as a fallback."
 msgstr "以空格分隔的主機名稱或地址。這些是首先使用的,預設值為倒置。"
 
-#: templates/network/index.html:146
+#: templates/network/index.html:147
 msgid "Let other machines on the network set their clocks from this NAS"
 msgstr "讓網路上的其他機器從這個NAS中設定時鐘"
 
-#: templates/network/index.html:147
+#: templates/network/index.html:148
 msgid "Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab."
 msgstr "將它們指向 NAS 的地址, 將其作為時間伺服器。 只回答一些網路, 請為“ 哪裡服務” 上的時間伺服器選擇介面 。"
 
-#: templates/network/index.html:150
+#: templates/network/index.html:151
 msgid "Install time sync"
 msgstr "安裝時間同步"
 
-#: templates/network/index.html:160
+#: templates/network/index.html:161
 msgid "Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change."
 msgstr "將服務限制在一些介面, 例如 Samba 限制在主網, 而不是 VPN 隧道。 服務會隨著介面的地址變化而改變 。"
 
-#: templates/network/index.html:162
+#: templates/network/index.html:163
 msgid "Listens on"
 msgstr "監聽於"
 
-#: templates/network/index.html:170
+#: templates/network/index.html:171
 msgid "Hosts entry"
 msgstr "主機進入"
 
-#: templates/network/index.html:176
+#: templates/network/index.html:177
 msgid "printer printer.home.arpa"
 msgstr "printer printer.home.arpa"
 
-#: templates/network/index.html:177
+#: templates/network/index.html:178
 msgid "one or more names for this address, separated by spaces"
 msgstr "此地址的一個或多個名稱, 由空格分隔"
 
-#: templates/network/index.html:193
+#: templates/network/index.html:194
 msgid "All interfaces"
 msgstr "所有介面"
 
-#: templates/network/index.html:206 templates/wireguard/index.html:23
+#: templates/network/index.html:207 templates/wireguard/index.html:23
 msgid "Interface"
 msgstr "介面"
 
-#: templates/network/index.html:212
+#: templates/network/index.html:213
 msgid "Bond mode"
 msgstr "綁定模式"
 
-#: templates/network/index.html:214
+#: templates/network/index.html:215
 msgid "VLAN ID"
 msgstr "VLAN 身份證"
 
-#: templates/network/index.html:216
+#: templates/network/index.html:217
 msgid "Runs on"
 msgstr "執行在"
 
-#: templates/network/index.html:219
+#: templates/network/index.html:220
 msgid "Network cards in it"
 msgstr "裡面的網路卡"
 
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "Automatic (DHCP)"
 msgstr "自動( DHCP)"
 
-#: templates/network/index.html:227 templates/network/index.html:231
+#: templates/network/index.html:228 templates/network/index.html:232
 msgid "Fixed address"
 msgstr "固定地址"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "Automatic (router advertisements)"
 msgstr "自動( 路由廣告)"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "DHCPv6"
 msgstr "DHCPv6 資料"
 
-#: templates/network/index.html:234
+#: templates/network/index.html:235
 msgid "IPv4 gateway (optional)"
 msgstr "IPv4 閘道器( 可選)"
 
-#: templates/network/index.html:237
+#: templates/network/index.html:238
 msgid "fd00::10/64"
 msgstr "fd00::10/64"
 
-#: templates/network/index.html:238
+#: templates/network/index.html:239
 msgid "IPv6 gateway (optional)"
 msgstr "IPv6 閘道器( 可選)"
 
-#: templates/network/index.html:243
+#: templates/network/index.html:244
 msgid "MTU (empty = 1500)"
 msgstr "MTU(空=1500) 化學反應"
 
-#: templates/network/index.html:244
+#: templates/network/index.html:245
 msgid "1500, or 9000 for jumbo frames"
 msgstr "1500個,或9000個大框"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Needed only when the bridge connects to the network in more than one place"
 msgstr "只有在橋樑連線到不止一個地方時才需要"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Spanning tree (STP)"
 msgstr "寬寬樹( STP)"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Lets another machine switch this NAS on over the network"
 msgstr "讓另一臺機器在網路上開啟這個NAS"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Wake-on-LAN"
 msgstr "網路喚醒（Wake-on-LAN）"
 
-#: templates/network/index.html:254 templates/network/index.html:281
+#: templates/network/index.html:255 templates/network/index.html:282
 msgid "Nothing changes until you apply."
 msgstr "申請前什麼也不要改變"
 
-#: templates/network/index.html:261
+#: templates/network/index.html:262
 msgid "Wi-Fi network"
 msgstr "Wi-Fi 網路"
 
-#: templates/network/index.html:264
+#: templates/network/index.html:265
 msgid "Network name (SSID)"
 msgstr "網路名稱（SSID）"
 
-#: templates/network/index.html:268
+#: templates/network/index.html:269
 msgid "WPA2 or WPA3 Personal"
 msgstr "WPA2 或 WPA3 個人版"
 
-#: templates/network/index.html:269
+#: templates/network/index.html:270
 msgid "WPA3 Personal only"
 msgstr "僅 WPA3 個人版"
 
-#: templates/network/index.html:270
+#: templates/network/index.html:271
 msgid "Open (no password)"
 msgstr "開放（無密碼）"
 
-#: templates/network/index.html:275
+#: templates/network/index.html:276
 msgid "A network that does not show its name has to be looked for by name"
 msgstr "不顯示名稱的網路需要依名稱尋找"
 
-#: templates/network/index.html:276
+#: templates/network/index.html:277
 msgid "Hidden network (it doesn't show its name)"
 msgstr "隱藏網路（不顯示名稱）"
 
-#: templates/network/index.html:288
+#: templates/network/index.html:289
 msgid "Wi-Fi networks nearby"
 msgstr "附近的 Wi-Fi 網路"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Signal"
 msgstr "訊號"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Band"
 msgstr "頻段"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:296
 msgid "Hidden network…"
 msgstr "隱藏網路…"
 
-#: templates/network/index.html:312
+#: templates/network/index.html:313
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
 msgstr "淨計劃檔案( E)/etc/netplan/10-thothnas.yaml)"
 
@@ -20292,10 +20414,6 @@ msgstr "伺服器的公用鑰匙 *"
 msgid "Tunnel address of this NAS *"
 msgstr "NAS的隧道地址 *"
 
-#: templates/wireguard/index.html:185
-msgid "DNS servers"
-msgstr "DNS 伺服器"
-
 #: templates/wireguard/index.html:186
 msgid "Leave empty to keep your usual ones"
 msgstr "空出你的舊的"
@@ -20986,6 +21104,9 @@ msgstr "至少保留儲存池的這部分空間（%%）"
 #: templates/zfs/index.html:401
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "儲存池超過此用量時，先刪除此工作較舊的快照（一律保留最新的）。0 = 關閉。"
+
+#~ msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
+#~ msgstr "網路管理員管理這裡的網路,就像桌面安裝一樣,以及 ThothNAS 裝配起來 systemd- 換成網路"
 
 #~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
 #~ msgstr "更快和可靠Macs; 也打開了 Time Machine 份額"

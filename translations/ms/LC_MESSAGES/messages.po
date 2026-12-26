@@ -158,29 +158,29 @@ msgstr "Terlalu banyak kode yang salah. tunggu beberapa menit, kemudian daftarka
 msgid "That code isn't right. Use the code the app shows now, or a recovery code."
 msgstr "kode itu tidak benar gunakan kode aplikasi menunjukkan sekarang, atau kode pemulihan"
 
-#: db.py:1475 db.py:1509 db.py:1527 db.py:1547
+#: db.py:1479 db.py:1513 db.py:1531 db.py:1551
 msgid "Invalid table name"
 msgstr "Nama tabel tidak sah"
 
-#: db.py:1500
+#: db.py:1504
 #, python-format
 msgid "no table named %(table)s"
 msgstr "Æzine tidak ada tabel bernama %(table)s"
 
-#: db.py:1502
+#: db.py:1506
 #, python-format
 msgid "no column named %(columns)s in %(table)s"
 msgstr "Kolom tidak bernama %(columns)s dalam %(table)s"
 
-#: db.py:1512 db.py:1530
+#: db.py:1516 db.py:1534
 msgid "No data provided"
 msgstr "Data tidak disediakan"
 
-#: db.py:1560
+#: db.py:1564
 msgid "No SQL provided"
 msgstr "Tak ada SQL yang disediakan"
 
-#: db.py:1563
+#: db.py:1567
 msgid "Only SELECT queries allowed in raw query interface"
 msgstr "Hanya pertanyaan SELECT yang diperbolehkan dalam antarmuka pertanyaan raw"
 
@@ -838,8 +838,8 @@ msgid "Network discovery"
 msgstr "Penemuan rangkaian"
 
 #: modules/avahi.py:51 modules/fail2ban.py:73 modules/firewall.py:97
-#: modules/iperf3.py:36 modules/network.py:444 modules/network.py:451
-#: modules/network.py:608 modules/network.py:612 modules/network.py:631
+#: modules/iperf3.py:36 modules/network.py:463 modules/network.py:470
+#: modules/network.py:639 modules/network.py:643 modules/network.py:662
 #: modules/notify.py:87 modules/proxy.py:99 modules/roles.py:115
 #: modules/roles.py:116 modules/roles.py:117 modules/roles.py:118
 #: modules/roles.py:119 modules/roles.py:120 modules/roles.py:121
@@ -850,7 +850,7 @@ msgstr "Penemuan rangkaian"
 #: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Network"
 msgstr "Rangkaian"
 
@@ -2171,19 +2171,19 @@ msgstr "Pangkalan bantuan ini berasal dari ThothNAS %(theirs)s, yang lebih baru 
 msgid "this system is already set up; confirm that the backup should replace it"
 msgstr "sistem ini sudah disediakan; sahkan bahawa sandaran patut menggantikannya"
 
-#: modules/confighistory.py:580
+#: modules/confighistory.py:685
 msgid "not a file in the history"
 msgstr "Fijinâ târûn bukan sebuah berkas dalam sejarah"
 
-#: modules/confighistory.py:595
+#: modules/confighistory.py:700
 msgid "This file isn't in the history at that point."
 msgstr "Berkas ini tidak ada dalam sejarah saat itu."
 
-#: modules/confighistory.py:629 modules/confighistory.py:660
+#: modules/confighistory.py:734 modules/confighistory.py:765
 msgid "not a change in the history"
 msgstr "\\\"Zodan\\\" bukan perubahan sejarah."
 
-#: modules/confighistory.py:704
+#: modules/confighistory.py:809
 msgid "The history needs git, which isn't installed"
 msgstr "Sejarah sejarah perlu git, yang tidak dipasang"
 
@@ -2197,7 +2197,7 @@ msgstr "NVMe TCP"
 msgid "signing in"
 msgstr "sedang log masuk"
 
-#: modules/connections.py:382 modules/network.py:1861
+#: modules/connections.py:382 modules/network.py:2113
 msgid "no such service"
 msgstr "Tidak ada layanan seperti itu"
 
@@ -2339,7 +2339,7 @@ msgstr "Nama pengguna:"
 
 #: modules/ddns.py:66 modules/ddns.py:73 templates/cloudsync/index.html:65
 #: templates/kvm/spice.html:61 templates/login.html:135
-#: templates/network/index.html:271 templates/nut/index.html:30
+#: templates/network/index.html:272 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
 #: templates/samba/index.html:149 templates/settings/index.html:161
@@ -3357,15 +3357,15 @@ msgstr "OLEH enter alamat yang mungkin terhubung"
 msgid "no such rule"
 msgstr "Tidak ada aturan seperti itu"
 
-#: modules/firewall.py:677 modules/network.py:1710
+#: modules/firewall.py:677 modules/network.py:1960
 msgid "nothing to keep"
 msgstr "Tidak ada yang perlu dijaga"
 
-#: modules/firewall.py:679 modules/network.py:1712
+#: modules/firewall.py:679 modules/network.py:1962
 msgid "the change is still being applied"
 msgstr "Perubahan masih diterapkan"
 
-#: modules/firewall.py:689 modules/network.py:1722
+#: modules/firewall.py:689 modules/network.py:1972
 msgid "nothing to undo"
 msgstr "\\\"Tak ada yang bisa dibatalkan\\\""
 
@@ -4916,334 +4916,456 @@ msgstr "BAHAYA bahwa folder sudah dibagikan"
 msgid "the DLNA server isn't running"
 msgstr "Server DLNA tidak berjalan"
 
-#: modules/network.py:208
+#: modules/netlosses.py:103 modules/netlosses.py:134
+msgid "the whole interface: ThothNAS doesn't set up this kind"
+msgstr "seluruh antara muka: ThothNAS tidak menyediakan jenis ini"
+
+#: modules/netlosses.py:106
+#, python-format
+msgid "its connection type (%(method)s)"
+msgstr "jenis sambungannya (%(method)s)"
+
+#: modules/netlosses.py:109
+#, python-format
+msgid "commands run when it goes up or down (%(names)s)"
+msgstr "perintah yang dijalankan apabila ia dihidupkan atau dimatikan (%(names)s)"
+
+#: modules/netlosses.py:115 modules/netlosses.py:145 modules/netlosses.py:207
+#: modules/networkmanager.py:145
+msgid "a changed MAC address"
+msgstr "alamat MAC yang diubah"
+
+#: modules/netlosses.py:116 modules/netlosses.py:146 modules/netlosses.py:153
+#, python-format
+msgid "the option %(name)s"
+msgstr "pilihan %(name)s"
+
+#: modules/netlosses.py:130
+msgid "the whole file, which can't be read as YAML"
+msgstr "seluruh fail, yang tidak dapat dibaca sebagai YAML"
+
+#: modules/netlosses.py:141
+msgid "the whole interface: no network card is connected to it"
+msgstr "seluruh antara muka: tiada kad rangkaian disambungkan kepadanya"
+
+#: modules/netlosses.py:151 modules/netlosses.py:196
+#, python-format
+msgid "static routes to %(networks)s"
+msgstr "laluan statik ke %(networks)s"
+
+#: modules/netlosses.py:165
+msgid "nothing, but this file sets it up too and may win over ThothNAS's settings; move it away first"
+msgstr "tiada, tetapi fail ini juga menetapkannya dan mungkin mengatasi tetapan ThothNAS; alihkannya ke tempat lain dahulu"
+
+#: modules/netlosses.py:193
+#, python-format
+msgid "another gateway (%(gateway)s)"
+msgstr "get laluan lain (%(gateway)s)"
+
+#: modules/netlosses.py:199
+msgid "routing rules (ip rule), if the network settings made them"
+msgstr "peraturan penghalaan (ip rule), jika dibuat oleh tetapan rangkaian"
+
+#: modules/netlosses.py:209
+msgid "VLAN filtering on the bridge"
+msgstr "penapisan VLAN pada jambatan"
+
+#: modules/netlosses.py:212
+msgid "its address from DHCP: it has fixed addresses too, and only those are kept"
+msgstr "alamatnya daripada DHCP: ia juga mempunyai alamat tetap, dan hanya itu yang dikekalkan"
+
+#: modules/netlosses.py:252
+#, python-format
+msgid "its name, which the old settings gave it: after a restart it would be called something else, such as %(name)s"
+msgstr "namanya, yang diberikan oleh tetapan lama: selepas dimulakan semula namanya akan berbeza, contohnya %(name)s"
+
+#: modules/netlosses.py:269
+#, python-format
+msgid "the Wi-Fi network it's on now, %(ssid)s: ThothNAS can't set up its kind of login, or didn't find its password"
+msgstr "rangkaian Wi-Fi yang sedang disambungkan, %(ssid)s: ThothNAS tidak dapat menyediakan jenis log masuk ini atau tidak menjumpai kata laluannya"
+
+#: modules/network.py:220
 #, python-format
 msgid "the host (%(container)s)"
 msgstr "hos (%(container)s)"
 
-#: modules/network.py:365
+#: modules/network.py:377
 msgid "address: an IPv4 or IPv6 address, such as 192.168.1.20"
 msgstr "Alamat: alamat IPv4 atau alamat IPv6, seperti 192.168.1.20"
 
-#: modules/network.py:370
+#: modules/network.py:382
 msgid "names: one or more host names, separated by spaces"
 msgstr "Nama-nama: satu atau lebih nama host, dipisahkan dengan spasi"
 
-#: modules/network.py:373
+#: modules/network.py:385
 #, python-format
 msgid "%(n)s isn't a host name: use letters, numbers, dashes and dots, such as printer or printer.home.arpa"
 msgstr "%(n)s bukan nama host: gunakan huruf, angka, dash dan titik, seperti printer atau printer.home.arpa"
 
-#: modules/network.py:376
+#: modules/network.py:388
 msgid "note: up to 200 characters"
 msgstr "Catatan: sampai 200 karakter"
 
-#: modules/network.py:381
+#: modules/network.py:393
 #, python-format
 msgid "%(name)s is already in another entry"
 msgstr "%(name)s sudah ada di entri lain"
 
-#: modules/network.py:440
+#: modules/network.py:459
 #, python-format
 msgid "%(other)s is installed and keeps the time here; remove it first to use chrony"
 msgstr "%(other)s dipasang dan menyimpan waktu di sini; buang terlebih dahulu untuk menggunakan chrony"
 
-#: modules/network.py:444
+#: modules/network.py:463
 msgid "Time sync (chrony)"
 msgstr "Sinkronisasi waktu (chrony)"
 
-#: modules/network.py:445
+#: modules/network.py:464
 msgid "Keep the clock right from time servers you choose, and let other machines on the network set their clocks from this NAS."
 msgstr "Pastikan jam tepat dari server waktu yang Anda pilih, dan biarkan mesin lain di jaringan mengatur jam mereka dari NAS ini."
 
-#: modules/network.py:450
+#: modules/network.py:469
 msgid "Replaces systemd-timesyncd, if it's installed."
 msgstr "Menggantikan systemd-timesyncd, jika ia dipasang."
 
-#: modules/network.py:452
+#: modules/network.py:471
 msgid "the clock, which belongs to the host"
 msgstr "Jam, yang milik tuan rumah"
 
-#: modules/network.py:594
-msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
-msgstr "NetworkManager mengelola jaringan di sini, seperti pada pemasangan desktop, dan ThothNAS mengaturnya dengan systemd -networkd"
+#: modules/network.py:616
+msgid "NetworkManager sets up the network here, and the Network page changes its settings directly"
+msgstr "Di sini NetworkManager menetapkan rangkaian, dan halaman Rangkaian mengubah tetapannya secara terus"
 
-#: modules/network.py:608
+#: modules/network.py:639
 msgid "Network settings"
 msgstr "Tetapan rangkaian"
 
-#: modules/network.py:609
+#: modules/network.py:640
 msgid "Set up network interfaces, bridges for virtual machines, bonds and VLANs on the Network page."
 msgstr "Sediakan antara muka rangkaian, jambatan untuk mesin maya, bond dan VLAN di halaman Rangkaian."
 
-#: modules/network.py:613
+#: modules/network.py:644
 msgid "control of the network, which belongs to the host"
 msgstr "Kontrol jaringan, yang milik host"
 
-#: modules/network.py:631 templates/network/index.html:26
+#: modules/network.py:662 templates/network/index.html:27
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
 
-#: modules/network.py:632
+#: modules/network.py:663
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
 msgstr "Sambungkan NAS ini ke rangkaian Wi-Fi di halaman Rangkaian."
 
-#: modules/network.py:635
+#: modules/network.py:666
 msgid "Network › Wi-Fi"
 msgstr "Rangkaian › Wi-Fi"
 
-#: modules/network.py:636
+#: modules/network.py:667
 msgid "the Wi-Fi card, which belongs to the host"
 msgstr "kad Wi-Fi, yang dimiliki hos"
 
-#: modules/network.py:673
+#: modules/network.py:704
 msgid "the network name is 1 to 32 characters long"
 msgstr "nama rangkaian panjangnya 1 hingga 32 aksara"
 
-#: modules/network.py:675
+#: modules/network.py:706
 msgid "the network name can't hold control characters"
 msgstr "nama rangkaian tidak boleh mengandungi aksara kawalan"
 
-#: modules/network.py:677
+#: modules/network.py:708
 msgid "unknown kind of Wi-Fi security"
 msgstr "jenis keselamatan Wi-Fi tidak diketahui"
 
-#: modules/network.py:686
+#: modules/network.py:720
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
 msgstr "kata laluan Wi-Fi ialah 8 hingga 63 huruf, nombor dan simbol (tanpa huruf beraksen)"
 
-#: modules/network.py:770
+#: modules/network.py:804
 msgid "install Wi-Fi on the Features page first"
 msgstr "pasang Wi-Fi di halaman Ciri dahulu"
 
-#: modules/network.py:777 modules/network.py:779
+#: modules/network.py:811 modules/network.py:813
 msgid "scanning failed"
 msgstr "imbasan gagal"
 
-#: modules/network.py:945
+#: modules/network.py:979
 #, python-format
 msgid "ThothNAS is running in %(container)s, whose network belongs to the host"
 msgstr ". . . . ThothNAS berjalan di %(container)s , yang jaringan milik host"
 
-#: modules/network.py:947
+#: modules/network.py:981
 msgid "install Network settings on the Features page first"
 msgstr "Pasang pengaturan Jaringan jaringan di halaman Fitur terlebih dahulu"
 
-#: modules/network.py:1031
+#: modules/network.py:1100
 #, python-format
 msgid "%(a)s is not an address with a prefix, such as %(example)s"
 msgstr "%(a)s bukan alamat dengan awalan, seperti %(example)s"
 
-#: modules/network.py:1033
+#: modules/network.py:1102
 #, python-format
 msgid "%(a)s is not an IPv%(version)s address with a prefix"
 msgstr "%(a)s bukan alamat IPv %(version)s dengan awalan"
 
-#: modules/network.py:1052
+#: modules/network.py:1121
 msgid "MTU and VLAN ID are numbers"
 msgstr "ID MTU dan VLAN adalah angka"
 
-#: modules/network.py:1054
+#: modules/network.py:1123
 msgid "unknown kind of interface or address setting"
 msgstr "Jenis antarmuka atau pengaturan alamat tidak diketahui"
 
-#: modules/network.py:1056
+#: modules/network.py:1125
 msgid "name: up to 15 letters, numbers, dots, dashes and underscores, starting with a letter"
 msgstr "Nama: sampai 15 huruf, angka, titik, garis-garis dan garis-garis, dimulai dengan huruf"
 
-#: modules/network.py:1059
+#: modules/network.py:1128
 #, python-format
 msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s bukan sebuah kartu jaringan di mesin ini"
 
-#: modules/network.py:1061
+#: modules/network.py:1130
 #, python-format
 msgid "%(name)s is a Wi-Fi card"
 msgstr "%(name)s ialah kad Wi-Fi"
 
-#: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
+#: modules/network.py:1132 modules/network.py:2005 modules/network.py:2029
 #, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
 msgstr "%(name)s bukan kad Wi-Fi dalam mesin ini"
 
-#: modules/network.py:1065
+#: modules/network.py:1134
 #, python-format
 msgid "%(name)s is the name of a network card"
 msgstr "%(name)s merupakan nama dari sebuah kartu jaringan"
 
-#: modules/network.py:1067
+#: modules/network.py:1136
 msgid "a VLAN needs an ID from 1 to 4094 and the interface it runs on"
 msgstr "VLAN membutuhkan ID dari 1 sampai 4094 dan antarmuka yang berjalan pada"
 
-#: modules/network.py:1069
+#: modules/network.py:1138
 msgid "unknown bond mode"
 msgstr "mod bond tidak diketahui"
 
-#: modules/network.py:1071
+#: modules/network.py:1140
 msgid "a bond needs at least one network card"
 msgstr "bond memerlukan sekurang-kurangnya satu kad rangkaian"
 
-#: modules/network.py:1075
+#: modules/network.py:1144
 msgid "MTU: 576 to 9216"
 msgstr "MTU: 576 hingga 9216"
 
-#: modules/network.py:1079
+#: modules/network.py:1148
 msgid "a fixed IPv4 setting needs an address, such as 192.168.1.10/24"
 msgstr "XEZ sebuah setting IPv4 tetap membutuhkan alamat, seperti 192.168.1.10/24"
 
-#: modules/network.py:1081
+#: modules/network.py:1150
 msgid "a fixed IPv6 setting needs an address, such as fd00::10/64"
 msgstr "XAZ sebuah pengaturan IPv6 tetap membutuhkan alamat, seperti fd00::10/64"
 
-#: modules/network.py:1090
+#: modules/network.py:1159
 #, python-format
 msgid "the IPv%(version)s gateway is not an IPv%(version)s address"
 msgstr "Meyoda IPv %(version)s bukan alamat IPv %(version)s"
 
-#: modules/network.py:1093
+#: modules/network.py:1162
 #, python-format
 msgid "%(name)s is already set up"
 msgstr "%(name)s sudah disiapkan"
 
-#: modules/network.py:1104
+#: modules/network.py:1173
 #, python-format
 msgid "%(name)s includes %(m)s, which isn't set up"
 msgstr "%(name)s termasuk %(m)s, yang tidak diatur"
 
-#: modules/network.py:1106
+#: modules/network.py:1175
 #, python-format
 msgid "%(m)s is in both %(parent)s and %(name)s"
 msgstr "%(m)s berada di kedua %(parent)s dan %(name)s"
 
-#: modules/network.py:1108
+#: modules/network.py:1177
 #, python-format
 msgid "a bond is made of network cards; %(m)s isn't one"
 msgstr "bond terdiri daripada kad rangkaian; %(m)s bukan kad rangkaian"
 
-#: modules/network.py:1110
+#: modules/network.py:1179
 #, python-format
 msgid "a bridge can't contain the bridge %(m)s"
 msgstr "Jembatan yang tidak bisa memuat jembatan %(m)s"
 
-#: modules/network.py:1112
+#: modules/network.py:1181
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
 msgstr "%(m)s ialah kad Wi-Fi, yang tidak boleh menjadi sebahagian jambatan atau bond"
 
-#: modules/network.py:1115
+#: modules/network.py:1184
 #, python-format
 msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "BARAN VLAN %(name)s berjalan pada %(vlan_link)s, yang tidak diatur"
 
-#: modules/network.py:1117
+#: modules/network.py:1186
 #, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
 msgstr "VLAN %(name)s tidak boleh berjalan pada kad Wi-Fi %(vlan_link)s"
 
-#: modules/network.py:1122
+#: modules/network.py:1191
 msgid "no interface would get an address, so nothing could reach this NAS"
 msgstr "Tidak ada antarmuka yang akan mendapatkan alamat, sehingga tidak ada yang bisa mencapai NAS ini"
 
-#: modules/network.py:1125
+#: modules/network.py:1194
 #, python-format
 msgid "only one interface can have the %(family)s gateway"
 msgstr "Hanya satu antarmuka yang dapat memiliki gerbang %(family)s"
 
-#: modules/network.py:1129
+#: modules/network.py:1198
 #, python-format
 msgid "%(names)s isn't in this machine any more"
 msgstr "%(names)s tidak ada di mesin ini lagi"
 
-#: modules/network.py:1131
+#: modules/network.py:1200
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
 msgstr "pasang Wi-Fi di halaman Ciri dahulu untuk menyambung ke rangkaian Wi-Fi"
 
-#: modules/network.py:1498
+#: modules/network.py:1297
+msgid "The file can't be read as YAML."
+msgstr "Fail tidak dapat dibaca sebagai YAML."
+
+#: modules/network.py:1724
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
 msgstr "Nama host: sampai 63 huruf, angka dan garis, tidak dimulai atau diakhiri dengan garis putus"
 
-#: modules/network.py:1500
+#: modules/network.py:1726
 msgid "domain: names of letters, numbers and dashes separated by dots, such as home.arpa"
 msgstr "Domain: nama huruf, angka dan garis-garis yang dipisahkan dengan titik, seperti home.arpa"
 
-#: modules/network.py:1524 modules/network.py:1534
+#: modules/network.py:1750 modules/network.py:1760
 msgid "entry not found"
 msgstr "masukan lemais tidak ditemukan"
 
-#: modules/network.py:1544
+#: modules/network.py:1770
 #, python-format
 msgid "DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet"
 msgstr "DNS server di sini ditetapkan oleh %(manager)sTidak systemd-dipecahkan, jadi ThothNAS Mereka belum bisa berubah."
 
-#: modules/network.py:1550
+#: modules/network.py:1776
 #, python-format
 msgid "%(address)s is not an IP address"
 msgstr "%(address)s bukan alamat IP"
 
-#: modules/network.py:1552
+#: modules/network.py:1778
 msgid "up to 8 servers, and search domains such as home.arpa"
 msgstr "ke 8 server, dan domain pencarian seperti home.arpa"
 
-#: modules/network.py:1566
+#: modules/network.py:1792
 #, python-format
 msgid "unknown time zone %(tz)s"
 msgstr "Zona waktu %(tz)s tidak diketahui"
 
-#: modules/network.py:1573
+#: modules/network.py:1799
 msgid "time servers: up to 8 host names or addresses"
 msgstr "Server waktu tunda: sampai 8 nama atau alamat host"
 
-#: modules/network.py:1575
+#: modules/network.py:1801
 msgid "install time sync (chrony) first"
 msgstr "Install waktu sinkronisasi (kroni) pertama pasang"
 
-#: modules/network.py:1596 modules/network.py:1700 modules/network.py:1733
+#: modules/network.py:1822 modules/network.py:1950 modules/network.py:1983
 msgid "a change is waiting to be kept or undone first"
 msgstr "Perubahan yang dilakukan adalah menunggu untuk disimpan atau dibatalkan terlebih dahulu"
 
-#: modules/network.py:1638 modules/network.py:1663
+#: modules/network.py:1872 modules/network.py:1897
 msgid "no such interface"
 msgstr "Tidak ada antarmuka seperti itu"
 
-#: modules/network.py:1667
+#: modules/network.py:1901
 #, python-format
 msgid "%(name)s is used by %(users)s; change that first"
 msgstr "%(name)s digunakan oleh %(users)s; ubah yang pertama"
 
-#: modules/network.py:1698
+#: modules/network.py:1927
+msgid "nothing was changed"
+msgstr "tiada apa-apa yang diubah"
+
+#: modules/network.py:1935
+#, python-format
+msgid "Switching over would lose: %(losses)s"
+msgstr "Pertukaran akan menghilangkan: %(losses)s"
+
+#: modules/network.py:1938
+#, python-format
+msgid "%(file)s was changed outside ThothNAS, and applying would replace it"
+msgstr "%(file)s telah diubah di luar ThothNAS, dan tindakan guna akan menggantikannya"
+
+#: modules/network.py:1948
 msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS tidak mengelola jaringan"
 
-#: modules/network.py:1762
+#: modules/network.py:2008
 msgid "set up the interfaces first"
 msgstr "tetapkan antara muka dahulu"
 
-#: modules/network.py:1765
+#: modules/network.py:2011
 #, python-format
 msgid "%(name)s is set up as another kind of interface"
 msgstr "%(name)s ditetapkan sebagai jenis antara muka lain"
 
-#: modules/network.py:1796
+#: modules/network.py:2042
 msgid "the country is a two-letter code, such as DE or US"
 msgstr "negara ialah kod dua huruf, seperti DE atau US"
 
-#: modules/network.py:1812 modules/network.py:1836
+#: modules/network.py:2058 modules/network.py:2088
 msgid "no such Wi-Fi network"
 msgstr "tiada rangkaian Wi-Fi sedemikian"
 
-#: modules/network.py:1819
+#: modules/network.py:2067
+msgid "a password that starts or ends with a space can't be set here"
+msgstr "kata laluan yang bermula atau berakhir dengan ruang tidak dapat ditetapkan di sini"
+
+#: modules/network.py:2071
 #, python-format
 msgid "%(ssid)s is already saved"
 msgstr "%(ssid)s sudah disimpan"
 
-#: modules/network.py:1863
+#: modules/network.py:2115
 #, python-format
 msgid "%(name)s isn't installed"
 msgstr "%(name)s tidak dipasang"
 
-#: modules/network.py:1866
+#: modules/network.py:2118
 msgid "interfaces is a list of names"
 msgstr "Antarmuka pengguna adalah daftar nama"
+
+#: modules/networkmanager.py:139
+msgid "static routes"
+msgstr "laluan statik"
+
+#: modules/networkmanager.py:141
+msgid "routing rules"
+msgstr "peraturan penghalaan"
+
+#: modules/networkmanager.py:143 templates/wireguard/index.html:185
+msgid "DNS servers"
+msgstr "Server DNS"
+
+#: modules/networkmanager.py:147
+msgid "sharing its connection with others"
+msgstr "perkongsian sambungannya dengan yang lain"
+
+#: modules/networkmanager.py:149
+msgid "a fixed address next to DHCP"
+msgstr "alamat tetap di samping DHCP"
+
+#: modules/networkmanager.py:151
+msgid "a login to the network (802.1X)"
+msgstr "log masuk ke rangkaian (802.1X)"
+
+#: modules/networkmanager.py:153
+msgid "VLAN filtering"
+msgstr "penapisan VLAN"
+
+#: modules/networkmanager.py:415
+msgid "and the new Wi-Fi password"
+msgstr "dan kata laluan Wi-Fi yang baharu"
 
 #: modules/nfs.py:34
 #, python-format
@@ -5657,8 +5779,8 @@ msgid "The NAS's public address changed, or a name couldn't be updated"
 msgstr "Alamat publik NAS berubah, atau nama tidak dapat diperbarui"
 
 #: modules/notify.py:89 modules/notify.py:91 modules/notify.py:94
-#: modules/notify.py:95 templates/network/index.html:266
-#: templates/network/index.html:292
+#: modules/notify.py:95 templates/network/index.html:267
+#: templates/network/index.html:293
 msgid "Security"
 msgstr "Keselamatan"
 
@@ -7829,7 +7951,7 @@ msgid "254 · fastest, most power"
 msgstr "· · tercepat, kekuatan terbanyak"
 
 #: modules/spindown.py:41 modules/spindown.py:43
-#: templates/network/index.html:231 templates/notifications/index.html:48
+#: templates/network/index.html:232 templates/notifications/index.html:48
 #: templates/powersched/index.html:24
 msgid "Off"
 msgstr "Mati"
@@ -9248,7 +9370,7 @@ msgid "Other programs on this NAS can use the same two files; they are replaced 
 msgstr "Program-program lain pada NAS ini dapat menggunakan dua berkas yang sama; program-program tersebut diganti pada setiap pembaruan."
 
 #: templates/acme/index.html:42 templates/ddns/index.html:16
-#: templates/network/index.html:125 templates/network/index.html:175
+#: templates/network/index.html:126 templates/network/index.html:176
 msgid "Names"
 msgstr "Nama"
 
@@ -9310,7 +9432,7 @@ msgstr "Satu <span class=\"font-mono\">NAME=value</span> per baris, dari daftar 
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
 #: templates/connections/index.html:17 templates/firewall/index.html:54
-#: templates/network/index.html:162 templates/processes/index.html:86
+#: templates/network/index.html:163 templates/processes/index.html:86
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
 msgid "Service"
@@ -9354,10 +9476,10 @@ msgstr "Baru kembali dengan sendirinya"
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
-#: templates/minidlna/index.html:29 templates/network/index.html:98
-#: templates/network/index.html:112 templates/network/index.html:149
-#: templates/network/index.html:182 templates/network/index.html:198
-#: templates/network/index.html:252 templates/network/index.html:279
+#: templates/minidlna/index.html:29 templates/network/index.html:99
+#: templates/network/index.html:113 templates/network/index.html:150
+#: templates/network/index.html:183 templates/network/index.html:199
+#: templates/network/index.html:253 templates/network/index.html:280
 #: templates/nfs/index.html:150 templates/nfs/index.html:182
 #: templates/nfs/index.html:239 templates/notifications/index.html:72
 #: templates/notifications/index.html:111
@@ -9422,8 +9544,8 @@ msgstr "Log"
 #: templates/kvm/index.html:136 templates/kvm/index.html:153
 #: templates/kvm/index.html:200 templates/luks/index.html:22
 #: templates/lvm/index.html:17 templates/mdadm/index.html:18
-#: templates/mergerfs/index.html:10 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
+#: templates/mergerfs/index.html:10 templates/network/index.html:38
+#: templates/network/index.html:122 templates/network/index.html:160
 #: templates/nfs/index.html:95 templates/nfs/index.html:105
 #: templates/nfs/index.html:118 templates/notifications/index.html:150
 #: templates/nut/index.html:54 templates/processes/index.html:38
@@ -9452,7 +9574,7 @@ msgstr "Muat semula"
 #: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
-#: templates/minidlna/index.html:49 templates/network/index.html:304
+#: templates/minidlna/index.html:49 templates/network/index.html:305
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
@@ -9497,7 +9619,7 @@ msgstr "Cermin"
 #: templates/clamav/index.html:66 templates/kvm/index.html:545
 #: templates/kvm/index.html:578 templates/kvm/index.html:589
 #: templates/kvm/index.html:596 templates/kvm/index.html:623
-#: templates/minidlna/index.html:41 templates/network/index.html:120
+#: templates/minidlna/index.html:41 templates/network/index.html:121
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
 #: templates/systems/index.html:55 templates/users/index.html:262
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
@@ -9528,8 +9650,8 @@ msgstr "Tambah"
 #: templates/microvm/index.html:82 templates/microvm/index.html:119
 #: templates/microvm/index.html:154 templates/microvm/index.html:182
 #: templates/microvm/index.html:210 templates/microvm/index.html:254
-#: templates/network/index.html:39 templates/network/index.html:57
-#: templates/network/index.html:210 templates/notifications/index.html:36
+#: templates/network/index.html:40 templates/network/index.html:58
+#: templates/network/index.html:211 templates/notifications/index.html:36
 #: templates/notifications/index.html:169 templates/nvmet/index.html:36
 #: templates/processes/index.html:77 templates/processes/index.html:120
 #: templates/proxy/index.html:48 templates/proxy/index.html:58
@@ -9633,8 +9755,8 @@ msgstr "Repositori lain"
 #: templates/aptmirror/index.html:47 templates/bcachefs/index.html:59
 #: templates/btrfs/index.html:53 templates/cloudsync/index.html:35
 #: templates/cloudsync/index.html:56 templates/microvm/index.html:82
-#: templates/microvm/index.html:254 templates/network/index.html:39
-#: templates/network/index.html:57 templates/notifications/index.html:36
+#: templates/microvm/index.html:254 templates/network/index.html:40
+#: templates/network/index.html:58 templates/notifications/index.html:36
 #: templates/notifications/index.html:166 templates/sysbackup/index.html:42
 msgid "Kind"
 msgstr "Jenis"
@@ -9804,9 +9926,9 @@ msgstr "Pemutakhiran yang dijadwalkan pada"
 #: templates/microvm/index.html:167 templates/microvm/index.html:196
 #: templates/microvm/index.html:219 templates/microvm/index.html:235
 #: templates/microvm/index.html:279 templates/microvm/index.html:296
-#: templates/microvm/index.html:320 templates/network/index.html:181
-#: templates/network/index.html:197 templates/network/index.html:251
-#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/microvm/index.html:320 templates/network/index.html:182
+#: templates/network/index.html:198 templates/network/index.html:252
+#: templates/network/index.html:279 templates/nfs/index.html:181
 #: templates/nfs/index.html:199 templates/nfs/index.html:238
 #: templates/notifications/index.html:178 templates/nvmet/index.html:58
 #: templates/nvmet/index.html:77 templates/powersched/index.html:81
@@ -9944,8 +10066,8 @@ msgid "Repository"
 msgstr "Repositori"
 
 #: templates/aptrepos/index.html:55 templates/aptrepos/index.html:83
-#: templates/aptrepos/index.html:116 templates/network/index.html:125
-#: templates/network/index.html:173 templates/nvmet/index.html:25
+#: templates/aptrepos/index.html:116 templates/network/index.html:126
+#: templates/network/index.html:174 templates/nvmet/index.html:25
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:23
@@ -10210,7 +10332,7 @@ msgstr "Selalu, bahkan kembali ke versi yang lebih tua (1001)"
 msgid "Another priority…"
 msgstr "Keutamaan lain…"
 
-#: templates/aptrepos/index.html:206 templates/network/index.html:178
+#: templates/aptrepos/index.html:206 templates/network/index.html:179
 msgid "Note (optional)"
 msgstr "Catatan dalam bahasa Indonesia"
 
@@ -10219,7 +10341,7 @@ msgid "Why this rule is here"
 msgstr "Mengapa aturan ini ada di sini"
 
 #: templates/aptrepos/index.html:223 templates/cpupower/index.html:39
-#: templates/disks/_power.html:7 templates/network/index.html:138
+#: templates/disks/_power.html:7 templates/network/index.html:139
 #: templates/writecache/index.html:61
 msgid "Now"
 msgstr "Sekarang"
@@ -10617,7 +10739,7 @@ msgstr "Domain kegagalan"
 
 #: templates/bcachefs/index.html:48 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/microvm/index.html:33
-#: templates/network/index.html:39 templates/services/index.html:47
+#: templates/network/index.html:40 templates/services/index.html:47
 msgid "State"
 msgstr "Keadaan"
 
@@ -10814,7 +10936,7 @@ msgstr "Hapus dan cipta"
 
 #: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
 #: templates/filesystems/index.html:224 templates/mergerfs/index.html:132
-#: templates/microvm/index.html:44 templates/network/index.html:57
+#: templates/microvm/index.html:44 templates/network/index.html:58
 #: templates/nfs/index.html:63 templates/nfs/index.html:223
 #: templates/remotemount/index.html:88
 msgid "Options"
@@ -10866,7 +10988,7 @@ msgstr "Perubahan dilakukan secara langsung; data yang ada dipindahkan untuk dic
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
 #: templates/kvm/index.html:443 templates/kvm/index.html:1115
-#: templates/network/index.html:66 templates/nvidia/index.html:35
+#: templates/network/index.html:67 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Guna"
 
@@ -11153,7 +11275,7 @@ msgid "Not encrypted, but tamper-proof (authenticated)"
 msgstr "Tidak terenkripsi, tapi tahan-ganggu (disahihkan)"
 
 #: templates/borgbackup/index.html:114 templates/borgbackup/index.html:173
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "None"
 msgstr "Tiada"
 
@@ -13024,7 +13146,7 @@ msgstr "Menghala ke"
 msgid "Leave empty to keep the one saved."
 msgstr "Jangan biarkan dia selamat."
 
-#: templates/ddns/index.html:43 templates/network/index.html:232
+#: templates/ddns/index.html:43 templates/network/index.html:233
 msgid "IPv4 address"
 msgstr "Alamat IPv4"
 
@@ -13036,7 +13158,7 @@ msgstr "Terangkanlah"
 msgid "Don't publish"
 msgstr "Jangan terbitkan"
 
-#: templates/ddns/index.html:45 templates/network/index.html:236
+#: templates/ddns/index.html:45 templates/network/index.html:237
 msgid "IPv6 address"
 msgstr "Alamat IPv6"
 
@@ -13566,7 +13688,7 @@ msgstr "Apa yang bisa pergi dari <span class=\"font-mono\" id=\"clean-mount\" tr
 msgid "Find duplicates"
 msgstr "Cari pendua"
 
-#: templates/filebrowser/index.html:214 templates/network/index.html:296
+#: templates/filebrowser/index.html:214 templates/network/index.html:297
 msgid "Look again"
 msgstr "Lihat lagi"
 
@@ -15639,7 +15761,7 @@ msgstr "Alamat pertama adalah gerbang; setiap Mesin Maya mendapat satu tetap dar
 msgid "Run DHCP and DNS for guests that ask"
 msgstr "Jalankan DHCP dan DNS untuk tamu yang meminta"
 
-#: templates/microvm/index.html:163 templates/network/index.html:50
+#: templates/microvm/index.html:163 templates/network/index.html:51
 msgid "Bridge"
 msgstr "Jambatan"
 
@@ -15796,310 +15918,310 @@ msgstr "Garis minidlna.conf ekstra"
 msgid "Rescan media"
 msgstr "Media pemindaian ulang"
 
-#: templates/network/index.html:25 templates/network/index.html:34
-#: templates/network/index.html:190
+#: templates/network/index.html:26 templates/network/index.html:35
+#: templates/network/index.html:191
 msgid "Interfaces"
 msgstr "Antara muka"
 
-#: templates/network/index.html:27
+#: templates/network/index.html:28
 msgid "Names and DNS"
 msgstr "Nama dan DNS"
 
-#: templates/network/index.html:28 templates/network/index.html:136
+#: templates/network/index.html:29 templates/network/index.html:137
 #: templates/restic/index.html:71 templates/services/index.html:66
 msgid "Time"
 msgstr "Masa"
 
-#: templates/network/index.html:29 templates/network/index.html:158
+#: templates/network/index.html:30 templates/network/index.html:159
 msgid "Where services listen"
 msgstr "Dimana layanan mendengarkan"
 
-#: templates/network/index.html:36
+#: templates/network/index.html:37
 msgid "Show virtual interfaces"
 msgstr "Tampilkan antarmuka maya"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "Addresses"
 msgstr "Alamat"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:207
+#: templates/network/index.html:40 templates/wireguard/index.html:207
 #: templates/wireguard/index.html:255
 msgid "MTU"
 msgstr "MTU"
 
-#: templates/network/index.html:42
+#: templates/network/index.html:43
 msgid "Set up by <span id=\"manager\"></span>."
 msgstr "Disiapkan oleh <span id=\"manager\"> </span>."
 
-#: templates/network/index.html:48
+#: templates/network/index.html:49
 msgid "Interface settings"
 msgstr "Pengaturan antarmuka gim"
 
-#: templates/network/index.html:51
+#: templates/network/index.html:52
 msgid "Bond"
 msgstr "Bond"
 
-#: templates/network/index.html:52
+#: templates/network/index.html:53
 msgid "VLAN"
 msgstr "VLAN"
 
-#: templates/network/index.html:53
+#: templates/network/index.html:54
 msgid "The netplan file these settings make"
 msgstr "File netplan yang dibuat oleh setting ini"
 
-#: templates/network/index.html:57 templates/network/index.html:225
+#: templates/network/index.html:58 templates/network/index.html:226
 msgid "IPv4"
 msgstr "IPv4"
 
-#: templates/network/index.html:57 templates/network/index.html:228
+#: templates/network/index.html:58 templates/network/index.html:229
 msgid "IPv6"
 msgstr "IPv6"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Put back the network settings from before ThothNAS took over"
 msgstr "lumpuhkan kembali pengaturan jaringan sebelum ThothNAS mengambil alih"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Hand the network back…"
 msgstr "Kembalikan rangkaian…"
 
-#: templates/network/index.html:65
+#: templates/network/index.html:66
 msgid "Discard changes"
 msgstr "Nyah-aktifkan perubahan"
 
-#: templates/network/index.html:89 templates/network/index.html:92
+#: templates/network/index.html:90 templates/network/index.html:93
 msgid "Host name"
 msgstr "Nama host dari perusahaan"
 
-#: templates/network/index.html:94
+#: templates/network/index.html:95
 msgid "Domain (optional)"
 msgstr "Domain (opsional)"
 
-#: templates/network/index.html:95 templates/network/index.html:110
+#: templates/network/index.html:96 templates/network/index.html:111
 msgid "home.arpa"
 msgstr "house.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:314
+#: templates/network/index.html:104 templates/wireguard/index.html:314
 msgid "DNS"
 msgstr "DNS"
 
-#: templates/network/index.html:106
+#: templates/network/index.html:107
 msgid "Servers"
 msgstr "Server"
 
-#: templates/network/index.html:107
+#: templates/network/index.html:108
 msgid "those from DHCP or the network settings"
 msgstr "vice untuk yang dari DHCP atau pengaturan jaringan"
 
-#: templates/network/index.html:108
+#: templates/network/index.html:109
 msgid "IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9"
 msgstr "Alamat IP yang dipisahkan oleh spasi, seperti 1.1.1.1.1.19.9."
 
-#: templates/network/index.html:109
+#: templates/network/index.html:110
 msgid "Search domains"
 msgstr "Domain pencarian"
 
-#: templates/network/index.html:118
+#: templates/network/index.html:119
 msgid "Hosts file"
 msgstr "Berkas hosts milik kapal"
 
-#: templates/network/index.html:122
+#: templates/network/index.html:123
 msgid "Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself."
 msgstr "Nama ini NAS tahu untuk mesin lain tanpa meminta DNS, misalnya printer atau server dengan alamat tetap. mereka hanya digunakan di NAS itu sendiri."
 
-#: templates/network/index.html:125
+#: templates/network/index.html:126
 msgid "Note"
 msgstr "Nota"
 
-#: templates/network/index.html:128
+#: templates/network/index.html:129
 msgid "Other entries in /etc/hosts (<span id=\"hosts-others-count\"></span>), left as they are"
 msgstr "Entri lain di /etc/hosts ( <span id=\"hosts-others-count\"> </span> ), ditinggalkan seperti mereka"
 
-#: templates/network/index.html:138
+#: templates/network/index.html:139
 msgid "Kept by"
 msgstr "Disimpan oleh"
 
-#: templates/network/index.html:139
+#: templates/network/index.html:140
 msgid "Time zone"
 msgstr "Zona waktu"
 
-#: templates/network/index.html:142
+#: templates/network/index.html:143
 msgid "Set the clock from time servers"
 msgstr "Operatorkan jam dari server waktu"
 
-#: templates/network/index.html:143
+#: templates/network/index.html:144
 msgid "Time servers"
 msgstr "Pelayan masa"
 
-#: templates/network/index.html:144
+#: templates/network/index.html:145
 msgid "the defaults, or those from DHCP"
 msgstr "Baku, atau yang dari DHCP"
 
-#: templates/network/index.html:145
+#: templates/network/index.html:146
 msgid "host names or addresses, separated by spaces. These are used first, with the defaults as a fallback."
 msgstr "Nama atau alamat host, yang dipisahkan oleh spasi, digunakan pertama, dengan nilai baku sebagai fallback."
 
-#: templates/network/index.html:146
+#: templates/network/index.html:147
 msgid "Let other machines on the network set their clocks from this NAS"
 msgstr "Biar mesin lain di jaringan mengatur jam mereka dari NAS ini"
 
-#: templates/network/index.html:147
+#: templates/network/index.html:148
 msgid "Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab."
 msgstr "Untuk menjawab beberapa jaringan, memilih antarmuka untuk server waktu di mana layanan mendengarkan tab."
 
-#: templates/network/index.html:150
+#: templates/network/index.html:151
 msgid "Install time sync"
 msgstr "Pasang sinkronisasi waktu"
 
-#: templates/network/index.html:160
+#: templates/network/index.html:161
 msgid "Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change."
 msgstr "Batasi layanan ke beberapa antarmuka, misalnya Samba ke jaringan rumah dan bukan terowongan VPN."
 
-#: templates/network/index.html:162
+#: templates/network/index.html:163
 msgid "Listens on"
 msgstr "Mendengar pada"
 
-#: templates/network/index.html:170
+#: templates/network/index.html:171
 msgid "Hosts entry"
 msgstr "Entri hosts palsu"
 
-#: templates/network/index.html:176
+#: templates/network/index.html:177
 msgid "printer printer.home.arpa"
 msgstr "printer printer.home.arpa"
 
-#: templates/network/index.html:177
+#: templates/network/index.html:178
 msgid "one or more names for this address, separated by spaces"
 msgstr "Nama untuk alamat ini, dipisahkan dengan spasi"
 
-#: templates/network/index.html:193
+#: templates/network/index.html:194
 msgid "All interfaces"
 msgstr "Semua antarmuka pengguna"
 
-#: templates/network/index.html:206 templates/wireguard/index.html:23
+#: templates/network/index.html:207 templates/wireguard/index.html:23
 msgid "Interface"
 msgstr "Antara muka"
 
-#: templates/network/index.html:212
+#: templates/network/index.html:213
 msgid "Bond mode"
 msgstr "Mod bond"
 
-#: templates/network/index.html:214
+#: templates/network/index.html:215
 msgid "VLAN ID"
 msgstr "ID VLAN"
 
-#: templates/network/index.html:216
+#: templates/network/index.html:217
 msgid "Runs on"
 msgstr "♪ Runs on ♪"
 
-#: templates/network/index.html:219
+#: templates/network/index.html:220
 msgid "Network cards in it"
 msgstr "Kartu jaringan di dalamnya"
 
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "Automatic (DHCP)"
 msgstr "Automatik (DHCP)"
 
-#: templates/network/index.html:227 templates/network/index.html:231
+#: templates/network/index.html:228 templates/network/index.html:232
 msgid "Fixed address"
 msgstr "Alamat tetap"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "Automatic (router advertisements)"
 msgstr "Automatik (iklan pengubah)"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "DHCPv6"
 msgstr "DHCPv6"
 
-#: templates/network/index.html:234
+#: templates/network/index.html:235
 msgid "IPv4 gateway (optional)"
 msgstr "Pintu gerbang IPv4 (opsional)"
 
-#: templates/network/index.html:237
+#: templates/network/index.html:238
 msgid "fd00::10/64"
 msgstr "fd00::10/64"
 
-#: templates/network/index.html:238
+#: templates/network/index.html:239
 msgid "IPv6 gateway (optional)"
 msgstr "Pintu gerbang IPv6 (opsional)"
 
-#: templates/network/index.html:243
+#: templates/network/index.html:244
 msgid "MTU (empty = 1500)"
 msgstr "LU (kosong = 1500)"
 
-#: templates/network/index.html:244
+#: templates/network/index.html:245
 msgid "1500, or 9000 for jumbo frames"
 msgstr "1500, atau 9000 untuk bingkai jumbo"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Needed only when the bridge connects to the network in more than one place"
 msgstr "Hanya dibutuhkan ketika jembatan terhubung ke jaringan di lebih dari satu tempat"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Spanning tree (STP)"
 msgstr "Pohon Spanning (STP)"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Lets another machine switch this NAS on over the network"
 msgstr "NAS ini di atas jaringan"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: templates/network/index.html:254 templates/network/index.html:281
+#: templates/network/index.html:255 templates/network/index.html:282
 msgid "Nothing changes until you apply."
 msgstr "Tak ada perubahan sampai kau melamar."
 
-#: templates/network/index.html:261
+#: templates/network/index.html:262
 msgid "Wi-Fi network"
 msgstr "Rangkaian Wi-Fi"
 
-#: templates/network/index.html:264
+#: templates/network/index.html:265
 msgid "Network name (SSID)"
 msgstr "Nama rangkaian (SSID)"
 
-#: templates/network/index.html:268
+#: templates/network/index.html:269
 msgid "WPA2 or WPA3 Personal"
 msgstr "WPA2 atau WPA3 Personal"
 
-#: templates/network/index.html:269
+#: templates/network/index.html:270
 msgid "WPA3 Personal only"
 msgstr "WPA3 Personal sahaja"
 
-#: templates/network/index.html:270
+#: templates/network/index.html:271
 msgid "Open (no password)"
 msgstr "Terbuka (tiada kata laluan)"
 
-#: templates/network/index.html:275
+#: templates/network/index.html:276
 msgid "A network that does not show its name has to be looked for by name"
 msgstr "Rangkaian yang tidak menunjukkan namanya perlu dicari dengan nama"
 
-#: templates/network/index.html:276
+#: templates/network/index.html:277
 msgid "Hidden network (it doesn't show its name)"
 msgstr "Rangkaian tersembunyi (ia tidak menunjukkan namanya)"
 
-#: templates/network/index.html:288
+#: templates/network/index.html:289
 msgid "Wi-Fi networks nearby"
 msgstr "Rangkaian Wi-Fi berdekatan"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Signal"
 msgstr "Isyarat"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Band"
 msgstr "Jalur"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:296
 msgid "Hidden network…"
 msgstr "Rangkaian tersembunyi…"
 
-#: templates/network/index.html:312
+#: templates/network/index.html:313
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
 msgstr "berkas netplan (/etc/netplan/10-thothnas.yaml )"
 
@@ -20292,10 +20414,6 @@ msgstr "Kunci publik server somechain's *"
 msgid "Tunnel address of this NAS *"
 msgstr "Alamat terowongan terowongan terowongan dari NAS ini *"
 
-#: templates/wireguard/index.html:185
-msgid "DNS servers"
-msgstr "Server DNS"
-
 #: templates/wireguard/index.html:186
 msgid "Leave empty to keep your usual ones"
 msgstr "Jangan biarkan kosong untuk menjaga yang biasa Anda"
@@ -20986,6 +21104,9 @@ msgstr "Kekalkan sekurang-kurangnya sebanyak ini daripada pool kosong (%%)"
 #: templates/zfs/index.html:401
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Apabila pool lebih penuh, petikan lama tugas ini dibuang dahulu (yang terbaharu sentiasa disimpan). 0 = mati."
+
+#~ msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
+#~ msgstr "NetworkManager mengelola jaringan di sini, seperti pada pemasangan desktop, dan ThothNAS mengaturnya dengan systemd -networkd"
 
 #~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
 #~ msgstr "Lebih cepat dan lebih dapat diandalkan untuk Macs; juga dihidupkan oleh saham Time Machine"

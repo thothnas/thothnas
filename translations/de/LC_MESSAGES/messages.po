@@ -156,29 +156,29 @@ msgstr "Zu viele falsche Codes. Warten Sie einige Minuten und melden Sie sich da
 msgid "That code isn't right. Use the code the app shows now, or a recovery code."
 msgstr "Dieser Code stimmt nicht. Verwenden Sie den Code, den die App gerade anzeigt, oder einen Wiederherstellungscode."
 
-#: db.py:1475 db.py:1509 db.py:1527 db.py:1547
+#: db.py:1479 db.py:1513 db.py:1531 db.py:1551
 msgid "Invalid table name"
 msgstr "Ungültiger Tabellenname"
 
-#: db.py:1500
+#: db.py:1504
 #, python-format
 msgid "no table named %(table)s"
 msgstr "keine Tabelle namens %(table)s"
 
-#: db.py:1502
+#: db.py:1506
 #, python-format
 msgid "no column named %(columns)s in %(table)s"
 msgstr "keine Spalte namens %(columns)s in %(table)s"
 
-#: db.py:1512 db.py:1530
+#: db.py:1516 db.py:1534
 msgid "No data provided"
 msgstr "Keine Daten angegeben"
 
-#: db.py:1560
+#: db.py:1564
 msgid "No SQL provided"
 msgstr "Kein SQL angegeben"
 
-#: db.py:1563
+#: db.py:1567
 msgid "Only SELECT queries allowed in raw query interface"
 msgstr "Hier sind nur SELECT-Abfragen erlaubt"
 
@@ -838,8 +838,8 @@ msgid "Network discovery"
 msgstr "Netzwerkerkennung"
 
 #: modules/avahi.py:51 modules/fail2ban.py:73 modules/firewall.py:97
-#: modules/iperf3.py:36 modules/network.py:444 modules/network.py:451
-#: modules/network.py:608 modules/network.py:612 modules/network.py:631
+#: modules/iperf3.py:36 modules/network.py:463 modules/network.py:470
+#: modules/network.py:639 modules/network.py:643 modules/network.py:662
 #: modules/notify.py:87 modules/proxy.py:99 modules/roles.py:115
 #: modules/roles.py:116 modules/roles.py:117 modules/roles.py:118
 #: modules/roles.py:119 modules/roles.py:120 modules/roles.py:121
@@ -850,7 +850,7 @@ msgstr "Netzwerkerkennung"
 #: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Network"
 msgstr "Netzwerk"
 
@@ -2174,19 +2174,19 @@ msgstr "diese Sicherung stammt von ThothNAS %(theirs)s, neuer als dieses (%(ours
 msgid "this system is already set up; confirm that the backup should replace it"
 msgstr "dieses System ist bereits eingerichtet; bestätigen Sie, dass die Sicherung es ersetzen soll"
 
-#: modules/confighistory.py:580
+#: modules/confighistory.py:685
 msgid "not a file in the history"
 msgstr "keine Datei im Verlauf"
 
-#: modules/confighistory.py:595
+#: modules/confighistory.py:700
 msgid "This file isn't in the history at that point."
 msgstr "Diese Datei ist zu diesem Zeitpunkt nicht im Verlauf."
 
-#: modules/confighistory.py:629 modules/confighistory.py:660
+#: modules/confighistory.py:734 modules/confighistory.py:765
 msgid "not a change in the history"
 msgstr "keine Änderung im Verlauf"
 
-#: modules/confighistory.py:704
+#: modules/confighistory.py:809
 msgid "The history needs git, which isn't installed"
 msgstr "Der Verlauf braucht git, das nicht installiert ist"
 
@@ -2200,7 +2200,7 @@ msgstr "NVMe über TCP"
 msgid "signing in"
 msgstr "meldet sich an"
 
-#: modules/connections.py:382 modules/network.py:1861
+#: modules/connections.py:382 modules/network.py:2113
 msgid "no such service"
 msgstr "diesen Dienst gibt es nicht"
 
@@ -2342,7 +2342,7 @@ msgstr "DynHost-Benutzername"
 
 #: modules/ddns.py:66 modules/ddns.py:73 templates/cloudsync/index.html:65
 #: templates/kvm/spice.html:61 templates/login.html:135
-#: templates/network/index.html:271 templates/nut/index.html:30
+#: templates/network/index.html:272 templates/nut/index.html:30
 #: templates/nut/index.html:35 templates/proxy/gate.html:51
 #: templates/remotemount/index.html:82 templates/rsync/index.html:192
 #: templates/samba/index.html:149 templates/settings/index.html:161
@@ -3360,15 +3360,15 @@ msgstr "geben Sie die Adressen ein, die sich verbinden dürfen"
 msgid "no such rule"
 msgstr "keine solche Regel"
 
-#: modules/firewall.py:677 modules/network.py:1710
+#: modules/firewall.py:677 modules/network.py:1960
 msgid "nothing to keep"
 msgstr "nichts zu behalten"
 
-#: modules/firewall.py:679 modules/network.py:1712
+#: modules/firewall.py:679 modules/network.py:1962
 msgid "the change is still being applied"
 msgstr "die Änderung wird noch angewendet"
 
-#: modules/firewall.py:689 modules/network.py:1722
+#: modules/firewall.py:689 modules/network.py:1972
 msgid "nothing to undo"
 msgstr "nichts rückgängig zu machen"
 
@@ -4922,334 +4922,456 @@ msgstr "dieser Ordner ist schon freigegeben"
 msgid "the DLNA server isn't running"
 msgstr "der DLNA-Server läuft nicht"
 
-#: modules/network.py:208
+#: modules/netlosses.py:103 modules/netlosses.py:134
+msgid "the whole interface: ThothNAS doesn't set up this kind"
+msgstr "die ganze Schnittstelle: ThothNAS richtet diese Art nicht ein"
+
+#: modules/netlosses.py:106
+#, python-format
+msgid "its connection type (%(method)s)"
+msgstr "ihre Verbindungsart (%(method)s)"
+
+#: modules/netlosses.py:109
+#, python-format
+msgid "commands run when it goes up or down (%(names)s)"
+msgstr "Befehle, die beim Aktivieren oder Deaktivieren laufen (%(names)s)"
+
+#: modules/netlosses.py:115 modules/netlosses.py:145 modules/netlosses.py:207
+#: modules/networkmanager.py:145
+msgid "a changed MAC address"
+msgstr "eine geänderte MAC-Adresse"
+
+#: modules/netlosses.py:116 modules/netlosses.py:146 modules/netlosses.py:153
+#, python-format
+msgid "the option %(name)s"
+msgstr "die Option %(name)s"
+
+#: modules/netlosses.py:130
+msgid "the whole file, which can't be read as YAML"
+msgstr "die ganze Datei, die sich nicht als YAML lesen lässt"
+
+#: modules/netlosses.py:141
+msgid "the whole interface: no network card is connected to it"
+msgstr "die ganze Schnittstelle: keine Netzwerkkarte ist mit ihr verbunden"
+
+#: modules/netlosses.py:151 modules/netlosses.py:196
+#, python-format
+msgid "static routes to %(networks)s"
+msgstr "statische Routen zu %(networks)s"
+
+#: modules/netlosses.py:165
+msgid "nothing, but this file sets it up too and may win over ThothNAS's settings; move it away first"
+msgstr "nichts, aber diese Datei richtet sie ebenfalls ein und kann Vorrang vor den Einstellungen von ThothNAS haben; verschieben Sie sie zuerst an einen anderen Ort"
+
+#: modules/netlosses.py:193
+#, python-format
+msgid "another gateway (%(gateway)s)"
+msgstr "ein weiteres Gateway (%(gateway)s)"
+
+#: modules/netlosses.py:199
+msgid "routing rules (ip rule), if the network settings made them"
+msgstr "Routing-Regeln (ip rule), falls sie aus den Netzwerkeinstellungen stammen"
+
+#: modules/netlosses.py:209
+msgid "VLAN filtering on the bridge"
+msgstr "VLAN-Filterung auf der Bridge"
+
+#: modules/netlosses.py:212
+msgid "its address from DHCP: it has fixed addresses too, and only those are kept"
+msgstr "ihre Adresse über DHCP: Sie hat auch feste Adressen, und nur diese bleiben erhalten"
+
+#: modules/netlosses.py:252
+#, python-format
+msgid "its name, which the old settings gave it: after a restart it would be called something else, such as %(name)s"
+msgstr "ihr Name, den ihr die alten Einstellungen gegeben haben: Nach einem Neustart würde sie anders heißen, zum Beispiel %(name)s"
+
+#: modules/netlosses.py:269
+#, python-format
+msgid "the Wi-Fi network it's on now, %(ssid)s: ThothNAS can't set up its kind of login, or didn't find its password"
+msgstr "das WLAN, mit dem sie jetzt verbunden ist, %(ssid)s: ThothNAS kann diese Art der Anmeldung nicht einrichten oder hat das Passwort nicht gefunden"
+
+#: modules/network.py:220
 #, python-format
 msgid "the host (%(container)s)"
 msgstr "der Host (%(container)s)"
 
-#: modules/network.py:365
+#: modules/network.py:377
 msgid "address: an IPv4 or IPv6 address, such as 192.168.1.20"
 msgstr "Adresse: eine IPv4- oder IPv6-Adresse, etwa 192.168.1.20"
 
-#: modules/network.py:370
+#: modules/network.py:382
 msgid "names: one or more host names, separated by spaces"
 msgstr "Namen: ein oder mehrere Hostnamen, durch Leerzeichen getrennt"
 
-#: modules/network.py:373
+#: modules/network.py:385
 #, python-format
 msgid "%(n)s isn't a host name: use letters, numbers, dashes and dots, such as printer or printer.home.arpa"
 msgstr "%(n)s ist kein Hostname: Verwenden Sie Buchstaben, Ziffern, Bindestriche und Punkte, etwa printer oder printer.home.arpa"
 
-#: modules/network.py:376
+#: modules/network.py:388
 msgid "note: up to 200 characters"
 msgstr "Notiz: bis zu 200 Zeichen"
 
-#: modules/network.py:381
+#: modules/network.py:393
 #, python-format
 msgid "%(name)s is already in another entry"
 msgstr "%(name)s steht bereits in einem anderen Eintrag"
 
-#: modules/network.py:440
+#: modules/network.py:459
 #, python-format
 msgid "%(other)s is installed and keeps the time here; remove it first to use chrony"
 msgstr "%(other)s ist installiert und stellt hier die Uhr; entfernen Sie es zuerst, um chrony zu verwenden"
 
-#: modules/network.py:444
+#: modules/network.py:463
 msgid "Time sync (chrony)"
 msgstr "Zeitabgleich (chrony)"
 
-#: modules/network.py:445
+#: modules/network.py:464
 msgid "Keep the clock right from time servers you choose, and let other machines on the network set their clocks from this NAS."
 msgstr "Die Uhr mit Zeitservern Ihrer Wahl richtig halten und andere Rechner im Netz ihre Uhr nach diesem NAS stellen lassen."
 
-#: modules/network.py:450
+#: modules/network.py:469
 msgid "Replaces systemd-timesyncd, if it's installed."
 msgstr "Ersetzt systemd-timesyncd, falls es installiert ist."
 
-#: modules/network.py:452
+#: modules/network.py:471
 msgid "the clock, which belongs to the host"
 msgstr "die Uhr, die dem Host gehört"
 
-#: modules/network.py:594
-msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
-msgstr "NetworkManager verwaltet hier das Netzwerk, wie bei einer Desktop-Installation, während ThothNAS es mit systemd-networkd einrichtet"
+#: modules/network.py:616
+msgid "NetworkManager sets up the network here, and the Network page changes its settings directly"
+msgstr "NetworkManager richtet das Netzwerk hier ein, und die Seite Netzwerk ändert seine Einstellungen direkt"
 
-#: modules/network.py:608
+#: modules/network.py:639
 msgid "Network settings"
 msgstr "Netzwerkeinstellungen"
 
-#: modules/network.py:609
+#: modules/network.py:640
 msgid "Set up network interfaces, bridges for virtual machines, bonds and VLANs on the Network page."
 msgstr "Netzwerkschnittstellen, Bridges für virtuelle Maschinen, Bonds und VLANs auf der Seite Netzwerk einrichten."
 
-#: modules/network.py:613
+#: modules/network.py:644
 msgid "control of the network, which belongs to the host"
 msgstr "die Steuerung des Netzwerks, die dem Host gehört"
 
-#: modules/network.py:631 templates/network/index.html:26
+#: modules/network.py:662 templates/network/index.html:27
 msgid "Wi-Fi"
 msgstr "WLAN"
 
-#: modules/network.py:632
+#: modules/network.py:663
 msgid "Connect this NAS to a Wi-Fi network on the Network page."
 msgstr "Verbinden Sie dieses NAS auf der Seite Netzwerk mit einem WLAN-Netzwerk."
 
-#: modules/network.py:635
+#: modules/network.py:666
 msgid "Network › Wi-Fi"
 msgstr "Netzwerk › WLAN"
 
-#: modules/network.py:636
+#: modules/network.py:667
 msgid "the Wi-Fi card, which belongs to the host"
 msgstr "die WLAN-Karte, die zum Host gehört"
 
-#: modules/network.py:673
+#: modules/network.py:704
 msgid "the network name is 1 to 32 characters long"
 msgstr "der Netzwerkname ist 1 bis 32 Zeichen lang"
 
-#: modules/network.py:675
+#: modules/network.py:706
 msgid "the network name can't hold control characters"
 msgstr "der Netzwerkname darf keine Steuerzeichen enthalten"
 
-#: modules/network.py:677
+#: modules/network.py:708
 msgid "unknown kind of Wi-Fi security"
 msgstr "unbekannte Art der WLAN-Sicherheit"
 
-#: modules/network.py:686
+#: modules/network.py:720
 msgid "the Wi-Fi password is 8 to 63 letters, numbers and symbols (no accented letters)"
 msgstr "das WLAN-Passwort besteht aus 8 bis 63 Buchstaben, Ziffern und Symbolen (keine Umlaute oder Akzente)"
 
-#: modules/network.py:770
+#: modules/network.py:804
 msgid "install Wi-Fi on the Features page first"
 msgstr "installieren Sie zuerst WLAN auf der Seite Funktionen"
 
-#: modules/network.py:777 modules/network.py:779
+#: modules/network.py:811 modules/network.py:813
 msgid "scanning failed"
 msgstr "die Suche ist fehlgeschlagen"
 
-#: modules/network.py:945
+#: modules/network.py:979
 #, python-format
 msgid "ThothNAS is running in %(container)s, whose network belongs to the host"
 msgstr "ThothNAS läuft in %(container)s, dessen Netzwerk dem Host gehört"
 
-#: modules/network.py:947
+#: modules/network.py:981
 msgid "install Network settings on the Features page first"
 msgstr "installieren Sie zuerst die Netzwerkeinstellungen auf der Seite Funktionen"
 
-#: modules/network.py:1031
+#: modules/network.py:1100
 #, python-format
 msgid "%(a)s is not an address with a prefix, such as %(example)s"
 msgstr "%(a)s ist keine Adresse mit Präfix, etwa %(example)s"
 
-#: modules/network.py:1033
+#: modules/network.py:1102
 #, python-format
 msgid "%(a)s is not an IPv%(version)s address with a prefix"
 msgstr "%(a)s ist keine IPv%(version)s-Adresse mit Präfix"
 
-#: modules/network.py:1052
+#: modules/network.py:1121
 msgid "MTU and VLAN ID are numbers"
 msgstr "MTU und VLAN-ID sind Zahlen"
 
-#: modules/network.py:1054
+#: modules/network.py:1123
 msgid "unknown kind of interface or address setting"
 msgstr "unbekannte Art von Schnittstelle oder Adresseinstellung"
 
-#: modules/network.py:1056
+#: modules/network.py:1125
 msgid "name: up to 15 letters, numbers, dots, dashes and underscores, starting with a letter"
 msgstr "Name: bis zu 15 Buchstaben, Ziffern, Punkte, Bindestriche und Unterstriche, beginnend mit einem Buchstaben"
 
-#: modules/network.py:1059
+#: modules/network.py:1128
 #, python-format
 msgid "%(name)s isn't a network card in this machine"
 msgstr "%(name)s ist keine Netzwerkkarte in diesem Rechner"
 
-#: modules/network.py:1061
+#: modules/network.py:1130
 #, python-format
 msgid "%(name)s is a Wi-Fi card"
 msgstr "%(name)s ist eine WLAN-Karte"
 
-#: modules/network.py:1063 modules/network.py:1759 modules/network.py:1783
+#: modules/network.py:1132 modules/network.py:2005 modules/network.py:2029
 #, python-format
 msgid "%(name)s isn't a Wi-Fi card in this machine"
 msgstr "%(name)s ist keine WLAN-Karte in diesem Rechner"
 
-#: modules/network.py:1065
+#: modules/network.py:1134
 #, python-format
 msgid "%(name)s is the name of a network card"
 msgstr "%(name)s ist der Name einer Netzwerkkarte"
 
-#: modules/network.py:1067
+#: modules/network.py:1136
 msgid "a VLAN needs an ID from 1 to 4094 and the interface it runs on"
 msgstr "ein VLAN braucht eine ID von 1 bis 4094 und die Schnittstelle, auf der es läuft"
 
-#: modules/network.py:1069
+#: modules/network.py:1138
 msgid "unknown bond mode"
 msgstr "unbekannter Bond-Modus"
 
-#: modules/network.py:1071
+#: modules/network.py:1140
 msgid "a bond needs at least one network card"
 msgstr "ein Bond braucht mindestens eine Netzwerkkarte"
 
-#: modules/network.py:1075
+#: modules/network.py:1144
 msgid "MTU: 576 to 9216"
 msgstr "MTU: 576 bis 9216"
 
-#: modules/network.py:1079
+#: modules/network.py:1148
 msgid "a fixed IPv4 setting needs an address, such as 192.168.1.10/24"
 msgstr "eine feste IPv4-Einstellung braucht eine Adresse, etwa 192.168.1.10/24"
 
-#: modules/network.py:1081
+#: modules/network.py:1150
 msgid "a fixed IPv6 setting needs an address, such as fd00::10/64"
 msgstr "eine feste IPv6-Einstellung braucht eine Adresse, etwa fd00::10/64"
 
-#: modules/network.py:1090
+#: modules/network.py:1159
 #, python-format
 msgid "the IPv%(version)s gateway is not an IPv%(version)s address"
 msgstr "das IPv%(version)s-Gateway ist keine IPv%(version)s-Adresse"
 
-#: modules/network.py:1093
+#: modules/network.py:1162
 #, python-format
 msgid "%(name)s is already set up"
 msgstr "%(name)s ist bereits eingerichtet"
 
-#: modules/network.py:1104
+#: modules/network.py:1173
 #, python-format
 msgid "%(name)s includes %(m)s, which isn't set up"
 msgstr "%(name)s enthält %(m)s, das nicht eingerichtet ist"
 
-#: modules/network.py:1106
+#: modules/network.py:1175
 #, python-format
 msgid "%(m)s is in both %(parent)s and %(name)s"
 msgstr "%(m)s ist sowohl in %(parent)s als auch in %(name)s"
 
-#: modules/network.py:1108
+#: modules/network.py:1177
 #, python-format
 msgid "a bond is made of network cards; %(m)s isn't one"
 msgstr "ein Bond besteht aus Netzwerkkarten; %(m)s ist keine"
 
-#: modules/network.py:1110
+#: modules/network.py:1179
 #, python-format
 msgid "a bridge can't contain the bridge %(m)s"
 msgstr "eine Bridge kann die Bridge %(m)s nicht enthalten"
 
-#: modules/network.py:1112
+#: modules/network.py:1181
 #, python-format
 msgid "%(m)s is a Wi-Fi card, which can't be in a bridge or bond"
 msgstr "%(m)s ist eine WLAN-Karte und kann nicht Teil einer Bridge oder eines Bonds sein"
 
-#: modules/network.py:1115
+#: modules/network.py:1184
 #, python-format
 msgid "the VLAN %(name)s runs on %(vlan_link)s, which isn't set up"
 msgstr "das VLAN %(name)s läuft auf %(vlan_link)s, das nicht eingerichtet ist"
 
-#: modules/network.py:1117
+#: modules/network.py:1186
 #, python-format
 msgid "the VLAN %(name)s can't run on the Wi-Fi card %(vlan_link)s"
 msgstr "das VLAN %(name)s kann nicht auf der WLAN-Karte %(vlan_link)s laufen"
 
-#: modules/network.py:1122
+#: modules/network.py:1191
 msgid "no interface would get an address, so nothing could reach this NAS"
 msgstr "keine Schnittstelle bekäme eine Adresse, sodass nichts dieses NAS erreichen könnte"
 
-#: modules/network.py:1125
+#: modules/network.py:1194
 #, python-format
 msgid "only one interface can have the %(family)s gateway"
 msgstr "nur eine Schnittstelle kann das %(family)s-Gateway haben"
 
-#: modules/network.py:1129
+#: modules/network.py:1198
 #, python-format
 msgid "%(names)s isn't in this machine any more"
 msgstr "%(names)s ist nicht mehr in diesem Rechner"
 
-#: modules/network.py:1131
+#: modules/network.py:1200
 msgid "install Wi-Fi on the Features page first, to connect to Wi-Fi networks"
 msgstr "installieren Sie zuerst WLAN auf der Seite Funktionen, um sich mit WLAN-Netzwerken zu verbinden"
 
-#: modules/network.py:1498
+#: modules/network.py:1297
+msgid "The file can't be read as YAML."
+msgstr "Die Datei lässt sich nicht als YAML lesen."
+
+#: modules/network.py:1724
 msgid "host name: up to 63 letters, numbers and dashes, not starting or ending with a dash"
 msgstr "Hostname: bis zu 63 Buchstaben, Ziffern und Bindestriche, ohne Bindestrich am Anfang oder Ende"
 
-#: modules/network.py:1500
+#: modules/network.py:1726
 msgid "domain: names of letters, numbers and dashes separated by dots, such as home.arpa"
 msgstr "Domain: Namen aus Buchstaben, Ziffern und Bindestrichen, durch Punkte getrennt, etwa home.arpa"
 
-#: modules/network.py:1524 modules/network.py:1534
+#: modules/network.py:1750 modules/network.py:1760
 msgid "entry not found"
 msgstr "Eintrag nicht gefunden"
 
-#: modules/network.py:1544
+#: modules/network.py:1770
 #, python-format
 msgid "DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet"
 msgstr "DNS-Server werden hier von %(manager)s gesetzt, nicht von systemd-resolved, daher kann ThothNAS sie noch nicht ändern"
 
-#: modules/network.py:1550
+#: modules/network.py:1776
 #, python-format
 msgid "%(address)s is not an IP address"
 msgstr "%(address)s ist keine IP-Adresse"
 
-#: modules/network.py:1552
+#: modules/network.py:1778
 msgid "up to 8 servers, and search domains such as home.arpa"
 msgstr "bis zu 8 Server und Suchdomains wie home.arpa"
 
-#: modules/network.py:1566
+#: modules/network.py:1792
 #, python-format
 msgid "unknown time zone %(tz)s"
 msgstr "unbekannte Zeitzone %(tz)s"
 
-#: modules/network.py:1573
+#: modules/network.py:1799
 msgid "time servers: up to 8 host names or addresses"
 msgstr "Zeitserver: bis zu 8 Hostnamen oder Adressen"
 
-#: modules/network.py:1575
+#: modules/network.py:1801
 msgid "install time sync (chrony) first"
 msgstr "installieren Sie zuerst die Zeitsynchronisierung (chrony)"
 
-#: modules/network.py:1596 modules/network.py:1700 modules/network.py:1733
+#: modules/network.py:1822 modules/network.py:1950 modules/network.py:1983
 msgid "a change is waiting to be kept or undone first"
 msgstr "eine Änderung wartet noch darauf, behalten oder rückgängig gemacht zu werden"
 
-#: modules/network.py:1638 modules/network.py:1663
+#: modules/network.py:1872 modules/network.py:1897
 msgid "no such interface"
 msgstr "diese Schnittstelle gibt es nicht"
 
-#: modules/network.py:1667
+#: modules/network.py:1901
 #, python-format
 msgid "%(name)s is used by %(users)s; change that first"
 msgstr "%(name)s wird von %(users)s verwendet; ändern Sie das zuerst"
 
-#: modules/network.py:1698
+#: modules/network.py:1927
+msgid "nothing was changed"
+msgstr "es wurde nichts geändert"
+
+#: modules/network.py:1935
+#, python-format
+msgid "Switching over would lose: %(losses)s"
+msgstr "Beim Umstellen ginge verloren: %(losses)s"
+
+#: modules/network.py:1938
+#, python-format
+msgid "%(file)s was changed outside ThothNAS, and applying would replace it"
+msgstr "%(file)s wurde außerhalb von ThothNAS geändert und würde beim Übernehmen ersetzt"
+
+#: modules/network.py:1948
 msgid "ThothNAS doesn't manage the network"
 msgstr "ThothNAS verwaltet das Netzwerk nicht"
 
-#: modules/network.py:1762
+#: modules/network.py:2008
 msgid "set up the interfaces first"
 msgstr "richten Sie zuerst die Schnittstellen ein"
 
-#: modules/network.py:1765
+#: modules/network.py:2011
 #, python-format
 msgid "%(name)s is set up as another kind of interface"
 msgstr "%(name)s ist als eine andere Art von Schnittstelle eingerichtet"
 
-#: modules/network.py:1796
+#: modules/network.py:2042
 msgid "the country is a two-letter code, such as DE or US"
 msgstr "das Land ist ein Code aus zwei Buchstaben, etwa DE oder US"
 
-#: modules/network.py:1812 modules/network.py:1836
+#: modules/network.py:2058 modules/network.py:2088
 msgid "no such Wi-Fi network"
 msgstr "kein solches WLAN-Netzwerk"
 
-#: modules/network.py:1819
+#: modules/network.py:2067
+msgid "a password that starts or ends with a space can't be set here"
+msgstr "ein Passwort, das mit einem Leerzeichen beginnt oder endet, kann hier nicht gesetzt werden"
+
+#: modules/network.py:2071
 #, python-format
 msgid "%(ssid)s is already saved"
 msgstr "%(ssid)s ist bereits gespeichert"
 
-#: modules/network.py:1863
+#: modules/network.py:2115
 #, python-format
 msgid "%(name)s isn't installed"
 msgstr "%(name)s ist nicht installiert"
 
-#: modules/network.py:1866
+#: modules/network.py:2118
 msgid "interfaces is a list of names"
 msgstr "Schnittstellen sind eine Liste von Namen"
+
+#: modules/networkmanager.py:139
+msgid "static routes"
+msgstr "statische Routen"
+
+#: modules/networkmanager.py:141
+msgid "routing rules"
+msgstr "Routing-Regeln"
+
+#: modules/networkmanager.py:143 templates/wireguard/index.html:185
+msgid "DNS servers"
+msgstr "DNS-Server"
+
+#: modules/networkmanager.py:147
+msgid "sharing its connection with others"
+msgstr "die Freigabe ihrer Verbindung für andere"
+
+#: modules/networkmanager.py:149
+msgid "a fixed address next to DHCP"
+msgstr "eine feste Adresse neben DHCP"
+
+#: modules/networkmanager.py:151
+msgid "a login to the network (802.1X)"
+msgstr "eine Anmeldung am Netzwerk (802.1X)"
+
+#: modules/networkmanager.py:153
+msgid "VLAN filtering"
+msgstr "VLAN-Filterung"
+
+#: modules/networkmanager.py:415
+msgid "and the new Wi-Fi password"
+msgstr "und das neue WLAN-Passwort"
 
 #: modules/nfs.py:34
 #, python-format
@@ -5663,8 +5785,8 @@ msgid "The NAS's public address changed, or a name couldn't be updated"
 msgstr "Die öffentliche Adresse des NAS hat sich geändert, oder ein Name konnte nicht aktualisiert werden"
 
 #: modules/notify.py:89 modules/notify.py:91 modules/notify.py:94
-#: modules/notify.py:95 templates/network/index.html:266
-#: templates/network/index.html:292
+#: modules/notify.py:95 templates/network/index.html:267
+#: templates/network/index.html:293
 msgid "Security"
 msgstr "Sicherheit"
 
@@ -7835,7 +7957,7 @@ msgid "254 · fastest, most power"
 msgstr "254 · am schnellsten, höchster Verbrauch"
 
 #: modules/spindown.py:41 modules/spindown.py:43
-#: templates/network/index.html:231 templates/notifications/index.html:48
+#: templates/network/index.html:232 templates/notifications/index.html:48
 #: templates/powersched/index.html:24
 msgid "Off"
 msgstr "Aus"
@@ -8594,7 +8716,6 @@ msgid "a device passed through from this machine (%(kind)s)"
 msgstr "ein von diesem Rechner durchgereichtes Gerät (%(kind)s)"
 
 #: modules/vmmigrate.py:112
-#
 msgid "a network card passed through from this machine"
 msgstr "eine von diesem Rechner durchgereichte Netzwerkkarte"
 
@@ -8604,7 +8725,6 @@ msgid "the shared folder %(folder)s"
 msgstr "der freigegebene Ordner %(folder)s"
 
 #: modules/vmmigrate.py:122
-#
 msgid "this machine's own TPM"
 msgstr "das eigene TPM dieses Rechners"
 
@@ -8650,7 +8770,6 @@ msgid "snapshot %(name)s is kept in separate files; delete it first"
 msgstr "Snapshot %(name)s liegt in eigenen Dateien; löschen Sie ihn zuerst"
 
 #: modules/vmmigrate.py:266
-#
 msgid "choose the system to move it to"
 msgstr "wählen Sie das System aus, auf das sie verschoben werden soll"
 
@@ -8665,12 +8784,10 @@ msgid "say first that these may stay behind: %(items)s"
 msgstr "bestätigen Sie zuerst, dass dies zurückbleiben darf: %(items)s"
 
 #: modules/vmmigrate.py:325
-#
 msgid "shut the VM down first"
 msgstr "fahren Sie die VM zuerst herunter"
 
 #: modules/vmmigrate.py:575
-#
 msgid "that isn't a VM this ThothNAS version can take"
 msgstr "das ist keine VM, die diese ThothNAS-Version übernehmen kann"
 
@@ -8680,7 +8797,6 @@ msgid "there is a VM named %(name)s there already"
 msgstr "dort gibt es bereits eine VM namens %(name)s"
 
 #: modules/vmmigrate.py:587
-#
 msgid "this VM is there already, under another name"
 msgstr "diese VM ist bereits dort, unter einem anderen Namen"
 
@@ -8715,12 +8831,10 @@ msgid "choose what to connect %(name)s to"
 msgstr "wählen Sie aus, womit %(name)s verbunden werden soll"
 
 #: modules/vmmigrate.py:623
-#
 msgid "that system has no storage pool that is a folder; add one there first"
 msgstr "jenes System hat keinen Speicher-Pool, der ein Ordner ist; fügen Sie dort zuerst einen hinzu"
 
 #: modules/vmmigrate.py:625
-#
 msgid "choose a storage pool"
 msgstr "wählen Sie einen Speicher-Pool aus"
 
@@ -8738,7 +8852,6 @@ msgid "The VM has more processors than that system."
 msgstr "Die VM hat mehr Prozessoren als jenes System."
 
 #: modules/vmmigrate.py:882
-#
 msgid "that piece is too big"
 msgstr "dieses Teilstück ist zu groß"
 
@@ -8747,17 +8860,14 @@ msgid "this move was given up; start it again"
 msgstr "dieses Verschieben wurde aufgegeben; starten Sie es erneut"
 
 #: modules/vmmigrate.py:889
-#
 msgid "there's no such file in this move"
 msgstr "diese Datei gehört nicht zu diesem Verschieben"
 
 #: modules/vmmigrate.py:893
-#
 msgid "that piece is outside the file"
 msgstr "dieses Teilstück liegt außerhalb der Datei"
 
 #: modules/vmmigrate.py:1072
-#
 msgid "not everything has arrived yet"
 msgstr "es ist noch nicht alles angekommen"
 
@@ -9267,7 +9377,7 @@ msgid "Other programs on this NAS can use the same two files; they are replaced 
 msgstr "Andere Programme auf diesem NAS können dieselben zwei Dateien verwenden; sie werden bei jeder Erneuerung an Ort und Stelle ersetzt."
 
 #: templates/acme/index.html:42 templates/ddns/index.html:16
-#: templates/network/index.html:125 templates/network/index.html:175
+#: templates/network/index.html:126 templates/network/index.html:176
 msgid "Names"
 msgstr "Namen"
 
@@ -9329,7 +9439,7 @@ msgstr "Eine Zeile <span class=\"font-mono\">NAME=Wert</span> je Einstellung, au
 
 #: templates/acme/index.html:64 templates/connections/index.html:9
 #: templates/connections/index.html:17 templates/firewall/index.html:54
-#: templates/network/index.html:162 templates/processes/index.html:86
+#: templates/network/index.html:163 templates/processes/index.html:86
 #: templates/services/index.html:47 templates/services/index.html:57
 #: templates/writecache/index.html:109
 msgid "Service"
@@ -9373,10 +9483,10 @@ msgstr "Selbst erneuern"
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
-#: templates/minidlna/index.html:29 templates/network/index.html:98
-#: templates/network/index.html:112 templates/network/index.html:149
-#: templates/network/index.html:182 templates/network/index.html:198
-#: templates/network/index.html:252 templates/network/index.html:279
+#: templates/minidlna/index.html:29 templates/network/index.html:99
+#: templates/network/index.html:113 templates/network/index.html:150
+#: templates/network/index.html:183 templates/network/index.html:199
+#: templates/network/index.html:253 templates/network/index.html:280
 #: templates/nfs/index.html:150 templates/nfs/index.html:182
 #: templates/nfs/index.html:239 templates/notifications/index.html:72
 #: templates/notifications/index.html:111
@@ -9441,8 +9551,8 @@ msgstr "Protokoll"
 #: templates/kvm/index.html:136 templates/kvm/index.html:153
 #: templates/kvm/index.html:200 templates/luks/index.html:22
 #: templates/lvm/index.html:17 templates/mdadm/index.html:18
-#: templates/mergerfs/index.html:10 templates/network/index.html:37
-#: templates/network/index.html:121 templates/network/index.html:159
+#: templates/mergerfs/index.html:10 templates/network/index.html:38
+#: templates/network/index.html:122 templates/network/index.html:160
 #: templates/nfs/index.html:95 templates/nfs/index.html:105
 #: templates/nfs/index.html:118 templates/notifications/index.html:150
 #: templates/nut/index.html:54 templates/processes/index.html:38
@@ -9471,7 +9581,7 @@ msgstr "Aktualisieren"
 #: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
-#: templates/minidlna/index.html:49 templates/network/index.html:304
+#: templates/minidlna/index.html:49 templates/network/index.html:305
 #: templates/nut/index.html:66 templates/nvmet/index.html:94
 #: templates/powersched/index.html:90 templates/remotemount/index.html:109
 #: templates/restic/index.html:296 templates/rsnapshot/index.html:93
@@ -9516,7 +9626,7 @@ msgstr "Spiegel"
 #: templates/clamav/index.html:66 templates/kvm/index.html:545
 #: templates/kvm/index.html:578 templates/kvm/index.html:589
 #: templates/kvm/index.html:596 templates/kvm/index.html:623
-#: templates/minidlna/index.html:41 templates/network/index.html:120
+#: templates/minidlna/index.html:41 templates/network/index.html:121
 #: templates/nvmet/index.html:44 templates/proxy/index.html:46
 #: templates/systems/index.html:55 templates/users/index.html:262
 #: templates/writecache/index.html:94 templates/writecache/index.html:105
@@ -9547,8 +9657,8 @@ msgstr "Hinzufügen"
 #: templates/microvm/index.html:82 templates/microvm/index.html:119
 #: templates/microvm/index.html:154 templates/microvm/index.html:182
 #: templates/microvm/index.html:210 templates/microvm/index.html:254
-#: templates/network/index.html:39 templates/network/index.html:57
-#: templates/network/index.html:210 templates/notifications/index.html:36
+#: templates/network/index.html:40 templates/network/index.html:58
+#: templates/network/index.html:211 templates/notifications/index.html:36
 #: templates/notifications/index.html:169 templates/nvmet/index.html:36
 #: templates/processes/index.html:77 templates/processes/index.html:120
 #: templates/proxy/index.html:48 templates/proxy/index.html:58
@@ -9652,8 +9762,8 @@ msgstr "Ein anderes Repository"
 #: templates/aptmirror/index.html:47 templates/bcachefs/index.html:59
 #: templates/btrfs/index.html:53 templates/cloudsync/index.html:35
 #: templates/cloudsync/index.html:56 templates/microvm/index.html:82
-#: templates/microvm/index.html:254 templates/network/index.html:39
-#: templates/network/index.html:57 templates/notifications/index.html:36
+#: templates/microvm/index.html:254 templates/network/index.html:40
+#: templates/network/index.html:58 templates/notifications/index.html:36
 #: templates/notifications/index.html:166 templates/sysbackup/index.html:42
 msgid "Kind"
 msgstr "Art"
@@ -9823,9 +9933,9 @@ msgstr "Geplante Aktualisierungen an"
 #: templates/microvm/index.html:167 templates/microvm/index.html:196
 #: templates/microvm/index.html:219 templates/microvm/index.html:235
 #: templates/microvm/index.html:279 templates/microvm/index.html:296
-#: templates/microvm/index.html:320 templates/network/index.html:181
-#: templates/network/index.html:197 templates/network/index.html:251
-#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/microvm/index.html:320 templates/network/index.html:182
+#: templates/network/index.html:198 templates/network/index.html:252
+#: templates/network/index.html:279 templates/nfs/index.html:181
 #: templates/nfs/index.html:199 templates/nfs/index.html:238
 #: templates/notifications/index.html:178 templates/nvmet/index.html:58
 #: templates/nvmet/index.html:77 templates/powersched/index.html:81
@@ -9963,8 +10073,8 @@ msgid "Repository"
 msgstr "Paketquelle"
 
 #: templates/aptrepos/index.html:55 templates/aptrepos/index.html:83
-#: templates/aptrepos/index.html:116 templates/network/index.html:125
-#: templates/network/index.html:173 templates/nvmet/index.html:25
+#: templates/aptrepos/index.html:116 templates/network/index.html:126
+#: templates/network/index.html:174 templates/nvmet/index.html:25
 #: templates/nvmet/index.html:70 templates/s3/index.html:24
 #: templates/systems/index.html:21 templates/systems/index.html:41
 #: templates/systems/index.html:68 templates/wireguard/index.html:23
@@ -10229,7 +10339,7 @@ msgstr "Immer, auch zurück zu einer älteren Version (1001)"
 msgid "Another priority…"
 msgstr "Andere Priorität…"
 
-#: templates/aptrepos/index.html:206 templates/network/index.html:178
+#: templates/aptrepos/index.html:206 templates/network/index.html:179
 msgid "Note (optional)"
 msgstr "Notiz (optional)"
 
@@ -10238,7 +10348,7 @@ msgid "Why this rule is here"
 msgstr "Warum es diese Regel gibt"
 
 #: templates/aptrepos/index.html:223 templates/cpupower/index.html:39
-#: templates/disks/_power.html:7 templates/network/index.html:138
+#: templates/disks/_power.html:7 templates/network/index.html:139
 #: templates/writecache/index.html:61
 msgid "Now"
 msgstr "Jetzt"
@@ -10637,7 +10747,7 @@ msgstr "Ausfallbereich"
 
 #: templates/bcachefs/index.html:48 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/microvm/index.html:33
-#: templates/network/index.html:39 templates/services/index.html:47
+#: templates/network/index.html:40 templates/services/index.html:47
 msgid "State"
 msgstr "Zustand"
 
@@ -10834,7 +10944,7 @@ msgstr "Löschen und erstellen"
 
 #: templates/bcachefs/index.html:191 templates/filesystems/index.html:178
 #: templates/filesystems/index.html:224 templates/mergerfs/index.html:132
-#: templates/microvm/index.html:44 templates/network/index.html:57
+#: templates/microvm/index.html:44 templates/network/index.html:58
 #: templates/nfs/index.html:63 templates/nfs/index.html:223
 #: templates/remotemount/index.html:88
 msgid "Options"
@@ -10886,7 +10996,7 @@ msgstr "Änderungen gelten sofort; vorhandene Daten werden im Hintergrund passen
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
 #: templates/kvm/index.html:443 templates/kvm/index.html:1115
-#: templates/network/index.html:66 templates/nvidia/index.html:35
+#: templates/network/index.html:67 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Anwenden"
 
@@ -11173,7 +11283,7 @@ msgid "Not encrypted, but tamper-proof (authenticated)"
 msgstr "Nicht verschlüsselt, aber fälschungssicher (authenticated)"
 
 #: templates/borgbackup/index.html:114 templates/borgbackup/index.html:173
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "None"
 msgstr "Keine"
 
@@ -13044,7 +13154,7 @@ msgstr "Zeigt auf"
 msgid "Leave empty to keep the one saved."
 msgstr "Leer lassen, um den gespeicherten zu behalten."
 
-#: templates/ddns/index.html:43 templates/network/index.html:232
+#: templates/ddns/index.html:43 templates/network/index.html:233
 msgid "IPv4 address"
 msgstr "IPv4-Adresse"
 
@@ -13056,7 +13166,7 @@ msgstr "Veröffentlichen"
 msgid "Don't publish"
 msgstr "Nicht veröffentlichen"
 
-#: templates/ddns/index.html:45 templates/network/index.html:236
+#: templates/ddns/index.html:45 templates/network/index.html:237
 msgid "IPv6 address"
 msgstr "IPv6-Adresse"
 
@@ -13584,7 +13694,7 @@ msgstr "Was von <span class=\"font-mono\" id=\"clean-mount\" translate=\"no\"></
 msgid "Find duplicates"
 msgstr "Duplikate finden"
 
-#: templates/filebrowser/index.html:214 templates/network/index.html:296
+#: templates/filebrowser/index.html:214 templates/network/index.html:297
 msgid "Look again"
 msgstr "Erneut nachsehen"
 
@@ -14925,7 +15035,6 @@ msgid "Power off if running"
 msgstr "Ausschalten, falls sie läuft"
 
 #: templates/kvm/index.html:678 templates/kvm/index.html:709
-#
 msgid "Move to another ThothNAS"
 msgstr "Auf ein anderes ThothNAS verschieben"
 
@@ -14934,7 +15043,6 @@ msgid "Copies the VM, shut down, to one of your other systems. The one here stay
 msgstr "Kopiert die VM heruntergefahren auf eines Ihrer anderen Systeme. Die VM hier bleibt, bis Sie sie löschen."
 
 #: templates/kvm/index.html:681
-#
 msgid "Move…"
 msgstr "Verschieben…"
 
@@ -14963,7 +15071,6 @@ msgid "Save XML"
 msgstr "XML speichern"
 
 #: templates/kvm/index.html:715
-#
 msgid "Move to system"
 msgstr "Auf System verschieben"
 
@@ -15659,7 +15766,7 @@ msgstr "Die erste Adresse ist das Gateway; jede VM bekommt eine feste der übrig
 msgid "Run DHCP and DNS for guests that ask"
 msgstr "DHCP und DNS für Gäste bereitstellen, die danach fragen"
 
-#: templates/microvm/index.html:163 templates/network/index.html:50
+#: templates/microvm/index.html:163 templates/network/index.html:51
 msgid "Bridge"
 msgstr "Bridge"
 
@@ -15816,310 +15923,310 @@ msgstr "Zusätzliche Zeilen für minidlna.conf"
 msgid "Rescan media"
 msgstr "Medien neu einlesen"
 
-#: templates/network/index.html:25 templates/network/index.html:34
-#: templates/network/index.html:190
+#: templates/network/index.html:26 templates/network/index.html:35
+#: templates/network/index.html:191
 msgid "Interfaces"
 msgstr "Schnittstellen"
 
-#: templates/network/index.html:27
+#: templates/network/index.html:28
 msgid "Names and DNS"
 msgstr "Namen und DNS"
 
-#: templates/network/index.html:28 templates/network/index.html:136
+#: templates/network/index.html:29 templates/network/index.html:137
 #: templates/restic/index.html:71 templates/services/index.html:66
 msgid "Time"
 msgstr "Zeit"
 
-#: templates/network/index.html:29 templates/network/index.html:158
+#: templates/network/index.html:30 templates/network/index.html:159
 msgid "Where services listen"
 msgstr "Wo Dienste lauschen"
 
-#: templates/network/index.html:36
+#: templates/network/index.html:37
 msgid "Show virtual interfaces"
 msgstr "Virtuelle Schnittstellen zeigen"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "Addresses"
 msgstr "Adressen"
 
-#: templates/network/index.html:39
+#: templates/network/index.html:40
 msgid "MAC"
 msgstr "MAC"
 
-#: templates/network/index.html:39 templates/wireguard/index.html:207
+#: templates/network/index.html:40 templates/wireguard/index.html:207
 #: templates/wireguard/index.html:255
 msgid "MTU"
 msgstr "MTU"
 
-#: templates/network/index.html:42
+#: templates/network/index.html:43
 msgid "Set up by <span id=\"manager\"></span>."
 msgstr "Eingerichtet von <span id=\"manager\"></span>."
 
-#: templates/network/index.html:48
+#: templates/network/index.html:49
 msgid "Interface settings"
 msgstr "Einstellungen der Schnittstelle"
 
-#: templates/network/index.html:51
+#: templates/network/index.html:52
 msgid "Bond"
 msgstr "Bond"
 
-#: templates/network/index.html:52
+#: templates/network/index.html:53
 msgid "VLAN"
 msgstr "VLAN"
 
-#: templates/network/index.html:53
+#: templates/network/index.html:54
 msgid "The netplan file these settings make"
 msgstr "Die netplan-Datei, die diese Einstellungen erzeugen"
 
-#: templates/network/index.html:57 templates/network/index.html:225
+#: templates/network/index.html:58 templates/network/index.html:226
 msgid "IPv4"
 msgstr "IPv4"
 
-#: templates/network/index.html:57 templates/network/index.html:228
+#: templates/network/index.html:58 templates/network/index.html:229
 msgid "IPv6"
 msgstr "IPv6"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Put back the network settings from before ThothNAS took over"
 msgstr "Die Netzwerkeinstellungen von vor der Übernahme durch ThothNAS zurücklegen"
 
-#: templates/network/index.html:64
+#: templates/network/index.html:65
 msgid "Hand the network back…"
 msgstr "Netzwerk zurückgeben…"
 
-#: templates/network/index.html:65
+#: templates/network/index.html:66
 msgid "Discard changes"
 msgstr "Änderungen verwerfen"
 
-#: templates/network/index.html:89 templates/network/index.html:92
+#: templates/network/index.html:90 templates/network/index.html:93
 msgid "Host name"
 msgstr "Hostname"
 
-#: templates/network/index.html:94
+#: templates/network/index.html:95
 msgid "Domain (optional)"
 msgstr "Domain (optional)"
 
-#: templates/network/index.html:95 templates/network/index.html:110
+#: templates/network/index.html:96 templates/network/index.html:111
 msgid "home.arpa"
 msgstr "home.arpa"
 
-#: templates/network/index.html:103 templates/wireguard/index.html:314
+#: templates/network/index.html:104 templates/wireguard/index.html:314
 msgid "DNS"
 msgstr "DNS"
 
-#: templates/network/index.html:106
+#: templates/network/index.html:107
 msgid "Servers"
 msgstr "Server"
 
-#: templates/network/index.html:107
+#: templates/network/index.html:108
 msgid "those from DHCP or the network settings"
 msgstr "die aus DHCP oder den Netzwerkeinstellungen"
 
-#: templates/network/index.html:108
+#: templates/network/index.html:109
 msgid "IP addresses separated by spaces, such as 1.1.1.1 9.9.9.9"
 msgstr "IP-Adressen, durch Leerzeichen getrennt, etwa 1.1.1.1 9.9.9.9"
 
-#: templates/network/index.html:109
+#: templates/network/index.html:110
 msgid "Search domains"
 msgstr "Suchdomains"
 
-#: templates/network/index.html:118
+#: templates/network/index.html:119
 msgid "Hosts file"
 msgstr "Hosts-Datei"
 
-#: templates/network/index.html:122
+#: templates/network/index.html:123
 msgid "Names this NAS knows for other machines without asking DNS, for example a printer or a server with a fixed address. They're only used on the NAS itself."
 msgstr "Namen, die dieses NAS für andere Rechner kennt, ohne DNS zu fragen, zum Beispiel einen Drucker oder einen Server mit fester Adresse. Sie gelten nur auf dem NAS selbst."
 
-#: templates/network/index.html:125
+#: templates/network/index.html:126
 msgid "Note"
 msgstr "Notiz"
 
-#: templates/network/index.html:128
+#: templates/network/index.html:129
 msgid "Other entries in /etc/hosts (<span id=\"hosts-others-count\"></span>), left as they are"
 msgstr "Andere Einträge in /etc/hosts (<span id=\"hosts-others-count\"></span>), bleiben, wie sie sind"
 
-#: templates/network/index.html:138
+#: templates/network/index.html:139
 msgid "Kept by"
 msgstr "Gestellt von"
 
-#: templates/network/index.html:139
+#: templates/network/index.html:140
 msgid "Time zone"
 msgstr "Zeitzone"
 
-#: templates/network/index.html:142
+#: templates/network/index.html:143
 msgid "Set the clock from time servers"
 msgstr "Die Uhr nach Zeitservern stellen"
 
-#: templates/network/index.html:143
+#: templates/network/index.html:144
 msgid "Time servers"
 msgstr "Zeitserver"
 
-#: templates/network/index.html:144
+#: templates/network/index.html:145
 msgid "the defaults, or those from DHCP"
 msgstr "die vorgegebenen oder die aus DHCP"
 
-#: templates/network/index.html:145
+#: templates/network/index.html:146
 msgid "host names or addresses, separated by spaces. These are used first, with the defaults as a fallback."
 msgstr "Hostnamen oder Adressen, durch Leerzeichen getrennt. Diese werden zuerst verwendet, die vorgegebenen als Rückfall."
 
-#: templates/network/index.html:146
+#: templates/network/index.html:147
 msgid "Let other machines on the network set their clocks from this NAS"
 msgstr "Andere Rechner im Netzwerk ihre Uhr nach diesem NAS stellen lassen"
 
-#: templates/network/index.html:147
+#: templates/network/index.html:148
 msgid "Point them at this NAS's address as their time server. To answer only some networks, pick interfaces for the time server on the Where services listen tab."
 msgstr "Tragen Sie bei ihnen die Adresse dieses NAS als Zeitserver ein. Um nur einigen Netzen zu antworten, wählen Sie auf dem Reiter „Wo Dienste lauschen“ Schnittstellen für den Zeitserver."
 
-#: templates/network/index.html:150
+#: templates/network/index.html:151
 msgid "Install time sync"
 msgstr "Zeitsynchronisierung installieren"
 
-#: templates/network/index.html:160
+#: templates/network/index.html:161
 msgid "Limit a service to some interfaces, for example Samba to the home network and not the VPN tunnel. Services follow their interfaces' addresses as they change."
 msgstr "Beschränken Sie einen Dienst auf einige Schnittstellen, zum Beispiel Samba auf das Heimnetz und nicht auf den VPN-Tunnel. Dienste folgen den Adressen ihrer Schnittstellen, wenn diese sich ändern."
 
-#: templates/network/index.html:162
+#: templates/network/index.html:163
 msgid "Listens on"
 msgstr "Lauscht auf"
 
-#: templates/network/index.html:170
+#: templates/network/index.html:171
 msgid "Hosts entry"
 msgstr "Hosts-Eintrag"
 
-#: templates/network/index.html:176
+#: templates/network/index.html:177
 msgid "printer printer.home.arpa"
 msgstr "printer printer.home.arpa"
 
-#: templates/network/index.html:177
+#: templates/network/index.html:178
 msgid "one or more names for this address, separated by spaces"
 msgstr "ein oder mehrere Namen für diese Adresse, durch Leerzeichen getrennt"
 
-#: templates/network/index.html:193
+#: templates/network/index.html:194
 msgid "All interfaces"
 msgstr "Alle Schnittstellen"
 
-#: templates/network/index.html:206 templates/wireguard/index.html:23
+#: templates/network/index.html:207 templates/wireguard/index.html:23
 msgid "Interface"
 msgstr "Schnittstelle"
 
-#: templates/network/index.html:212
+#: templates/network/index.html:213
 msgid "Bond mode"
 msgstr "Bond-Modus"
 
-#: templates/network/index.html:214
+#: templates/network/index.html:215
 msgid "VLAN ID"
 msgstr "VLAN-ID"
 
-#: templates/network/index.html:216
+#: templates/network/index.html:217
 msgid "Runs on"
 msgstr "Läuft auf"
 
-#: templates/network/index.html:219
+#: templates/network/index.html:220
 msgid "Network cards in it"
 msgstr "Enthaltene Netzwerkkarten"
 
-#: templates/network/index.html:227
+#: templates/network/index.html:228
 msgid "Automatic (DHCP)"
 msgstr "Automatisch (DHCP)"
 
-#: templates/network/index.html:227 templates/network/index.html:231
+#: templates/network/index.html:228 templates/network/index.html:232
 msgid "Fixed address"
 msgstr "Feste Adresse"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "Automatic (router advertisements)"
 msgstr "Automatisch (Router-Advertisements)"
 
-#: templates/network/index.html:230
+#: templates/network/index.html:231
 msgid "DHCPv6"
 msgstr "DHCPv6"
 
-#: templates/network/index.html:234
+#: templates/network/index.html:235
 msgid "IPv4 gateway (optional)"
 msgstr "IPv4-Gateway (optional)"
 
-#: templates/network/index.html:237
+#: templates/network/index.html:238
 msgid "fd00::10/64"
 msgstr "fd00::10/64"
 
-#: templates/network/index.html:238
+#: templates/network/index.html:239
 msgid "IPv6 gateway (optional)"
 msgstr "IPv6-Gateway (optional)"
 
-#: templates/network/index.html:243
+#: templates/network/index.html:244
 msgid "MTU (empty = 1500)"
 msgstr "MTU (leer = 1500)"
 
-#: templates/network/index.html:244
+#: templates/network/index.html:245
 msgid "1500, or 9000 for jumbo frames"
 msgstr "1500, oder 9000 für Jumbo-Frames"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Needed only when the bridge connects to the network in more than one place"
 msgstr "Nur nötig, wenn die Bridge an mehr als einer Stelle mit dem Netzwerk verbunden ist"
 
-#: templates/network/index.html:247
+#: templates/network/index.html:248
 msgid "Spanning tree (STP)"
 msgstr "Spanning Tree (STP)"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Lets another machine switch this NAS on over the network"
 msgstr "Lässt einen anderen Rechner dieses NAS über das Netzwerk einschalten"
 
-#: templates/network/index.html:248
+#: templates/network/index.html:249
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: templates/network/index.html:254 templates/network/index.html:281
+#: templates/network/index.html:255 templates/network/index.html:282
 msgid "Nothing changes until you apply."
 msgstr "Nichts ändert sich, bevor Sie übernehmen."
 
-#: templates/network/index.html:261
+#: templates/network/index.html:262
 msgid "Wi-Fi network"
 msgstr "WLAN-Netzwerk"
 
-#: templates/network/index.html:264
+#: templates/network/index.html:265
 msgid "Network name (SSID)"
 msgstr "Netzwerkname (SSID)"
 
-#: templates/network/index.html:268
+#: templates/network/index.html:269
 msgid "WPA2 or WPA3 Personal"
 msgstr "WPA2 oder WPA3 Personal"
 
-#: templates/network/index.html:269
+#: templates/network/index.html:270
 msgid "WPA3 Personal only"
 msgstr "Nur WPA3 Personal"
 
-#: templates/network/index.html:270
+#: templates/network/index.html:271
 msgid "Open (no password)"
 msgstr "Offen (kein Passwort)"
 
-#: templates/network/index.html:275
+#: templates/network/index.html:276
 msgid "A network that does not show its name has to be looked for by name"
 msgstr "Ein Netzwerk, das seinen Namen nicht zeigt, muss über seinen Namen gesucht werden"
 
-#: templates/network/index.html:276
+#: templates/network/index.html:277
 msgid "Hidden network (it doesn't show its name)"
 msgstr "Verstecktes Netzwerk (es zeigt seinen Namen nicht)"
 
-#: templates/network/index.html:288
+#: templates/network/index.html:289
 msgid "Wi-Fi networks nearby"
 msgstr "WLAN-Netzwerke in der Nähe"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Signal"
 msgstr "Signal"
 
-#: templates/network/index.html:292
+#: templates/network/index.html:293
 msgid "Band"
 msgstr "Band"
 
-#: templates/network/index.html:295
+#: templates/network/index.html:296
 msgid "Hidden network…"
 msgstr "Verstecktes Netzwerk…"
 
-#: templates/network/index.html:312
+#: templates/network/index.html:313
 msgid "netplan file (/etc/netplan/10-thothnas.yaml)"
 msgstr "netplan-Datei (/etc/netplan/10-thothnas.yaml)"
 
@@ -20312,10 +20419,6 @@ msgstr "Öffentlicher Schlüssel des Servers *"
 msgid "Tunnel address of this NAS *"
 msgstr "Tunneladresse dieses NAS *"
 
-#: templates/wireguard/index.html:185
-msgid "DNS servers"
-msgstr "DNS-Server"
-
 #: templates/wireguard/index.html:186
 msgid "Leave empty to keep your usual ones"
 msgstr "Leer lassen, um Ihre üblichen zu behalten"
@@ -21006,6 +21109,9 @@ msgstr "Mindestens so viel vom Pool frei halten (%%)"
 #: templates/zfs/index.html:401
 msgid "When the pool is fuller, this job's older snapshots go first (the newest is always kept). 0 = off."
 msgstr "Ist der Pool voller, werden ältere Snapshots dieses Auftrags zuerst gelöscht (der neueste bleibt immer). 0 = aus."
+
+#~ msgid "NetworkManager manages the network here, as on a desktop install, and ThothNAS sets it up with systemd-networkd instead"
+#~ msgstr "NetworkManager verwaltet hier das Netzwerk, wie bei einer Desktop-Installation, während ThothNAS es mit systemd-networkd einrichtet"
 
 #~ msgid "Faster and more reliable for Macs; also turned on by Time Machine shares"
 #~ msgstr "Schneller und zuverlässiger für Macs; wird auch von Time-Machine-Freigaben eingeschaltet"
