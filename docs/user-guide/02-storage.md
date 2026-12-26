@@ -430,6 +430,28 @@ snapshot, or it and every older or newer one.
 - **Replication** sends a dataset's snapshots to another pool here or on another
   NAS over SSH, only what changed after the first run. It can send encrypted
   data as it is, so the other NAS stores it without being able to read it.
+  It can also **fetch** a dataset from another NAS, which suits a backup server:
+  only the backup server has a key to the other machine, so someone who breaks
+  into that machine can't log in to the backups.
+
+  1. On the backup server, choose *Show key* on the Jobs tab, and add the key on
+     the other NAS (its *Network › SSH* page, or `~/.ssh/authorized_keys`).
+  2. Add a replication job and choose *Fetch from another machine (SSH)*. The
+     destination must not exist yet; the first run makes it.
+
+  The copy is **read-only**, and nothing in it is rolled back or deleted because
+  of a change on the other NAS, even if snapshots or datasets are deleted there.
+  Old snapshots stay until *Keep on this NAS* says how many to keep. Don't make
+  the copy writable or take snapshots of it yourself: any change to it makes the
+  next run fail. If you delete snapshots by hand, keep the newest one, as the
+  next run starts from it. The other machine's mount points and its own NFS and
+  Samba share settings aren't taken over.
+
+  To fetch without logging in as root, let a snapshot job on the other NAS make
+  the snapshots, tick *Send the snapshot job's snapshots* with the same prefix,
+  and allow the user there to send: `zfs allow backupuser send tank/data`. With
+  *With the datasets inside it* or without a snapshot job, the user needs more
+  rights.
 - **ARC** shows ZFS's read cache in memory and how often it finds what's asked
   for. **Settings** can cap it, if virtual machines need fixed memory, and
   sends ZFS's own warnings (a failed disk, a scrub with errors) to

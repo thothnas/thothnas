@@ -83,10 +83,10 @@
       <div class="card-header"><span class="card-title">{{ _("Replication") }}</span>
         <button class="needs-manage btn btn-sm btn-primary" onclick="editJob('zfs-replicate', null)"><i class="fa fa-plus"></i> {{ _("Add") }}</button></div>
       <div class="table-wrap"><table>
-        <thead><tr><th>{{ _("Sends") }}</th><th>{{ _("To") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
+        <thead><tr><th>{{ _("From") }}</th><th>{{ _("To") }}</th><th>{{ _("Schedule") }}</th><th>{{ _("Notify") }}</th><th></th></tr></thead>
         <tbody id="job-zfs-replicate-rows"></tbody></table></div>
     </section>
-    <p class="text-muted text-sm">{% trans %}Replication copies a dataset's snapshots to another pool, here or on another machine, sending only what changed since the last run. For another machine, add this NAS's key to that machine's <span class="font-mono">~/.ssh/authorized_keys</span> (the user needs to be allowed to run <span class="font-mono">zfs receive</span>):{% endtrans %} <button class="needs-manage btn btn-sm btn-secondary" onclick="showKey()"><i class="fa fa-key"></i> {{ _("Show key") }}</button></p>
+    <p class="text-muted text-sm">{% trans %}Replication copies a dataset's snapshots to another pool, here or on another machine, or fetches them from another machine, copying only what changed since the last run. For another machine, add this NAS's key to that machine's <span class="font-mono">~/.ssh/authorized_keys</span> (the user needs to be allowed to run <span class="font-mono">zfs receive</span>, or <span class="font-mono">zfs send</span> when fetching):{% endtrans %} <button class="needs-manage btn btn-sm btn-secondary" onclick="showKey()"><i class="fa fa-key"></i> {{ _("Show key") }}</button></p>
   </div>
 
   <div class="tab-panel" id="tab-arc">
@@ -367,27 +367,32 @@
     <div class="modal-header"><span class="modal-title" id="job-title">{{ _("Job") }}</span>
       <button class="modal-close" onclick="closeModal('job-modal')">&times;</button></div>
     <div class="modal-body">
-      <div data-kinds="zfs-snapshot zfs-replicate" class="form-group"><label class="form-label">{{ _("Dataset") }}</label><select class="form-control font-mono" id="j-dataset"></select></div>
-      <div data-kinds="zfs-scrub" class="form-group"><label class="form-label">{{ _("Pool") }}</label><select class="form-control" id="j-pool"></select></div>
       <div data-kinds="zfs-replicate">
-        <div class="grid-2">
-          <div class="form-group"><label class="form-label">{{ _("Send to") }}</label>
-            <select class="form-control" id="j-mode" onchange="modeToggle()"><option value="local">{{ _("A pool on this NAS") }}</option><option value="remote">{{ _("Another machine (SSH)") }}</option></select></div>
-          <div class="form-group"><label class="form-label">{{ _("Destination dataset") }}</label><input class="form-control font-mono" id="j-dest" placeholder="backup/data" translate="no"></div>
-        </div>
+        <div class="form-group"><label class="form-label">{{ _("What to do") }}</label>
+          <select class="form-control" id="j-mode" onchange="modeToggle()"><option value="local">{{ _("Send to a pool on this NAS") }}</option><option value="remote">{{ _("Send to another machine (SSH)") }}</option><option value="pull">{{ _("Fetch from another machine (SSH)") }}</option></select>
+          <div class="text-muted text-sm mt-1" id="j-pull-hint">{% trans %}The copy here is read-only, and nothing on this NAS is rolled back or deleted because of a change on the other machine. The destination must not exist before the first run.{% endtrans %}</div></div>
         <div class="grid-3" id="j-remote">
           <div class="form-group"><label class="form-label">{{ _("Host") }}</label><input class="form-control font-mono" id="j-host"></div>
           <div class="form-group"><label class="form-label">{{ _("User") }}</label><input class="form-control font-mono" id="j-ssh_user" value="root"></div>
           <div class="form-group"><label class="form-label">{{ _("Port") }}</label><input class="form-control" id="j-ssh_port" type="number" value="22"></div>
         </div>
+      </div>
+      <div data-kinds="zfs-snapshot zfs-replicate">
+        <div class="form-group" id="j-dataset-here"><label class="form-label">{{ _("Dataset") }}</label><select class="form-control font-mono" id="j-dataset"></select></div>
+        <div class="form-group" id="j-dataset-there"><label class="form-label">{{ _("Dataset on the other machine") }}</label><input class="form-control font-mono" id="j-src" placeholder="tank/data" translate="no"></div>
+      </div>
+      <div data-kinds="zfs-scrub" class="form-group"><label class="form-label">{{ _("Pool") }}</label><select class="form-control" id="j-pool"></select></div>
+      <div data-kinds="zfs-replicate">
+        <div class="form-group"><label class="form-label">{{ _("Destination dataset") }}</label><input class="form-control font-mono" id="j-dest" placeholder="backup/data" translate="no"></div>
         <div class="checks mb-3">
           <label><input type="checkbox" id="j-raw"> {% trans %}Send encrypted data as is (the destination can't read it without the key){% endtrans %}</label>
           <label><input type="checkbox" id="j-nosnapshot"> {% trans %}Send the snapshot job's snapshots (same prefix) instead of making new ones{% endtrans %}</label>
-          <label><input type="checkbox" id="j-bookmarks"> {{ _("Keep a bookmark, so old snapshots here can go") }}</label></div>
+          <label><input type="checkbox" id="j-bookmarks"> {{ _("Keep a bookmark, so old snapshots of the source can go") }}</label></div>
       </div>
       <div data-kinds="zfs-snapshot zfs-replicate" class="grid-3">
         <div class="form-group"><label class="form-label">{{ _("Name prefix") }}</label><input class="form-control font-mono" id="j-prefix"></div>
-        <div class="form-group"><label class="form-label">{{ _("Keep") }}</label><input class="form-control" id="j-retention" type="number" min="0"></div>
+        <div class="form-group"><label class="form-label"><span id="j-keep">{{ _("Keep") }}</span><span id="j-keep-there">{{ _("Keep there (0 = all)") }}</span></label><input class="form-control" id="j-retention" type="number" min="0"></div>
+        <div class="form-group" id="j-keep-here"><label class="form-label">{{ _("Keep on this NAS (0 = all)") }}</label><input class="form-control" id="j-dest_retention" type="number" min="0" max="1000"></div>
         <div class="form-group" data-kinds="zfs-snapshot"><label class="form-label">&nbsp;</label>
           <select class="form-control" id="j-retention_unit"><option value="count">{{ _("snapshots") }}</option><option>{{ _("days") }}</option><option>{{ _("weeks") }}</option><option>{{ _("months") }}</option><option>{{ _("years") }}</option></select></div>
       </div>
@@ -902,8 +907,9 @@ async function loadJobs() {
         <td><div class="row-actions"><button class="needs-operate btn btn-sm btn-secondary r"><i class="fa fa-play"></i> ${esc(_('Run now'))}</button>
           <button class="needs-manage btn btn-sm btn-secondary e"><i class="fa fa-pencil"></i> ${esc(_('Edit'))}</button>
           <button class="needs-manage btn btn-sm btn-danger d"><i class="fa fa-trash"></i> ${esc(_('Delete'))}</button></div></td></tr>`);
+      const from = j.mode === 'pull' ? `${j.ssh_user}@${j.host}:${j.dataset}` : j.dataset;
       tr.querySelector('.w').textContent = kind === 'zfs-scrub' ? (j.pool === '*' ? _('every online pool') : j.pool)
-        : (j.recursive ? _('{name} (and inside)', { name: j.dataset }) : j.dataset);
+        : (j.recursive ? _('{name} (and inside)', { name: from }) : from);
       tr.querySelector('.c').textContent = j.comment || '';
       const to = tr.querySelector('.to');
       if (to) to.textContent = j.mode === 'remote' ? `${j.ssh_user}@${j.host}:${j.dest}` : j.dest;
@@ -917,9 +923,15 @@ async function loadJobs() {
     });
   }
 }
-const JOB_FIELDS = ['dataset', 'pool', 'mode', 'dest', 'host', 'ssh_user', 'ssh_port', 'prefix', 'retention', 'retention_unit', 'min_free', 'cron', 'email', 'comment'];
+const JOB_FIELDS = ['dataset', 'pool', 'mode', 'dest', 'host', 'ssh_user', 'ssh_port', 'prefix', 'retention', 'dest_retention', 'retention_unit', 'min_free', 'cron', 'email', 'comment'];
 const JOB_CHECKS = ['recursive', 'raw', 'nosnapshot', 'bookmarks', 'enabled'];
-function modeToggle() { document.getElementById('j-remote').classList.toggle('hidden', document.getElementById('j-mode').value !== 'remote'); }
+const jobPulls = () => jobKind === 'zfs-replicate' && document.getElementById('j-mode').value === 'pull';
+function modeToggle() {
+  const pull = jobPulls(), show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+  show('j-remote', document.getElementById('j-mode').value !== 'local');
+  ['j-pull-hint', 'j-dataset-there', 'j-keep-there', 'j-keep-here'].forEach(id => show(id, pull));
+  ['j-dataset-here', 'j-keep'].forEach(id => show(id, !pull));
+}
 function editJob(kind, j) {
   jobKind = kind; jobEditing = j;
   document.getElementById('job-title').textContent = ({
@@ -929,11 +941,13 @@ function editJob(kind, j) {
   document.querySelectorAll('#job-modal [data-kinds]').forEach(x => x.classList.toggle('hidden', !x.dataset.kinds.split(' ').includes(kind)));
   document.getElementById('j-dataset').innerHTML = datasets.map(d => `<option translate="no">${esc(d.name)}</option>`).join('');
   document.getElementById('j-pool').innerHTML = `<option value="*">${esc(_('Every online pool'))}</option>` + pools.map(p => `<option translate="no">${esc(p.name)}</option>`).join('');
-  const v = j || { prefix: kind === 'zfs-replicate' ? 'replicate' : 'auto', retention: kind === 'zfs-replicate' ? 0 : 7, retention_unit: 'count', min_free: 0,
+  const v = j || { prefix: kind === 'zfs-replicate' ? 'replicate' : 'auto', retention: kind === 'zfs-replicate' ? 0 : 7, dest_retention: 0, retention_unit: 'count', min_free: 0,
     mode: 'local', ssh_user: 'root', ssh_port: 22, pool: '*', cron: kind === 'zfs-scrub' ? '0 3 1 * *' : kind === 'zfs-replicate' ? '30 2 * * *' : '0 * * * *',
     email: kind === 'zfs-snapshot' ? 'never' : 'onerror', comment: '', enabled: 1 };
   JOB_FIELDS.forEach(k => { const e = document.getElementById(`j-${k}`); e.value = v[k] ?? ''; });
-  if (j && j.dataset) document.getElementById('j-dataset').value = j.dataset;
+  const pull = !!j && j.mode === 'pull';
+  document.getElementById('j-src').value = pull ? j.dataset : '';
+  if (j && j.dataset && !pull) document.getElementById('j-dataset').value = j.dataset;
   JOB_CHECKS.forEach(k => document.getElementById(`j-${k}`).checked = !!v[k]);
   modeToggle();
   openModal('job-modal');
@@ -942,6 +956,7 @@ async function saveJob() {
   const body = {};
   JOB_FIELDS.forEach(k => body[k] = document.getElementById(`j-${k}`).value);
   JOB_CHECKS.forEach(k => body[k] = document.getElementById(`j-${k}`).checked);
+  if (jobPulls()) body.dataset = document.getElementById('j-src').value.trim();
   try {
     if (jobEditing) await put(`/zfs/api/jobs/${jobKind}/${jobEditing.id}`, body); else await post(`/zfs/api/jobs/${jobKind}`, body);
     closeModal('job-modal'); loadJobs();

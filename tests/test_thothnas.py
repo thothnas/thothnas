@@ -3555,6 +3555,9 @@ def t_zfs_jobs(ctx):
     j = need(c.get("/zfs/api/jobs/zfs-replicate"), comment=PREFIX)
     ctx.cleanup(c.delete, f"/zfs/api/jobs/zfs-replicate/{j['id']}")
     assert (j["ssh_user"], j["ssh_port"], j["prefix"]) == ("root", 22, "replicate"), j
+    c.ok("PUT", f"/zfs/api/jobs/zfs-replicate/{j['id']}", dict(rep, mode="pull", ssh_port=2222, dest_retention=7))
+    j = need(c.get("/zfs/api/jobs/zfs-replicate"), comment=PREFIX)
+    assert (j["mode"], j["host"], j["ssh_port"], j["dest_retention"]) == ("pull", "nas2.invalid", 2222, 7), j
     c.ok("DELETE", f"/zfs/api/jobs/zfs-replicate/{j['id']}")
     assert c.get("/zfs/api/replication-key")["key"].startswith("ssh-ed25519 ")
 
@@ -5845,6 +5848,49 @@ def t_d_zfs_jobs(ctx):
         ctx.sh(f"zpool destroy -f {pool}")
 
 
+def _zfs_pull(ctx, src, dst, job, run, snaps):
+    """Replication jobs that fetch, from this machine over SSH as root."""
+    c, ds, copy = ctx.c, f"{src}/pull", f"{dst}/pull"
+    pull = {"mode": "pull", "host": "127.0.0.1"}
+
+    def exists(name):
+        return ctx.sh(f"zfs list -H -o name {name} 2>/dev/null", check=False).strip() == name
+
+    def prop(name, p):
+        return ctx.sh(f"zfs get -H -o value {p} {name}").strip()
+
+    ctx.step("fetching: read-only here, the source's mount point and shares not taken over")
+    ctx.sh(f"zfs create {ds} && zfs create -o mountpoint=/{SHORT}-pull -o sharenfs=ro {ds}/sub && zfs create -V 16M {ds}/vol")
+    ctx.cleanup(ctx.sh, f"rmdir /{SHORT}-pull", check=False)
+    rec = job("zfs-replicate", dict(pull, dataset=ds, dest=copy, prefix="pull", recursive=True))
+    out = run(rec)
+    assert "sending everything" in out and "Replication finished" in out, out
+    assert exists(f"{copy}/sub") and exists(f"{copy}/vol")
+    assert prop(f"{copy}/sub", "readonly") == "on"
+    assert prop(f"{copy}/sub", "mountpoint") != f"/{SHORT}-pull" and prop(f"{copy}/sub", "sharenfs") == "off"
+
+    ctx.step("fetching: what is deleted at the source stays here")
+    assert "Incremental send" in run(rec)
+    first = snaps(ds, "pull-")[0]
+    ctx.sh(f"zfs destroy -r {ds}@{first} && zfs destroy -r {ds}/sub")
+    assert "Incremental send" in run(rec)
+    assert first in snaps(copy) and exists(f"{copy}/sub"), "a deletion at the source reached the copy"
+
+    ctx.step("fetching: how many to keep, on each side")
+    c.ok("PUT", f"/zfs/api/jobs/zfs-replicate/{rec['id']}", dict(rec, retention=1, dest_retention=2))
+    run(rec)
+    assert (len(snaps(ds, "pull-")), len(snaps(copy, "pull-")), len(snaps(f"{copy}/vol", "pull-"))) == (1, 2, 2)
+    assert "Incremental send" in run(rec), "nothing in common left after removing old snapshots"
+
+    ctx.step("fetching: an existing dataset is never overwritten, a missing source fails")
+    ctx.sh(f"zfs create {dst}/mine")
+    mine = job("zfs-replicate", dict(pull, dataset=ds, dest=f"{dst}/mine", prefix="other"))
+    out = run(mine, expect_rc=None)
+    assert "never overwrites" in out and not snaps(f"{dst}/mine"), out
+    gone = job("zfs-replicate", dict(pull, dataset=f"{src}/nosuch", dest=f"{dst}/nosuch", prefix="other"))
+    assert "Couldn't read" in run(gone, expect_rc=None) and not exists(f"{dst}/nosuch")
+
+
 @test("zfs", "disposable")
 def t_d_zfs_replication(ctx):
     """ZFS send and receive: keeping some, a snapshot job in between, bookmarks, sending the snapshot job's snapshots, recursive, raw encrypted, a failure, over SSH"""
@@ -5968,6 +6014,7 @@ def t_d_zfs_replication(ctx):
         assert "Incremental send" in run(remote)
         there = need(c.get("/zfs/api/datasets"), name=f"{dst}/remote")["mountpoint"]
         assert ctx.read_file(f"{there}/three.txt") == "3\n"
+        _zfs_pull(ctx, src, dst, job, run, snaps)
     for pool in (dst, src):
         ctx.sh(f"zpool destroy -f {pool}")
 

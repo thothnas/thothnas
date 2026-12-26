@@ -1393,6 +1393,8 @@ def init_db():
         # iSCSI targets: CHAP logins as fields, for LIO as well as tgt
         for col in ("chap_user", "chap_password", "mutual_user", "mutual_password"):
             _add_column(conn, "tgt_targets", col, "TEXT DEFAULT ''")
+        # ZFS replication that fetches (mode 'pull'): how many snapshots to keep here
+        _add_column(conn, "zfs_replication_jobs", "dest_retention", "INTEGER DEFAULT 0")
         # Running other systems became something to turn on; where some were
         # added already, it's on, so they keep working
         conn.execute("INSERT OR IGNORE INTO settings (key, value) SELECT 'systems_run_others', '1' "

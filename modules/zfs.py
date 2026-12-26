@@ -1721,11 +1721,15 @@ def replication_key():
 
 # --- Scheduled jobs: snapshots, scrubs, replication ---
 
+# The dataset of a job that fetches is another machine's, whatever its name
+JOB_TABLES = (("zfs_snapshot_jobs", ""), ("zfs_replication_jobs", " AND mode != 'pull'"))
+
+
 def _forget_jobs(name, whole_pool=False):
     """Jobs for a dataset that's gone (or every dataset of a pool)."""
     with get_db() as conn:
-        for table in ("zfs_snapshot_jobs", "zfs_replication_jobs"):
-            conn.execute(f"DELETE FROM {table} WHERE dataset = ? OR dataset LIKE ?", (name, name + "/%"))
+        for table, also in JOB_TABLES:
+            conn.execute(f"DELETE FROM {table} WHERE (dataset = ? OR dataset LIKE ?){also}", (name, name + "/%"))
         if whole_pool:
             conn.execute("DELETE FROM zfs_scrub_jobs WHERE pool = ?", (name,))
     from scheduler import sync_cron
@@ -1734,9 +1738,12 @@ def _forget_jobs(name, whole_pool=False):
 
 def _rename_jobs(old, new):
     with get_db() as conn:
-        for table in ("zfs_snapshot_jobs", "zfs_replication_jobs"):
-            conn.execute(f"UPDATE {table} SET dataset = ? || substr(dataset, ?) WHERE dataset = ? OR dataset LIKE ?",
+        for table, also in JOB_TABLES:
+            conn.execute(f"UPDATE {table} SET dataset = ? || substr(dataset, ?) WHERE (dataset = ? OR dataset LIKE ?){also}",
                          (new, len(old) + 1, old, old + "/%"))
+        # Under its old name, a job that fetches would start over with a full copy
+        conn.execute("UPDATE zfs_replication_jobs SET dest = ? || substr(dest, ?) "
+                     "WHERE (dest = ? OR dest LIKE ?) AND mode = 'pull'", (new, len(old) + 1, old, old + "/%"))
 
 
 def _own_snapshots(ds, prefix) -> list:
@@ -1788,19 +1795,61 @@ def run_scrub_job(job, write) -> int:
     return snap.job_output(f"ZFS scrub of {'every pool' if job['pool'] == '*' else job['pool']}", job, work, write, LOG_FILE)
 
 
+def _prune_fetched(dest, prefix, keep, recursive, write) -> int:
+    """Remove all but the newest keep snapshots a job fetched to dest. In the
+    order they arrived here: names and creation times are the other machine's
+    word. The newest always stays, as the next run starts from it."""
+    if keep <= 0:
+        return 0
+    rc, out, err = _run("zfs", "list", "-H", "-t", "snapshot", "-o", "name", "-s", "createtxg", "-d", "1", dest, timeout=120)
+    if rc:
+        write(err or out)
+        return rc
+    own = [n for n in out.splitlines() if snap.stamp_of(n.partition("@")[2], prefix)]
+    failed = 0
+    for n in own[:-keep]:
+        failed |= snap.stream(["zfs", "destroy"] + (["-r"] if recursive else []) + [n], write) != 0
+    if failed:
+        write("The copy is up to date, but some old snapshots here couldn't be removed\n")
+    return 1 if failed else 0
+
+
 def run_replication_job(job, write) -> int:
     """Snapshot the dataset (or take its newest snapshot with the prefix)
     and send it to the destination: incrementally from the newest snapshot
-    both sides have (or a bookmark of it), or in full the first time."""
+    both sides have (or a bookmark of it), or in full the first time.
+
+    The other machine is the destination (mode remote) or the source (pull).
+    A pull never uses receive -F, so nothing done to the source, by mistake or
+    by an intruder, rolls back or deletes anything here."""
+    pull = job["mode"] == "pull"
+
     def work(w):
         ds, prefix, dest = job["dataset"], job["prefix"], job["dest"]
-        remote = job["mode"] == "remote"
+
+        def on_src(*cmd):
+            return snap.ssh_cmd(job, *cmd) if pull else list(cmd)
 
         def on_dest(*cmd):
-            return snap.ssh_cmd(job, *cmd) if remote else list(cmd)
+            return snap.ssh_cmd(job, *cmd) if job["mode"] == "remote" else list(cmd)
+
+        def src_snapshots():
+            if not pull:
+                return _own_snapshots(ds, prefix)
+            _rc, out, _err = _run(*on_src("zfs", "list", "-H", "-t", "snapshot", "-o", "name", "-s", "creation",
+                                          "-d", "1", ds), timeout=120)
+            return [n for n in (l.partition("@")[2] for l in out.splitlines()) if snap.stamp_of(n, prefix)]
         recursive = bool(job["recursive"])
+        keep_here = int(job.get("dest_retention") or 0) if pull else 0
+        if pull:
+            # Said now, not later as missing snapshots
+            rc, out, err = _run(*on_src("zfs", "list", "-H", "-o", "name", ds), timeout=120)
+            if rc:
+                w(err or out)
+                w(f"Couldn't read {ds} on {job['host']}: check that this NAS's key is allowed there and the dataset exists\n")
+                return rc
         if job["nosnapshot"]:
-            own = _own_snapshots(ds, prefix)
+            own = src_snapshots()
             if not own:
                 w(f"No snapshot {ds}@{prefix}-* to send; the prefix must match the snapshot job's\n")
                 return 1
@@ -1808,20 +1857,27 @@ def run_replication_job(job, write) -> int:
             rc, out, _x = _run(*on_dest("zfs", "list", "-H", "-t", "snapshot", f"{dest}@{name}"), timeout=120)
             if rc == 0:
                 w(f"{dest} already has {name}: up to date\n")
-                return 0
+                return _prune_fetched(dest, prefix, keep_here, recursive, w)
         else:
             name = snap.snap_name(prefix)
-            rc, out, err = _run("zfs", "snapshot", *(["-r"] if recursive else []), f"{ds}@{name}")
+            rc, out, err = _run(*on_src("zfs", "snapshot", *(["-r"] if recursive else []), f"{ds}@{name}"))
             if rc:
                 w(err or out)
                 return rc
             w(f"Snapshot {ds}@{name}\n")
         new = f"{ds}@{name}"
         flags = (["-w"] if job["raw"] else []) + (["-R"] if recursive else [])
-        receive = on_dest("zfs", "receive", "-F", dest)
+        if pull:
+            # Any change here would block the next receive, so read-only. A
+            # recursive stream brings the source's properties: not where to
+            # mount things on this NAS, nor what to share from it
+            opts = ["-o", "readonly=on"] + (["-x", "mountpoint", "-x", "sharenfs", "-x", "sharesmb"] if recursive else [])
+        else:
+            opts = ["-F"]
+        receive = on_dest("zfs", "receive", *opts, dest)
         base = None
         if job["bookmarks"] and not recursive:
-            rc, out, _x = _run("zfs", "list", "-H", "-t", "bookmark", "-o", "name", "-r", ds)
+            rc, out, _x = _run(*on_src("zfs", "list", "-H", "-t", "bookmark", "-o", "name", "-r", ds), timeout=120)
             marks = [b for b in out.splitlines() if b.startswith(f"{ds}#{prefix}-")]
             if marks:
                 rc, _x,_x_ = _run(*on_dest("zfs", "list", "-H", "-t", "snapshot", f"{dest}@{marks[-1].split('#', 1)[1]}"), timeout=120)
@@ -1829,32 +1885,41 @@ def run_replication_job(job, write) -> int:
         if not base:
             rc, out, _x = _run(*on_dest("zfs", "list", "-H", "-t", "snapshot", "-o", "name", "-r", dest), timeout=120)
             theirs = {l.split("@", 1)[1] for l in out.splitlines() if l.startswith(f"{dest}@")}
-            for sn in reversed(_own_snapshots(ds, prefix)):
+            for sn in reversed(src_snapshots()):
                 if sn != name and sn in theirs:
                     base = f"{ds}@{sn}"
                     break
         if base:
             w(f"Incremental send from {base}\n")
-            rc = snap.pipe(["zfs", "send"] + flags + ["-i", base, new], receive, w)
+            rc = snap.pipe(on_src("zfs", "send", *flags, "-i", base, new), receive, w)
         else:
+            if pull and _run("zfs", "list", "-H", "-o", "name", dest)[0] == 0:
+                w(f"{dest} already exists and has no snapshot in common with {ds} on {job['host']}. A job that fetches "
+                  f"never overwrites what is here: choose a new destination, or rename or delete {dest}\n")
+                return 1
             w("No snapshot in common with the destination: sending everything\n")
-            rc = snap.pipe(["zfs", "send"] + flags + [new], receive, w)
+            rc = snap.pipe(on_src("zfs", "send", *flags, new), receive, w)
         if rc:
             return rc
         if int(job["retention"]) > 0 and not job["nosnapshot"]:
             r = ["-r"] if recursive else []
-            for sn in snap.to_prune(_own_snapshots(ds, prefix), prefix, job["retention"], "count"):
-                snap.stream(["zfs", "destroy"] + r + [f"{ds}@{sn}"], w)
+            for sn in snap.to_prune(src_snapshots(), prefix, job["retention"], "count"):
+                snap.stream(on_src("zfs", "destroy", *r, f"{ds}@{sn}"), w)
         if job["bookmarks"] and not recursive:
-            snap.stream(["zfs", "bookmark", new, f"{ds}#{name}"], w)
-            rc2, out, _x = _run("zfs", "list", "-H", "-t", "bookmark", "-o", "name", "-r", ds)
+            snap.stream(on_src("zfs", "bookmark", new, f"{ds}#{name}"), w)
+            rc2, out, _x = _run(*on_src("zfs", "list", "-H", "-t", "bookmark", "-o", "name", "-r", ds), timeout=120)
             for b in out.splitlines():
                 if b.startswith(f"{ds}#{prefix}-") and b != f"{ds}#{name}":
-                    snap.stream(["zfs", "destroy", b], w)
+                    snap.stream(on_src("zfs", "destroy", b), w)
+        rc = _prune_fetched(dest, prefix, keep_here, recursive, w)
+        if rc:
+            return rc
         w("Replication finished\n")
         return 0
-    where = f"{job['ssh_user']}@{job['host']}:{job['dest']}" if job["mode"] == "remote" else job["dest"]
-    return snap.job_output(f"ZFS replication {job['dataset']} -> {where}", job, work, write, LOG_FILE)
+    there = f"{job['ssh_user']}@{job['host']}:"
+    source = (there if pull else "") + job["dataset"]
+    where = (there if job["mode"] == "remote" else "") + job["dest"]
+    return snap.job_output(f"ZFS replication {source} -> {where}", job, work, write, LOG_FILE)
 
 
 def _snapshot_values(d):
@@ -1876,22 +1941,23 @@ def _scrub_values(d):
 
 def _replication_values(d):
     v = snap.common_values(d)
-    v.update({"dataset": str(d.get("dataset", "")), "dest": str(d.get("dest", "")).strip(),
+    v.update({"dataset": str(d.get("dataset", "")).strip(), "dest": str(d.get("dest", "")).strip(),
               "prefix": str(d.get("prefix", "") or "replicate").strip(), "mode": str(d.get("mode", "local")),
               "recursive": 1 if svc.flag(d.get("recursive")) else 0, "raw": 1 if svc.flag(d.get("raw")) else 0,
               "nosnapshot": 1 if svc.flag(d.get("nosnapshot")) else 0,
               "bookmarks": 1 if svc.flag(d.get("bookmarks")) else 0})
     try:
         v["retention"] = int(d.get("retention") or 0)
+        v["dest_retention"] = int(d.get("dest_retention") or 0) if v["mode"] == "pull" else 0
     except (TypeError, ValueError):
         raise ValueError(_("keep: a number"))
     if not NAME_RE.match(v["dataset"]) or not NAME_RE.match(v["dest"]) or "/" not in v["dest"]:
         raise ValueError(_("choose what to send, and a destination dataset inside a pool (pool/name)"))
     if not snap.PREFIX_RE.match(v["prefix"]):
         raise ValueError(_(snap.PREFIX_HELP))
-    if not 0 <= v["retention"] <= 1000:
+    if not 0 <= v["retention"] <= 1000 or not 0 <= v["dest_retention"] <= 1000:
         raise ValueError(_("keep 0 (all) to 1000"))
-    if v["mode"] == "remote":
+    if v["mode"] in ("remote", "pull"):
         v.update(snap.ssh_values(d))
     elif v["mode"] == "local":
         v.update({"host": "", "ssh_user": "root", "ssh_port": 22})
