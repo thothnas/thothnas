@@ -80,6 +80,10 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   them there and sets `SCRIPT_NAME`, so its pages come back through this one.
   Pages build addresses with `tnUrl()` when not through `fetch` or links (see
   `docs/developer/05-systems.md`).
+- `modules/vmmigrate.py`: moving a VM, shut down, to another ThothNAS from the Systems
+  page (KVM › Manage › Backup / Move). Both halves are here: the sender's task and the
+  receiver's `/kvm/api/migrate/` routes. Files go over in signed pieces and a broken copy
+  can be gone on with; the original is never changed except for its autostart.
 - `modules/btrfs.py`, `modules/zfs.py`: Storage › Btrfs and › ZFS. Both read
   their state from the tools every time and store only their jobs.
   `modules/snapshots.py` holds what they and bcachefs share: snapshot names
@@ -338,7 +342,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   it's there; recycle bins), `test_rsync.py` (job commands and checks, the rsync
   server), `test_borgbackup.py` (borg's environment, backup runs, the authorized_keys
   block for clients), `test_restic.py` (runs, retention, the REST server's drop-in),
-  `test_kvm.py` (virt-install arguments, VM names, backup jobs), `test_containerd.py`
+  `test_kvm.py` (virt-install arguments, VM names, backup jobs), `test_vmmigrate.py`
+  (moving a VM to a second server in the same process), `test_containerd.py`
   (moving containerd's folder, going back on failure, its drop-in), `test_compose.py`
   (stack files, placeholders, deleting a stack's folder, the global env file),
   `test_diskpage.py` (Storage › Disks: health, SMART reports and self-tests, which tabs a role

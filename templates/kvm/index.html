@@ -675,6 +675,13 @@
           </div>
         </fieldset>
         <fieldset class="box">
+          <legend>{{ _("Move to another ThothNAS") }}</legend>
+          <div class="flex gap-2 items-center">
+            <div class="text-sm text-muted" style="flex:1">{{ _("Copies the VM, shut down, to one of your other systems. The one here stays until you delete it.") }}</div>
+            <button class="btn btn-primary btn-sm" onclick="openMigrate()"><i class="fa fa-server"></i> {{ _("Move…") }}</button>
+          </div>
+        </fieldset>
+        <fieldset class="box">
           <legend>{{ _("Linked clone") }}</legend>
           <div class="flex gap-2">
             <input class="form-control" id="lc-name" placeholder="{{ _('New VM name') }}" style="flex:1">
@@ -691,6 +698,28 @@
           <button type="button" class="btn btn-sm btn-secondary xml-copy" onclick="copyXml('vmm-xml-text')" title="{{ _('Copy to clipboard') }}"><i class="fa fa-copy"></i></button></div>
         <button class="btn btn-primary btn-sm mt-2" onclick="saveXml()"><i class="fa fa-save"></i> {{ _("Save XML") }}</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- Move VM to another ThothNAS -->
+<div class="modal-backdrop" id="migrate-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">{{ _("Move to another ThothNAS") }}</span>
+      <button class="modal-close" onclick="closeModal('migrate-modal')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p class="mono" id="mig-name"></p>
+      <div class="form-group">
+        <label class="form-label">{{ _("Move to system") }}</label>
+        <select class="form-control" id="mig-system" onchange="checkMigrate()"></select>
+      </div>
+      <div id="mig-plan"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('migrate-modal')">{{ _("Cancel") }}</button>
+      <button class="btn btn-primary" id="mig-go" onclick="doMigrate()" disabled><i class="fa fa-truck-moving"></i> {{ _("Move") }}</button>
     </div>
   </div>
 </div>
@@ -1966,6 +1995,109 @@ async function moveVm() {
   const pool = document.getElementById('mv-pool').value;
   if (!pool || !await confirmDialog({ ask: _('Move the disks of {name} to pool {pool}?', { name: mg.name, pool }), confirm: _('Move') })) return;
   runTask(vmUrl('/move'), { pool, poweroff: document.getElementById('mv-poweroff').checked }, _('Move {name}', { name: mg.name }), refreshManage);
+}
+
+// Move to another ThothNAS (modules/vmmigrate.py): the other system says what fits there
+let migFollow = 0;
+
+async function openMigrate() {
+  const plan = document.getElementById('mig-plan'), sel = document.getElementById('mig-system');
+  document.getElementById('mig-name').textContent = mg.name;
+  document.getElementById('mig-go').disabled = true;
+  plan.innerHTML = '';
+  sel.innerHTML = '';
+  let t;
+  try { t = await get('/kvm/api/migrate/targets'); } catch (e) { showToast(e.message, 'error'); return; }
+  sel.innerHTML = opts([['', _('Choose a system')], ...t.systems.map(s => [String(s.id), s.name])], '');
+  if (!t.systems.length) {
+    plan.innerHTML = `<div class="text-sm">${esc(t.on
+      ? _('No other systems have been added yet. Add the other ThothNAS on the Systems page first.')
+      : _('Turn on running other systems from this one on the Systems page, and add the other ThothNAS there.'))}
+      <a href="/systems/">${esc(_('Open the Systems page'))}</a></div>`;
+  }
+  openModal('migrate-modal');
+}
+
+async function checkMigrate() {
+  const plan = document.getElementById('mig-plan'), go = document.getElementById('mig-go');
+  const system = document.getElementById('mig-system').value, follow = ++migFollow;
+  go.disabled = true;
+  plan.innerHTML = system ? `<div class="text-sm text-muted">${esc(_('Asking the other system…'))}</div>` : '';
+  if (!system) return;
+  let p;
+  try {
+    p = await post(vmUrl('/migrate/check'), { system });
+  } catch (e) {
+    if (follow === migFollow) plan.innerHTML = `<div style="color:var(--danger)">${esc(e.message)}</div>`;
+    return;
+  }
+  if (follow !== migFollow) return;   // another system was chosen meanwhile
+  const list = items => `<ul style="margin:4px 0 8px 20px">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`;
+  if (p.problems.length) {
+    plan.innerHTML = `<div style="color:var(--danger)">${esc(_("This VM can't be moved there:"))}${list(p.problems)}</div>`;
+    return;
+  }
+  const check = (id, text, on) => `<label class="flex items-center gap-2 mb-2"><input type="checkbox" id="${id}"${on ? ' checked' : ''}> ${esc(text)}</label>`;
+  const netName = k => {
+    const name = k.slice(k.indexOf(':') + 1);
+    return k.startsWith('network:') ? _('Virtual network {name}', { name }) : _('Bridge {name}', { name });
+  };
+  const notes = [...p.notes];
+  if (!p.https) notes.push(_('The other system was added with an http address, so everything on the disks crosses the network unencrypted.'));
+  let html = `<div class="text-sm text-muted mb-2">${esc(_n('{n} disk, {size} to copy', '{n} disks, {size} to copy', p.disks, { size: fmtBytes(p.used) }))}</div>`;
+  if (notes.length) html += `<div class="text-sm" style="color:var(--warning)">${list(notes)}</div>`;
+  html += `<div class="form-group"><label class="form-label">${esc(_('Storage pool there'))}</label>
+    <select class="form-control" id="mig-pool">${opts(p.pools.map(x => [x.name, _('{name} ({free} free)', { name: x.name, free: fmtBytes(x.free) })]),
+      (p.pools.find(x => x.enough) || p.pools[0]).name)}</select></div>`;
+  for (const n of p.nics) {
+    const choices = p.networks.map(k => [k, netName(k)]);
+    if (n.ok && !p.networks.includes(n.key)) choices.unshift([n.key, netName(n.key)]);
+    if (!n.ok) choices.unshift(['', _('Choose a network')]);
+    html += `<div class="form-group"><label class="form-label">${esc(_('Connect {name} to', { name: netName(n.key) }))}</label>
+      <select class="form-control mig-nic" data-key="${esc(n.key)}">${opts(choices, n.ok ? n.key : '')}</select></div>`;
+  }
+  if (p.left.length) {
+    html += `<div class="text-sm">${esc(_("These can't come along:"))}${list(p.left)}</div>`
+      + check('mig-leave', _('Move the VM without them'));
+  }
+  if (p.machine) {
+    html += check('mig-machine', _("Its machine type {from} doesn't exist there: use {to} instead", p.machine));
+    html += `<div class="text-sm text-muted mb-2">${esc(_('Windows may find new hardware, and snapshots taken while the VM was running may not open.'))}</div>`;
+  }
+  if (p.running) html += check('mig-shutdown', _('Shut the VM down now and move it'));
+  html += check('mig-start', _('Start it there when it has been moved'));
+  html += `<div class="text-sm text-muted">${esc(_('Autostart is turned off for the VM here. Backup jobs stay on this system: make a new one there.'))}</div>`;
+  plan.innerHTML = html;
+  go.disabled = false;
+}
+
+async function doMigrate() {
+  const on = id => !!document.getElementById(id)?.checked;
+  const need = (id, text) => { if (!document.getElementById(id) || on(id)) return true; showToast(text, 'error'); return false; };
+  if (!need('mig-leave', _('Tick that the VM may move without the devices and folders listed')) ||
+      !need('mig-machine', _('Tick that the machine type may change')) ||
+      !need('mig-shutdown', _('The VM is running: tick that it may be shut down'))) return;
+  const nics = {};
+  for (const s of document.querySelectorAll('.mig-nic')) {
+    if (!s.value) { showToast(_('Choose a network'), 'error'); return; }
+    nics[s.dataset.key] = s.value;
+  }
+  const body = {
+    system: document.getElementById('mig-system').value, pool: document.getElementById('mig-pool').value, nics,
+    leave: on('mig-leave'), new_machine: on('mig-machine'), shutdown: on('mig-shutdown'), start: on('mig-start'),
+  };
+  const go = document.getElementById('mig-go');
+  go.disabled = true;
+  try {
+    const r = await post(vmUrl('/migrate'), body);
+    fieldsSaved(document.getElementById('migrate-modal'));
+    closeModal('migrate-modal');
+    followTask(r.task, _('Move {name}', { name: mg.name }), refreshManage);
+  } catch (e) {
+    showToast(e.message, 'error');
+  } finally {
+    go.disabled = false;
+  }
 }
 
 function linkedClone() {

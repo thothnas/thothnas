@@ -3129,3 +3129,6 @@ def _pool_folders():
 
 
 svc.register_paths("KVM / VMs", "/kvm/", _pool_folders)
+
+# Moving a VM to another ThothNAS; it adds its routes to kvm_bp
+from modules import vmmigrate  # noqa: E402,F401

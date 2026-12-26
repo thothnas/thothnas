@@ -84,6 +84,10 @@ class CertChanged(Exception):
     pass
 
 
+class Unreachable(RuntimeError):
+    """No answer from the other system, or only from a proxy before it: worth trying again."""
+
+
 def sign(key: str, fields) -> str:
     return hmac.new(key.encode(), "\n".join(fields).encode(), hashlib.sha256).hexdigest()
 
@@ -99,8 +103,10 @@ def _fields(peer_id, ts, nonce, method, path, user, prefix, via, node, body=None
 
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-# Bodies are kept in memory up to this size while checked, on disk above it
-SPOOL_MEMORY = 4 * 1024 * 1024
+# Bodies are kept in memory up to this size while checked, on disk above it.
+# A VM being moved here comes in pieces of this size (modules/vmmigrate.py),
+# which shouldn't all be written to the system disk first
+SPOOL_MEMORY = 16 * 1024 * 1024
 
 
 def _spool(stream, length=None):
@@ -336,9 +342,9 @@ def _connect(url: str, pinned=None, timeout=TIMEOUT):
     return conn, None
 
 
-def _signed_headers(node, method, path, prefix, body=EMPTY_SHA256, content_type="") -> dict:
+def _signed_headers(node, method, path, prefix, body=EMPTY_SHA256, content_type="", user=None) -> dict:
     ts, nonce = str(int(time.time())), secrets.token_hex(16)
-    user, via = session.get("username", ""), short_hostname()
+    user, via = session.get("username", "") if user is None else user, short_hostname()
     u = urlsplit(node["url"])
     host = f"{u.scheme}://" + (f"[{u.hostname}]" if ":" in u.hostname else u.hostname)
     sig = sign(node["key"], _fields(node["peer_id"], ts, nonce, method, path, user, prefix, via, host,
@@ -347,9 +353,10 @@ def _signed_headers(node, method, path, prefix, body=EMPTY_SHA256, content_type=
             "X-TN-Prefix": prefix, "X-TN-Via": via, "X-TN-Node": host, "X-TN-Body": body}
 
 
-def _request(node, method, path, body=None, headers=None, prefix=None, timeout=TIMEOUT):
+def _request(node, method, path, body=None, headers=None, prefix=None, timeout=TIMEOUT, user=None):
     """Sends a signed request to node; returns (connection, response).
     A certificate seen for the first time since it was reset is pinned.
+    prefix and user are this request's own unless given.
     body: bytes, or a stream (read here first, as the signature covers it)."""
     prefix = prefix or f"{request.script_root}/systems/{node['id']}"
     headers = dict(headers or {})
@@ -368,7 +375,7 @@ def _request(node, method, path, body=None, headers=None, prefix=None, timeout=T
             with get_db() as db:
                 db.execute("UPDATE systems SET cert_sha256 = ? WHERE id = ?", (cert, node["id"]))
         conn.request(method, path, body=body, headers={
-            **headers, **_signed_headers(node, method, path, prefix, digest, headers.get("Content-Type", ""))})
+            **headers, **_signed_headers(node, method, path, prefix, digest, headers.get("Content-Type", ""), user)})
         resp = conn.getresponse()
         _note_version(node, resp.getheader(VERSION_HEADER))
         return conn, resp
@@ -390,23 +397,62 @@ def _note_version(node, version):
         node["version"] = version
 
 
-def _call(node, method, path, timeout=15) -> dict:
+def _call(node, method, path, timeout=15, **kw) -> dict:
     """A short signed API call; RuntimeError carries the other system's error."""
     try:
-        conn, resp = _request(node, method, path, timeout=timeout)
+        conn, resp = _request(node, method, path, timeout=timeout, **kw)
     except CertChanged:
         raise RuntimeError(_("%(name)s's HTTPS certificate has changed", name=node["name"]))
     except (OSError, http.client.HTTPException) as e:
-        raise RuntimeError(_("%(name)s can't be reached: %(error)s", name=node["name"], error=e))
+        raise Unreachable(_("%(name)s can't be reached: %(error)s", name=node["name"], error=e))
     try:
         data = json.loads(resp.read() or b"{}")
     except ValueError:
         data = {}
+    except (OSError, http.client.HTTPException) as e:
+        raise Unreachable(_("%(name)s can't be reached: %(error)s", name=node["name"], error=e))
     finally:
         conn.close()
+    if not isinstance(data, dict):
+        data = {"result": data}
+    if resp.status in (502, 503, 504):
+        raise Unreachable(data.get("error") or _("%(name)s answered %(status)s", name=node["name"], status=resp.status))
     if resp.status >= 400:
-        raise RuntimeError(data.get("error") or _("%(name)s answered %(status)s", name=node["name"], status=resp.status))
+        error = RuntimeError(data.get("error") or _("%(name)s answered %(status)s", name=node["name"], status=resp.status))
+        error.status = resp.status
+        raise error
     return data
+
+
+class Remote:
+    """Another system's API for a background task, as the user whose request
+    made this object (a task has no request to take the user from)."""
+
+    def __init__(self, node):
+        self.node, self.name = node, node["name"]
+        self.https = node["url"].startswith("https://")
+        self.user, self.prefix = session["username"], f"{request.script_root}/systems/{node['id']}"
+        self.language = request.headers.get("Accept-Language", "")
+
+    def call(self, method, path, data=None, raw=None, timeout=120) -> dict:
+        """data goes as JSON, raw (bytes) as it is. Raises as _call does."""
+        headers = {"Accept-Language": self.language} if self.language else {}
+        body = raw
+        if raw is not None:
+            headers["Content-Type"] = "application/octet-stream"
+        elif data is not None:
+            body, headers["Content-Type"] = json.dumps(data).encode(), "application/json"
+        return _call(self.node, method, path, timeout, body=body, headers=headers, prefix=self.prefix, user=self.user)
+
+
+def remote(node_id) -> Remote:
+    """The system to work with, LookupError when there is none or this is turned off."""
+    if not running_others():
+        raise LookupError(_(OFF))
+    node = _node(node_id)
+    if not node:
+        raise LookupError(_("there's no such system here"))
+    return Remote(node)
 
 
 def _failed(node, error, status):

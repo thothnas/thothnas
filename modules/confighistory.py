@@ -112,7 +112,7 @@ HUNK_RE = re.compile(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$")
 SOURCES = ("page", "task", "job", "startup", "background", "outside", "overlap", "start")
 # POSTs that never change system files, or that change another server
 _SKIP_BLUEPRINTS = {"auth", "tasks", "errors", "guide", "confighistory"}
-_SKIP_ENDPOINTS = {"systems.proxy"}
+_SKIP_ENDPOINTS = {"systems.proxy", "kvm.migrate_check", "kvm.migrate_begin", "kvm.migrate_chunk"}
 
 _tlock = threading.RLock()
 _local = threading.local()

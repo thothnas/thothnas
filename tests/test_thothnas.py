@@ -8603,6 +8603,97 @@ def t_d_kvm_restore(ctx):
     c.ok("DELETE", f"/kvm/api/backups/{job['id']}")
 
 
+def _add_itself(ctx) -> int:
+    """This server added to its own Systems page; its id there."""
+    c = ctx.c
+    if not ctx.args.password:
+        raise Skip("adding a system needs a password (--password or THOTHNAS_PASSWORD)")
+    vals = c.get("/settings/api/server")["values"]
+    host = vals["host"] if vals["host"] not in ("", "0.0.0.0", "::") and not vals["interfaces"] else "127.0.0.1"
+    host = f"[{host}]" if ":" in host else host
+    me = {"url": f"{'https' if vals['use_https'] else 'http'}://{host}:{vals['port']}", "username": ctx.args.user,
+          "password": ctx.args.password}
+    ctx.cleanup(c.post, "/systems/api/settings", {"run_others": c.get("/systems/api/state")["run_others"]})
+    c.post("/systems/api/settings", {"run_others": True})
+    if vals["use_https"]:
+        me["cert_sha256"] = c.post("/systems/api/systems", me, expect=409)["confirm_cert"]
+    sid = c.post("/systems/api/systems", me)["id"]
+    ctx.cleanup(c.delete, f"/systems/api/systems/{sid}")
+    return sid
+
+
+@test("kvm", "disposable")
+def t_d_kvm_migrate(ctx):
+    """VM moved to another ThothNAS: refused by the server it's already on, then received under another name with its snapshot, and started"""
+    import base64
+    need_feature(ctx, "kvm")
+    c, vm, new = ctx.c, f"{PREFIX}-vm", f"{PREFIX}-moved"
+    pool, pool2, net = f"{PREFIX}-pool", f"{PREFIX}-pool2", f"{PREFIX}-net"
+    for p in (pool, pool2):
+        c.ok("POST", "/kvm/api/pools", {"name": p, "type": "dir", "path": f"{ctx.scratch}/{p}"})
+        ctx.cleanup(c.post, f"/kvm/api/pools/{p}/command", {"command": "undefine"})
+        ctx.cleanup(c.post, f"/kvm/api/pools/{p}/command", {"command": "stop"})
+        c.ok("POST", f"/kvm/api/pools/{p}/fixperms", {"parents": True})
+    c.ok("POST", "/kvm/api/networks", {"name": net, "type": "isolated", "gateway": "192.168.253.1"})
+    ctx.cleanup(c.delete, f"/kvm/api/networks/{net}")
+    c.ok("POST", "/kvm/api/vms", {"name": vm, "vcpus": 1, "memory": 256, "memory_unit": "MiB",
+                                  "disk_pool": pool, "disk_size": 1, "network": net, "graphics": "vnc"})
+    ctx.cleanup(c.request, "DELETE", f"/kvm/api/vms/{vm}?storage=true", expect=None)
+    if c.get(f"/kvm/api/vms/{vm}/details")["state"] != "shut off":
+        c.ok("POST", f"/kvm/api/vms/{vm}/command", {"command": "destroy"})
+    c.ok("POST", f"/kvm/api/vms/{vm}/snapshots", {"name": "before"})
+
+    ctx.step("the sending side, up to the refusal")
+    sid = _add_itself(ctx)
+    assert find(c.get("/kvm/api/migrate/targets")["systems"], id=sid)
+    plan = c.post(f"/kvm/api/vms/{vm}/migrate/check", {"system": sid})
+    assert len(plan["problems"]) == 1 and vm in plan["problems"][0], plan
+    assert plan["disks"] == 1 and plan["snapshots"] == 1 and find(plan["pools"], name=pool2), plan
+    assert find(plan["nics"], key=f"network:{net}")["ok"] and plan["machine"] is None, plan
+    c.post(f"/kvm/api/vms/{vm}/migrate", {"system": sid, "pool": pool2}, expect=409)
+
+    ctx.step("the receiving side, for the same VM under another name")
+    old_id = ctx.sh(f"virsh -c qemu:///system domuuid {vm}").strip()
+    new_id = old_id[:-12] + "0123456789ab"
+
+    def renamed(xml):
+        return xml.replace(f"<name>{vm}</name>", f"<name>{new}</name>").replace(old_id, new_id)
+    xml = renamed(ctx.sh(f"virsh -c qemu:///system dumpxml {vm} --inactive --security-info"))
+    snap = renamed(ctx.sh(f"virsh -c qemu:///system snapshot-dumpxml {vm} before --security-info"))
+    path = c.get(f"/kvm/api/vms/{vm}/details")["disks"][0]["source"]
+    data = base64.b64decode(ctx.sh(f"base64 -w0 {shlex.quote(path)}"))
+    f = {"role": "disk", "name": os.path.basename(path), "path": path, "size": len(data), "used": len(data),
+         "sig": "1", "format": "qcow2", "dev": "vda"}
+    begin = {"vm": new, "uuid": new_id, "xml": xml, "files": [f], "snapshots": [snap], "current": "before",
+             "pool": pool2, "nics": {}, "new_machine": False, "autostart": False}
+    move = c.post("/kvm/api/migrate/begin", begin)
+    ctx.cleanup(c.delete, f"/kvm/api/migrate/{move['id']}")
+    url, piece = f"/kvm/api/migrate/{move['id']}", 1024 * 1024
+    c.post(f"{url}/finish", expect=409)
+    for at in range(0, len(data), piece):
+        c.json("POST", f"{url}/chunk?file=0&offset={at}", data=data[at:at + piece])
+        if not at:
+            ctx.step("a second try goes on after the first piece")
+            move = c.post("/kvm/api/migrate/begin", begin)
+            assert move["have"] == [min(piece, len(data))], move
+            ctx.cleanup(c.delete, f"/kvm/api/migrate/{move['id']}")
+            c.json("POST", f"{url}/chunk?file=0&offset={at}", expect=404, data=b"x")
+            url = f"/kvm/api/migrate/{move['id']}"
+    res = c.ok("POST", f"{url}/finish")
+    ctx.cleanup(c.request, "DELETE", f"/kvm/api/vms/{new}?storage=true", expect=None)
+    assert res["notes"] == [], res
+
+    ctx.step("the VM is there, with its disk and snapshot, and starts")
+    d = c.get(f"/kvm/api/vms/{new}/details")
+    assert d["disks"][0]["source"].startswith(f"{ctx.scratch}/{pool2}/"), d["disks"]
+    assert ctx.sh(f"sha256sum < {shlex.quote(path)}") == ctx.sh(f"sha256sum < {shlex.quote(d['disks'][0]['source'])}")
+    assert [s["name"] for s in c.get(f"/kvm/api/vms/{new}/snapshots")] == ["before"]
+    c.ok("POST", f"/kvm/api/vms/{new}/snapshots/before/revert")
+    c.ok("POST", f"/kvm/api/vms/{new}/command", {"command": "start"})
+    c.ok("POST", f"/kvm/api/vms/{new}/command", {"command": "destroy"})
+    assert not ctx.sh(f"find {ctx.scratch}/{pool2} -name '.thothnas-move-*'").strip(), "a part was left behind"
+
+
 def _microvm_wait(ctx, vm_id, pred, what, timeout=120):
     """Wait for a VM state; on a timeout, say why with its unit's journal and
     the end of its console (the test's clean-up deletes the VM folder)."""

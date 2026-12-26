@@ -133,6 +133,30 @@ would need a host of its own per system, or systems kept on the same origin
 there. The firewall (`services()`) and the Network page's interfaces would need
 the ports too.
 
+## Requests from a background task
+
+`systems.remote(id)` gives a section an object whose `call()` sends a signed
+request to that system from a task, as the user whose request made the object.
+`Unreachable` means no answer, which is worth trying again; any other
+`RuntimeError` is that system's own error, with its `status`.
+
+Moving a VM (`modules/vmmigrate.py`) is built on it. The sender reads the VM
+and sends it as it is; the receiver decides what fits and changes the
+definition. Its routes, on the receiver, under `/kvm/api/migrate/`:
+
+| Route | What |
+|---|---|
+| `POST check` | What's in the way, and the pools and networks to choose from. Changes nothing; `?final=1` once the choices are made |
+| `POST begin` | Makes the files at their full size, under hidden names in the pool. Answers a new id and how much of each file an earlier try already brought |
+| `POST <id>/chunk?file=&offset=` | One piece, at most 16 MB (`SPOOL_MEMORY`, so the signature check keeps it in memory). Zeros aren't sent |
+| `POST <id>/finish` | Renames the files, defines the VM and its snapshots; on an error everything is put back. Asked again, it repeats its answer |
+| `DELETE <id>` | Gives up and deletes what arrived |
+
+How far each file got is written to `/var/lib/thothnas/vm-migrate/<id>.json`
+after the piece is on disk, so a restart on either side loses nothing. An
+earlier try is gone on with only if the file's size and time are still the same.
+Copies nobody goes on with are deleted after two days.
+
 ## Testing
 
 `tests/test_systems.py` runs a second server in the same process: signing,

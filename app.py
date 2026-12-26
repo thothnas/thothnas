@@ -55,6 +55,7 @@ from appearance import appearance_bp
 from features import features_bp, start_default_features, start_legacy_migration
 from scheduler import JOB_LOG, sync_cron
 from modules.borgbackup import borgbackup_bp
+from modules import vmmigrate
 from modules.kvm import kvm_bp, end_old_console_bridges, sync_dropins as sync_libvirtd_dropins
 from modules.microvm import microvm_bp, sync_conf as sync_microvm_conf
 from modules.compose import compose_bp
@@ -549,6 +550,7 @@ if __name__ == "__main__":
     start_sharelinks_refresher()
     upgrade_s3_unit()
     end_old_console_bridges()
+    vmmigrate.start()
     write_issue(config)
     if config.interfaces:
         logger.info(f"Starting ThothNAS on {config.interfaces} (and loopback), port {config.port}")

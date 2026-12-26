@@ -173,6 +173,42 @@ more). **⋯** has the rest: **Reboot**, **Pause** and **Clone**, and in red
 The **Screen** column shows a small live picture of the VM's display. Click the
 **Autostart** column to start the VM whenever the NAS starts.
 
+### Moving a VM to another ThothNAS
+
+If you have a second ThothNAS, you can move a VM to it. The two need to know
+each other first: add the other one on *System › Systems* (see
+[Systems](08-system.md#systems-running-other-nases-from-this-one)). It needs the
+**kvm** feature too, with a storage pool that is a folder.
+
+1. Click **Manage** on the VM, then **Backup / Move**, and **Move…** under
+   **Move to another ThothNAS**.
+2. Choose the system. ThothNAS asks it whether the VM fits there, and says what's
+   in the way if it doesn't.
+3. Choose the storage pool there and what to connect the VM's network to.
+4. Click **Move**. A running VM is shut down first, once you tick that it may be.
+   How long it takes depends on the disks and your network: about 15
+   minutes for 100 GB over a gigabit cable. The VM is off all that time.
+
+The VM keeps its name, network address, UEFI settings, TPM and snapshots. If
+the connection drops, the copy waits and goes on. If it fails altogether, start
+the move again within two days and it goes on from where it stopped, as long as
+you haven't started the VM in between.
+
+**The VM here isn't deleted.** It stays, shut down and with autostart off, until
+you've tried the new one and delete it yourself. Never run both at the same time:
+they have the same name and address on your network.
+
+Some things can't come along:
+
+- Devices passed through from the NAS (USB, graphics cards) and folders shared
+  with the VM. The dialog lists them, and you add new ones on the other side.
+- Installer discs are ejected; ISO files stay where they are.
+- Backup jobs. Make a new one on the other NAS.
+- VMs whose disk is a whole drive or a ZFS or LVM volume, and linked clones,
+  can't be moved this way. A VM can't move between Intel/AMD and ARM either.
+
+If Windows asks to be activated again, that's because the processor changed.
+
 ### The other tabs
 
 - **LXC Containers**: lightweight Linux systems that share the NAS's kernel.

@@ -81,6 +81,7 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_borgbackup.py` | BorgBackup's environment, the commands of a backup run, exit codes and locks, the forms, the `authorized_keys` block for clients (links never followed) |
 | `tests/test_restic.py` | Restic's environment, backup and restore test runs, retention, the forms, deleting a repository's data, the REST server's drop-in |
 | `tests/test_kvm.py` | The virt-install arguments for a new VM, VM names, clones, backup jobs, screenshot thumbnails |
+| `tests/test_vmmigrate.py` | Moving a VM to another ThothNAS: what can't move, what the other server refuses, the definition fitted to it, whole moves to a second server in the same process (lost connection, second try, stopping) |
 | `tests/test_compose.py` | A stack's files and command line, placeholders, files kept inside the stack's folder, deleting a stack's folder, the global env file, importing |
 | `tests/test_microvm.py` | MicroVM names and paths the scripts agree on (the NAT bridge, in bash too), networks, VMs, disks, images, the JSON settings files |
 | `tests/test_bcachefs.py` | Reading a superblock, ThothNAS's fstab lines, the format command, options, subvolumes kept inside their filesystem |
