@@ -23,14 +23,36 @@ or make a **bridge** (so virtual machines can join your home network as if they
 were separate computers), a **bond** (two network cables working as one), or a
 **VLAN**.
 
-If NetworkManager ran the network (as on Armbian or Raspberry Pi OS Lite),
-taking over turns it off; **Hand the network back…** turns it on again. On a
-computer with a desktop, NetworkManager stays in charge and the network is set
-up there instead.
+Before you switch over, the page lists **settings that would be lost**: ones
+your old setup has and ThothNAS can't make, such as static routes, commands that
+run when the network starts, or a changed MAC address. If you need one of them,
+press **Cancel** and leave the network as it is. **Hand the network back…**
+brings the old setup back later, too. A network card that got its name from the
+old setup, as on many cloud servers, keeps it.
+
+If you edit ThothNAS's network file (`/etc/netplan/10-thothnas.yaml`) by hand,
+the page tells you, shows **what changed**, and asks before it replaces the file.
+A copy of your version is kept in `/var/lib/thothnas/network/edited-by-hand.yaml`.
+
+#### With NetworkManager
+
+If **NetworkManager** sets up the network, as on a computer with a desktop, on
+Armbian or on Raspberry Pi OS, there's nothing to take over. The page shows
+NetworkManager's own settings, and you change them right here. ThothNAS changes only
+what you changed; anything else stays, and the **Options** column names what
+the page has no field for. You can go on using the desktop's network settings or
+`nmtui` as well.
+
+If a setting was changed there while you were editing it here, ThothNAS doesn't
+apply yours over it: press **Discard changes** and make the change again.
+
+The changes stay in NetworkManager, so a ThothNAS configuration backup doesn't
+hold them.
 
 > **Careful:** A wrong network setting can cut the NAS off. ThothNAS **undoes a
 > change by itself** unless you click to keep it within 5 minutes, so if the
-> page stops responding, just wait. If you're still locked out, see
+> page stops responding, just wait. That also works if the NAS is restarted
+> meanwhile. If you're still locked out, see
 > [Getting back in](09-troubleshooting.md#getting-back-in-when-the-page-wont-open).
 
 > **Tip:** It's often simpler to leave the NAS on DHCP and ask your router to
@@ -56,8 +78,8 @@ as `DE` or `US`) lets the card use the channels allowed where you live; some
 5 GHz networks can't be found without it. The card's address (DHCP or a fixed
 address) is set on the **Interfaces** tab, like any other connection.
 
-Saving a network lets ThothNAS take over the network, as **Set up interfaces
-here…** does, and Wi-Fi networks already set up when Linux was installed are
+With NetworkManager, the network is saved there. Otherwise, saving a network
+lets ThothNAS take over the network, as **Set up interfaces here…** does, and Wi-Fi networks already set up when Linux was installed are
 kept. WPA2 and WPA3 Personal and open networks work; the WPA Enterprise logins
 of offices and universities, and the old WEP, don't.
 

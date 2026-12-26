@@ -53,6 +53,8 @@ class Base(unittest.TestCase):
         for p in (mock.patch.object(net, "HOSTS", self.hosts), mock.patch.object(net, "RESOLVED_DROPIN", self.dropin),
                   mock.patch.object(net.subprocess, "run", self.run),
                   mock.patch.object(net, "interfaces", return_value=CARDS),
+                  mock.patch.object(net, "container", return_value=""),
+                  mock.patch.object(net.nm, "running", return_value=False),
                   mock.patch.object(net.svc, "active", return_value=False)):
             p.start()
             self.addCleanup(p.stop)

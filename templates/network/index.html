@@ -14,6 +14,7 @@
   .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
   #pending-bar { position: sticky; top: 0; z-index: 5; }
   #netplan-box { max-height: 480px; overflow: auto; white-space: pre; }
+  .losses { margin: 6px 0 0; padding-left: 20px; }
 </style>
 {% endblock %}
 
@@ -50,7 +51,7 @@
           <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'bridge')"><i class="fa fa-plus"></i> {{ _("Bridge") }}</button>
           <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'bond')"><i class="fa fa-plus"></i> {{ _("Bond") }}</button>
           <button class="btn btn-sm btn-secondary" onclick="editIface(null, 'vlan')"><i class="fa fa-plus"></i> {{ _("VLAN") }}</button>
-          <button class="btn btn-sm btn-secondary" onclick="showNetplan()" title="{{ _('The netplan file these settings make') }}"><i class="fa fa-file-code"></i></button>
+          <button class="btn btn-sm btn-secondary" id="show-file-btn" onclick="showNetplan()" title="{{ _('The netplan file these settings make') }}"><i class="fa fa-file-code"></i></button>
         </div></div>
       <div class="card-body" id="setup-intro"></div>
       <div class="table-wrap"><table>
@@ -309,7 +310,7 @@
 
 <div class="modal-backdrop" id="netplan-modal">
   <div class="modal" style="max-width:760px">
-    <div class="modal-header"><span class="modal-title">{{ _("netplan file (/etc/netplan/10-thothnas.yaml)") }}</span>
+    <div class="modal-header"><span class="modal-title" id="netplan-title">{{ _("netplan file (/etc/netplan/10-thothnas.yaml)") }}</span>
       <button class="modal-close" onclick="closeModal('netplan-modal')">&times;</button></div>
     <div class="modal-body"><div class="output-box font-mono" id="netplan-box"></div></div>
   </div>
@@ -409,10 +410,10 @@ function renderForms() {
 
   $('d-servers').value = st.settings.dns;
   $('d-search').value = st.settings.search;
-  ['d-servers', 'd-search', 'd-save'].forEach(id => { $(id).disabled = !st.resolved; });
-  $('d-note').textContent = st.resolved
+  ['d-servers', 'd-search', 'd-save'].forEach(id => { $(id).disabled = !st.dns_editable; });
+  $('d-note').textContent = st.dns_editable
     ? _('Empty uses the servers from DHCP or the network settings.')
-    : _("DNS servers are set by {name} here, not systemd-resolved, so they can't be changed from this page yet.", { name: st.manager });
+    : _("DNS servers are set by {name} here, so they can't be changed from this page yet.", { name: st.manager });
 }
 
 async function loadTimezones() {
@@ -491,7 +492,7 @@ function renderSetup() {
   const m = st.manage;
   // The way in: before taking over, or when there's nothing to edit yet
   const start = $('manage-start');
-  if (m.managed || m.rows.length || setupOpen) {
+  if (m.managed || usesNm() || m.rows.length || setupOpen) {
     start.innerHTML = '';
   } else if (m.reason) {
     start.textContent = _('Interfaces can be set up here once ThothNAS manages the network: {reason}.', { reason: m.reason });
@@ -503,9 +504,15 @@ function renderSetup() {
   renderPending();
   if (!show) return;
 
-  $('setup-title').textContent = m.managed ? _('Interface settings') : _('Interface settings: taking over');
-  $('setup-intro').hidden = m.managed;
-  $('setup-intro').innerHTML = m.managed ? '' : `<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(_(
+  // With NetworkManager there's nothing to take over: its own settings are changed
+  const inUse = m.managed || usesNm();
+  $('setup-title').textContent = inUse ? _('Interface settings') : _('Interface settings: taking over');
+  $('show-file-btn').title = usesNm() ? _('What applying would change in NetworkManager') : _('The netplan file these settings make');
+  $('show-file-btn').hidden = usesNm() && !m.staged;
+  const intro = m.managed ? outsideNotes(m) : usesNm() ? `<p class="text-sm text-muted" style="margin:0">${esc(_(
+    'These are NetworkManager\'s own settings. A change here sets only what you changed, and they can still be changed in NetworkManager too.'))}</p>` : '';
+  $('setup-intro').hidden = inUse && !intro;
+  $('setup-intro').innerHTML = inUse ? intro : lossNotes(m) + `<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(_(
     'This is how the network is set up now (by {name}). Check it, change what you want, then switch over: ' +
     'ThothNAS installs systemd-resolved, hands the network to systemd-networkd with these settings, and keeps the old files. ' +
     'The switch is undone by itself unless you keep it within {n} minutes.', { name: st.manager, n: Math.round(300 / 60) }))}</span></div>`;
@@ -517,7 +524,8 @@ function renderSetup() {
                   (r.kind === 'bridge' || r.kind === 'bond') && r.members && _('with {names}', { names: r.members }),
                   r.mtu && `MTU ${r.mtu}`, r.wol && 'Wake-on-LAN', r.kind === 'bridge' && r.stp && 'STP',
                   r.kind === 'wifi' && (r.wifi.networks.length ? _('Wi-Fi: {names}', { names: r.wifi.networks.map(n => n.ssid).join(', ') })
-                                                               : _('no Wi-Fi network saved'))].filter(Boolean).join(', ');
+                                                               : _('no Wi-Fi network saved')),
+                  r.kept?.length && _('also set, and left as it is: {names}', { names: r.kept.join(', ') })].filter(Boolean).join(', ');
     tr.innerHTML = `<td><strong class="font-mono" translate="no"></strong></td><td></td><td class="font-mono text-sm"></td>
       <td class="font-mono text-sm"></td><td class="text-sm"></td><td></td>`;
     tr.children[0].firstChild.textContent = r.name;
@@ -538,14 +546,65 @@ function renderSetup() {
   const busy = !!m.pending;
   $('setup-problem').hidden = !m.problem;
   $('setup-problem').textContent = m.problem ? _("Can't apply yet: {reason}.", { reason: m.problem }) : '';
-  $('apply-btn').innerHTML = m.managed ? `<i class="fa fa-check"></i> ${esc(_('Apply'))}` : `<i class="fa fa-right-left"></i> ${esc(_('Switch over'))}`;
-  $('apply-btn').disabled = busy || !!m.problem || (m.managed && !m.dirty);
-  $('discard-btn').disabled = busy || (m.managed && !m.dirty);
+  $('apply-btn').innerHTML = inUse ? `<i class="fa fa-check"></i> ${esc(_('Apply'))}` : `<i class="fa fa-right-left"></i> ${esc(_('Switch over'))}`;
+  // A file changed by hand can be put back to these settings without another change
+  $('apply-btn').disabled = busy || !!m.problem || (inUse && !m.dirty && !m.edited);
+  $('discard-btn').disabled = busy || (inUse && !m.dirty);
   $('hand-back-btn').hidden = !m.managed;
   $('hand-back-btn').disabled = busy;
-  $('discard-btn').textContent = m.managed ? _('Discard changes') : _('Cancel');
-  $('setup-hint').textContent = m.managed && !m.dirty ? _('These settings are in use.')
-    : m.managed ? _("Changed settings aren't used until you apply them.") : '';
+  $('discard-btn').textContent = inUse ? _('Discard changes') : _('Cancel');
+  $('setup-hint').textContent = inUse && !m.dirty ? (m.edited ? '' : _('These settings are in use.'))
+    : inUse ? _("Changed settings aren't used until you apply them.") : '';
+}
+
+function usesNm() { return st.manage.backend === 'nm'; }
+
+function lossText(x) {
+  return (x.name ? `${x.name}: ` : '') + x.text + (x.file ? ` (${x.file})` : '');
+}
+
+// What switching over can't carry over, before anything is switched
+function lossNotes(m) {
+  const list = xs => `<ul class="losses">${xs.map(x => `<li>${esc(lossText(x))}</li>`).join('')}</ul>`;
+  const serious = m.losses.filter(x => x.serious), minor = m.losses.filter(x => !x.serious);
+  return (serious.length ? `<div class="alert alert-warning"><i class="fa fa-triangle-exclamation"></i><div><strong>${esc(
+      _('Switching over would lose these settings:'))}</strong>${list(serious)}
+      <div class="mt-2">${esc(_("ThothNAS can't set them up. If you need them, press Cancel and leave the network as it is."))}</div></div></div>` : '')
+    + (minor.length ? `<details class="mb-3 text-sm"><summary class="text-muted" style="cursor:pointer">${esc(
+      _('Smaller settings that are left out too'))}</summary>${list(minor)}</details>` : '');
+}
+
+// The netplan file was changed by hand, or other files are merged with it
+function outsideNotes(m) {
+  const out = [];
+  if (m.edited) {
+    out.push(`<div class="alert alert-warning"><i class="fa fa-triangle-exclamation"></i><div style="flex:1">${esc(m.edited.missing
+      ? _("ThothNAS's network settings file ({file}) is gone. Apply writes it again.", { file: '/etc/netplan/10-thothnas.yaml' })
+      : _("ThothNAS's network settings file ({file}) was changed outside ThothNAS. Applying replaces it with the settings below.",
+          { file: '/etc/netplan/10-thothnas.yaml' }))}
+      <div class="flex gap-2 mt-2">${m.edited.diff ? `<button class="btn btn-sm btn-secondary" onclick="showEdited()">${esc(_('Show what changed'))}</button>` : ''}
+      <button class="btn btn-sm btn-secondary" onclick="readAgain()">${esc(_('Read the settings in use now'))}</button></div></div></div>`);
+  }
+  if (m.others.length) {
+    out.push(`<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(
+      _('These netplan files are used as well, and can change what is set here: {files}', { files: m.others.join(', ') }))}</span></div>`);
+  }
+  return out.join('');
+}
+
+function showEdited() {
+  $('netplan-title').textContent = _('Changed outside ThothNAS');
+  $('netplan-box').textContent = st.manage.edited.diff;
+  openModal('netplan-modal');
+}
+
+async function readAgain() {
+  if (!await confirmDialog({
+    ask: _('Read the settings again from the network as it is now?') + '\n\n'
+      + _("Changes here that weren't applied are dropped. Settings ThothNAS doesn't know, such as static routes, aren't read, and are lost when you apply."),
+    confirm: _('Read again'),
+  })) return;
+  try { await post('/network/api/ifaces/import', {}); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function startSetup() {
@@ -555,7 +614,7 @@ async function startSetup() {
 }
 
 async function discardChanges() {
-  if (!st.manage.managed && !await confirmDialog({ ask: _('Forget these settings? The network stays as it is.'), confirm: _('Forget'), danger: true })) return;
+  if (!st.manage.managed && !usesNm() && !await confirmDialog({ ask: _('Forget these settings? The network stays as it is.'), confirm: _('Forget'), danger: true })) return;
   setupOpen = false;
   try { await post('/network/api/ifaces/discard', {}); load(); } catch (e) { showToast(e.message, 'error'); }
 }
@@ -568,7 +627,17 @@ function newUrls() {
 }
 
 async function applyChanges() {
-  const takeover = !st.manage.managed;
+  const m = st.manage, takeover = !m.managed && !usesNm();
+  const lost = takeover ? m.losses.filter(x => x.serious) : [];
+  if (lost.length && !await confirmDialog({
+    title: _('Switch over without these settings?'), message: lost.map(x => '• ' + lossText(x)).join('\n'),
+    confirm: _('Lose them'), danger: true,
+  })) return;
+  if (m.edited && !m.edited.missing && !await confirmDialog({
+    ask: _('Replace the changes made outside ThothNAS?') + '\n\n'
+      + _('The changed file is kept in {file}.', { file: '/var/lib/thothnas/network/edited-by-hand.yaml' }),
+    confirm: _('Replace'), danger: true,
+  })) return;
   const urls = newUrls().filter(u => !u.includes(`//${location.hostname}:`) && !u.includes(`//${location.hostname}/`));
   const n = takeover ? 5 : 2;
   const msg = (takeover ? _('Switch the network over to these settings?') : _('Apply these network settings?')) + '\n\n'
@@ -578,7 +647,7 @@ async function applyChanges() {
       : _("The connection may drop for a moment. If it doesn't come back, keep the settings there; otherwise they're undone after {n} minutes.", { n }));
   if (!await confirmDialog({ ask: msg, confirm: _('Apply') })) return;
   try {
-    const r = await post('/network/api/ifaces/apply', {});
+    const r = await post('/network/api/ifaces/apply', { accept_losses: lost.length > 0, overwrite: !!m.edited });
     followTask(r.task, takeover ? _('Network: taking over') : _('Network settings'), load);
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -636,7 +705,9 @@ async function undoChange() {
 async function showNetplan() {
   try {
     const r = await get('/network/api/ifaces/preview');
-    $('netplan-box').textContent = r.netplan;
+    $('netplan-title').textContent = usesNm() ? _('What applying would change') : _('netplan file (/etc/netplan/10-thothnas.yaml)');
+    $('netplan-box').style.whiteSpace = usesNm() ? 'pre-wrap' : '';
+    $('netplan-box').textContent = usesNm() ? r.commands || _('Nothing to change.') : r.netplan;
     openModal('netplan-modal');
   } catch (e) { showToast(e.message, 'error'); }
 }
@@ -695,6 +766,20 @@ function editIface(r, kind) {
   openModal('iface-modal');
 }
 
+// NetworkManager's settings are copied to edit when the first change is made;
+// only then do the rows have ids
+async function startNmEdit() {
+  if (!usesNm() || st.manage.staged) return;
+  await post('/network/api/ifaces/import', {});
+  st = await get('/network/api/state');
+}
+
+function currentRow(r) {
+  const now = st.manage.rows.find(x => x.name === r.name);
+  if (!now) throw new Error(_('{name} is gone from the settings; load the page again', { name: r.name }));
+  return now;
+}
+
 async function saveIface() {
   const body = { kind: editingKind, ipv4: $('f-ipv4').value, ipv6: $('f-ipv6').value, stp: $('f-stp').checked,
                  wol: $('f-wol').checked, bond_mode: $('f-bond_mode').value, vlan_link: $('f-vlan_link').value,
@@ -703,7 +788,8 @@ async function saveIface() {
   const parent = editingIface && memberOf(editingIface.name);
   if (parent) Object.assign(body, { ipv4: 'none', ipv6: 'off' });
   try {
-    if (editingIface) await put(`/network/api/ifaces/${editingIface.id}`, body);
+    await startNmEdit();
+    if (editingIface) await put(`/network/api/ifaces/${currentRow(editingIface).id}`, body);
     else await post('/network/api/ifaces', body);
     // A card just put in the new bridge or bond hands over its addresses
     if (!editingIface && (editingKind === 'bridge' || editingKind === 'bond')) {
@@ -724,7 +810,7 @@ async function deleteIface(r) {
     ask: _('Remove {name} from the settings? Nothing changes until you apply.', { name: r.name }),
     confirm: _('Remove'), danger: true,
   })) return;
-  try { await del(`/network/api/ifaces/${r.id}`); load(); } catch (e) { showToast(e.message, 'error'); }
+  try { await startNmEdit(); await del(`/network/api/ifaces/${currentRow(r).id}`); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
 // ---- Wi-Fi ----
@@ -756,7 +842,7 @@ function wifiRow(card) {
 // Networks can be saved unless a change is waiting, or ThothNAS can't take the network over here
 function wifiEditable() {
   const m = st.manage;
-  return !m.pending && (m.managed || m.rows.length > 0 || !m.reason);
+  return !m.pending && (m.managed || usesNm() || m.rows.length > 0 || !m.reason);
 }
 
 function renderWifi() {
@@ -779,7 +865,7 @@ function renderWifi() {
       _('Connecting to Wi-Fi needs the Wi-Fi programs (wpa_supplicant and iw). Install them first.'))}</span>
       <button class="btn btn-sm btn-primary" onclick="installWifi()">${esc(_('Install Wi-Fi'))}</button></div>`);
   }
-  if (!m.managed && !m.rows.length) {
+  if (!m.managed && !usesNm() && !m.rows.length) {
     notes.push(`<div class="alert alert-info"><i class="fa fa-circle-info"></i><span>${esc(m.reason
       ? _('Wi-Fi networks can be saved here once ThothNAS manages the network: {reason}.', { reason: m.reason })
       : _('Saving a Wi-Fi network here lets ThothNAS take over the network: the way it is set up now is the starting point, as on the Interfaces tab, and nothing changes until you switch over.'))}</span></div>`);
@@ -814,6 +900,8 @@ function renderWifi() {
           <span class="text-sm text-muted" style="flex:1">${esc(_("Two letters, such as DE or US: the channels and power allowed where you are. Its addresses (DHCP or a fixed address) are on the Interfaces tab."))}</span>
         </div></div>`;
     sec.querySelector(`#wc-${CSS.escape(c.name)}`).value = w.country;
+    // NetworkManager has no country of its own to set
+    sec.lastElementChild.hidden = usesNm();
     const tb = sec.querySelector('tbody');
     if (!w.networks.length) tb.innerHTML = `<tr><td colspan="3" class="text-muted">${esc(_('No networks saved yet.'))}</td></tr>`;
     w.networks.forEach((n, i) => {
@@ -853,6 +941,7 @@ async function installWifi() {
 
 // Before ThothNAS manages the network, saving starts from the current setup
 async function ensureSetup() {
+  if (usesNm()) { await startNmEdit(); return; }
   if (st.manage.managed || st.manage.rows.length) return;
   await post('/network/api/ifaces/import', {});
   setupOpen = true;
@@ -885,11 +974,19 @@ function editWifiNetwork(card, index, preset) {
   (n.ssid ? $('w-password') : $('w-ssid')).focus();
 }
 
+// Where a saved network is now: NetworkManager's list may have changed since the page was loaded
+function wifiPlace(card, index, ssid) {
+  if (index === null || wifiRow(card)?.wifi.networks[index]?.ssid === ssid) return index;
+  throw new Error(_('{name} is gone from the settings; load the page again', { name: ssid }));
+}
+
 async function saveWifiNetwork() {
+  const saved = wifiIndex === null ? '' : wifiRow(wifiCard).wifi.networks[wifiIndex].ssid;
   const body = { ssid: $('w-ssid').value, security: $('w-security').value, password: $('w-password').value,
                  hidden: $('w-hidden').checked };
   try {
     await ensureSetup();
+    wifiPlace(wifiCard, wifiIndex, saved);
     if (wifiIndex === null) await post(wifiUrl(wifiCard, null), body);
     else await put(wifiUrl(wifiCard, wifiIndex), body);
     closeModal('wifi-modal');
@@ -903,7 +1000,7 @@ async function deleteWifiNetwork(card, index, ssid) {
     ask: _('Forget the Wi-Fi network {name}? Nothing changes until you apply.', { name: ssid }),
     confirm: _('Forget'), danger: true,
   })) return;
-  try { await del(wifiUrl(card, index)); load(); } catch (e) { showToast(e.message, 'error'); }
+  try { await startNmEdit(); await del(wifiUrl(card, wifiPlace(card, index, ssid))); load(); } catch (e) { showToast(e.message, 'error'); }
 }
 
 async function saveCountry(card) {

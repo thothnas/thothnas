@@ -25,6 +25,9 @@ STATE = "/var/lib/thothnas/network"
 PENDING = os.path.join(STATE, "pending.json")
 BEFORE = os.path.join(STATE, "before")
 LOG = "/var/log/tn-network-rollback.log"
+NM_PROFILES = "/etc/NetworkManager/system-connections"
+NM_DENY_RULES = "/run/udev/rules.d/90-netplan.rules"
+NETWORKD_FILES = "/run/systemd/network/10-netplan-*.network"
 CLOUD_CFG = "/etc/cloud/cloud.cfg.d/99-thothnas-network.cfg"
 
 
@@ -46,7 +49,8 @@ def restore_dir(saved, target, patterns):
     """Replace the files matching patterns in target with the saved ones."""
     for pattern in patterns:
         for f in glob.glob(os.path.join(target, pattern)):
-            os.remove(f)
+            if os.path.isfile(f):
+                os.remove(f)
     for f in glob.glob(os.path.join(saved, "*")):
         shutil.copy2(f, target)
 
@@ -58,6 +62,55 @@ def ifupdown_active() -> bool:
             return any(line.split()[:1] == ["iface"] and line.split()[1:2] != ["lo"] for line in f)
     except OSError:
         return False
+
+
+def networkmanager_back(p):
+    """NetworkManager's profiles as they were, and its connections up on them again."""
+    os.makedirs(NM_PROFILES, exist_ok=True)
+    restore_dir(os.path.join(BEFORE, "nm"), NM_PROFILES, ("*",))
+    if glob.glob("/etc/netplan/*.yaml") and shutil.which("netplan"):
+        # On Ubuntu the profiles are kept as netplan files
+        run("netplan", "generate")
+    # Profiles the change added have no file any more, so they go
+    run("nmcli", "connection", "reload")
+    for uuid in p["nm"].get("up", []):
+        # Not waiting: a bridge is only up once the cards after it are in it
+        run("nmcli", "--wait", "0", "connection", "up", "uuid", uuid)
+
+
+def stop_networkd():
+    """Its sockets too, or the next thing that asks for it starts it again, and
+    the wpa_supplicants netplan runs for it."""
+    run("systemctl", "stop", "systemd-networkd*.socket", "systemd-networkd.service", "netplan-wpa-*.service")
+
+
+def delete_devices(names):
+    for dev in names:
+        if os.path.exists(f"/sys/class/net/{dev}"):
+            run("ip", "link", "del", dev)
+
+
+def allow_networkmanager(new_devices, networkd):
+    """Get the cards ready for NetworkManager (as _hand_back in modules/network.py).
+    It leaves a card alone that already has addresses, so networkd and what it
+    set up go first, and it is off for good unless it was on before: while
+    enabled, starting NetworkManager starts it too. netplan told udev to keep
+    NetworkManager off the cards networkd had, and leaves that behind."""
+    cards = [os.path.basename(f)[len("10-netplan-"):-len(".network")] for f in glob.glob(NETWORKD_FILES)]
+    if not networkd:
+        run("systemctl", "disable", "systemd-networkd")
+    stop_networkd()
+    delete_devices(new_devices)
+    for dev in cards:
+        if os.path.exists(f"/sys/class/net/{dev}"):
+            run("ip", "addr", "flush", "dev", dev)
+    if os.path.exists(NM_DENY_RULES):
+        os.remove(NM_DENY_RULES)
+    if shutil.which("netplan"):
+        run("netplan", "generate")
+    run("udevadm", "control", "--reload")
+    run("udevadm", "trigger", "--action=change", "--subsystem-match=net")
+    run("udevadm", "settle", "--timeout=30")
 
 
 def main():
@@ -95,6 +148,8 @@ def main():
                 os.symlink(resolv["link"], "/etc/resolv.conf")
             else:
                 shutil.copy2(os.path.join(BEFORE, "resolv.conf"), "/etc/resolv.conf")
+        if (p.get("units") or {}).get("NetworkManager") == "enabled":
+            allow_networkmanager(p.get("new_devices", []), p["units"].get("systemd-networkd") == "enabled")
         for unit, state in (p.get("units") or {}).items():
             if state == "enabled":
                 run("systemctl", "enable", "--now", unit)
@@ -102,15 +157,17 @@ def main():
                 # Off before netplan applies, or it sets up the interfaces too
                 run("systemctl", "disable", "--now", unit)
 
-    if glob.glob("/etc/netplan/*.yaml") and shutil.which("netplan"):
+    if p.get("nm"):
+        networkmanager_back(p)
+    elif glob.glob("/etc/netplan/*.yaml") and shutil.which("netplan"):
         run("netplan", "apply")
     # Bridges, bonds and VLANs the change made, which netplan leaves behind
-    for dev in p.get("new_devices", []):
-        if os.path.exists(f"/sys/class/net/{dev}"):
-            run("ip", "link", "del", dev)
+    delete_devices(p.get("new_devices", []))
     if full:
         for unit, state in (p.get("units") or {}).items():
             if state != "enabled" and not unit.startswith("NetworkManager"):
+                if unit == "systemd-networkd":
+                    stop_networkd()
                 run("systemctl", "disable", "--now", unit)
         if p.get("ifupdown"):
             # networkd leaves its addresses behind when it stops

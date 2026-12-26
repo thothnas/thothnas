@@ -46,7 +46,8 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   wraps itself in `confighistory.recording(...)`. Secrets (files only root can
   read, key-like names) are kept as a checksum only, never copied, except root-only
   settings listed in `READABLE`. Password values (`MASKS`) are replaced before a
-  file is stored. A new root-only settings file, or a new kind of password line,
+  file is stored; NetworkManager's profiles show only what's known to be harmless, and a netplan
+  file whose passwords can't all be found is kept as a checksum. A new root-only settings file, or a new kind of password line,
   needs those lists updated.
 - `modules/notify.py`: sends notifications. `notify.send(event, subject, body,
   level=...)` queues one, and a thread in the server sends it to the channels
@@ -64,6 +65,15 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   `svc.register_listener` and the Network page picks their interfaces (the
   `<prefix>listen` setting). A watcher rewrites services that bind addresses when
   those change, and serves the web UI per address when `[server] interfaces` is set.
+- `modules/network.py`: Network › Network. Interfaces have two backends (`backend()`): ThothNAS's
+  own netplan file with networkd once it took the network over, or NetworkManager where that
+  runs the network (`modules/networkmanager.py`: its profiles are read each time, an edit is
+  staged in `network_ifaces` and sets only what changed; nothing is taken over). There is no
+  setting for it. ifupdown is only read, and can be taken over. `modules/netlosses.py` lists
+  what a take-over would lose. Both are undone by `bin/tn-network-rollback` unless kept.
+  Undo timers (also the firewall's and the server settings') are lost at a restart:
+  `bin/tn-undo-pending`, run before each start of `thothnas.service`, sets them again. A new
+  kind of change with an undo goes in its table.
 - `modules/firewall.py`: the firewall (nftables, table `inet thothnas`). `services()`
   lists every network service with its ports, and the page sets who may reach each.
   A watcher reloads the rules when ports or networks change; a change from the page
@@ -338,7 +348,10 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   the checks before formatting or wiping), `test_movepaths.py` (moving a mount point:
   paths rewritten folder by folder, every section's registrations rewritable, the
   move's checks, putting back on failure, the old-place symlink), `test_network.py` (host name, /etc/hosts,
-  DNS, interfaces, netplan, Wi-Fi networks, scans and importing them), `test_samba.py` (smb.conf, checked by testparm when
+  DNS, interfaces, netplan, Wi-Fi networks, scans and importing them), `test_netlosses.py` (what
+  a take-over would lose, a netplan file changed by hand), `test_networkmanager.py` (the Network
+  page on NetworkManager, against a stand-in nmcli), `test_undo_pending.py` (a change that wasn't
+  kept is undone after a restart too), `test_samba.py` (smb.conf, checked by testparm when
   it's there; recycle bins), `test_rsync.py` (job commands and checks, the rsync
   server), `test_borgbackup.py` (borg's environment, backup runs, the authorized_keys
   block for clients), `test_restic.py` (runs, retention, the REST server's drop-in),

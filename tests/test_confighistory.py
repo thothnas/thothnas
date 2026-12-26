@@ -20,6 +20,8 @@ import unittest
 REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, REPO_DIR)
 
+import yaml  # noqa: E402
+
 from modules import confighistory as ch  # noqa: E402
 
 
@@ -41,7 +43,7 @@ class ConfigHistory(unittest.TestCase):
         write(f"{self.etc}/fstab", "UUID=1 / ext4 defaults 0 1\n")
         write(f"{self.etc}/shadow", "root:$y$secret-hash:19000::::::\n", 0o640)
         write(f"{self.etc}/ssl/server.key", "-----BEGIN PRIVATE KEY-----\nabc\n", 0o644)
-        write(f"{self.etc}/wg.conf", "[Interface]\nPrivateKey = aaaa\n", 0o644)
+        write(f"{self.etc}/wg.conf", "[Interface]\nPrivateKey = qqqq\n", 0o644)
         write(f"{self.etc}/thothnas.db", "database")
         write(f"{self.etc}/fake-hwclock.data", "2026-01-01 00:00:00\n")
         os.symlink("samba/smb.conf", f"{self.etc}/link")
@@ -96,13 +98,13 @@ class ConfigHistory(unittest.TestCase):
     def test_masked_before_storing(self):
         shown = ch.file_at("HEAD", "wg.conf")["text"]
         self.assertRegex(shown, r"PrivateKey = •••••• \[[0-9a-f]{8}\]")
-        self.assertNotIn(b"aaaa", self.objects())
+        self.assertNotIn(b"qqqq", self.objects())
         # A new key is a changed line, still without the key
-        write(f"{self.etc}/wg.conf", "[Interface]\nPrivateKey = bbbb\n", 0o644)
+        write(f"{self.etc}/wg.conf", "[Interface]\nPrivateKey = zzzz\n", 0o644)
         sha = ch.snapshot("WireGuard", "page")
         kinds = [ln[0] for h in ch.file_diff(sha, "wg.conf")["hunks"] for ln in h["lines"]]
         self.assertEqual(kinds, [" ", "-", "+"])
-        self.assertNotIn(b"bbbb", self.objects())
+        self.assertNotIn(b"zzzz", self.objects())
 
     def test_masks(self):
         for text, want in [
@@ -136,6 +138,45 @@ class ConfigHistory(unittest.TestCase):
         self.assertNotIn(b"s3cret", self.objects())
         self.assertIn("version: 2", ch.file_at("HEAD", "netplan/10-thothnas.yaml")["text"])
         self.assertIn("keeps no copy", ch.file_at("HEAD", "thothnas/rclone.conf")["text"])
+
+    def test_networkmanager_profiles(self):
+        """Only what's known to be harmless is kept; a VPN plugin may call its password anything."""
+        d = f"{self.etc}/NetworkManager/system-connections"
+        write(f"{d}/Home.nmconnection", "[connection]\nid=Home\ntype=wifi\n\n[wifi]\nssid=Home\n\n[wifi-security]\n"
+              "key-mgmt=wpa-psk\npsk=LEAK one two\nwep-key0=LEAK2\n\n[ipv4]\naddress1=192.168.1.5/24\nmethod=manual\n", 0o600)
+        write(f"{d}/vpn", "# LEAK3\n[connection]\ntype=vpn\n[vpn]\nIPSec-thing=LEAK4\n[vpn-secrets]\nXauth password=LEAK5\n"
+              "[802-1x]\nidentity=LEAK6\n[ethernet]\nwake-on-lan-password=LEAK7\n[proxy]\npac-url=LEAK8\nLEAK9\n", 0o600)
+        ch.snapshot("x", "page")
+        self.assertNotIn(b"LEAK", self.objects())
+        text = ch.file_at("HEAD", "NetworkManager/system-connections/Home.nmconnection")["text"]
+        for line in ("ssid=Home", "key-mgmt=wpa-psk", "address1=192.168.1.5/24"):
+            self.assertIn(line, text)
+        self.assertRegex(text, r"psk=•••••• \[")
+
+    def test_netplan_passwords(self):
+        long = "LEAK horse battery staple and some more words LEAK make 63 LEAK"
+        net = {"wifis": {"wlan0": {"dhcp4": True, "access-points": {
+            "Home": {"auth": {"key-management": "psk", "password": long}}, "Quoted": {"password": 'LEAK "x\\y: #z'}}}},
+            "nm-devices": {"NM-1": {"networkmanager": {"passthrough": {
+                "vpn.odd": "LEAK", "vpn-secrets.Xauth password": "LEAK", "wifi-security.wep-key0": "LEAK",
+                "ipv4.method": "auto"}}}}}
+        text = yaml.safe_dump({"network": net}, default_flow_style=False, width=60)
+        self.assertNotIn(long, text, "long enough to go on over a second line")
+        path = f"{self.etc}/netplan/90-NM.yaml"
+        write(path, text, 0o600)
+        ch.snapshot("x", "page")
+        self.assertNotIn(b"LEAK", self.objects())
+        kept = ch.file_at("HEAD", "netplan/90-NM.yaml")["text"]
+        for part in ("dhcp4: true", "key-management: psk", "ipv4.method: auto"):
+            self.assertIn(part, kept)
+        # Where they can't be told apart for sure, only a summary is kept
+        for bad in ("network: {wifis: {w: {access-points: {H: {password: LEAK}}}}}\n",
+                    'network: {wifis: {w: {access-points: {H: {password: "LEAK\\x41\\"b"}}}}}\n',
+                    "network:\n  wifis:\n   a:\n    password: LEAK\n    # was LEAK\n", "network:\n password: LEAK\n\tbad: [\n"):
+            write(path, bad, 0o600)
+            ch.snapshot("x", "page")
+            self.assertIn("keeps no copy", ch.file_at("HEAD", "netplan/90-NM.yaml")["text"], bad)
+        self.assertNotIn(b"LEAK", self.objects())
 
     def test_recording_puts_outside_changes_first(self):
         write(f"{self.etc}/fstab", "changed by hand\n")

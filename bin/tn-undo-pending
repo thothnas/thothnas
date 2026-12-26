@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Changes that can lock people out (network, firewall, server settings) are
+# undone by a systemd timer unless they're kept in time. That timer doesn't
+# survive a restart of the NAS, which is just what someone locked out tries.
+# thothnas.service runs this before each start: a change still waiting
+# without its timer gets one again. It uses none of the app's code, as the
+# change may be what keeps the app from starting.
+#
+# Usage: tn-undo-pending
+
+import json
+import os
+import subprocess
+import time
+
+BIN_DIR = os.path.dirname(os.path.realpath(__file__))
+# (what's waiting, the timer's unit, the script that undoes it), as in
+# modules/network.py, firewall.py and settings.py
+CHANGES = (
+    ("/var/lib/thothnas/network/pending.json", "thothnas-network-rollback", "tn-network-rollback"),
+    ("/var/lib/thothnas/firewall/pending.json", "thothnas-firewall-rollback", "tn-firewall-rollback"),
+    ("/etc/thothnas.conf.pending", "thothnas-config-rollback", "tn-config-rollback"),
+)
+# Time for the system to finish starting before a change is undone
+SOONEST = 15
+LONGEST = 300
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def seconds_left(path) -> int:
+    try:
+        with open(path) as f:
+            p = json.load(f)
+        # Boards without a clock start in the past, so never more than it had
+        return int(max(SOONEST, min(p["deadline"] - time.time(), p.get("seconds", LONGEST))))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return SOONEST
+
+
+def main():
+    for path, unit, script in CHANGES:
+        if not os.path.exists(path):
+            continue
+        if any(run("systemctl", "is-active", "--quiet", f"{unit}.{kind}").returncode == 0 for kind in ("timer", "service")):
+            continue
+        seconds = seconds_left(path)
+        run("systemctl", "reset-failed", f"{unit}.timer", f"{unit}.service")
+        # A timer also when it's due: undoing restarts thothnas.service, which waits for this
+        r = run("systemd-run", "--no-block", f"--unit={unit}", f"--on-active={seconds}", "--timer-property=AccuracySec=1s",
+                os.path.join(BIN_DIR, script))
+        print(f"A change wasn't kept before the restart; {script} undoes it in {seconds} seconds" if r.returncode == 0
+              else f"{unit}: {(r.stderr or r.stdout).strip()}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

@@ -242,6 +242,25 @@ class NotManaged(Base):
         self.assertEqual(a["rows"]["enp1s0"]["ipv4"], "dhcp")
         self.assertEqual(self.ran, [])
 
+    def test_take_over_says_what_is_lost(self):
+        lost = [{"name": "enp1s0", "text": "static routes to 10.9.0.0/24", "file": "", "serious": True}]
+        with mock.patch.object(network, "manage_reason", return_value=""), \
+                mock.patch.object(network, "losses", return_value=lost):
+            self.assertEqual(fa.net_fix(args(iface="enp1s0", dhcp=True, take_over=True)), 0)
+        self.assertIn("  enp1s0: static routes to 10.9.0.0/24", self.said)
+
+    def test_networkmanager(self):
+        """Its own settings are changed for good, with the same undo; nothing is taken over."""
+        rows = lambda _i: [dict(row("enp1s0", ipv4="dhcp"), uuid="u1", wifi="", kept=[])]
+        with mock.patch.object(network, "backend", return_value="nm"), mock.patch.object(network.nm, "rows", side_effect=rows):
+            self.assertEqual(fa.net_fix(args(iface="enp1s0", static="192.168.1.10/24", gateway="192.168.1.1",
+                                             dns="1.1.1.1", take_over=True)), 0)
+        [a] = self.applied
+        self.assertFalse(a["takeover"])
+        self.assertEqual((a["rows"]["enp1s0"]["uuid"], a["rows"]["enp1s0"]["addresses4"]), ("u1", "192.168.1.10/24"))
+        self.assertEqual(network._nm_base()[0]["ipv4"], "dhcp", "what the edit is compared with")
+        self.assertEqual((self.ran, self.confirmed), ([], [1]))
+
     def test_take_over_refused(self):
         with mock.patch.object(network, "manage_reason", return_value="install Network settings first"):
             self.assertEqual(fa.net_fix(args(iface="enp1s0", dhcp=True, take_over=True)), 1)

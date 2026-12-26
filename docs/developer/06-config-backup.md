@@ -222,6 +222,8 @@ Sections and their apply step today, as found in the code:
 ## Not covered yet
 
 - LXC containers (`lxc:///`) aren't in the backup; KVM VMs are.
+- NetworkManager's profiles, also those changed on the Network page: they stay
+  in NetworkManager and ThothNAS keeps no copy (`modules/networkmanager.py`).
 - Settings the user changed outside ThothNAS (network configuration, apt
   sources not added by a feature, packages installed by hand) aren't part
   of a ThothNAS configuration and aren't restored.

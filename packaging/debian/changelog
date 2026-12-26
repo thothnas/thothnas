@@ -10,6 +10,29 @@ thothnas (1.0.1~rc17) stable; urgency=medium
     snapshots, UEFI settings and TPM, and fitted to the other system. A copy
     that breaks off goes on from where it stopped. The VM here stays until you
     delete it. Both systems need this version.
+  * Network: where NetworkManager sets up the network (desktops, Armbian,
+    Raspberry Pi OS), the Network page now changes its settings directly:
+    addresses, bridges, bonds, VLANs, Wi-Fi and DNS servers. Nothing is taken
+    over, settings the page doesn't know stay, and nmtui or the desktop's
+    settings go on working. Changes are undone unless you keep them, as before.
+  * Network: before ThothNAS takes over the network, the page lists the
+    settings that would be lost, such as static routes, and asks. It also
+    notices when its netplan file was changed by hand, shows the difference
+    and asks before replacing it.
+  * Network: a network card named by the old netplan settings, as on many
+    cloud servers, keeps its name when ThothNAS takes over. Before, it could
+    get another name at the next restart and lose its settings.
+  * Network: handing the network back to NetworkManager, or undoing a
+    take-over from it, works at once. NetworkManager could ignore the network
+    cards until the next restart, or leave them to systemd-networkd, which
+    was started again.
+  * Network, Firewall, Settings > Server: a change that wasn't kept is now
+    also undone when the NAS was restarted in the meantime. Before, it
+    stayed, so turning the NAS off and on didn't help when locked out.
+  * Config changes: a long Wi-Fi password in a netplan file could be stored in
+    part, where the file continues it on a second line. That no longer
+    happens. If your Wi-Fi password has spaces and is longer than about 55
+    characters, use Delete history once on that page.
 
  -- Aaron Murray <aaron@thothnas.org>  Sat, 26 Dec 2026 12:00:00 +0000
 

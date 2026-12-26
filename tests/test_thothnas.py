@@ -3940,6 +3940,18 @@ def t_d_network_ifaces(ctx):
     c.ok("POST", "/network/api/ifaces/import", {})
     rows = _net_rows(ctx)
     assert rows[main]["ipv4"] == "dhcp" and spare in rows, rows
+    lost = [x for x in c.get("/network/api/state")["manage"]["losses"] if x["serious"]]
+    assert not lost, f"the image's plain setup has nothing to lose: {lost}"
+    # The VM's netplan file calls its card something else than udev would
+    own = ctx.sh(f"udevadm info -q property /sys/class/net/{main} | sed -n 's/^ID_NET_NAME_[A-Z_]*=//p'").split()
+    named = main not in own
+    assert bool(rows[main]["mac"]) == named, rows[main]
+    ctx.sh(f"ip link set {spare} up; ip addr add 192.168.70.2/24 dev {spare}; ip route add 10.98.0.0/24 dev {spare}")
+    ctx.cleanup(ctx.sh, f"ip route del 10.98.0.0/24 dev {spare}; ip addr del 192.168.70.2/24 dev {spare}", check=False)
+    lost = c.post("/network/api/ifaces/apply", {}, expect=409)
+    assert "10.98.0.0/24" in lost["error"], lost
+    assert not c.get("/network/api/state")["manage"]["pending"], "it switched over without asking"
+    ctx.sh(f"ip route del 10.98.0.0/24 dev {spare}; ip addr del 192.168.70.2/24 dev {spare}")
 
     ctx.step("a bridge on the spare NIC with a VLAN on it")
     c.post("/network/api/ifaces", {"name": "brtt", "kind": "bridge", "members": spare, "ipv4": "static",
@@ -3958,6 +3970,7 @@ def t_d_network_ifaces(ctx):
     assert f"master brtt" in ctx.sh(f"ip -o link show dev {spare}")
     assert ctx.sh("ls /etc/netplan").split() == ["10-thothnas.yaml"], ctx.sh("ls /etc/netplan")
     assert "inet " in ip(main), f"{main} lost its address"
+    assert not named or f"set-name: {main}" in ctx.sh("cat /etc/netplan/10-thothnas.yaml"), "its name goes at a restart"
     assert ctx.sh("systemctl is-active systemd-networkd systemd-resolved").split() == ["active", "active"]
     assert c.get("/network/api/state")["manage"]["managed"]
 
@@ -3965,12 +3978,27 @@ def t_d_network_ifaces(ctx):
     c.put(f"/network/api/ifaces/{_net_rows(ctx)['brtt']['id']}", dict(_net_rows(ctx)["brtt"], addresses4="192.168.77.3/24"))
     c.task(c.post("/network/api/ifaces/apply", {}), timeout=300)
     assert "192.168.77.3/24" in ip("brtt"), ip("brtt")
+    # A restart of the NAS loses the timer; ThothNAS's start sets it again
+    timer = "thothnas-network-rollback.timer"
+    assert "tn-undo-pending" in ctx.sh("systemctl show -p ExecStartPre thothnas")
+    out = ctx.sh(f"systemctl stop {timer}; systemctl is-active {timer}; /opt/thothnas/bin/tn-undo-pending; systemctl is-active {timer}")
+    assert out.split()[0] == "inactive" and out.split()[-1] == "active", out
     c.ok("POST", "/network/api/ifaces/revert", {})
     _net_wait_reverted(ctx)
     assert "192.168.77.2/24" in ip("brtt") and "192.168.77.3" not in ip("brtt"), ip("brtt")
     assert c.get("/network/api/state")["manage"]["dirty"], "the undone edit should still be there to apply or discard"
     c.ok("POST", "/network/api/ifaces/discard", {})
     assert _net_rows(ctx)["brtt"]["addresses4"] == "192.168.77.2/24"
+
+    ctx.step("the file changed by hand")
+    assert not c.get("/network/api/state")["manage"]["edited"], c.get("/network/api/state")["manage"]["edited"]
+    ctx.sh("sed -i 's|192.168.77.2/24|192.168.77.4/24|' /etc/netplan/10-thothnas.yaml")
+    assert "+      - 192.168.77.4/24" in c.get("/network/api/state")["manage"]["edited"]["diff"]
+    assert c.post("/network/api/ifaces/apply", {}, expect=409)["edited"]
+    c.task(c.post("/network/api/ifaces/apply", {"overwrite": True}), timeout=300)
+    assert "192.168.77.2/24" in ctx.sh("cat /etc/netplan/10-thothnas.yaml")
+    assert "192.168.77.4/24" in ctx.sh("cat /var/lib/thothnas/network/edited-by-hand.yaml")
+    c.ok("POST", "/network/api/ifaces/confirm", {})
 
     ctx.step("a bond with a VLAN instead of the bridge")
     rows = _net_rows(ctx)
@@ -4002,6 +4030,137 @@ def t_d_network_ifaces(ctx):
     assert "inet " in ip(main), f"{main} lost its address"
     for dev in ("bondtt", "vlan79"):
         assert ctx.sh(f"test -e /sys/class/net/{dev} && echo yes || echo no").strip() == "no", f"{dev} is still there"
+
+
+@test("network", "disposable")
+def t_d_networkmanager(ctx):
+    """NetworkManager running the network: its settings changed in place, undone, a bridge, DNS;
+    then the VM's own setup put back"""
+    c = ctx.c
+    st = c.get("/network/api/state")
+    if st["manage"]["managed"] or not ctx.sh("ls /etc/netplan/*.yaml 2>/dev/null", check=False).split():
+        raise Skip("needs an image that sets up its network with netplan")
+    spare = next((i["name"] for i in st["interfaces"] if i["mac"] == SPARE_NIC_MAC), None)
+    if not spare:
+        raise Skip(f"needs the second NIC with MAC {SPARE_NIC_MAC} (tests/vm/run.sh)")
+    main = next(g["dev"] for g in st["gateways"] if "." in g["gateway"])
+
+    def ip(dev):
+        return ctx.sh(f"ip -4 -o addr show dev {dev} 2>/dev/null || true")
+
+    ctx.step("hand the network to NetworkManager")
+    conf = "/etc/NetworkManager/conf.d/10-globally-managed-devices.conf"
+    had = ctx.sh("dpkg -s network-manager >/dev/null 2>&1 && echo yes || echo no").strip() == "yes"
+    # Run by put_back(), or by a timer in the VM when the switch cuts it off
+    script = (f"rm -f /etc/netplan/*.yaml /etc/NetworkManager/system-connections/* {conf}; "
+              "cp -a /root/tn-netplan/. /etc/netplan/; systemctl disable --now NetworkManager; "
+              "systemctl enable systemd-networkd; systemctl start systemd-networkd; netplan apply")
+    ctx.sh("rm -rf /root/tn-netplan && cp -a /etc/netplan /root/tn-netplan; "
+           f"printf '%s\\n' {shlex.quote(script)} > /root/tn-nm-back.sh")
+
+    def put_back():
+        if c.get("/network/api/state")["manage"]["pending"]:
+            c.post("/network/api/ifaces/revert", {})
+            _net_wait_reverted(ctx)
+        try:
+            ctx.sh("systemctl stop tn-nm-back.timer; sh /root/tn-nm-back.sh", check=False)
+        except requests.RequestException:
+            pass        # the network goes away under it for a moment
+        assert _wait_up(c, 60), "the server doesn't answer with the VM's own network back"
+        deadline = time.time() + 60
+        while "inet " not in ip(main) and time.time() < deadline:
+            time.sleep(2)
+        ctx.sh("rm -rf /root/tn-netplan /root/tn-nm-back.sh")
+        if not had:
+            ctx.sh("DEBIAN_FRONTEND=noninteractive apt-get purge -y network-manager", check=False)
+    ctx.cleanup(put_back)
+    # NetworkManager uses DHCP on every card it has no settings for, and QEMU
+    # gives both cards 10.0.2.15: with that on the spare one too, answers to
+    # the tests can leave through it and get lost. Written first, as the
+    # package starts NetworkManager right away.
+    profile = f"[connection]\nid=tn-spare\ntype=ethernet\ninterface-name={spare}\n[ipv4]\nmethod=disabled\n[ipv6]\nmethod=disabled\n"
+    ctx.sh(f"umask 077; mkdir -p /etc/NetworkManager/system-connections; printf %s {shlex.quote(profile)} > /etc/NetworkManager/system-connections/tn-spare.nmconnection")
+    ctx.sh("DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends network-manager")
+    # Ubuntu's package leaves the cards of a server to networkd
+    handover = (f"mkdir -p /etc/NetworkManager/conf.d; touch {conf}; "
+           "systemd-run --unit=tn-nm-back --on-active=150 sh /root/tn-nm-back.sh; "
+           "rm -f /etc/netplan/*.yaml; printf 'network:\n  version: 2\n  renderer: NetworkManager\n' > /etc/netplan/01-nm.yaml; "
+           "chmod 600 /etc/netplan/01-nm.yaml; systemctl disable systemd-networkd; "
+           # networkd's files go before netplan apply, which would start it again for them; on Ubuntu
+           # it then uses DHCP on every card (the boot image's zzzz-dracut-default.network)
+           f"systemctl stop 'systemd-networkd*.socket' systemd-networkd; ip addr flush dev {main}; ip addr flush dev {spare}; "
+           # netplan's leftover rule keeps NetworkManager off the card (_hand_back in modules/network.py)
+           "rm -f /run/udev/rules.d/90-netplan.rules; netplan generate; udevadm control --reload; "
+           "udevadm trigger --action=change --subsystem-match=net; udevadm settle; netplan apply; "
+           "systemctl enable NetworkManager; systemctl restart NetworkManager")
+    deadline = time.time() + 90
+    try:
+        ctx.sh(handover)
+    except requests.RequestException:
+        pass        # asked while the network was away
+    while True:
+        try:
+            if c.get("/network/api/state")["manage"]["backend"] == "nm" and "inet " in ip(main):
+                break
+            assert time.time() < deadline, ctx.sh("nmcli device; ip addr")
+        except requests.RequestException:
+            if time.time() > deadline:
+                raise
+        time.sleep(2)
+    ctx.sh("systemctl stop tn-nm-back.timer")
+    m = c.get("/network/api/state")["manage"]
+    assert not m["managed"] and not m["staged"], m
+    assert _net_rows(ctx)[main]["ipv4"] == "dhcp" and spare in _net_rows(ctx), m["rows"]
+
+    ctx.step("a fixed address, undone, then kept")
+    c.ok("POST", "/network/api/ifaces/import", {})
+    r = _net_rows(ctx)[spare]
+    c.ok("PUT", f"/network/api/ifaces/{r['id']}", dict(r, ipv4="static", addresses4="192.168.77.2/24", gateway4="", ipv6="off"))
+    c.task(c.post("/network/api/ifaces/apply", {}), timeout=300)
+    assert "192.168.77.2/24" in ip(spare), ip(spare)
+    c.ok("POST", "/network/api/ifaces/revert", {})
+    _net_wait_reverted(ctx)
+    time.sleep(3)
+    assert "192.168.77.2/24" not in ip(spare), "the undo left the address"
+    c.task(c.post("/network/api/ifaces/apply", {}), timeout=300)
+    c.ok("POST", "/network/api/ifaces/confirm", {})
+    m = c.get("/network/api/state")["manage"]
+    assert not m["managed"] and not m["staged"] and _net_rows(ctx)[spare]["addresses4"] == "192.168.77.2/24", m
+
+    ctx.step("a bridge with a VLAN, and a setting of NetworkManager's own left alone")
+    uuid = _net_rows(ctx)[spare]["uuid"]
+    ctx.sh(f"nmcli connection modify uuid {uuid} connection.zone tests")
+    c.ok("POST", "/network/api/ifaces", {"name": "brtt", "kind": "bridge", "members": spare, "ipv4": "static",
+                                         "addresses4": "192.168.77.3/24", "ipv6": "off"})
+    r = _net_rows(ctx)[spare]
+    c.ok("PUT", f"/network/api/ifaces/{r['id']}", dict(r, ipv4="none", addresses4="", ipv6="off"))
+    c.ok("POST", "/network/api/ifaces", {"name": "vlan77", "kind": "vlan", "vlan_id": 77, "vlan_link": "brtt",
+                                         "ipv4": "static", "addresses4": "192.168.78.2/24", "ipv6": "off"})
+    c.task(c.post("/network/api/ifaces/apply", {}), timeout=300)
+    c.ok("POST", "/network/api/ifaces/confirm", {})
+    assert "192.168.77.3/24" in ip("brtt") and "192.168.78.2/24" in ip("vlan77"), ip("brtt") + ip("vlan77")
+    assert "master brtt" in ctx.sh(f"ip -o link show dev {spare}")
+    assert ctx.sh(f"nmcli -g connection.zone connection show uuid {uuid}").strip() == "tests"
+    assert "inet " in ip(main), f"{main} lost its address"
+
+    ctx.step("removed again")
+    c.ok("POST", "/network/api/ifaces/import", {})
+    rows = _net_rows(ctx)
+    c.ok("DELETE", f"/network/api/ifaces/{rows['vlan77']['id']}")
+    c.ok("DELETE", f"/network/api/ifaces/{rows['brtt']['id']}")
+    c.task(c.post("/network/api/ifaces/apply", {}), timeout=300)
+    c.ok("POST", "/network/api/ifaces/confirm", {})
+    for dev in ("brtt", "vlan77"):
+        assert ctx.sh(f"test -e /sys/class/net/{dev} && echo yes || echo no").strip() == "no", f"{dev} is still there"
+    assert "inet " not in ip(spare), "the card went back to another profile than its own: " + ip(spare)
+
+    ctx.step("DNS servers")
+    st = c.get("/network/api/state")
+    if st["dns_editable"]:
+        ctx.cleanup(c.put, "/network/api/dns", {"servers": st["settings"]["dns"], "search": st["settings"]["search"]})
+        c.ok("PUT", "/network/api/dns", {"servers": "9.9.9.9", "search": ""})
+        time.sleep(1)
+        assert "9.9.9.9" in [x["server"] for x in c.get("/network/api/state")["dns"]["servers"]]
 
 
 @test("terminal", "read")

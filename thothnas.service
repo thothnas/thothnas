@@ -7,6 +7,8 @@ Wants=network.target
 Type=simple
 User=root
 WorkingDirectory=/opt/thothnas
+# Gives a change waiting to be kept its undo timer back after a restart of the NAS
+ExecStartPre=-/usr/bin/python3 /opt/thothnas/bin/tn-undo-pending
 ExecStart=/usr/bin/python3 /opt/thothnas/app.py
 Restart=on-failure
 RestartSec=5

@@ -1390,6 +1390,10 @@ def init_db():
         _add_column(conn, "api_tokens", "uid", "INTEGER")
         # Network: a Wi-Fi card's networks and country, as JSON (modules/network.py)
         _add_column(conn, "network_ifaces", "wifi", "TEXT DEFAULT ''")
+        # The NetworkManager profile a row being edited came from
+        _add_column(conn, "network_ifaces", "uuid", "TEXT DEFAULT ''")
+        # The MAC address of a card that ThothNAS's settings have to give its name
+        _add_column(conn, "network_ifaces", "mac", "TEXT DEFAULT ''")
         # iSCSI targets: CHAP logins as fields, for LIO as well as tgt
         for col in ("chap_user", "chap_password", "mutual_user", "mutual_password"):
             _add_column(conn, "tgt_targets", col, "TEXT DEFAULT ''")

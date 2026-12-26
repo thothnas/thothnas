@@ -120,6 +120,9 @@ network card ThothNAS doesn't set up yet is added. If you replaced a card, or
 its name changed after a hardware change, pick the new card: first aid offers
 to move the old card's settings to it, with any bridge, bond or VLAN on it.
 
+When NetworkManager sets up the network, its own settings are changed, for good,
+and undone the same way if you don't keep them.
+
 When another program sets up the network, first aid can set the address
 **just for now**, until the NAS restarts, so you can reach the web page and set
 it up for good on the Network page. Or it can let **ThothNAS manage the

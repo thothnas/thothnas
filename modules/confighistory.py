@@ -45,6 +45,7 @@ from codecs import escape_decode
 from contextlib import contextmanager
 from urllib.parse import unquote
 
+import yaml
 from flask import Blueprint, g, jsonify, render_template, request, session
 
 from auth import is_admin, login_required
@@ -81,9 +82,11 @@ SECRET_NAME = re.compile(
     r"|[^/]*\.htpasswd|htpasswd)$")
 # Only root may read these, but they hold settings, and their passwords are
 # all in lines MASKS knows: VM definitions, network, UPS, iSCSI, NVMe-oF,
-# sudo, WireGuard (PrivateKey, PresharedKey), msmtp (password), System Backup
+# sudo, WireGuard (PrivateKey, PresharedKey), msmtp (password), System Backup.
+# NetworkManager's profiles and netplan's files get _mask_profile and _mask_netplan
 READABLE = re.compile(
-    r"^(?:libvirt/.+\.xml|netplan/[^/]+\.ya?ml|nut/[^/]+\.(?:conf|users)|iscsi/.+|nvmet/config\.json"
+    r"^(?:libvirt/.+\.xml|netplan/[^/]+\.ya?ml|NetworkManager/system-connections/[^/]+"
+    r"|nut/[^/]+\.(?:conf|users)|iscsi/.+|nvmet/config\.json"
     r"|sudoers|sudoers\.d/[^/]+|wireguard/[^/]+\.conf|msmtprc|thothnas/system-backup\.conf)$")
 # Values replaced before a file is stored, as (pattern, group of the value).
 # key = value lines first: the key has to end in the secret word after a
@@ -102,6 +105,13 @@ MASKS = [
     (re.compile(r"\b[a-z][\w+.-]*://[^/\s:@]*:([^@\s/]+)@", re.I), 1),
 ]
 HIDDEN = "••••••"
+# What is shown of a NetworkManager profile. A VPN plugin may call its
+# password anything, so here everything is hidden but what's known to be harmless.
+PROFILE_SHOWN = {"connection", "ethernet", "802-3-ethernet", "wifi", "802-11-wireless", "ipv4", "ipv6", "bridge",
+                 "bridge-port", "bond", "bond-port", "vlan"}
+PROFILE_SHOWN_KEYS = {(s, k) for s in ("wifi-security", "802-11-wireless-security")
+                      for k in ("key-mgmt", "auth-alg", "proto", "pairwise", "group", "pmf")}
+SECRET_KEY = re.compile(r"passw|passphrase|secret|psk|^keys?$|private|preshared|wep-key|token|^pin$", re.I)
 
 # A file's own history follows it to its old name when it was renamed with
 # at most a small change: git's similarity of the two, in percent
@@ -192,22 +202,113 @@ def _salt() -> bytes:
         return salt
 
 
+def _hide(value: str, salt: bytes | None) -> str:
+    if value.startswith(HIDDEN):
+        return value
+    if salt is None:
+        return HIDDEN
+    ref = hmac.new(salt, value.encode("utf-8", "surrogateescape"), "sha256").hexdigest()[:8]
+    return f"{HIDDEN} [{ref}]"
+
+
 def mask(text: str, salt: bytes | None = None) -> str:
     """Hide password values. With salt (when storing) each keeps a short
     fingerprint, so a change of password is still a changed line; without it
     (when showing older entries) they're just hidden. Hidden values stay as
     they are."""
-    def hide(value):
-        if value.startswith(HIDDEN):
-            return value
-        if salt is None:
-            return HIDDEN
-        ref = hmac.new(salt, value.encode("utf-8", "surrogateescape"), "sha256").hexdigest()[:8]
-        return f"{HIDDEN} [{ref}]"
     for pattern, group in MASKS:
-        text = pattern.sub(lambda m: m.group(0)[:m.start(group) - m.start()] + hide(m.group(group))
+        text = pattern.sub(lambda m: m.group(0)[:m.start(group) - m.start()] + _hide(m.group(group), salt)
                            + m.group(0)[m.end(group) - m.start():], text)
     return text
+
+
+def _profile_shows(section, key) -> bool:
+    return (section in PROFILE_SHOWN and not SECRET_KEY.search(key)) or (section, key) in PROFILE_SHOWN_KEYS
+
+
+def _mask_profile(text: str, salt: bytes) -> str:
+    """A NetworkManager profile with every value hidden that isn't known to be harmless."""
+    out, section = [], ""
+    for line in text.splitlines():
+        head = re.match(r"^\s*\[([^\]]*)\]\s*$", line)
+        key, sep, value = line.partition("=")
+        if head:
+            section = head.group(1)
+        elif line.strip() and not (sep and _profile_shows(section, key.strip())):
+            line = key + sep + _hide(value, salt) if sep and value else line if sep else _hide(line, salt)
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def _netplan_secrets(v, key="") -> list:
+    """The passwords in a netplan file's settings, wherever they are. On
+    Ubuntu NetworkManager's profiles are in there too (passthrough)."""
+    if isinstance(v, dict):
+        hidden = bool(SECRET_KEY.search(key))
+        return [s for k, x in v.items() for s in _netplan_secrets(x, key if hidden else str(k))]
+    if isinstance(v, list):
+        return [s for x in v for s in _netplan_secrets(x, key)]
+    section, dot, name = key.partition(".")
+    secret = not _profile_shows(section, name) if dot else SECRET_KEY.search(key)
+    return [str(v)] if secret and v not in (None, "") else []
+
+
+def _mask_netplan(text: str, salt: bytes) -> str | None:
+    """A netplan file without its passwords, or None when that can't be made
+    sure of. A long password goes on over the next lines, so the lines
+    indented deeper than a hidden key belong to it."""
+    try:
+        secrets = _netplan_secrets(yaml.safe_load(text))
+    except (yaml.YAMLError, RecursionError):
+        return None
+    out, deeper, value = [], None, []
+
+    def close():
+        if deeper is not None:
+            out[-1] += " " + _hide("\n".join(value), salt)
+
+    for line in text.splitlines():
+        indent = len(line) - len(line.lstrip())
+        if deeper is not None:
+            if not line.strip() or indent > deeper:
+                value.append(line)
+                continue
+            close()
+            deeper = None
+        m = re.match(r"""^\s*(?:"([^"]+)"|'([^']+)'|([^\s"'#:][^:#]*?))\s*:(?=\s|$)""", line)
+        key = next(k for k in m.groups() if k) if m else ""
+        section, dot, name = key.partition(".")
+        if m and (not _profile_shows(section, name) if dot else SECRET_KEY.search(key)):
+            out.append(line[:m.end()])
+            deeper, value = indent, [line[m.end():].strip()]
+        else:
+            out.append(line)
+    close()
+    masked = "\n".join(out) + "\n"
+    # Comments can hold an old password, and {password: ...} on one line isn't
+    # caught above: better no copy than one with a password in it
+    flat = " ".join(masked.split())
+    if any(" ".join(s.split()) in flat for s in secrets):
+        return None
+    try:
+        if any(not s.startswith(HIDDEN) for s in _netplan_secrets(yaml.safe_load(masked))):
+            return None
+    except (yaml.YAMLError, RecursionError):
+        return None
+    return re.sub(r"(?m)^(\s*#).*(?:passw|psk|secret|key).*$", rf"\1 {HIDDEN}", masked, flags=re.I)
+
+
+def _mask_file(rel: str, content: bytes) -> bytes | None:
+    """content as the history keeps it, or None when only a summary will do."""
+    text = content.decode("utf-8", "surrogateescape")
+    if rel.startswith("NetworkManager/system-connections/"):
+        content = _mask_profile(text, _salt()).encode("utf-8", "surrogateescape")
+    elif re.match(r"^netplan/[^/]+\.ya?ml$", rel):
+        masked = _mask_netplan(text, _salt())
+        if masked is None:
+            return None
+        content = masked.encode("utf-8", "surrogateescape")
+    return _mask_bytes(content)
 
 
 def _mask_bytes(content: bytes) -> bytes:
@@ -277,7 +378,10 @@ def _entry(path, rel, st):
     if st.st_size > MAX_FILE:
         return mode, _summary(path, st, f"it is larger than {MAX_FILE // 1024} KB")
     with open(path, "rb") as f:
-        return mode, _mask_bytes(f.read())
+        kept = _mask_file(rel, f.read())
+    if kept is None:
+        return mode, _summary(path, st, "its passwords can't be told apart from its settings")
+    return mode, kept
 
 
 def _scan(cache: dict):
@@ -317,7 +421,8 @@ def _scan(cache: dict):
 
 
 def _cache_path():
-    return os.path.join(REPO, "thothnas-stat-cache.json")
+    # A new name when files are masked differently, so all are read again
+    return os.path.join(REPO, "thothnas-stat-cache-2.json")
 
 
 # The cache as last read or written by this process, with the file's stat

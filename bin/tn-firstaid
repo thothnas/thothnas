@@ -641,7 +641,7 @@ def _replace_card(rows, old, new):
     wifi = new in network.wifi_cards()
     for r in rows:
         if r["name"] == old:
-            r["name"] = new
+            r["name"], r["mac"] = new, ""
             # A Wi-Fi card for a wired one, or the other way round: the addresses move, not the networks
             if wifi != (r["kind"] == "wifi"):
                 r["kind"], r["wifi"] = ("wifi" if wifi else "ethernet"), ""
@@ -714,7 +714,7 @@ def _wait_address(name, want="", seconds=30) -> list:
     return found
 
 
-def _apply_netplan(rows, name, mode, static, takeover) -> int:
+def _apply_rows(rows, name, mode, static, takeover) -> int:
     """Through the Network page's own apply, so the change has the same safety rollback."""
     from modules import network, svc
     from restore import WriteTask
@@ -735,11 +735,17 @@ def _apply_netplan(rows, name, mode, static, takeover) -> int:
                 if o is not r and o["gateway4"]:
                     say(f"{o['name']} no longer has the gateway {o['gateway4']}.")
                     o["gateway4"] = ""
-    problem = network.check_all(rows)
+    by_nm = not takeover and network.backend() == "nm"
+    problem = network._problem(rows, network.nm.rows(network.interfaces())) if by_nm else network.check_all(rows)
     if problem:
         say(f"These settings can't be used: {problem}.")
         return 1
     if takeover:
+        lost = network.losses(rows)
+        if lost:
+            say("ThothNAS can't carry over everything that's set up now. This would be lost:")
+            for line in network.netlosses.lines(lost):
+                say(f"  {line}")
         change += ", and let ThothNAS manage the network from now on"
     if not ask(f"{change}?"):
         return 1
@@ -749,7 +755,7 @@ def _apply_netplan(rows, name, mode, static, takeover) -> int:
         # As the Network page's import: fixed addresses got their DNS servers from the old settings
         dns = list(dict.fromkeys(s["server"] for s in network.dns_in_use()["servers"]
                                  if not s["server"].startswith("127.")))
-    _save_rows(rows)
+    network.stage_nm(rows) if by_nm else _save_rows(rows)
     if dns is not None:
         svc.save_settings(network.PREFIX, {"dns": " ".join(dns)})
     if network.apply_interfaces(WriteTask(lambda s: print(s, end="", flush=True)), takeover, "tn-firstaid"):
@@ -826,8 +832,9 @@ def net_fix(args) -> int:
     if network.pending():
         say("A network change is still waiting to be kept or undone; run tn-firstaid undo first.")
         return 1
-    managed = network._managed()
-    rows = network._applied_rows() if managed else network.import_current()
+    managed, by_nm = network._managed(), network.backend() == "nm"
+    rows = network._applied_rows() if managed else network.nm.rows(network.interfaces()) if by_nm \
+        else network.import_current()
     names = _show_interfaces(rows, managed)
     say()
     name = args.iface or pick("Which connection should be fixed?", names)
@@ -869,11 +876,17 @@ def net_fix(args) -> int:
                          "bond_mode": "active-backup", "stp": 0, "ipv4": "none", "addresses4": "",
                          "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "", "mtu": None, "wol": 0,
                          "wifi": ""})
-        return _apply_netplan(rows, name, mode, static, False)
+        return _apply_rows(rows, name, mode, static, False)
+    if by_nm and not args.temporary and any(r["name"] == name for r in rows):
+        if args.take_over:
+            say("NetworkManager sets up the network here, so there's nothing to take over; its settings are changed.")
+        if network._nm_base():
+            say("Changes on the Network page that weren't applied yet are dropped.")
+        return _apply_rows(rows, name, mode, static, False)
 
     # Not ThothNAS's to set up: for now with ip, or ThothNAS takes the network over
     say(f"ThothNAS doesn't set up the network here; {network.manager()} does.")
-    reason = network.manage_reason()
+    reason = f"NetworkManager runs the network, but not {name}" if by_nm else network.manage_reason()
     how = "now"
     if args.take_over:
         if reason:
@@ -894,7 +907,7 @@ def net_fix(args) -> int:
             return 1
         how = "now" if choice.startswith("Just") else "takeover"
     if how == "takeover":
-        return _apply_netplan(rows, name, mode, static, True)
+        return _apply_rows(rows, name, mode, static, True)
     if not ask(f"Set {name} to {'DHCP' if mode == 'dhcp' else static[0]} until the NAS restarts?"):
         return 1
     return _apply_now(name, mode, static)

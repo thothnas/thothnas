@@ -20,11 +20,19 @@ starting point, and the files it replaces are kept in ORIGINAL. Edits are
 saved in network_ifaces and applied together, because some only work
 together (a bridge taking over a NIC's address). Every apply can cut off the
 browser, so it's undone by tn-network-rollback unless confirmed in time, as
-with Settings › Server.
+with Settings › Server. What the import can't carry over is listed first
+(modules/netlosses.py), and a netplan file edited by hand isn't replaced
+without asking.
+
+Where NetworkManager sets up the network there's nothing to take over:
+the same rows are read from its profiles (modules/networkmanager.py), and
+an edit is staged in network_ifaces only until it's applied.
 """
 
 import configparser
+import difflib
 import glob
+import hashlib
 import ipaddress
 import json
 import os
@@ -47,7 +55,7 @@ from db import get_db
 from features import BIN_DIR, Feature, container, container_name, is_installed, register
 from i18n import N_, gettext as _
 from restore import WriteTask, register_apply
-from modules import svc
+from modules import netlosses, networkmanager as nm, svc
 from modules.settings import ON_TIME
 from tasks import start_task, task_response
 
@@ -70,6 +78,8 @@ PENDING = os.path.join(STATE_DIR, "pending.json")
 BEFORE = os.path.join(STATE_DIR, "before")
 # The files ThothNAS replaced when it took over, kept for good
 ORIGINAL = os.path.join(STATE_DIR, "original")
+# A hand-edited netplan file that applying the page's settings replaced
+EDITED = os.path.join(STATE_DIR, "edited-by-hand.yaml")
 CLOUD_CFG = "/etc/cloud/cloud.cfg.d/99-thothnas-network.cfg"
 ROLLBACK_UNIT = "thothnas-network-rollback"
 ROLLBACK_SECONDS = 120
@@ -82,9 +92,11 @@ IPV6_MODES = ("auto", "dhcp", "static", "off")
 # Linux allows 15 characters
 IFNAME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,14}$")
 IFACE_FIELDS = ("name", "kind", "members", "vlan_id", "vlan_link", "bond_mode", "stp", "ipv4", "addresses4",
-                "gateway4", "ipv6", "addresses6", "gateway6", "mtu", "wol", "wifi")
-# What the interface form sets; a Wi-Fi card's networks are saved on their own
-EDIT_FIELDS = tuple(k for k in IFACE_FIELDS if k != "wifi")
+                "gateway4", "ipv6", "addresses6", "gateway6", "mtu", "wol", "wifi", "uuid", "mac")
+# What the interface form sets; a Wi-Fi card's networks are saved on their own,
+# uuid is the NetworkManager profile a row came from, and mac is set on a card
+# whose name the settings give it (import_current)
+EDIT_FIELDS = tuple(k for k in IFACE_FIELDS if k not in ("wifi", "uuid", "mac"))
 # Wi-Fi security: WPA2 (and WPA2/WPA3 mixed) personal, WPA3 only, open
 WIFI_SECURITY = ("psk", "sae", "none")
 COUNTRY_RE = re.compile(r"^[A-Z]{2}$")
@@ -384,12 +396,19 @@ def host_values(d, host_id=None) -> dict | str:
 
 # --- DNS ---
 
+def _nm_dns() -> bool:
+    """Whether the DNS servers can be set through NetworkManager, without resolved."""
+    return nm.running() and nm.writes_dns()
+
+
 def apply_dns(write=lambda s: None) -> int:
     """Write the resolved drop-in from the saved servers; none means the
     servers from DHCP or the network configuration."""
     s = svc.settings(PREFIX, DEFAULTS)
     servers, search = _names(s["dns"]), _names(s["search"])
     if not _resolved():
+        if _nm_dns():
+            return nm.apply_dns(servers, search, write)
         if servers or search:
             write("systemd-resolved isn't running, so the DNS servers weren't set\n")
         return 0
@@ -580,6 +599,9 @@ def _apply_serve(task) -> int:
 
 # NetworkManager's units, which a take-over turns off when there's no desktop
 NM_UNITS = ("NetworkManager", "NetworkManager-wait-online")
+# Where netplan tells udev which cards aren't NetworkManager's
+NM_DENY_RULES = "/run/udev/rules.d/90-netplan.rules"
+NETWORKD_FILES = "/run/systemd/network/10-netplan-*.network"
 
 
 def _desktop() -> bool:
@@ -591,13 +613,22 @@ def _desktop() -> bool:
 
 def _nm_only() -> str:
     if svc.active("NetworkManager") and not svc.active("systemd-networkd") and _desktop():
-        return _("NetworkManager manages the network here, as on a desktop install, and ThothNAS sets "
-                 "it up with systemd-networkd instead")
+        return _("NetworkManager sets up the network here, and the Network page changes its settings directly")
     return ""
 
 
 def _managed() -> bool:
     return svc.settings(PREFIX, {"managed": "0"})["managed"] == "1"
+
+
+def backend() -> str:
+    """Whose settings the page edits: "netplan" once ThothNAS took the network
+    over, "nm" where NetworkManager runs it, or "" when it would be taken over."""
+    if _managed():
+        return "netplan"
+    if not nm.running() or container():
+        return ""
+    return "nm" if nm.runs_network(interfaces(), gateways()) else ""
 
 
 def _managed_in_use() -> str:
@@ -680,6 +711,9 @@ def wifi_network_values(d, old=None) -> dict:
     else:
         if not password and old and old.get("security") != "none":
             password = old.get("password", "")
+            if not password and old.get("saved"):
+                # NetworkManager has it, and keeps it
+                return {"ssid": ssid, "security": security, "password": "", "hidden": bool(svc.flag(d.get("hidden")))}
         if HEX_PSK_RE.match(password) and security == "psk":
             pass
         elif not (8 <= len(password) <= 63 and _printable(password)):
@@ -692,7 +726,7 @@ def _public_wifi(row) -> dict:
     w = _wifi(row)
     return {"country": w["country"],
             "networks": [{"ssid": n["ssid"], "security": n.get("security", "psk"), "hidden": bool(n.get("hidden")),
-                          "has_password": bool(n.get("password"))} for n in w["networks"]]}
+                          "has_password": bool(n.get("password") or n.get("saved"))} for n in w["networks"]]}
 
 
 def _access_points(w, mask=False) -> dict:
@@ -973,6 +1007,9 @@ def import_current() -> list:
             break
         keep |= more
     wifi = import_wifi([n for n in keep if ifs[n]["kind"] == "Wi-Fi"])
+    # Named by the settings in use, as cloud images have it: ThothNAS's have to
+    # go on doing that. netplan can't for Wi-Fi cards.
+    given = netlosses.given_names({n for n in keep if ifs[n]["kind"] == "Ethernet"})
     rows = []
     for name in sorted(keep, key=lambda n: (["Ethernet", "Wi-Fi", "Bond", "VLAN", "Bridge"].index(ifs[n]["kind"]), n)):
         i = ifs[name]
@@ -985,7 +1022,8 @@ def import_current() -> list:
                "bond_mode": i["bond_mode"] if i["bond_mode"] in BOND_MODES else "active-backup",
                "stp": 1 if i["stp"] else 0, "mtu": i["mtu"] if i["mtu"] and i["mtu"] != 1500 else None, "wol": 0,
                "ipv4": "none", "addresses4": "", "gateway4": "", "ipv6": "auto", "addresses6": "", "gateway6": "",
-               "wifi": _wifi_json(wifi[name]) if name in wifi else ""}
+               "wifi": _wifi_json(wifi[name]) if name in wifi else "", "uuid": "",
+               "mac": netlosses.permanent_mac(name) if name in given else ""}
         if i["master"]:
             row["ipv6"] = "off"
         elif v4 and all(a["dynamic"] for a in v4):
@@ -1018,8 +1056,39 @@ def _applied_rows() -> list:
 
 
 def _comparable(rows) -> list:
-    return sorted(({k: (r.get(k) or "") if k == "wifi" else r.get(k) for k in IFACE_FIELDS} for r in rows),
+    return sorted(({k: (r.get(k) or "") if k in ("wifi", "uuid", "mac") else r.get(k) for k in IFACE_FIELDS} for r in rows),
                   key=lambda r: r["name"])
+
+
+def _replace_rows(rows):
+    with get_db() as conn:
+        conn.execute("DELETE FROM network_ifaces")
+        for r in rows:
+            conn.execute(f"INSERT INTO network_ifaces ({', '.join(IFACE_FIELDS)}) VALUES "
+                         f"({', '.join('?' for _f in IFACE_FIELDS)})", [r.get(k) for k in IFACE_FIELDS])
+
+
+def _nm_base() -> list:
+    """The rows as NetworkManager had them when editing started; [] when nothing is being edited."""
+    try:
+        return json.loads(svc.settings(PREFIX, {"nm_base": ""})["nm_base"] or "[]")
+    except ValueError:
+        return []
+
+
+def stage_nm(edited=None):
+    """Start editing NetworkManager's settings: from what they are now, or
+    with rows edited already (tn-firstaid)."""
+    now = nm.rows(interfaces())
+    _replace_rows(now if edited is None else edited)
+    svc.save_settings(PREFIX, {"nm_base": json.dumps(_comparable(now))})
+
+
+def _problem(rows, base=()) -> str:
+    """check_all(), but what was the matter before the edit (a second gateway,
+    a card that's gone) doesn't stop changing something else."""
+    problem = check_all(rows)
+    return "" if problem and base and problem == check_all(base) else problem
 
 
 def _addresses(text, version) -> list:
@@ -1147,6 +1216,8 @@ def netplan_config(rows, mask=False) -> dict:
             if w["country"]:
                 c["regulatory-domain"] = w["country"]
             c["access-points"] = _access_points(w, mask)
+        if r["kind"] == "ethernet" and r.get("mac"):
+            c.update({"match": {"macaddress": r["mac"]}, "set-name": r["name"]})
         if r["kind"] in ("bridge", "bond"):
             c["interfaces"] = _names(r["members"])
         if r["kind"] == "bridge":
@@ -1198,6 +1269,50 @@ def _validate_netplan(text) -> str:
         os.chmod(path, 0o600)
         rc, out, err = _run("netplan", "generate", "--root-dir", root, timeout=60)
         return (err or out).strip() if rc else ""
+
+
+def _fingerprint(config) -> str:
+    return hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()
+
+
+def _hide_secrets(v):
+    if isinstance(v, dict):
+        return {k: PASSWORD_MASK if re.search(r"password|secret|^keys?$|psk", str(k)) else _hide_secrets(x)
+                for k, x in v.items()}
+    return [_hide_secrets(x) for x in v] if isinstance(v, list) else v
+
+
+def edited_outside() -> dict | None:
+    """What was changed in ThothNAS's netplan file by hand since it was
+    written: {"missing", "diff"}, or None. The next apply would replace it.
+    Comments don't count, and passwords aren't shown."""
+    if not _managed():
+        return None
+    try:
+        with open(NETPLAN_FILE) as f:
+            config = yaml.safe_load(f) or {}
+    except FileNotFoundError:
+        return {"missing": True, "diff": ""}
+    except (OSError, yaml.YAMLError, UnicodeDecodeError):
+        return {"missing": False, "diff": _("The file can't be read as YAML.")}
+    ours = netplan_config(_applied_rows())
+    # "written" wasn't always kept, and an update may write the same settings
+    # another way: either of the two matching means nobody edited it
+    if config == ours or _fingerprint(config) == svc.settings(PREFIX, {"written": ""})["written"]:
+        return None
+    dump = lambda c: yaml.safe_dump(_hide_secrets(c), sort_keys=True, default_flow_style=False).splitlines()
+    return {"missing": False, "diff": "\n".join(difflib.unified_diff(
+        dump(ours), dump(config), "ThothNAS", NETPLAN_FILE, lineterm=""))}
+
+
+def _other_netplan() -> list:
+    """Netplan files next to ThothNAS's own, which netplan merges with it."""
+    return sorted(f for f in glob.glob("/etc/netplan/*.yaml") + glob.glob("/etc/netplan/*.yml") if f != NETPLAN_FILE)
+
+
+def losses(rows) -> list:
+    """What taking over with these rows would lose (modules/netlosses.py)."""
+    return netlosses.find(rows, wifi_link, NETPLAN_FILE)
 
 
 # --- Interfaces: applying, with the safety rollback ---
@@ -1307,6 +1422,13 @@ def _netplan_devices(paths) -> set:
     return names
 
 
+def _stop_networkd():
+    """Its sockets too, or the next thing that asks for it starts it again, and
+    the wpa_supplicants netplan runs for it."""
+    _run("systemctl", "stop", "systemd-networkd*.socket", "systemd-networkd.service", "netplan-wpa-*.service",
+         timeout=60)
+
+
 def _hand_back(task, info):
     """Put back the files and services ThothNAS replaced when it took over."""
     ours = {r["name"] for r in _applied_rows() if r["kind"] != "ethernet"}
@@ -1321,10 +1443,34 @@ def _hand_back(task, info):
         shutil.copy2(f, "/etc/network/interfaces.d/")
     if not info.get("cloud_cfg") and os.path.exists(CLOUD_CFG):
         os.remove(CLOUD_CFG)
+    if (info.get("units") or {}).get("NetworkManager") == "enabled":
+        # netplan told udev to keep NetworkManager off ThothNAS's cards, and
+        # leaves that behind when its files no longer say so: NetworkManager
+        # would ignore them until a restart. generate writes it again for
+        # cards that are still networkd's.
+        # networkd goes first: NetworkManager leaves a card alone that already
+        # has addresses, and with its files gone, networkd uses DHCP on every
+        # card on Ubuntu, with a file left in /run by the boot image. Off for
+        # good first: while enabled, starting NetworkManager starts it too.
+        cards = [os.path.basename(f)[len("10-netplan-"):-len(".network")] for f in glob.glob(NETWORKD_FILES)]
+        if info["units"].get("systemd-networkd") != "enabled":
+            _run("systemctl", "disable", "systemd-networkd")
+        _stop_networkd()
+        for name in ours - _netplan_devices(originals):
+            _run("ip", "link", "del", name)
+        for name in cards:
+            _run("ip", "addr", "flush", "dev", name)
+        if os.path.exists(NM_DENY_RULES):
+            os.remove(NM_DENY_RULES)
+        for cmd in (("netplan", "generate"), ("udevadm", "control", "--reload"),
+                    ("udevadm", "trigger", "--action=change", "--subsystem-match=net"), ("udevadm", "settle")):
+            _run(*cmd, timeout=60)
     # NetworkManager first, so it is there for the netplan files that name it
     for unit in NM_UNITS + tuple(u for u in info.get("units") or {} if u.startswith("wpa_supplicant@")):
         if (info.get("units") or {}).get(unit) == "enabled":
             _run("systemctl", "enable", "--now", unit, timeout=120)
+    if (info.get("units") or {}).get("systemd-networkd") == "enabled":
+        _run("systemctl", "enable", "--now", "systemd-networkd", timeout=120)
     resolv = info.get("resolv") or {}
     if resolv.get("link") or resolv.get("file"):
         os.remove("/etc/resolv.conf") if os.path.lexists("/etc/resolv.conf") else None
@@ -1341,6 +1487,8 @@ def _hand_back(task, info):
         _run("ip", "link", "del", name)
     for unit, state in (info.get("units") or {}).items():
         if state != "enabled" and unit not in NM_UNITS:
+            if unit == "systemd-networkd":
+                _stop_networkd()
             _run("systemctl", "disable", "--now", unit)
     if info.get("ifupdown"):
         # networkd leaves its addresses behind when it stops
@@ -1372,7 +1520,63 @@ def _finish_change(write, p) -> int:
     return 0
 
 
+def _new_devices(rows) -> list:
+    return [r["name"] for r in rows if r["kind"] not in ("ethernet", "wifi")
+            and not os.path.exists(f"/sys/class/net/{r['name']}")]
+
+
+def nm_plan(rows, base, found=None) -> dict:
+    # A fixed address no longer learns DNS servers by DHCP, so it keeps those of now
+    dns = [] if svc.settings(PREFIX, DEFAULTS)["dns"] else list(dict.fromkeys(
+        x["server"] for x in dns_in_use()["servers"] if "." in x["server"] and not x["server"].startswith("127.")))
+    return nm.plan(base, rows, nm.profiles() if found is None else found, dns)
+
+
+def apply_nm(task, by="") -> int:
+    """Carry the staged edits over to NetworkManager's profiles."""
+    write = task.write
+    rows, base = _comparable(_rows()), _nm_base()
+    problem = _problem(rows, base) if base else "nothing was changed"
+    if problem:
+        write(f"Not applied: {problem}.\n")
+        return 1
+    if pending():
+        write("A previous change is still waiting to be kept or undone.\n")
+        return 1
+    found = nm.profiles()
+    clash = nm.conflicts(base, rows, _comparable(nm.rows(interfaces(), found)))
+    if clash:
+        write(f"Not applied: {', '.join(clash)} changed in NetworkManager since you started editing. "
+              "Discard the changes here and make them again.\n")
+        return 1
+    plan = nm_plan(rows, base, found)
+    if not plan["steps"]:
+        write("Nothing to change.\n")
+        return 1
+    p = _snapshot(False)
+    try:
+        nm.persist(plan, found)
+        p["nm"] = nm.snapshot(os.path.join(BEFORE, "nm"), plan, found)
+    except (RuntimeError, OSError) as e:
+        write(f"Not applied: {e}\n")
+        return 1
+    p["new_devices"] = _new_devices(rows)
+    if not _start_change(write, p, ROLLBACK_SECONDS, by):
+        return 1
+    try:
+        nm.apply(plan, write)
+        nm.bring_up(plan, interfaces(), write)
+        apply_dns(write)
+    except Exception as e:
+        write(f"{e}\nPutting the previous settings back now.\n")
+        _rollback_now()
+        return 1
+    return _finish_change(write, p)
+
+
 def apply_interfaces(task, takeover, by="") -> int:
+    if backend() == "nm" and not takeover:
+        return apply_nm(task, by)
     write = task.write
     rows = _rows()
     problem = check_all(rows)
@@ -1390,8 +1594,11 @@ def apply_interfaces(task, takeover, by="") -> int:
     p = _snapshot(takeover)
     if takeover:
         _keep_original(p)
-    p["new_devices"] = [r["name"] for r in rows if r["kind"] != "ethernet"
-                        and not os.path.exists(f"/sys/class/net/{r['name']}")]
+    p["new_devices"] = _new_devices(rows)
+    p["written"] = _fingerprint(yaml.safe_load(text))
+    if not takeover and os.path.exists(NETPLAN_FILE) and edited_outside():
+        shutil.copy2(NETPLAN_FILE, EDITED)
+        write(f"{NETPLAN_FILE} was changed by hand; that version is kept in {EDITED}\n")
     if not _start_change(write, p, TAKEOVER_SECONDS if takeover else ROLLBACK_SECONDS, by):
         return 1
     try:
@@ -1447,12 +1654,15 @@ def confirm():
     os.remove(PENDING)
     shutil.rmtree(BEFORE, ignore_errors=True)
     _run("systemctl", "stop", f"{ROLLBACK_UNIT}.timer")
-    if p.get("hand_back"):
-        with get_db() as conn:
-            conn.execute("DELETE FROM network_ifaces")
-        svc.save_settings(PREFIX, {"managed": False, "applied": "[]"})
+    if "nm" in p:
+        _replace_rows([])
+        svc.save_settings(PREFIX, {"nm_base": ""})
+    elif p.get("hand_back"):
+        _replace_rows([])
+        svc.save_settings(PREFIX, {"managed": False, "applied": "[]", "written": ""})
     else:
-        svc.save_settings(PREFIX, {"managed": True, "applied": json.dumps(_comparable(_rows()))})
+        svc.save_settings(PREFIX, {"managed": True, "applied": json.dumps(_comparable(_rows())),
+                                   "written": p.get("written", "")})
     return p
 
 
@@ -1464,22 +1674,38 @@ def index():
     return render_template("network/index.html")
 
 
+def _manage_state() -> dict:
+    """The interface settings as the page edits them."""
+    back, rows, waiting = backend(), _rows(), pending()
+    base, kept, problem = [], {}, ""
+    if back == "nm":
+        base, now = _nm_base(), nm.rows(interfaces())
+        kept = {r["name"]: r["kept"] for r in now}
+        # Shown as they are until something is edited
+        rows = rows if base else now
+        problem, dirty = _problem(rows, base) if base else "", bool(base) and _comparable(rows) != base
+    else:
+        problem, dirty = check_all(rows) if rows else "", _comparable(rows) != _comparable(_applied_rows())
+    return {"managed": back == "netplan", "backend": back, "staged": bool(base),
+            "reason": "" if back else manage_reason(),
+            "rows": [{**r, "wifi": _public_wifi(r), "kept": kept.get(r["name"], [])} for r in rows],
+            "problem": problem, "dirty": dirty, "pending": waiting, "now": time.time(), "bond_modes": BOND_MODES,
+            "losses": losses(rows) if rows and not back and not waiting else [],
+            "edited": None if waiting else edited_outside(),
+            "others": _other_netplan() if back == "netplan" else []}
+
+
 @network_bp.route("/api/state")
 @login_required
 def state():
-    rows = _rows()
-    managed = _managed()
+    manage = _manage_state()
     return jsonify({"interfaces": interfaces(), "gateways": gateways(), "dns": dns_in_use(),
-                    "manager": "ThothNAS (netplan, with systemd-networkd)" if managed else manager(),
+                    "manager": "ThothNAS (netplan, with systemd-networkd)" if manage["managed"]
+                    else "NetworkManager" if manage["backend"] == "nm" else manager(),
                     "host": host(), "time": time_state(),
                     "settings": svc.settings(PREFIX, DEFAULTS), "resolved": _resolved(),
-                    "container": container_name(),
-                    "manage": {"managed": managed, "reason": "" if managed else manage_reason(),
-                               "rows": [{**r, "wifi": _public_wifi(r)} for r in rows],
-                               "problem": check_all(rows) if rows else "",
-                               "dirty": _comparable(rows) != _comparable(_applied_rows()),
-                               "pending": pending(), "now": time.time(),
-                               "bond_modes": BOND_MODES}})
+                    "dns_editable": _resolved() or _nm_dns(),
+                    "container": container_name(), "manage": manage})
 
 
 @network_bp.route("/api/timezones")
@@ -1540,7 +1766,7 @@ def delete_host_entry(host_id):
 @login_required
 def put_dns():
     d = request.get_json(silent=True) or {}
-    if not _resolved():
+    if not _resolved() and not _nm_dns():
         return jsonify({"error": _("DNS servers here are set by %(manager)s, not systemd-resolved, so ThothNAS can't change them yet", manager=manager())}), 409
     servers, search = _names(d.get("servers")), _names(str(d.get("search", "")).lower())
     for s in servers:
@@ -1594,8 +1820,17 @@ def _editable():
     """An error reply when interfaces can't be edited right now, or None."""
     if pending():
         return jsonify({"error": _("a change is waiting to be kept or undone first")}), 409
-    reason = "" if _managed() else manage_reason()
+    reason = "" if backend() else manage_reason()
     return (jsonify({"error": reason}), 409) if reason else None
+
+
+def _start_edit():
+    """_editable(), and with NetworkManager the current settings staged to
+    edit when nothing is being edited yet."""
+    err = _editable()
+    if not err and backend() == "nm" and not _nm_base():
+        stage_nm()
+    return err
 
 
 @network_bp.route("/api/ifaces/import", methods=["POST"])
@@ -1605,12 +1840,11 @@ def import_ifaces():
     err = _editable()
     if err:
         return err
+    if backend() == "nm":
+        stage_nm()
+        return jsonify({"ok": True, "rows": len(_nm_base())})
     rows = import_current()
-    with get_db() as conn:
-        conn.execute("DELETE FROM network_ifaces")
-        for r in rows:
-            conn.execute(f"INSERT INTO network_ifaces ({', '.join(IFACE_FIELDS)}) VALUES "
-                         f"({', '.join('?' for _f in IFACE_FIELDS)})", [r[k] for k in IFACE_FIELDS])
+    _replace_rows(rows)
     # With fixed addresses, the DNS servers came from the old settings, not DHCP
     s = svc.settings(PREFIX, DEFAULTS)
     if any(r["ipv4"] == "static" for r in rows) and not s["dns"]:
@@ -1624,7 +1858,7 @@ def import_ifaces():
 @network_bp.route("/api/ifaces/<int:iface_id>", methods=["PUT"])
 @login_required
 def save_iface(iface_id=None):
-    err = _editable()
+    err = _start_edit()
     if err:
         return err
     try:
@@ -1654,7 +1888,7 @@ def save_iface(iface_id=None):
 @network_bp.route("/api/ifaces/<int:iface_id>", methods=["DELETE"])
 @login_required
 def delete_iface(iface_id):
-    err = _editable()
+    err = _start_edit()
     if err:
         return err
     with get_db() as conn:
@@ -1673,6 +1907,10 @@ def delete_iface(iface_id):
 @login_required
 def preview_ifaces():
     rows = _rows()
+    if backend() == "nm":
+        base = _nm_base()
+        return jsonify({"commands": nm.describe(nm_plan(_comparable(rows), base)) if base else "",
+                        "problem": _problem(rows, base) if base else ""})
     return jsonify({"netplan": netplan_text(rows, mask=True), "problem": check_all(rows)})
 
 
@@ -1682,11 +1920,23 @@ def apply_ifaces():
     err = _editable()
     if err:
         return err
-    rows = _rows()
-    problem = check_all(rows)
+    d = request.get_json(silent=True) or {}
+    back, rows = backend(), _rows()
+    base = _nm_base() if back == "nm" else []
+    if back == "nm" and not base:
+        return jsonify({"error": _("nothing was changed")}), 409
+    problem = _problem(rows, base)
     if problem:
         return jsonify({"error": problem}), 400
-    takeover, by = not _managed(), session.get("username", "")
+    takeover, by = not back, session.get("username", "")
+    if takeover and not svc.flag(d.get("accept_losses")):
+        serious = [x for x in losses(rows) if x["serious"]]
+        if serious:
+            return jsonify({"error": _("Switching over would lose: %(losses)s", losses="; ".join(netlosses.lines(serious))),
+                            "losses": serious}), 409
+    if back == "netplan" and not svc.flag(d.get("overwrite")) and edited_outside():
+        return jsonify({"error": _("%(file)s was changed outside ThothNAS, and applying would replace it", file=NETPLAN_FILE),
+                        "edited": True}), 409
     return task_response(start_task("Network: taking over" if takeover else "Network settings",
                                     lambda task: apply_interfaces(task, takeover, by)))
 
@@ -1731,12 +1981,8 @@ def discard_ifaces():
     to nothing before taking over."""
     if pending():
         return jsonify({"error": _("a change is waiting to be kept or undone first")}), 409
-    rows = _applied_rows() if _managed() else []
-    with get_db() as conn:
-        conn.execute("DELETE FROM network_ifaces")
-        for r in rows:
-            conn.execute(f"INSERT INTO network_ifaces ({', '.join(IFACE_FIELDS)}) VALUES "
-                         f"({', '.join('?' for _f in IFACE_FIELDS)})", [r.get(k) for k in IFACE_FIELDS])
+    _replace_rows(_applied_rows() if _managed() else [])
+    svc.save_settings(PREFIX, {"nm_base": ""})
     return jsonify({"ok": True})
 
 # --- Wi-Fi routes ---
@@ -1752,7 +1998,7 @@ def wifi_state():
 def _wifi_row(card):
     """(row, None) for the card's interface row, made when the card is new
     to the settings; (None, error reply) when its networks can't be edited."""
-    err = _editable()
+    err = _start_edit()
     if err:
         return None, err
     if card not in wifi_cards():
@@ -1815,6 +2061,12 @@ def save_wifi_network(card, index=None):
         n = wifi_network_values(request.get_json(silent=True) or {}, old)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    if backend() == "nm":
+        if n["password"] != n["password"].strip():
+            # It's handed over in a line of text, which loses them
+            return jsonify({"error": _("a password that starts or ends with a space can't be set here")}), 400
+        # Which profile it is, and that NetworkManager has a password for it
+        n.update({k: old[k] for k in ("uuid", "saved") if k in old} if old else {})
     if any(x["ssid"] == n["ssid"] for i, x in enumerate(w["networks"]) if i != index):
         return jsonify({"error": _("%(ssid)s is already saved", ssid=n["ssid"])}), 409
     if index is None:
@@ -1894,6 +2146,7 @@ def restore_interfaces(write) -> int:
             _take_over(task, p)
         _write(NETPLAN_FILE, netplan_text(rows))
         os.chmod(NETPLAN_FILE, 0o600)
+        svc.save_settings(PREFIX, {"written": _fingerprint(netplan_config(rows))})
         rc, out, err = _run("netplan", "apply", timeout=120)
         write(f"Network interfaces: {'set up' if rc == 0 else (err or out).strip()}\n")
         return rc

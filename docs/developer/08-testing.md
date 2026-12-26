@@ -75,6 +75,9 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_luks.py` | Encryption: `/etc/crypttab`, LUKS1 and LUKS2 dumps, passphrases kept out of command lines, the last key kept, against a fake cryptsetup |
 | `tests/test_dialogs.py` | Which changes in a dialog count as unsaved, and that every `confirmDialog` is waited for (needs node) |
 | `tests/test_filesystems.py` | fstab entries, ThothNAS's block of `/etc/fstab`, taking over a line, the checks before formatting or wiping a disk |
+| `tests/test_netlosses.py` | What taking over the network would lose, the page asking first, a netplan file of ThothNAS's changed by hand |
+| `tests/test_networkmanager.py` | The Network page on NetworkManager, against a stand-in `nmcli`: only what changed is set, passwords off command lines, changes made elsewhere, the undo |
+| `tests/test_undo_pending.py` | `bin/tn-undo-pending`: a change that wasn't kept is still undone after a restart |
 | `tests/test_network.py` | Host name, `/etc/hosts`, DNS and time servers, interface checks, the netplan file (`netplan generate` when it's there) |
 | `tests/test_samba.py` | `smb.conf` (checked by `testparm` when it's there), users and guests, the settings and share forms, recycle bins |
 | `tests/test_rsync.py` | Rsync job commands, the checks before a run, job, module and user forms, `rsyncd.conf` and its secrets |
