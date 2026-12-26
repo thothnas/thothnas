@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: Dansk\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:476
+#: app.py:477
 msgid "action must be reboot or poweroff"
 msgstr "handling skal genstarte eller slukke"
 
-#: app.py:478
+#: app.py:479
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "dette system kan ikke genstartes herfra (ingen systemd)"
 
-#: app.py:482
+#: app.py:483
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "opdateringer allerede bliver installeret før en genstart eller nedlukning"
 
@@ -114,7 +114,7 @@ msgstr "Root login er ikke tilladt."
 msgid "Invalid username format."
 msgstr "Ugyldigt format for brugernavn."
 
-#: auth.py:402 modules/kvm.py:1413 modules/systems.py:484
+#: auth.py:402 modules/kvm.py:1413 modules/systems.py:530
 msgid "this request came from another website, so it was refused"
 msgstr "denne anmodning kom fra en anden hjemmeside, så det blev afvist"
 
@@ -849,7 +849,7 @@ msgstr "Netværksregistrering"
 #: modules/wireguard.py:43 templates/base.html:246 templates/base.html:251
 #: templates/dashboard.html:98 templates/hardware/index.html:26
 #: templates/kvm/index.html:356 templates/kvm/index.html:416
-#: templates/kvm/index.html:1206 templates/microvm/index.html:33
+#: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
 #: templates/network/index.html:292
@@ -1629,7 +1629,7 @@ msgstr "Slet"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:213 templates/borgbackup/index.html:278
 #: templates/cloudsync/index.html:122 templates/compose/index.html:876
-#: templates/kvm/index.html:1023 templates/microvm/index.html:315
+#: templates/kvm/index.html:1052 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
@@ -4672,8 +4672,8 @@ msgstr "%(label)s: %(low)s til %(high)s"
 
 #: modules/microvm.py:551 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:282
-#: templates/kvm/index.html:432 templates/kvm/index.html:1147
-#: templates/kvm/index.html:1183 templates/microvm/index.html:124
+#: templates/kvm/index.html:432 templates/kvm/index.html:1176
+#: templates/kvm/index.html:1212 templates/microvm/index.html:124
 msgid "vCPUs"
 msgstr "vCPUs"
 
@@ -8039,102 +8039,102 @@ msgstr "Ingen gendannelse README endnu; det er skrevet med den første backup"
 msgid "running other systems from this one is turned off; turn it on on the Systems page"
 msgstr "At køre andre systemer fra denne ene er slået fra; slå det til på siden Systemer"
 
-#: modules/systems.py:308
+#: modules/systems.py:314
 msgid "that isn't a web address"
 msgstr "der ikke er en webadresse"
 
-#: modules/systems.py:310
+#: modules/systems.py:316
 msgid "enter the address you open the other system's ThothNAS at, like https://192.168.1.20:5000"
 msgstr "Indtast adressen du åbner det andet systems ThothNAS på, ligesom https://192.168.1.20:5000"
 
-#: modules/systems.py:314
+#: modules/systems.py:320
 msgid "the host name isn't valid"
 msgstr "Værtsnavnet er ikke gyldigt"
 
-#: modules/systems.py:398 modules/systems.py:488
+#: modules/systems.py:405 modules/systems.py:534
 #, python-format
 msgid "%(name)s's HTTPS certificate has changed"
 msgstr "%(name)s 's HTTPS certifikat har ændret"
 
-#: modules/systems.py:400 modules/systems.py:451 modules/systems.py:490
-#: modules/systems.py:524 modules/systems.py:662 modules/systems.py:670
-#: modules/systems.py:677
+#: modules/systems.py:407 modules/systems.py:413 modules/systems.py:497
+#: modules/systems.py:536 modules/systems.py:570 modules/systems.py:708
+#: modules/systems.py:716 modules/systems.py:723
 #, python-format
 msgid "%(name)s can't be reached: %(error)s"
 msgstr "%(name)s kan ikke nås: %(error)s"
 
-#: modules/systems.py:408 modules/systems.py:684
+#: modules/systems.py:419 modules/systems.py:421 modules/systems.py:730
 #, python-format
 msgid "%(name)s answered %(status)s"
 msgstr "%(name)s svarede %(status)s"
 
-#: modules/systems.py:428
+#: modules/systems.py:454 modules/systems.py:474
+msgid "there's no such system here"
+msgstr "der er ikke noget sådant system her"
+
+#: modules/systems.py:474
 #, python-format
 msgid "System %(id)s"
 msgstr "System %(id)s"
 
-#: modules/systems.py:428
-msgid "there's no such system here"
-msgstr "der er ikke noget sådant system her"
-
-#: modules/systems.py:448
+#: modules/systems.py:494
 #, python-format
 msgid "%(name)s's HTTPS certificate isn't the one it had when it was added. If you changed it, trust the new one on the Systems page."
 msgstr "%(name)s 's HTTPS certifikat er ikke den, det havde, da det blev tilføjet. Hvis du har ændret det, stole på den nye på Systems-siden."
 
-#: modules/systems.py:460 modules/systems.py:517
+#: modules/systems.py:506 modules/systems.py:563
 #, python-format
 msgid "%(name)s refused: %(error)s"
 msgstr "%(name)s afslået: %(error)s"
 
-#: modules/systems.py:460 modules/systems.py:518
+#: modules/systems.py:506 modules/systems.py:564
 msgid "not allowed"
 msgstr "ikke tilladt"
 
-#: modules/systems.py:481
+#: modules/systems.py:527
 msgid "this server can't pass WebSockets on"
 msgstr "denne server kan ikke sende WebSockets videre"
 
-#: modules/systems.py:506
+#: modules/systems.py:552
 msgid "no answer to the WebSocket"
 msgstr "intet svar på WebSocket'en"
 
-#: modules/systems.py:649
+#: modules/systems.py:695
 msgid "enter a user and password that can log in to ThothNAS there"
 msgstr "Indtast en bruger og adgangskode, der kan logge ind på ThothNAS der"
 
-#: modules/systems.py:656
+#: modules/systems.py:702
 msgid "that isn't a certificate fingerprint"
 msgstr "der ikke er et certifikatfingeraftryk"
 
-#: modules/systems.py:663
+#: modules/systems.py:709
 msgid "check the other system's certificate first"
 msgstr "kontrollere det andet systems certifikat først"
 
-#: modules/systems.py:667
+#: modules/systems.py:713
 #, python-format
 msgid "%(url)s now has a different certificate from the one you checked; someone may be in between. Nothing was sent."
 msgstr "%(url)s har nu et andet certifikat end det, du har tjekket; nogen kan være i mellem. Intet blev sendt."
 
-#: modules/systems.py:679
+#: modules/systems.py:725
 #, python-format
 msgid "%(url)s answered, but not like a ThothNAS server that can be added (it may need a newer version)"
 msgstr "%(url)s svarede, men ikke som en ThothNAS server, der kan tilføjes (det kan have brug for en nyere version)"
 
-#: modules/systems.py:689
+#: modules/systems.py:735
 #, python-format
 msgid "%(url)s gave an answer that doesn't make sense"
 msgstr "%(url)s gav et svar, der ikke giver mening"
 
-#: modules/systems.py:703 modules/systems.py:724
+#: modules/systems.py:749 modules/systems.py:770
 msgid "no such system"
 msgstr "ingen sådan ordning"
 
-#: modules/systems.py:707
+#: modules/systems.py:753
 msgid "a name is letters, digits, dots and dashes"
 msgstr "et navn er bogstaver, cifre, prikker og dash"
 
-#: modules/systems.py:729
+#: modules/systems.py:775
 #, python-format
 msgid "It couldn't be told (%(error)s), so its key for this system is still there; remove %(name)s on its Systems page."
 msgstr "Det kunne ikke fortælles (%(error)s), så dens nøgle til dette system er stadig der; fjerne %(name)s på sin Systems side."
@@ -8589,6 +8589,167 @@ msgstr "Brugeren ikke fundet"
 #: modules/users.py:396
 msgid "Invalid new name"
 msgstr "Ugyldigt nyt navn"
+
+#: modules/vmmigrate.py:108
+#, python-format
+msgid "a device passed through from this machine (%(kind)s)"
+msgstr "en enhed i denne maskine, som VM'en har fået (%(kind)s)"
+
+#: modules/vmmigrate.py:112
+msgid "a network card passed through from this machine"
+msgstr "et netværkskort i denne maskine, som VM'en har fået"
+
+#: modules/vmmigrate.py:117
+#, python-format
+msgid "the shared folder %(folder)s"
+msgstr "den delte mappe %(folder)s"
+
+#: modules/vmmigrate.py:122
+msgid "this machine's own TPM"
+msgstr "denne maskines egen TPM"
+
+#: modules/vmmigrate.py:151
+#, python-format
+msgid "disk %(dev)s isn't an image file (it's a whole disk, a volume or on the network); only image files can be moved"
+msgstr "disken %(dev)s er ikke en imagefil (den er en hel disk, en volumen eller ligger på netværket); kun imagefiler kan flyttes"
+
+#: modules/vmmigrate.py:155
+#, python-format
+msgid "disk %(dev)s needs a key that libvirt keeps on this machine"
+msgstr "disken %(dev)s kræver en nøgle, som libvirt har på denne maskine"
+
+#: modules/vmmigrate.py:164
+#, python-format
+msgid "disk %(dev)s builds on another image file (a linked clone or an external snapshot); make a full clone of the VM and move that"
+msgstr "disken %(dev)s bygger på en anden imagefil (en sammenkædet klon eller et eksternt snapshot); lav en fuld klon af VM'en, og flyt den"
+
+#: modules/vmmigrate.py:169
+#, python-format
+msgid "disk %(dev)s can't be read: %(error)s"
+msgstr "disken %(dev)s kan ikke læses: %(error)s"
+
+#: modules/vmmigrate.py:178
+msgid "its TPM's state is encrypted or kept in a place of its own"
+msgstr "dens TPM-tilstand er krypteret eller ligger et særligt sted"
+
+#: modules/vmmigrate.py:219
+msgid "it exists only while it runs"
+msgstr "den findes kun, mens den kører"
+
+#: modules/vmmigrate.py:221
+msgid "its running state is saved on this machine; start it and shut it down first"
+msgstr "dens kørende tilstand er gemt på denne maskine; start den, og luk den ned først"
+
+#: modules/vmmigrate.py:228
+msgid "its UEFI settings aren't kept in a file"
+msgstr "dens UEFI-indstillinger ligger ikke i en fil"
+
+#: modules/vmmigrate.py:238
+#, python-format
+msgid "snapshot %(name)s is kept in separate files; delete it first"
+msgstr "snapshottet %(name)s ligger i separate filer; slet det først"
+
+#: modules/vmmigrate.py:266
+msgid "choose the system to move it to"
+msgstr "vælg det system, den skal flyttes til"
+
+#: modules/vmmigrate.py:277
+#, python-format
+msgid "%(name)s has an older ThothNAS; update it first"
+msgstr "%(name)s har en ældre ThothNAS; opdater den først"
+
+#: modules/vmmigrate.py:322
+#, python-format
+msgid "say first that these may stay behind: %(items)s"
+msgstr "bekræft først, at dette må blive tilbage: %(items)s"
+
+#: modules/vmmigrate.py:325
+msgid "shut the VM down first"
+msgstr "luk VM'en ned først"
+
+#: modules/vmmigrate.py:575
+msgid "that isn't a VM this ThothNAS version can take"
+msgstr "det er ikke en VM, som denne version af ThothNAS kan modtage"
+
+#: modules/vmmigrate.py:585
+#, python-format
+msgid "there is a VM named %(name)s there already"
+msgstr "der er allerede en VM med navnet %(name)s der"
+
+#: modules/vmmigrate.py:587
+msgid "this VM is there already, under another name"
+msgstr "denne VM er der allerede, under et andet navn"
+
+#: modules/vmmigrate.py:591
+#, python-format
+msgid "that system has another kind of processor (%(arch)s)"
+msgstr "det system har en anden slags processor (%(arch)s)"
+
+#: modules/vmmigrate.py:602
+#, python-format
+msgid "its machine type %(name)s doesn't exist there"
+msgstr "dens maskintype %(name)s findes ikke der"
+
+#: modules/vmmigrate.py:604
+#, python-format
+msgid "it can't run there: %(error)s"
+msgstr "den kan ikke køre der: %(error)s"
+
+#: modules/vmmigrate.py:608
+#, python-format
+msgid "its UEFI firmware %(path)s isn't installed there"
+msgstr "dens UEFI-firmware %(path)s er ikke installeret der"
+
+#: modules/vmmigrate.py:615
+#, python-format
+msgid "there is no network %(name)s there"
+msgstr "der er ikke noget netværk %(name)s der"
+
+#: modules/vmmigrate.py:617
+#, python-format
+msgid "choose what to connect %(name)s to"
+msgstr "vælg, hvad %(name)s skal forbindes til"
+
+#: modules/vmmigrate.py:623
+msgid "that system has no storage pool that is a folder; add one there first"
+msgstr "det system har ingen lagerpool, der er en mappe; tilføj en der først"
+
+#: modules/vmmigrate.py:625
+msgid "choose a storage pool"
+msgstr "vælg en lagerpool"
+
+#: modules/vmmigrate.py:627
+#, python-format
+msgid "the pool %(name)s doesn't have enough free space"
+msgstr "poolen %(name)s har ikke nok ledig plads"
+
+#: modules/vmmigrate.py:634
+msgid "The VM is set to use more memory than that system has."
+msgstr "VM'en er sat til at bruge mere hukommelse, end det system har."
+
+#: modules/vmmigrate.py:639
+msgid "The VM has more processors than that system."
+msgstr "VM'en har flere processorer end det system."
+
+#: modules/vmmigrate.py:882
+msgid "that piece is too big"
+msgstr "det stykke er for stort"
+
+#: modules/vmmigrate.py:887 modules/vmmigrate.py:1067
+msgid "this move was given up; start it again"
+msgstr "denne flytning blev opgivet; start den igen"
+
+#: modules/vmmigrate.py:889
+msgid "there's no such file in this move"
+msgstr "den fil hører ikke til denne flytning"
+
+#: modules/vmmigrate.py:893
+msgid "that piece is outside the file"
+msgstr "det stykke ligger uden for filen"
+
+#: modules/vmmigrate.py:1072
+msgid "not everything has arrived yet"
+msgstr "alt er ikke nået frem endnu"
 
 #: modules/wireguard.py:32
 #, python-format
@@ -9198,7 +9359,7 @@ msgstr "Fornyet af sig selv"
 #: templates/firewall/index.html:58 templates/firewall/index.html:97
 #: templates/iperf3/index.html:65 templates/iscsi/index.html:61
 #: templates/kvm/index.html:238 templates/kvm/index.html:251
-#: templates/kvm/index.html:824 templates/kvm/index.html:1043
+#: templates/kvm/index.html:853 templates/kvm/index.html:1072
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
@@ -9297,7 +9458,7 @@ msgstr "Opdater"
 #: templates/features/missing.html:11 templates/filebrowser/index.html:444
 #: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
-#: templates/kvm/index.html:1251 templates/luks/index.html:67
+#: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
@@ -9420,7 +9581,7 @@ msgstr "Arkitekturer"
 #: templates/bcachefs/index.html:59 templates/btrfs/index.html:40
 #: templates/btrfs/index.html:53 templates/disks/index.html:22
 #: templates/filebrowser/index.html:67 templates/kvm/index.html:494
-#: templates/kvm/index.html:905 templates/luks/index.html:28
+#: templates/kvm/index.html:934 templates/luks/index.html:28
 #: templates/lvm/index.html:23 templates/lvm/index.html:36
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
@@ -9569,7 +9730,7 @@ msgstr "Skema (cron, tom = kun med hånden)"
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:121
 #: templates/compose/index.html:269 templates/compose/index.html:874
-#: templates/kvm/index.html:1021 templates/microvm/index.html:93
+#: templates/kvm/index.html:1050 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:265
 #: templates/rsync/index.html:123 templates/scripts/index.html:347
@@ -9639,47 +9800,48 @@ msgstr "Planlagte opdateringer om"
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:397
-#: templates/kvm/index.html:713 templates/kvm/index.html:803
-#: templates/kvm/index.html:823 templates/kvm/index.html:877
-#: templates/kvm/index.html:925 templates/kvm/index.html:945
-#: templates/kvm/index.html:980 templates/kvm/index.html:1042
-#: templates/kvm/index.html:1066 templates/kvm/index.html:1085
-#: templates/kvm/index.html:1157 templates/kvm/index.html:1224
-#: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
-#: templates/microvm/index.html:141 templates/microvm/index.html:167
-#: templates/microvm/index.html:196 templates/microvm/index.html:219
-#: templates/microvm/index.html:235 templates/microvm/index.html:279
-#: templates/microvm/index.html:296 templates/microvm/index.html:320
-#: templates/network/index.html:181 templates/network/index.html:197
-#: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:181 templates/nfs/index.html:199
-#: templates/nfs/index.html:238 templates/notifications/index.html:178
-#: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:81 templates/proxy/index.html:101
-#: templates/remotemount/index.html:99 templates/restic/index.html:202
-#: templates/restic/index.html:269 templates/restic/index.html:287
-#: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
-#: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:136
-#: templates/samba/index.html:152 templates/scripts/index.html:257
-#: templates/scripts/index.html:355 templates/scripts/index.html:394
-#: templates/settings/index.html:204 templates/settings/index.html:326
-#: templates/settings/index.html:541 templates/snapraid/index.html:140
-#: templates/snapraid/index.html:271 templates/sysbackup/index.html:147
-#: templates/systems/index.html:54 templates/systems/index.html:75
-#: templates/tempmon/index.html:65 templates/tempmon/index.html:101
-#: templates/tgt/index.html:57 templates/tgt/index.html:76
-#: templates/tgt/index.html:99 templates/updates/index.html:401
-#: templates/usbbackup/index.html:67 templates/users/index.html:146
-#: templates/users/index.html:201 templates/users/index.html:225
-#: templates/users/index.html:245 templates/users/index.html:286
-#: templates/wireguard/index.html:215 templates/wireguard/index.html:276
-#: templates/wireguard/index.html:338 templates/zfs/index.html:159
-#: templates/zfs/index.html:219 templates/zfs/index.html:233
-#: templates/zfs/index.html:249 templates/zfs/index.html:294
-#: templates/zfs/index.html:358 templates/zfs/index.html:411
+#: templates/kvm/index.html:721 templates/kvm/index.html:742
+#: templates/kvm/index.html:832 templates/kvm/index.html:852
+#: templates/kvm/index.html:906 templates/kvm/index.html:954
+#: templates/kvm/index.html:974 templates/kvm/index.html:1009
+#: templates/kvm/index.html:1071 templates/kvm/index.html:1095
+#: templates/kvm/index.html:1114 templates/kvm/index.html:1186
+#: templates/kvm/index.html:1253 templates/luks/index.html:46
+#: templates/lvm/index.html:53 templates/mdadm/index.html:41
+#: templates/mergerfs/index.html:142 templates/mergerfs/index.html:165
+#: templates/mergerfs/index.html:192 templates/microvm/index.html:141
+#: templates/microvm/index.html:167 templates/microvm/index.html:196
+#: templates/microvm/index.html:219 templates/microvm/index.html:235
+#: templates/microvm/index.html:279 templates/microvm/index.html:296
+#: templates/microvm/index.html:320 templates/network/index.html:181
+#: templates/network/index.html:197 templates/network/index.html:251
+#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/nfs/index.html:199 templates/nfs/index.html:238
+#: templates/notifications/index.html:178 templates/nvmet/index.html:58
+#: templates/nvmet/index.html:77 templates/powersched/index.html:81
+#: templates/proxy/index.html:101 templates/remotemount/index.html:99
+#: templates/restic/index.html:202 templates/restic/index.html:269
+#: templates/restic/index.html:287 templates/rsnapshot/index.html:84
+#: templates/rsync/index.html:135 templates/rsync/index.html:178
+#: templates/rsync/index.html:195 templates/s3/index.html:69
+#: templates/samba/index.html:136 templates/samba/index.html:152
+#: templates/scripts/index.html:257 templates/scripts/index.html:355
+#: templates/scripts/index.html:394 templates/settings/index.html:204
+#: templates/settings/index.html:326 templates/settings/index.html:541
+#: templates/snapraid/index.html:140 templates/snapraid/index.html:271
+#: templates/sysbackup/index.html:147 templates/systems/index.html:54
+#: templates/systems/index.html:75 templates/tempmon/index.html:65
+#: templates/tempmon/index.html:101 templates/tgt/index.html:57
+#: templates/tgt/index.html:76 templates/tgt/index.html:99
+#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/users/index.html:146 templates/users/index.html:201
+#: templates/users/index.html:225 templates/users/index.html:245
+#: templates/users/index.html:286 templates/wireguard/index.html:215
+#: templates/wireguard/index.html:276 templates/wireguard/index.html:338
+#: templates/zfs/index.html:159 templates/zfs/index.html:219
+#: templates/zfs/index.html:233 templates/zfs/index.html:249
+#: templates/zfs/index.html:294 templates/zfs/index.html:358
+#: templates/zfs/index.html:411
 msgid "Cancel"
 msgstr "Annuller"
 
@@ -10078,7 +10240,7 @@ msgstr "Nu"
 #: templates/compose/index.html:883 templates/fail2ban/index.html:10
 #: templates/fail2ban/index.html:60 templates/filebrowser/index.html:424
 #: templates/firewall/index.html:94 templates/iperf3/index.html:61
-#: templates/kvm/index.html:172 templates/kvm/index.html:1034
+#: templates/kvm/index.html:172 templates/kvm/index.html:1063
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
@@ -10126,8 +10288,8 @@ msgstr "Tilføj annoncering"
 
 #: templates/avahi/index.html:28 templates/avahi/index.html:42
 #: templates/kvm/index.html:349 templates/kvm/index.html:467
-#: templates/kvm/index.html:555 templates/kvm/index.html:733
-#: templates/kvm/index.html:843 templates/microvm/index.html:70
+#: templates/kvm/index.html:555 templates/kvm/index.html:762
+#: templates/kvm/index.html:872 templates/microvm/index.html:70
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:62
@@ -10347,7 +10509,7 @@ msgstr "Luk"
 msgid "A web interface for running a home NAS on Debian or Ubuntu."
 msgstr "En webgrænseflade til at køre et hjem NAS på Debian eller Ubuntu."
 
-#: templates/base.html:545 templates/kvm/index.html:1135
+#: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
 #: templates/updates/index.html:169
 msgid "Version"
@@ -10407,7 +10569,7 @@ msgstr "Opret filsystem"
 #: templates/bcachefs/index.html:76 templates/bcachefs/index.html:272
 #: templates/btrfs/index.html:28 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:185
-#: templates/kvm/index.html:849 templates/lvm/index.html:36
+#: templates/kvm/index.html:878 templates/lvm/index.html:36
 #: templates/microvm/index.html:44 templates/microvm/index.html:184
 #: templates/snapraid/index.html:108 templates/sysbackup/index.html:142
 #: templates/usbbackup/index.html:30
@@ -10713,7 +10875,7 @@ msgid "Changes apply straight away; existing data is moved to match in the backg
 msgstr "Ændringer gælder med det samme; eksisterende data flyttes for at matche i baggrunden."
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
-#: templates/kvm/index.html:443 templates/kvm/index.html:1086
+#: templates/kvm/index.html:443 templates/kvm/index.html:1115
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Anvend"
@@ -10751,10 +10913,10 @@ msgstr "I mappe"
 #: templates/compose/index.html:523 templates/compose/index.html:566
 #: templates/compose/index.html:678 templates/compose/index.html:712
 #: templates/compose/index.html:746 templates/filebrowser/index.html:497
-#: templates/kvm/index.html:398 templates/kvm/index.html:681
-#: templates/kvm/index.html:804 templates/kvm/index.html:878
-#: templates/kvm/index.html:926 templates/kvm/index.html:1225
-#: templates/kvm/index.html:1241 templates/tgt/index.html:77
+#: templates/kvm/index.html:398 templates/kvm/index.html:688
+#: templates/kvm/index.html:833 templates/kvm/index.html:907
+#: templates/kvm/index.html:955 templates/kvm/index.html:1254
+#: templates/kvm/index.html:1270 templates/tgt/index.html:77
 #: templates/users/index.html:287 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
@@ -11310,7 +11472,7 @@ msgstr "Nulstil fejltællinger"
 
 #: templates/btrfs/index.html:40 templates/disks/_power.html:7
 #: templates/disks/_power.html:26 templates/disks/_speed.html:12
-#: templates/disks/index.html:22 templates/kvm/index.html:851
+#: templates/disks/index.html:22 templates/kvm/index.html:880
 #: templates/microvm/index.html:33 templates/microvm/index.html:177
 #: templates/processes/index.html:103
 msgid "Disk"
@@ -11464,7 +11626,7 @@ msgstr "En anden maskine (SSH)"
 msgid "Into the folder"
 msgstr "Ind i mappen"
 
-#: templates/btrfs/index.html:197 templates/kvm/index.html:860
+#: templates/btrfs/index.html:197 templates/kvm/index.html:889
 #: templates/nfs/index.html:63 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:375
 msgid "Host"
@@ -11883,12 +12045,12 @@ msgid "Log in"
 msgstr "Log ind"
 
 #: templates/compose/index.html:173 templates/compose/index.html:617
-#: templates/kvm/index.html:123 templates/kvm/index.html:723
+#: templates/kvm/index.html:123 templates/kvm/index.html:752
 msgid "New Network"
 msgstr "Nyt netværk"
 
 #: templates/compose/index.html:188 templates/compose/index.html:687
-#: templates/kvm/index.html:156 templates/kvm/index.html:887
+#: templates/kvm/index.html:156 templates/kvm/index.html:916
 msgid "New Volume"
 msgstr "Ny volumen"
 
@@ -12108,7 +12270,7 @@ msgid "Stack name *"
 msgstr "Stackens navn *"
 
 #: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:845
+#: templates/compose/index.html:515 templates/kvm/index.html:874
 msgid "Directory"
 msgstr "Mappe"
 
@@ -12174,9 +12336,9 @@ msgstr "Tilføj miljøvariabel"
 
 #: templates/compose/index.html:598 templates/compose/index.html:623
 #: templates/compose/index.html:693 templates/compose/index.html:835
-#: templates/kvm/index.html:270 templates/kvm/index.html:729
-#: templates/kvm/index.html:839 templates/kvm/index.html:896
-#: templates/kvm/index.html:1173 templates/mergerfs/index.html:94
+#: templates/kvm/index.html:270 templates/kvm/index.html:758
+#: templates/kvm/index.html:868 templates/kvm/index.html:925
+#: templates/kvm/index.html:1202 templates/mergerfs/index.html:94
 #: templates/scripts/index.html:235 templates/wireguard/index.html:143
 #: templates/wireguard/index.html:231
 msgid "Name *"
@@ -12194,7 +12356,7 @@ msgstr "Forældregrænseflade"
 
 #: templates/compose/index.html:639 templates/compose/index.html:739
 #: templates/filebrowser/index.html:69 templates/filebrowser/index.html:390
-#: templates/kvm/index.html:172 templates/kvm/index.html:755
+#: templates/kvm/index.html:172 templates/kvm/index.html:784
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "Tilstand"
@@ -12239,7 +12401,7 @@ msgstr "Bind til værtsmappe (valgfri)"
 msgid "Driver options (key=value, comma separated)"
 msgstr "Driverindstillinger (nøgle = værdi, komma adskilt)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:856
+#: templates/compose/index.html:726 templates/kvm/index.html:885
 msgid "Path *"
 msgstr "Sti *"
 
@@ -12320,11 +12482,11 @@ msgstr "Cron skema (blank = manuel)"
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * * 0 eller @ ugentlig"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1024
+#: templates/compose/index.html:877 templates/kvm/index.html:1053
 msgid "On error"
 msgstr "Ved fejl"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1025
+#: templates/compose/index.html:878 templates/kvm/index.html:1054
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
 msgid "Always"
@@ -12551,7 +12713,7 @@ msgstr "Hukommelse nu"
 
 #: templates/dashboard.html:64 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:286
-#: templates/kvm/index.html:436 templates/kvm/index.html:1187
+#: templates/kvm/index.html:436 templates/kvm/index.html:1216
 #: templates/nvidia/index.html:11 templates/nvidia/index.html:18
 #: templates/processes/index.html:80
 msgid "Memory"
@@ -13595,7 +13757,7 @@ msgid "Into folder"
 msgstr "Ind i mappen"
 
 #: templates/filebrowser/index.html:348 templates/filebrowser/index.html:356
-#: templates/kvm/index.html:663 templates/kvm/index.html:1035
+#: templates/kvm/index.html:663 templates/kvm/index.html:1064
 msgid "Compress"
 msgstr "Komprimér"
 
@@ -13605,7 +13767,7 @@ msgstr "Arkivnavn"
 
 #: templates/filebrowser/index.html:352 templates/filesystems/index.html:100
 #: templates/kvm/index.html:324 templates/kvm/index.html:501
-#: templates/kvm/index.html:916
+#: templates/kvm/index.html:945
 msgid "Format"
 msgstr "Formatér"
 
@@ -13825,7 +13987,7 @@ msgstr "/mnt/data"
 
 #: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:507 templates/kvm/index.html:575
-#: templates/kvm/index.html:782 templates/users/index.html:282
+#: templates/kvm/index.html:811 templates/users/index.html:282
 msgid "auto"
 msgstr "auto"
 
@@ -13882,7 +14044,7 @@ msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps 
 msgstr "Efterlad et link på det gamle sted, så alt, der er sat op uden for ThothNAS, fortsætter med at arbejde"
 
 #: templates/filesystems/index.html:258 templates/kvm/index.html:674
-#: templates/kvm/index.html:946
+#: templates/kvm/index.html:722 templates/kvm/index.html:975
 msgid "Move"
 msgstr "Flyt"
 
@@ -14117,7 +14279,7 @@ msgstr "Resultater log"
 msgid "Test"
 msgstr "Test"
 
-#: templates/iperf3/index.html:54 templates/kvm/index.html:981
+#: templates/iperf3/index.html:54 templates/kvm/index.html:1010
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
 #: templates/settings/index.html:483 templates/wireguard/index.html:88
 msgid "Download"
@@ -14283,7 +14445,7 @@ msgstr "Kernel-serie"
 msgid "Adds the Proxmox no-subscription repository if needed, removes Debian firmware packages that conflict with Proxmox's, and boots the newest kernel of this series by default. ZFS follows the Proxmox packages afterwards. Reboot to use it."
 msgstr "Tilfører Proxmox no- abonnement repository hvis det er nødvendigt, fjerner Debian firmware pakker, der er i konflikt med Proxmox 's, og starter den nyeste kerne af denne serie som standard. ZFS følger Proxmox-pakker bagefter. Genstart for at bruge den."
 
-#: templates/kernel/index.html:121 templates/kvm/index.html:1158
+#: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
 #: templates/updates/index.html:16 templates/updates/index.html:141
 msgid "Install"
@@ -14313,7 +14475,7 @@ msgstr "Mængder &amp; ISOs"
 msgid "Monitor"
 msgstr "Overvågning"
 
-#: templates/kvm/index.html:75 templates/kvm/index.html:1095
+#: templates/kvm/index.html:75 templates/kvm/index.html:1124
 msgid "Install Appliance"
 msgstr "Installér appliance"
 
@@ -14331,7 +14493,7 @@ msgid "Display"
 msgstr "Grafik"
 
 #: templates/kvm/index.html:83 templates/kvm/index.html:106
-#: templates/kvm/index.html:392 templates/kvm/index.html:1221
+#: templates/kvm/index.html:392 templates/kvm/index.html:1250
 #: templates/microvm/index.html:33
 msgid "Autostart"
 msgstr "Autostart"
@@ -14360,7 +14522,7 @@ msgstr "Oplagringsmængder"
 msgid "All volumes &amp; ISOs"
 msgstr "Alle mængder &amp; ISOs"
 
-#: templates/kvm/index.html:154 templates/kvm/index.html:955
+#: templates/kvm/index.html:154 templates/kvm/index.html:984
 msgid "Download ISO"
 msgstr "Download ISO"
 
@@ -14494,17 +14656,17 @@ msgid "Network &amp; Display"
 msgstr "Netværk &amp; Display"
 
 #: templates/kvm/index.html:351 templates/kvm/index.html:557
-#: templates/kvm/index.html:1124 templates/kvm/index.html:1201
+#: templates/kvm/index.html:1153 templates/kvm/index.html:1230
 msgid "Virtual network"
 msgstr "Virtuelt netværk"
 
 #: templates/kvm/index.html:352 templates/kvm/index.html:558
-#: templates/kvm/index.html:738 templates/kvm/index.html:1125
-#: templates/kvm/index.html:1202
+#: templates/kvm/index.html:767 templates/kvm/index.html:1154
+#: templates/kvm/index.html:1231
 msgid "Host bridge"
 msgstr "Værtsbro"
 
-#: templates/kvm/index.html:357 templates/kvm/index.html:1207
+#: templates/kvm/index.html:357 templates/kvm/index.html:1236
 #: templates/zfs/index.html:277
 msgid "default"
 msgstr "standard"
@@ -14756,292 +14918,308 @@ msgstr "Flyt diske til en anden pool"
 msgid "Power off if running"
 msgstr "Sluk hvis du kører"
 
-#: templates/kvm/index.html:678
+#: templates/kvm/index.html:678 templates/kvm/index.html:709
+msgid "Move to another ThothNAS"
+msgstr "Flyt til en anden ThothNAS"
+
+#: templates/kvm/index.html:680
+msgid "Copies the VM, shut down, to one of your other systems. The one here stays until you delete it."
+msgstr "Kopierer VM'en, lukket ned, til et af dine andre systemer. Den her bliver, indtil du sletter den."
+
+#: templates/kvm/index.html:681
+msgid "Move…"
+msgstr "Flyt…"
+
+#: templates/kvm/index.html:685
 msgid "Linked clone"
 msgstr "Sammenkædet klon"
 
-#: templates/kvm/index.html:680
+#: templates/kvm/index.html:687
 msgid "New VM name"
 msgstr "Nyt VM-navn"
 
-#: templates/kvm/index.html:683
+#: templates/kvm/index.html:690
 msgid "Creates qcow2 overlays backed by this VM's disks. The source VM must stay unchanged afterwards."
 msgstr "Opretter qcow2 overskrifter med denne VM 's diske. Kilden VM skal forblive uændret bagefter."
 
-#: templates/kvm/index.html:688
+#: templates/kvm/index.html:695
 msgid "Persistent (inactive) definition. Changes apply on next boot. Invalid XML is rejected by libvirt."
 msgstr "Vedvarende (inaktiv) definition. Ændringer gælder ved næste start. Ugyldig XML afvises af libvirt."
 
-#: templates/kvm/index.html:691 templates/kvm/index.html:819
+#: templates/kvm/index.html:698 templates/kvm/index.html:848
 msgid "Copy to clipboard"
 msgstr "Kopiér til udklipsholderen"
 
-#: templates/kvm/index.html:692
+#: templates/kvm/index.html:699
 msgid "Save XML"
 msgstr "Gem XML"
 
-#: templates/kvm/index.html:702
+#: templates/kvm/index.html:715
+msgid "Move to system"
+msgstr "Flyt til system"
+
+#: templates/kvm/index.html:731
 msgid "Clone VM –"
 msgstr "Clone VM -"
 
-#: templates/kvm/index.html:707
+#: templates/kvm/index.html:736
 msgid "New VM Name *"
 msgstr "Nyt VM-navn *"
 
-#: templates/kvm/index.html:710
+#: templates/kvm/index.html:739
 msgid "The VM must be shut off. All disks are copied, which may take several minutes."
 msgstr "VM skal lukkes. Alle diske kopieres, hvilket kan tage flere minutter."
 
-#: templates/kvm/index.html:714
+#: templates/kvm/index.html:743
 msgid "Clone"
 msgstr "Klon"
 
-#: templates/kvm/index.html:736
+#: templates/kvm/index.html:765
 msgid "Routed"
 msgstr "Routet"
 
-#: templates/kvm/index.html:737
+#: templates/kvm/index.html:766
 msgid "Isolated"
 msgstr "Isoleret"
 
-#: templates/kvm/index.html:745
+#: templates/kvm/index.html:774
 msgid "Host bridge *"
 msgstr "Værtsbro *"
 
-#: templates/kvm/index.html:751
+#: templates/kvm/index.html:780
 msgid "Host interface *"
 msgstr "Værtsgrænseflade *"
 
-#: templates/kvm/index.html:764
+#: templates/kvm/index.html:793
 msgid "Gateway IP"
 msgstr "Gateway IP"
 
-#: templates/kvm/index.html:768
+#: templates/kvm/index.html:797
 msgid "Netmask"
 msgstr "Netmask"
 
-#: templates/kvm/index.html:781
+#: templates/kvm/index.html:810
 msgid "Bridge MAC address (optional)"
 msgstr "Bridge MAC adresse (valgfri)"
 
-#: templates/kvm/index.html:786
+#: templates/kvm/index.html:815
 msgid "Enable DHCP"
 msgstr "Aktivér DHCP"
 
-#: templates/kvm/index.html:791
+#: templates/kvm/index.html:820
 msgid "DHCP Start"
 msgstr "DHCP Start"
 
-#: templates/kvm/index.html:795
+#: templates/kvm/index.html:824
 msgid "DHCP End"
 msgstr "DHCP-slut"
 
-#: templates/kvm/index.html:813
+#: templates/kvm/index.html:842
 msgid "Network XML –"
 msgstr "NetværksXML -"
 
-#: templates/kvm/index.html:820
+#: templates/kvm/index.html:849
 msgid "Restart network to apply now (disconnects running guests)"
 msgstr "Genstart netværk til at anvende nu (frakobler kørende gæster)"
 
-#: templates/kvm/index.html:833
+#: templates/kvm/index.html:862
 msgid "New Storage Pool"
 msgstr "Ny lagerpool"
 
-#: templates/kvm/index.html:847
+#: templates/kvm/index.html:876
 msgid "Logical (LVM)"
 msgstr "Logisk (LVM)"
 
-#: templates/kvm/index.html:848
+#: templates/kvm/index.html:877
 msgid "Network Filesystem"
 msgstr "Netværksfilsystem"
 
-#: templates/kvm/index.html:864
+#: templates/kvm/index.html:893
 msgid "Source Path / Device / IQN"
 msgstr "Kildesti / enhed / IQN"
 
-#: templates/kvm/index.html:868
+#: templates/kvm/index.html:897
 msgid "Volume Group Name"
 msgstr "Volumengruppenavn"
 
-#: templates/kvm/index.html:872
+#: templates/kvm/index.html:901
 msgid "ZPool Name"
 msgstr "ZPoolnavn"
 
-#: templates/kvm/index.html:892 templates/kvm/index.html:965
+#: templates/kvm/index.html:921 templates/kvm/index.html:994
 msgid "Pool *"
 msgstr "Pool *"
 
-#: templates/kvm/index.html:900
+#: templates/kvm/index.html:929
 msgid "Backing image (optional – creates a qcow2 overlay)"
 msgstr "Bagsidebillede (valgfri - skaber et qcow2-overlay)"
 
-#: templates/kvm/index.html:934
+#: templates/kvm/index.html:963
 msgid "Move ISO"
 msgstr "Flyt ISO"
 
-#: templates/kvm/index.html:940
+#: templates/kvm/index.html:969
 msgid "Move to pool"
 msgstr "Flyt til pool"
 
-#: templates/kvm/index.html:960
+#: templates/kvm/index.html:989
 msgid "URL *"
 msgstr "URL *"
 
-#: templates/kvm/index.html:969
+#: templates/kvm/index.html:998
 msgid "Filename (optional)"
 msgstr "Filnavn (valgfrit)"
 
-#: templates/kvm/index.html:974
+#: templates/kvm/index.html:1003
 msgid "Checksum (optional – md5/sha1/sha256/sha512, detected by length)"
 msgstr "Checksum (valgfri - md5 / sha1 / sha256 / sha512, detekteret efter længde)"
 
-#: templates/kvm/index.html:977
+#: templates/kvm/index.html:1006
 msgid "Overwrite if it exists"
 msgstr "Overskriv, hvis den findes"
 
-#: templates/kvm/index.html:990
+#: templates/kvm/index.html:1019
 msgid "Add Backup Job"
 msgstr "Tilføj sikkerhedskopieringsjob"
 
-#: templates/kvm/index.html:997 templates/scripts/index.html:303
+#: templates/kvm/index.html:1026 templates/scripts/index.html:303
 msgid "Job Name *"
 msgstr "Jobnavn *"
 
-#: templates/kvm/index.html:1001
+#: templates/kvm/index.html:1030
 msgid "VM *"
 msgstr "VM *"
 
-#: templates/kvm/index.html:1006
+#: templates/kvm/index.html:1035
 msgid "Backup Directory *"
 msgstr "Backup Directory *"
 
-#: templates/kvm/index.html:1011
+#: templates/kvm/index.html:1040
 msgid "Cron Schedule (blank = manual only)"
 msgstr "Cron Schedule (blank = kun manuel)"
 
-#: templates/kvm/index.html:1012
+#: templates/kvm/index.html:1041
 msgid "0 3 * * *  or  @daily"
 msgstr "0 3 * * * eller @ dagligt"
 
-#: templates/kvm/index.html:1015
+#: templates/kvm/index.html:1044
 msgid "Keep (0 = keep all)"
 msgstr "Hold (0 = hold alle)"
 
-#: templates/kvm/index.html:1029
+#: templates/kvm/index.html:1058
 msgid "Full backup every N runs (incremental)"
 msgstr "Fuld backup hver N-kørsel (inkrementel)"
 
-#: templates/kvm/index.html:1036
+#: templates/kvm/index.html:1065
 msgid "Incremental"
 msgstr "Stigning"
 
-#: templates/kvm/index.html:1037
+#: templates/kvm/index.html:1066
 msgid "Power off during backup"
 msgstr "Sluk under sikkerhedskopi"
 
-#: templates/kvm/index.html:1038
+#: templates/kvm/index.html:1067
 msgid "Keep source disk format"
 msgstr "Behold kildediskens format"
 
-#: templates/kvm/index.html:1052
+#: templates/kvm/index.html:1081
 msgid "Restore –"
 msgstr "Genopret -"
 
-#: templates/kvm/index.html:1057
+#: templates/kvm/index.html:1086
 msgid "VM name (blank = original; an existing VM with this name is replaced)"
 msgstr "VM-navn (blank = original; en eksisterende VM med dette navn erstattes)"
 
-#: templates/kvm/index.html:1061
+#: templates/kvm/index.html:1090
 msgid "Restore disks to directory (blank = original location)"
 msgstr "Gendanne diske til mappe (blank = oprindelige placering)"
 
-#: templates/kvm/index.html:1067 templates/microvm/index.html:297
+#: templates/kvm/index.html:1096 templates/microvm/index.html:297
 #: templates/restic/index.html:279 templates/restic/index.html:288
 msgid "Restore"
 msgstr "Gendan"
 
-#: templates/kvm/index.html:1076
+#: templates/kvm/index.html:1105
 msgid "Fix permissions –"
 msgstr "Retter rettigheder -"
 
-#: templates/kvm/index.html:1080
+#: templates/kvm/index.html:1109
 msgid "chown pool directory to libvirt-qemu:kvm"
 msgstr "Giv libvirt-qemu:kvm ejerskab af poolens mappe"
 
-#: templates/kvm/index.html:1081
+#: templates/kvm/index.html:1110
 msgid "Recursive"
 msgstr "Rekursiv"
 
-#: templates/kvm/index.html:1082
+#: templates/kvm/index.html:1111
 msgid "Add o+x to all parent directories (lets qemu traverse the path)"
 msgstr "Tilføj o + x til alle mapper med forældre (lader qemu gå gennem stien)"
 
-#: templates/kvm/index.html:1100
+#: templates/kvm/index.html:1129
 msgid "Appliance"
 msgstr "Appliance"
 
-#: templates/kvm/index.html:1103
+#: templates/kvm/index.html:1132
 msgid "OpenMediaVault 8 (installer ISO)"
 msgstr "OpenMediaVault 8 (installeringsenhed ISO)"
 
-#: templates/kvm/index.html:1104
+#: templates/kvm/index.html:1133
 msgid "IPFire (installer ISO)"
 msgstr "IPFire (installeringsenhed ISO)"
 
-#: templates/kvm/index.html:1112
+#: templates/kvm/index.html:1141
 msgid "VM name *"
 msgstr "VM-navn *"
 
-#: templates/kvm/index.html:1116
+#: templates/kvm/index.html:1145
 msgid "Storage pool *"
 msgstr "Lagerpool *"
 
-#: templates/kvm/index.html:1122 templates/kvm/index.html:1199
+#: templates/kvm/index.html:1151 templates/kvm/index.html:1228
 msgid "Network type"
 msgstr "Netværkstype"
 
-#: templates/kvm/index.html:1129
+#: templates/kvm/index.html:1158
 msgid "Network / Bridge *"
 msgstr "Netværk / bro *"
 
-#: templates/kvm/index.html:1139
+#: templates/kvm/index.html:1168
 msgid "Core update"
 msgstr "Hovedopdatering"
 
-#: templates/kvm/index.html:1143 templates/microvm/index.html:125
+#: templates/kvm/index.html:1172 templates/microvm/index.html:125
 msgid "Memory (MiB)"
 msgstr "Hukommelse (MiB)"
 
-#: templates/kvm/index.html:1151
+#: templates/kvm/index.html:1180
 msgid "Disk (GB)"
 msgstr "Disk (GB)"
 
-#: templates/kvm/index.html:1167
+#: templates/kvm/index.html:1196
 msgid "New LXC Container"
 msgstr "Ny LXC Container"
 
-#: templates/kvm/index.html:1177
+#: templates/kvm/index.html:1206
 msgid "Rootfs Path *"
 msgstr "Rootfs sti *"
 
-#: templates/kvm/index.html:1211
+#: templates/kvm/index.html:1240
 msgid "Bootstrap Image (optional)"
 msgstr "Bootstrap Image (valgfri)"
 
-#: templates/kvm/index.html:1213
+#: templates/kvm/index.html:1242
 msgid "Distribution Image"
 msgstr "Distributions-image"
 
-#: templates/kvm/index.html:1215
+#: templates/kvm/index.html:1244
 msgid "None (use existing rootfs)"
 msgstr "Ingen (brug eksisterende rodfrugter)"
 
-#: templates/kvm/index.html:1218
+#: templates/kvm/index.html:1247
 msgid "Load images from linuxcontainers.org"
 msgstr "Indlæs billeder fra linuxcontainers.org"
 
-#: templates/kvm/index.html:1234
+#: templates/kvm/index.html:1263
 msgid "Snapshots –"
 msgstr "Snapshots -"
 

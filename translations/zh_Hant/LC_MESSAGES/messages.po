@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: 繁體中文\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:476
+#: app.py:477
 msgid "action must be reboot or poweroff"
 msgstr "操作必須為 reboot 或 poweroff"
 
-#: app.py:478
+#: app.py:479
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "此係統無法在此重新啟動( 無) systemd)"
 
-#: app.py:482
+#: app.py:483
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "更新已經在重新啟動或關閉前安裝"
 
@@ -114,7 +114,7 @@ msgstr "不允許根登入 。"
 msgid "Invalid username format."
 msgstr "使用者名稱格式無效。"
 
-#: auth.py:402 modules/kvm.py:1413 modules/systems.py:484
+#: auth.py:402 modules/kvm.py:1413 modules/systems.py:530
 msgid "this request came from another website, so it was refused"
 msgstr "請求來自另一個網站,所以被拒絕了"
 
@@ -847,7 +847,7 @@ msgstr "網路探索"
 #: modules/wireguard.py:43 templates/base.html:246 templates/base.html:251
 #: templates/dashboard.html:98 templates/hardware/index.html:26
 #: templates/kvm/index.html:356 templates/kvm/index.html:416
-#: templates/kvm/index.html:1206 templates/microvm/index.html:33
+#: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
 #: templates/network/index.html:292
@@ -1625,7 +1625,7 @@ msgstr "刪除"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:213 templates/borgbackup/index.html:278
 #: templates/cloudsync/index.html:122 templates/compose/index.html:876
-#: templates/kvm/index.html:1023 templates/microvm/index.html:315
+#: templates/kvm/index.html:1052 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
@@ -4664,8 +4664,8 @@ msgstr "%(label)s: %(low)s 改為 %(high)s"
 
 #: modules/microvm.py:551 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:282
-#: templates/kvm/index.html:432 templates/kvm/index.html:1147
-#: templates/kvm/index.html:1183 templates/microvm/index.html:124
+#: templates/kvm/index.html:432 templates/kvm/index.html:1176
+#: templates/kvm/index.html:1212 templates/microvm/index.html:124
 msgid "vCPUs"
 msgstr "vCPUs"
 
@@ -8031,102 +8031,102 @@ msgstr "尚未恢復 README; 它用第一個備份寫入"
 msgid "running other systems from this one is turned off; turn it on on the Systems page"
 msgstr "執行此係統的其他系統將被關閉; 開啟系統頁面"
 
-#: modules/systems.py:308
+#: modules/systems.py:314
 msgid "that isn't a web address"
 msgstr "這不是一個網路地址"
 
-#: modules/systems.py:310
+#: modules/systems.py:316
 msgid "enter the address you open the other system's ThothNAS at, like https://192.168.1.20:5000"
 msgstr "輸入您開啟另一個系統的 ThothNAS 的地址, 如 https://192.168.1.20:5000"
 
-#: modules/systems.py:314
+#: modules/systems.py:320
 msgid "the host name isn't valid"
 msgstr "無效的主機名"
 
-#: modules/systems.py:398 modules/systems.py:488
+#: modules/systems.py:405 modules/systems.py:534
 #, python-format
 msgid "%(name)s's HTTPS certificate has changed"
 msgstr "%(name)s's HTTPS 證書已更改"
 
-#: modules/systems.py:400 modules/systems.py:451 modules/systems.py:490
-#: modules/systems.py:524 modules/systems.py:662 modules/systems.py:670
-#: modules/systems.py:677
+#: modules/systems.py:407 modules/systems.py:413 modules/systems.py:497
+#: modules/systems.py:536 modules/systems.py:570 modules/systems.py:708
+#: modules/systems.py:716 modules/systems.py:723
 #, python-format
 msgid "%(name)s can't be reached: %(error)s"
 msgstr "%(name)s 無法到達 : %(error)s"
 
-#: modules/systems.py:408 modules/systems.py:684
+#: modules/systems.py:419 modules/systems.py:421 modules/systems.py:730
 #, python-format
 msgid "%(name)s answered %(status)s"
 msgstr "%(name)s 已回答( E) %(status)s"
 
-#: modules/systems.py:428
+#: modules/systems.py:454 modules/systems.py:474
+msgid "there's no such system here"
+msgstr "這裡沒有這樣的系統"
+
+#: modules/systems.py:474
 #, python-format
 msgid "System %(id)s"
 msgstr "系統 %(id)s"
 
-#: modules/systems.py:428
-msgid "there's no such system here"
-msgstr "這裡沒有這樣的系統"
-
-#: modules/systems.py:448
+#: modules/systems.py:494
 #, python-format
 msgid "%(name)s's HTTPS certificate isn't the one it had when it was added. If you changed it, trust the new one on the Systems page."
 msgstr "%(name)s's HTTPS 證書不是它被新增時的證書。 如果您更改了它, 請信任系統頁面上的新證書 。"
 
-#: modules/systems.py:460 modules/systems.py:517
+#: modules/systems.py:506 modules/systems.py:563
 #, python-format
 msgid "%(name)s refused: %(error)s"
 msgstr "%(name)s 拒絕 : %(error)s"
 
-#: modules/systems.py:460 modules/systems.py:518
+#: modules/systems.py:506 modules/systems.py:564
 msgid "not allowed"
 msgstr "不允許"
 
-#: modules/systems.py:481
+#: modules/systems.py:527
 msgid "this server can't pass WebSockets on"
 msgstr "此伺服器無法轉送 WebSocket"
 
-#: modules/systems.py:506
+#: modules/systems.py:552
 msgid "no answer to the WebSocket"
 msgstr "WebSocket 沒有回應"
 
-#: modules/systems.py:649
+#: modules/systems.py:695
 msgid "enter a user and password that can log in to ThothNAS there"
 msgstr "輸入可以登入到 ThothNAS 的使用者和密碼"
 
-#: modules/systems.py:656
+#: modules/systems.py:702
 msgid "that isn't a certificate fingerprint"
 msgstr "這不是證書指紋"
 
-#: modules/systems.py:663
+#: modules/systems.py:709
 msgid "check the other system's certificate first"
 msgstr "先檢查另一個系統的證書"
 
-#: modules/systems.py:667
+#: modules/systems.py:713
 #, python-format
 msgid "%(url)s now has a different certificate from the one you checked; someone may be in between. Nothing was sent."
 msgstr "%(url)s現在有與您檢查過的證書不同的證書; 可能有人在中間。 沒有任何資訊傳送 。"
 
-#: modules/systems.py:679
+#: modules/systems.py:725
 #, python-format
 msgid "%(url)s answered, but not like a ThothNAS server that can be added (it may need a newer version)"
 msgstr "%(url)s 回答,但不是像一個 ThothNAS 可新增的伺服器( 它可能需要更新版本)"
 
-#: modules/systems.py:689
+#: modules/systems.py:735
 #, python-format
 msgid "%(url)s gave an answer that doesn't make sense"
 msgstr "%(url)s給出了一個沒有道理的答案"
 
-#: modules/systems.py:703 modules/systems.py:724
+#: modules/systems.py:749 modules/systems.py:770
 msgid "no such system"
 msgstr "沒有這種系統"
 
-#: modules/systems.py:707
+#: modules/systems.py:753
 msgid "a name is letters, digits, dots and dashes"
 msgstr "名稱是字母、數字、點和分折"
 
-#: modules/systems.py:729
+#: modules/systems.py:775
 #, python-format
 msgid "It couldn't be told (%(error)s), so its key for this system is still there; remove %(name)s on its Systems page."
 msgstr "無法得知( :%(error)s),因此,該系統的金鑰仍然存在;刪除 %(name)s 。在系統頁面上。"
@@ -8581,6 +8581,167 @@ msgstr "找不到使用者"
 #: modules/users.py:396
 msgid "Invalid new name"
 msgstr "無效的新名稱"
+
+#: modules/vmmigrate.py:108
+#, python-format
+msgid "a device passed through from this machine (%(kind)s)"
+msgstr "從本機直通的裝置（%(kind)s）"
+
+#: modules/vmmigrate.py:112
+msgid "a network card passed through from this machine"
+msgstr "從本機直通的網路卡"
+
+#: modules/vmmigrate.py:117
+#, python-format
+msgid "the shared folder %(folder)s"
+msgstr "共用資料夾 %(folder)s"
+
+#: modules/vmmigrate.py:122
+msgid "this machine's own TPM"
+msgstr "本機自身的 TPM"
+
+#: modules/vmmigrate.py:151
+#, python-format
+msgid "disk %(dev)s isn't an image file (it's a whole disk, a volume or on the network); only image files can be moved"
+msgstr "磁碟 %(dev)s 不是映像檔（它是整顆磁碟、磁碟區或位於網路上）；只能移動映像檔"
+
+#: modules/vmmigrate.py:155
+#, python-format
+msgid "disk %(dev)s needs a key that libvirt keeps on this machine"
+msgstr "磁碟 %(dev)s 需要一把由 libvirt 保存在本機上的金鑰"
+
+#: modules/vmmigrate.py:164
+#, python-format
+msgid "disk %(dev)s builds on another image file (a linked clone or an external snapshot); make a full clone of the VM and move that"
+msgstr "磁碟 %(dev)s 以另一個映像檔為基礎（連結複製品或外部快照）；請為 VM 建立完整複製品，然後移動該複製品"
+
+#: modules/vmmigrate.py:169
+#, python-format
+msgid "disk %(dev)s can't be read: %(error)s"
+msgstr "無法讀取磁碟 %(dev)s：%(error)s"
+
+#: modules/vmmigrate.py:178
+msgid "its TPM's state is encrypted or kept in a place of its own"
+msgstr "它的 TPM 狀態已加密或保存在單獨的位置"
+
+#: modules/vmmigrate.py:219
+msgid "it exists only while it runs"
+msgstr "它只在執行時存在"
+
+#: modules/vmmigrate.py:221
+msgid "its running state is saved on this machine; start it and shut it down first"
+msgstr "它的執行狀態保存在本機上；請先啟動它再關閉"
+
+#: modules/vmmigrate.py:228
+msgid "its UEFI settings aren't kept in a file"
+msgstr "它的 UEFI 設定沒有保存在檔案中"
+
+#: modules/vmmigrate.py:238
+#, python-format
+msgid "snapshot %(name)s is kept in separate files; delete it first"
+msgstr "快照 %(name)s 保存在單獨的檔案中；請先將其刪除"
+
+#: modules/vmmigrate.py:266
+msgid "choose the system to move it to"
+msgstr "請選擇要移到哪個系統"
+
+#: modules/vmmigrate.py:277
+#, python-format
+msgid "%(name)s has an older ThothNAS; update it first"
+msgstr "%(name)s 的 ThothNAS 版本較舊；請先更新"
+
+#: modules/vmmigrate.py:322
+#, python-format
+msgid "say first that these may stay behind: %(items)s"
+msgstr "請先確認以下項目可以留在這裡：%(items)s"
+
+#: modules/vmmigrate.py:325
+msgid "shut the VM down first"
+msgstr "請先關閉 VM"
+
+#: modules/vmmigrate.py:575
+msgid "that isn't a VM this ThothNAS version can take"
+msgstr "這不是此版本的 ThothNAS 可以接收的 VM"
+
+#: modules/vmmigrate.py:585
+#, python-format
+msgid "there is a VM named %(name)s there already"
+msgstr "那裡已經有名為 %(name)s 的 VM"
+
+#: modules/vmmigrate.py:587
+msgid "this VM is there already, under another name"
+msgstr "此 VM 已經在那裡，只是名稱不同"
+
+#: modules/vmmigrate.py:591
+#, python-format
+msgid "that system has another kind of processor (%(arch)s)"
+msgstr "那個系統的處理器類型不同（%(arch)s）"
+
+#: modules/vmmigrate.py:602
+#, python-format
+msgid "its machine type %(name)s doesn't exist there"
+msgstr "那裡沒有它的機器類型 %(name)s"
+
+#: modules/vmmigrate.py:604
+#, python-format
+msgid "it can't run there: %(error)s"
+msgstr "它無法在那裡執行：%(error)s"
+
+#: modules/vmmigrate.py:608
+#, python-format
+msgid "its UEFI firmware %(path)s isn't installed there"
+msgstr "那裡沒有安裝它的 UEFI 韌體 %(path)s"
+
+#: modules/vmmigrate.py:615
+#, python-format
+msgid "there is no network %(name)s there"
+msgstr "那裡沒有網路 %(name)s"
+
+#: modules/vmmigrate.py:617
+#, python-format
+msgid "choose what to connect %(name)s to"
+msgstr "請選擇 %(name)s 要連接到什麼"
+
+#: modules/vmmigrate.py:623
+msgid "that system has no storage pool that is a folder; add one there first"
+msgstr "那個系統沒有資料夾類型的儲存池；請先在那裡新增一個"
+
+#: modules/vmmigrate.py:625
+msgid "choose a storage pool"
+msgstr "請選擇儲存池"
+
+#: modules/vmmigrate.py:627
+#, python-format
+msgid "the pool %(name)s doesn't have enough free space"
+msgstr "儲存池 %(name)s 的可用空間不足"
+
+#: modules/vmmigrate.py:634
+msgid "The VM is set to use more memory than that system has."
+msgstr "為 VM 設定的記憶體多於那個系統擁有的記憶體。"
+
+#: modules/vmmigrate.py:639
+msgid "The VM has more processors than that system."
+msgstr "VM 的處理器數量多於那個系統。"
+
+#: modules/vmmigrate.py:882
+msgid "that piece is too big"
+msgstr "該資料區塊太大"
+
+#: modules/vmmigrate.py:887 modules/vmmigrate.py:1067
+msgid "this move was given up; start it again"
+msgstr "此次移動已放棄；請重新開始"
+
+#: modules/vmmigrate.py:889
+msgid "there's no such file in this move"
+msgstr "此次移動中沒有該檔案"
+
+#: modules/vmmigrate.py:893
+msgid "that piece is outside the file"
+msgstr "該資料區塊超出檔案範圍"
+
+#: modules/vmmigrate.py:1072
+msgid "not everything has arrived yet"
+msgstr "尚未全部送達"
 
 #: modules/wireguard.py:32
 #, python-format
@@ -9189,7 +9350,7 @@ msgstr "本身的更新"
 #: templates/firewall/index.html:58 templates/firewall/index.html:97
 #: templates/iperf3/index.html:65 templates/iscsi/index.html:61
 #: templates/kvm/index.html:238 templates/kvm/index.html:251
-#: templates/kvm/index.html:824 templates/kvm/index.html:1043
+#: templates/kvm/index.html:853 templates/kvm/index.html:1072
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
@@ -9288,7 +9449,7 @@ msgstr "重新整理"
 #: templates/features/missing.html:11 templates/filebrowser/index.html:444
 #: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
-#: templates/kvm/index.html:1251 templates/luks/index.html:67
+#: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
@@ -9411,7 +9572,7 @@ msgstr "架構"
 #: templates/bcachefs/index.html:59 templates/btrfs/index.html:40
 #: templates/btrfs/index.html:53 templates/disks/index.html:22
 #: templates/filebrowser/index.html:67 templates/kvm/index.html:494
-#: templates/kvm/index.html:905 templates/luks/index.html:28
+#: templates/kvm/index.html:934 templates/luks/index.html:28
 #: templates/lvm/index.html:23 templates/lvm/index.html:36
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
@@ -9560,7 +9721,7 @@ msgstr "附表(截至2001年6月30日)cron,空 = 僅用手)"
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:121
 #: templates/compose/index.html:269 templates/compose/index.html:874
-#: templates/kvm/index.html:1021 templates/microvm/index.html:93
+#: templates/kvm/index.html:1050 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:265
 #: templates/rsync/index.html:123 templates/scripts/index.html:347
@@ -9630,47 +9791,48 @@ msgstr "預定更新時間"
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:397
-#: templates/kvm/index.html:713 templates/kvm/index.html:803
-#: templates/kvm/index.html:823 templates/kvm/index.html:877
-#: templates/kvm/index.html:925 templates/kvm/index.html:945
-#: templates/kvm/index.html:980 templates/kvm/index.html:1042
-#: templates/kvm/index.html:1066 templates/kvm/index.html:1085
-#: templates/kvm/index.html:1157 templates/kvm/index.html:1224
-#: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
-#: templates/microvm/index.html:141 templates/microvm/index.html:167
-#: templates/microvm/index.html:196 templates/microvm/index.html:219
-#: templates/microvm/index.html:235 templates/microvm/index.html:279
-#: templates/microvm/index.html:296 templates/microvm/index.html:320
-#: templates/network/index.html:181 templates/network/index.html:197
-#: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:181 templates/nfs/index.html:199
-#: templates/nfs/index.html:238 templates/notifications/index.html:178
-#: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:81 templates/proxy/index.html:101
-#: templates/remotemount/index.html:99 templates/restic/index.html:202
-#: templates/restic/index.html:269 templates/restic/index.html:287
-#: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
-#: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:136
-#: templates/samba/index.html:152 templates/scripts/index.html:257
-#: templates/scripts/index.html:355 templates/scripts/index.html:394
-#: templates/settings/index.html:204 templates/settings/index.html:326
-#: templates/settings/index.html:541 templates/snapraid/index.html:140
-#: templates/snapraid/index.html:271 templates/sysbackup/index.html:147
-#: templates/systems/index.html:54 templates/systems/index.html:75
-#: templates/tempmon/index.html:65 templates/tempmon/index.html:101
-#: templates/tgt/index.html:57 templates/tgt/index.html:76
-#: templates/tgt/index.html:99 templates/updates/index.html:401
-#: templates/usbbackup/index.html:67 templates/users/index.html:146
-#: templates/users/index.html:201 templates/users/index.html:225
-#: templates/users/index.html:245 templates/users/index.html:286
-#: templates/wireguard/index.html:215 templates/wireguard/index.html:276
-#: templates/wireguard/index.html:338 templates/zfs/index.html:159
-#: templates/zfs/index.html:219 templates/zfs/index.html:233
-#: templates/zfs/index.html:249 templates/zfs/index.html:294
-#: templates/zfs/index.html:358 templates/zfs/index.html:411
+#: templates/kvm/index.html:721 templates/kvm/index.html:742
+#: templates/kvm/index.html:832 templates/kvm/index.html:852
+#: templates/kvm/index.html:906 templates/kvm/index.html:954
+#: templates/kvm/index.html:974 templates/kvm/index.html:1009
+#: templates/kvm/index.html:1071 templates/kvm/index.html:1095
+#: templates/kvm/index.html:1114 templates/kvm/index.html:1186
+#: templates/kvm/index.html:1253 templates/luks/index.html:46
+#: templates/lvm/index.html:53 templates/mdadm/index.html:41
+#: templates/mergerfs/index.html:142 templates/mergerfs/index.html:165
+#: templates/mergerfs/index.html:192 templates/microvm/index.html:141
+#: templates/microvm/index.html:167 templates/microvm/index.html:196
+#: templates/microvm/index.html:219 templates/microvm/index.html:235
+#: templates/microvm/index.html:279 templates/microvm/index.html:296
+#: templates/microvm/index.html:320 templates/network/index.html:181
+#: templates/network/index.html:197 templates/network/index.html:251
+#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/nfs/index.html:199 templates/nfs/index.html:238
+#: templates/notifications/index.html:178 templates/nvmet/index.html:58
+#: templates/nvmet/index.html:77 templates/powersched/index.html:81
+#: templates/proxy/index.html:101 templates/remotemount/index.html:99
+#: templates/restic/index.html:202 templates/restic/index.html:269
+#: templates/restic/index.html:287 templates/rsnapshot/index.html:84
+#: templates/rsync/index.html:135 templates/rsync/index.html:178
+#: templates/rsync/index.html:195 templates/s3/index.html:69
+#: templates/samba/index.html:136 templates/samba/index.html:152
+#: templates/scripts/index.html:257 templates/scripts/index.html:355
+#: templates/scripts/index.html:394 templates/settings/index.html:204
+#: templates/settings/index.html:326 templates/settings/index.html:541
+#: templates/snapraid/index.html:140 templates/snapraid/index.html:271
+#: templates/sysbackup/index.html:147 templates/systems/index.html:54
+#: templates/systems/index.html:75 templates/tempmon/index.html:65
+#: templates/tempmon/index.html:101 templates/tgt/index.html:57
+#: templates/tgt/index.html:76 templates/tgt/index.html:99
+#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/users/index.html:146 templates/users/index.html:201
+#: templates/users/index.html:225 templates/users/index.html:245
+#: templates/users/index.html:286 templates/wireguard/index.html:215
+#: templates/wireguard/index.html:276 templates/wireguard/index.html:338
+#: templates/zfs/index.html:159 templates/zfs/index.html:219
+#: templates/zfs/index.html:233 templates/zfs/index.html:249
+#: templates/zfs/index.html:294 templates/zfs/index.html:358
+#: templates/zfs/index.html:411
 msgid "Cancel"
 msgstr "取消"
 
@@ -10069,7 +10231,7 @@ msgstr "目前"
 #: templates/compose/index.html:883 templates/fail2ban/index.html:10
 #: templates/fail2ban/index.html:60 templates/filebrowser/index.html:424
 #: templates/firewall/index.html:94 templates/iperf3/index.html:61
-#: templates/kvm/index.html:172 templates/kvm/index.html:1034
+#: templates/kvm/index.html:172 templates/kvm/index.html:1063
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
@@ -10117,8 +10279,8 @@ msgstr "新增公告"
 
 #: templates/avahi/index.html:28 templates/avahi/index.html:42
 #: templates/kvm/index.html:349 templates/kvm/index.html:467
-#: templates/kvm/index.html:555 templates/kvm/index.html:733
-#: templates/kvm/index.html:843 templates/microvm/index.html:70
+#: templates/kvm/index.html:555 templates/kvm/index.html:762
+#: templates/kvm/index.html:872 templates/microvm/index.html:70
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:62
@@ -10337,7 +10499,7 @@ msgstr "關閉"
 msgid "A web interface for running a home NAS on Debian or Ubuntu."
 msgstr "執行家用 NAS 的網路介面 Debian 或 單 Ubuntu."
 
-#: templates/base.html:545 templates/kvm/index.html:1135
+#: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
 #: templates/updates/index.html:169
 msgid "Version"
@@ -10397,7 +10559,7 @@ msgstr "建立檔案系統"
 #: templates/bcachefs/index.html:76 templates/bcachefs/index.html:272
 #: templates/btrfs/index.html:28 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:185
-#: templates/kvm/index.html:849 templates/lvm/index.html:36
+#: templates/kvm/index.html:878 templates/lvm/index.html:36
 #: templates/microvm/index.html:44 templates/microvm/index.html:184
 #: templates/snapraid/index.html:108 templates/sysbackup/index.html:142
 #: templates/usbbackup/index.html:30
@@ -10703,7 +10865,7 @@ msgid "Changes apply straight away; existing data is moved to match in the backg
 msgstr "更改立即應用; 移動現有資料以匹配背景。"
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
-#: templates/kvm/index.html:443 templates/kvm/index.html:1086
+#: templates/kvm/index.html:443 templates/kvm/index.html:1115
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "套用"
@@ -10741,10 +10903,10 @@ msgstr "在資料夾中"
 #: templates/compose/index.html:523 templates/compose/index.html:566
 #: templates/compose/index.html:678 templates/compose/index.html:712
 #: templates/compose/index.html:746 templates/filebrowser/index.html:497
-#: templates/kvm/index.html:398 templates/kvm/index.html:681
-#: templates/kvm/index.html:804 templates/kvm/index.html:878
-#: templates/kvm/index.html:926 templates/kvm/index.html:1225
-#: templates/kvm/index.html:1241 templates/tgt/index.html:77
+#: templates/kvm/index.html:398 templates/kvm/index.html:688
+#: templates/kvm/index.html:833 templates/kvm/index.html:907
+#: templates/kvm/index.html:955 templates/kvm/index.html:1254
+#: templates/kvm/index.html:1270 templates/tgt/index.html:77
 #: templates/users/index.html:287 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
@@ -11300,7 +11462,7 @@ msgstr "重置錯誤計數"
 
 #: templates/btrfs/index.html:40 templates/disks/_power.html:7
 #: templates/disks/_power.html:26 templates/disks/_speed.html:12
-#: templates/disks/index.html:22 templates/kvm/index.html:851
+#: templates/disks/index.html:22 templates/kvm/index.html:880
 #: templates/microvm/index.html:33 templates/microvm/index.html:177
 #: templates/processes/index.html:103
 msgid "Disk"
@@ -11454,7 +11616,7 @@ msgstr "另一臺機器( SSH)"
 msgid "Into the folder"
 msgstr "輸入資料夾"
 
-#: templates/btrfs/index.html:197 templates/kvm/index.html:860
+#: templates/btrfs/index.html:197 templates/kvm/index.html:889
 #: templates/nfs/index.html:63 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:375
 msgid "Host"
@@ -11873,12 +12035,12 @@ msgid "Log in"
 msgstr "登入"
 
 #: templates/compose/index.html:173 templates/compose/index.html:617
-#: templates/kvm/index.html:123 templates/kvm/index.html:723
+#: templates/kvm/index.html:123 templates/kvm/index.html:752
 msgid "New Network"
 msgstr "新增網路"
 
 #: templates/compose/index.html:188 templates/compose/index.html:687
-#: templates/kvm/index.html:156 templates/kvm/index.html:887
+#: templates/kvm/index.html:156 templates/kvm/index.html:916
 msgid "New Volume"
 msgstr "新增磁碟區"
 
@@ -12098,7 +12260,7 @@ msgid "Stack name *"
 msgstr "堆疊名稱 *"
 
 #: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:845
+#: templates/compose/index.html:515 templates/kvm/index.html:874
 msgid "Directory"
 msgstr "目錄"
 
@@ -12164,9 +12326,9 @@ msgstr "新增環境變數"
 
 #: templates/compose/index.html:598 templates/compose/index.html:623
 #: templates/compose/index.html:693 templates/compose/index.html:835
-#: templates/kvm/index.html:270 templates/kvm/index.html:729
-#: templates/kvm/index.html:839 templates/kvm/index.html:896
-#: templates/kvm/index.html:1173 templates/mergerfs/index.html:94
+#: templates/kvm/index.html:270 templates/kvm/index.html:758
+#: templates/kvm/index.html:868 templates/kvm/index.html:925
+#: templates/kvm/index.html:1202 templates/mergerfs/index.html:94
 #: templates/scripts/index.html:235 templates/wireguard/index.html:143
 #: templates/wireguard/index.html:231
 msgid "Name *"
@@ -12184,7 +12346,7 @@ msgstr "父介面"
 
 #: templates/compose/index.html:639 templates/compose/index.html:739
 #: templates/filebrowser/index.html:69 templates/filebrowser/index.html:390
-#: templates/kvm/index.html:172 templates/kvm/index.html:755
+#: templates/kvm/index.html:172 templates/kvm/index.html:784
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "模式"
@@ -12229,7 +12391,7 @@ msgstr "繫結到主機目錄( 可選)"
 msgid "Driver options (key=value, comma separated)"
 msgstr "驅動選項( key=值, 逗號已分離)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:856
+#: templates/compose/index.html:726 templates/kvm/index.html:885
 msgid "Path *"
 msgstr "路徑 *"
 
@@ -12310,11 +12472,11 @@ msgstr "Cron 附表(空白=手工)"
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * 0 或 @ 週刊"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1024
+#: templates/compose/index.html:877 templates/kvm/index.html:1053
 msgid "On error"
 msgstr "發生錯誤時"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1025
+#: templates/compose/index.html:878 templates/kvm/index.html:1054
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
 msgid "Always"
@@ -12541,7 +12703,7 @@ msgstr "記憶"
 
 #: templates/dashboard.html:64 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:286
-#: templates/kvm/index.html:436 templates/kvm/index.html:1187
+#: templates/kvm/index.html:436 templates/kvm/index.html:1216
 #: templates/nvidia/index.html:11 templates/nvidia/index.html:18
 #: templates/processes/index.html:80
 msgid "Memory"
@@ -13585,7 +13747,7 @@ msgid "Into folder"
 msgstr "輸入資料夾"
 
 #: templates/filebrowser/index.html:348 templates/filebrowser/index.html:356
-#: templates/kvm/index.html:663 templates/kvm/index.html:1035
+#: templates/kvm/index.html:663 templates/kvm/index.html:1064
 msgid "Compress"
 msgstr "壓縮"
 
@@ -13595,7 +13757,7 @@ msgstr "歸檔名稱"
 
 #: templates/filebrowser/index.html:352 templates/filesystems/index.html:100
 #: templates/kvm/index.html:324 templates/kvm/index.html:501
-#: templates/kvm/index.html:916
+#: templates/kvm/index.html:945
 msgid "Format"
 msgstr "格式化"
 
@@ -13815,7 +13977,7 @@ msgstr "/mnt/data"
 
 #: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:507 templates/kvm/index.html:575
-#: templates/kvm/index.html:782 templates/users/index.html:282
+#: templates/kvm/index.html:811 templates/users/index.html:282
 msgid "auto"
 msgstr "自動"
 
@@ -13872,7 +14034,7 @@ msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps 
 msgstr "留下一個連結 在舊的地方, 所以任何設定在外 ThothNAS 繼續工作"
 
 #: templates/filesystems/index.html:258 templates/kvm/index.html:674
-#: templates/kvm/index.html:946
+#: templates/kvm/index.html:722 templates/kvm/index.html:975
 msgid "Move"
 msgstr "移動"
 
@@ -14107,7 +14269,7 @@ msgstr "結果記錄"
 msgid "Test"
 msgstr "測試"
 
-#: templates/iperf3/index.html:54 templates/kvm/index.html:981
+#: templates/iperf3/index.html:54 templates/kvm/index.html:1010
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
 #: templates/settings/index.html:483 templates/wireguard/index.html:88
 msgid "Download"
@@ -14273,7 +14435,7 @@ msgstr "核心系列"
 msgid "Adds the Proxmox no-subscription repository if needed, removes Debian firmware packages that conflict with Proxmox's, and boots the newest kernel of this series by default. ZFS follows the Proxmox packages afterwards. Reboot to use it."
 msgstr "新增 Proxmox 需要時不訂閱暫存器, 刪除 Debian 與衝突中的韌體包 Proxmox預設情況下 給這一系列最新的核心 提供靴子 ZFS 沿著 Proxmox 之後的軟體包。 重新啟動後使用 。"
 
-#: templates/kernel/index.html:121 templates/kvm/index.html:1158
+#: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
 #: templates/updates/index.html:16 templates/updates/index.html:141
 msgid "Install"
@@ -14303,7 +14465,7 @@ msgstr "音量 &amp; ISO 標準"
 msgid "Monitor"
 msgstr "監視器"
 
-#: templates/kvm/index.html:75 templates/kvm/index.html:1095
+#: templates/kvm/index.html:75 templates/kvm/index.html:1124
 msgid "Install Appliance"
 msgstr "安裝虛擬機器範本"
 
@@ -14321,7 +14483,7 @@ msgid "Display"
 msgstr "顯示"
 
 #: templates/kvm/index.html:83 templates/kvm/index.html:106
-#: templates/kvm/index.html:392 templates/kvm/index.html:1221
+#: templates/kvm/index.html:392 templates/kvm/index.html:1250
 #: templates/microvm/index.html:33
 msgid "Autostart"
 msgstr "自動啟動"
@@ -14350,7 +14512,7 @@ msgstr "儲存音量"
 msgid "All volumes &amp; ISOs"
 msgstr "所有卷名 &amp; ISO"
 
-#: templates/kvm/index.html:154 templates/kvm/index.html:955
+#: templates/kvm/index.html:154 templates/kvm/index.html:984
 msgid "Download ISO"
 msgstr "下載 ISO"
 
@@ -14484,17 +14646,17 @@ msgid "Network &amp; Display"
 msgstr "網路 &amp; 顯示"
 
 #: templates/kvm/index.html:351 templates/kvm/index.html:557
-#: templates/kvm/index.html:1124 templates/kvm/index.html:1201
+#: templates/kvm/index.html:1153 templates/kvm/index.html:1230
 msgid "Virtual network"
 msgstr "虛擬網路"
 
 #: templates/kvm/index.html:352 templates/kvm/index.html:558
-#: templates/kvm/index.html:738 templates/kvm/index.html:1125
-#: templates/kvm/index.html:1202
+#: templates/kvm/index.html:767 templates/kvm/index.html:1154
+#: templates/kvm/index.html:1231
 msgid "Host bridge"
 msgstr "主機橋接器"
 
-#: templates/kvm/index.html:357 templates/kvm/index.html:1207
+#: templates/kvm/index.html:357 templates/kvm/index.html:1236
 #: templates/zfs/index.html:277
 msgid "default"
 msgstr "預設"
@@ -14746,292 +14908,308 @@ msgstr "將磁碟移到其他儲存池"
 msgid "Power off if running"
 msgstr "執行時斷電"
 
-#: templates/kvm/index.html:678
+#: templates/kvm/index.html:678 templates/kvm/index.html:709
+msgid "Move to another ThothNAS"
+msgstr "移到另一台 ThothNAS"
+
+#: templates/kvm/index.html:680
+msgid "Copies the VM, shut down, to one of your other systems. The one here stays until you delete it."
+msgstr "將關閉的 VM 複製到您的另一個系統。此處的 VM 會保留，直到您將其刪除。"
+
+#: templates/kvm/index.html:681
+msgid "Move…"
+msgstr "移動…"
+
+#: templates/kvm/index.html:685
 msgid "Linked clone"
 msgstr "連結複製品"
 
-#: templates/kvm/index.html:680
+#: templates/kvm/index.html:687
 msgid "New VM name"
 msgstr "新建 VM 名稱"
 
-#: templates/kvm/index.html:683
+#: templates/kvm/index.html:690
 msgid "Creates qcow2 overlays backed by this VM's disks. The source VM must stay unchanged afterwards."
 msgstr "建立由 VM 磁碟支援的 qcow2 覆蓋。 源 VM 之後必須保持不變 。"
 
-#: templates/kvm/index.html:688
+#: templates/kvm/index.html:695
 msgid "Persistent (inactive) definition. Changes apply on next boot. Invalid XML is rejected by libvirt."
 msgstr "持久( 不活動) 定義。 更改適用於下一個啟動。 無效的 XML 被 libvirt 拒絕 。"
 
-#: templates/kvm/index.html:691 templates/kvm/index.html:819
+#: templates/kvm/index.html:698 templates/kvm/index.html:848
 msgid "Copy to clipboard"
 msgstr "複製到剪貼簿"
 
-#: templates/kvm/index.html:692
+#: templates/kvm/index.html:699
 msgid "Save XML"
 msgstr "儲存 XML 資料"
 
-#: templates/kvm/index.html:702
+#: templates/kvm/index.html:715
+msgid "Move to system"
+msgstr "移到系統"
+
+#: templates/kvm/index.html:731
 msgid "Clone VM –"
 msgstr "克隆 VM - 電磁波"
 
-#: templates/kvm/index.html:707
+#: templates/kvm/index.html:736
 msgid "New VM Name *"
 msgstr "新建 VM 名稱 *"
 
-#: templates/kvm/index.html:710
+#: templates/kvm/index.html:739
 msgid "The VM must be shut off. All disks are copied, which may take several minutes."
 msgstr "自動磁碟必須關閉, 所有磁碟都要複製, 可能需要幾分鐘 。"
 
-#: templates/kvm/index.html:714
+#: templates/kvm/index.html:743
 msgid "Clone"
 msgstr "複製"
 
-#: templates/kvm/index.html:736
+#: templates/kvm/index.html:765
 msgid "Routed"
 msgstr "已排序"
 
-#: templates/kvm/index.html:737
+#: templates/kvm/index.html:766
 msgid "Isolated"
 msgstr "隔離"
 
-#: templates/kvm/index.html:745
+#: templates/kvm/index.html:774
 msgid "Host bridge *"
 msgstr "主機橋接器 *"
 
-#: templates/kvm/index.html:751
+#: templates/kvm/index.html:780
 msgid "Host interface *"
 msgstr "主機介面 *"
 
-#: templates/kvm/index.html:764
+#: templates/kvm/index.html:793
 msgid "Gateway IP"
 msgstr "閘道器 IP"
 
-#: templates/kvm/index.html:768
+#: templates/kvm/index.html:797
 msgid "Netmask"
 msgstr "網格掩碼"
 
-#: templates/kvm/index.html:781
+#: templates/kvm/index.html:810
 msgid "Bridge MAC address (optional)"
 msgstr "橋口 MAC 地址( 可選)"
 
-#: templates/kvm/index.html:786
+#: templates/kvm/index.html:815
 msgid "Enable DHCP"
 msgstr "啟用 DHCP"
 
-#: templates/kvm/index.html:791
+#: templates/kvm/index.html:820
 msgid "DHCP Start"
 msgstr "DHCP 啟動"
 
-#: templates/kvm/index.html:795
+#: templates/kvm/index.html:824
 msgid "DHCP End"
 msgstr "DHCP 結束"
 
-#: templates/kvm/index.html:813
+#: templates/kvm/index.html:842
 msgid "Network XML –"
 msgstr "網路 XML –"
 
-#: templates/kvm/index.html:820
+#: templates/kvm/index.html:849
 msgid "Restart network to apply now (disconnects running guests)"
 msgstr "重新啟動當前應用的網路( 斷開執行的來賓)"
 
-#: templates/kvm/index.html:833
+#: templates/kvm/index.html:862
 msgid "New Storage Pool"
 msgstr "新的儲存池"
 
-#: templates/kvm/index.html:847
+#: templates/kvm/index.html:876
 msgid "Logical (LVM)"
 msgstr "邏輯( LVM)"
 
-#: templates/kvm/index.html:848
+#: templates/kvm/index.html:877
 msgid "Network Filesystem"
 msgstr "網路檔案系統"
 
-#: templates/kvm/index.html:864
+#: templates/kvm/index.html:893
 msgid "Source Path / Device / IQN"
 msgstr "源路徑/ 裝置/ IQN"
 
-#: templates/kvm/index.html:868
+#: templates/kvm/index.html:897
 msgid "Volume Group Name"
 msgstr "磁碟區群組名稱"
 
-#: templates/kvm/index.html:872
+#: templates/kvm/index.html:901
 msgid "ZPool Name"
 msgstr "ZPool 名稱"
 
-#: templates/kvm/index.html:892 templates/kvm/index.html:965
+#: templates/kvm/index.html:921 templates/kvm/index.html:994
 msgid "Pool *"
 msgstr "儲存池 *"
 
-#: templates/kvm/index.html:900
+#: templates/kvm/index.html:929
 msgid "Backing image (optional – creates a qcow2 overlay)"
 msgstr "後置影像( 可選的 – 建立 qcow2 覆蓋)"
 
-#: templates/kvm/index.html:934
+#: templates/kvm/index.html:963
 msgid "Move ISO"
 msgstr "移動 ISO"
 
-#: templates/kvm/index.html:940
+#: templates/kvm/index.html:969
 msgid "Move to pool"
 msgstr "移到儲存池"
 
-#: templates/kvm/index.html:960
+#: templates/kvm/index.html:989
 msgid "URL *"
 msgstr "URL *"
 
-#: templates/kvm/index.html:969
+#: templates/kvm/index.html:998
 msgid "Filename (optional)"
 msgstr "檔名( 可選)"
 
-#: templates/kvm/index.html:974
+#: templates/kvm/index.html:1003
 msgid "Checksum (optional – md5/sha1/sha256/sha512, detected by length)"
 msgstr "校驗和( 可選的 – md5/ sha1/ sha256/ sha512, 按長度檢測)"
 
-#: templates/kvm/index.html:977
+#: templates/kvm/index.html:1006
 msgid "Overwrite if it exists"
 msgstr "若已存在則覆寫"
 
-#: templates/kvm/index.html:990
+#: templates/kvm/index.html:1019
 msgid "Add Backup Job"
 msgstr "新增備份任務"
 
-#: templates/kvm/index.html:997 templates/scripts/index.html:303
+#: templates/kvm/index.html:1026 templates/scripts/index.html:303
 msgid "Job Name *"
 msgstr "任務名稱 *"
 
-#: templates/kvm/index.html:1001
+#: templates/kvm/index.html:1030
 msgid "VM *"
 msgstr "自願參加*"
 
-#: templates/kvm/index.html:1006
+#: templates/kvm/index.html:1035
 msgid "Backup Directory *"
 msgstr "備份目錄 *"
 
-#: templates/kvm/index.html:1011
+#: templates/kvm/index.html:1040
 msgid "Cron Schedule (blank = manual only)"
 msgstr "Cron 附表(空白=僅手工)"
 
-#: templates/kvm/index.html:1012
+#: templates/kvm/index.html:1041
 msgid "0 3 * * *  or  @daily"
 msgstr "0 3 * * 或 @ Daily (英語)."
 
-#: templates/kvm/index.html:1015
+#: templates/kvm/index.html:1044
 msgid "Keep (0 = keep all)"
 msgstr "保留( 0 = 全部保留)"
 
-#: templates/kvm/index.html:1029
+#: templates/kvm/index.html:1058
 msgid "Full backup every N runs (incremental)"
 msgstr "完全備份每N個執行( 遞增)"
 
-#: templates/kvm/index.html:1036
+#: templates/kvm/index.html:1065
 msgid "Incremental"
 msgstr "遞增"
 
-#: templates/kvm/index.html:1037
+#: templates/kvm/index.html:1066
 msgid "Power off during backup"
 msgstr "備份時斷電"
 
-#: templates/kvm/index.html:1038
+#: templates/kvm/index.html:1067
 msgid "Keep source disk format"
 msgstr "保留來源磁碟的格式"
 
-#: templates/kvm/index.html:1052
+#: templates/kvm/index.html:1081
 msgid "Restore –"
 msgstr "恢復 -"
 
-#: templates/kvm/index.html:1057
+#: templates/kvm/index.html:1086
 msgid "VM name (blank = original; an existing VM with this name is replaced)"
 msgstr "VM 名稱( 空白 = 原生; 替換了已有的 VM)"
 
-#: templates/kvm/index.html:1061
+#: templates/kvm/index.html:1090
 msgid "Restore disks to directory (blank = original location)"
 msgstr "將磁碟還原到目錄( 空白 = 原始位置)"
 
-#: templates/kvm/index.html:1067 templates/microvm/index.html:297
+#: templates/kvm/index.html:1096 templates/microvm/index.html:297
 #: templates/restic/index.html:279 templates/restic/index.html:288
 msgid "Restore"
 msgstr "還原"
 
-#: templates/kvm/index.html:1076
+#: templates/kvm/index.html:1105
 msgid "Fix permissions –"
 msgstr "修正許可權 -"
 
-#: templates/kvm/index.html:1080
+#: templates/kvm/index.html:1109
 msgid "chown pool directory to libvirt-qemu:kvm"
 msgstr "將儲存池資料夾的擁有者改為 libvirt-qemu:kvm"
 
-#: templates/kvm/index.html:1081
+#: templates/kvm/index.html:1110
 msgid "Recursive"
 msgstr "遞迴"
 
-#: templates/kvm/index.html:1082
+#: templates/kvm/index.html:1111
 msgid "Add o+x to all parent directories (lets qemu traverse the path)"
 msgstr "在所有父目錄中新增 o+x( lets qemu 穿越路徑)"
 
-#: templates/kvm/index.html:1100
+#: templates/kvm/index.html:1129
 msgid "Appliance"
 msgstr "虛擬機器範本"
 
-#: templates/kvm/index.html:1103
+#: templates/kvm/index.html:1132
 msgid "OpenMediaVault 8 (installer ISO)"
 msgstr "OpenMediaVault 8 (安裝 ISO) 中"
 
-#: templates/kvm/index.html:1104
+#: templates/kvm/index.html:1133
 msgid "IPFire (installer ISO)"
 msgstr "IPFire( 安裝 ISO)"
 
-#: templates/kvm/index.html:1112
+#: templates/kvm/index.html:1141
 msgid "VM name *"
 msgstr "VM 名稱 *"
 
-#: templates/kvm/index.html:1116
+#: templates/kvm/index.html:1145
 msgid "Storage pool *"
 msgstr "儲存池 *"
 
-#: templates/kvm/index.html:1122 templates/kvm/index.html:1199
+#: templates/kvm/index.html:1151 templates/kvm/index.html:1228
 msgid "Network type"
 msgstr "網路型別"
 
-#: templates/kvm/index.html:1129
+#: templates/kvm/index.html:1158
 msgid "Network / Bridge *"
 msgstr "網路/橋樑*"
 
-#: templates/kvm/index.html:1139
+#: templates/kvm/index.html:1168
 msgid "Core update"
 msgstr "核心更新"
 
-#: templates/kvm/index.html:1143 templates/microvm/index.html:125
+#: templates/kvm/index.html:1172 templates/microvm/index.html:125
 msgid "Memory (MiB)"
 msgstr "記憶體 (MiB)"
 
-#: templates/kvm/index.html:1151
+#: templates/kvm/index.html:1180
 msgid "Disk (GB)"
 msgstr "磁碟( GB)"
 
-#: templates/kvm/index.html:1167
+#: templates/kvm/index.html:1196
 msgid "New LXC Container"
 msgstr "新增 LXC 容器"
 
-#: templates/kvm/index.html:1177
+#: templates/kvm/index.html:1206
 msgid "Rootfs Path *"
 msgstr "根腳路徑 *"
 
-#: templates/kvm/index.html:1211
+#: templates/kvm/index.html:1240
 msgid "Bootstrap Image (optional)"
 msgstr "開機映像檔（選填）"
 
-#: templates/kvm/index.html:1213
+#: templates/kvm/index.html:1242
 msgid "Distribution Image"
 msgstr "發行版映像檔"
 
-#: templates/kvm/index.html:1215
+#: templates/kvm/index.html:1244
 msgid "None (use existing rootfs)"
 msgstr "無( 使用已存在的根fs)"
 
-#: templates/kvm/index.html:1218
+#: templates/kvm/index.html:1247
 msgid "Load images from linuxcontainers.org"
 msgstr "從 linuxcontainers.org 上載相片"
 
-#: templates/kvm/index.html:1234
+#: templates/kvm/index.html:1263
 msgid "Snapshots –"
 msgstr "即時快照 -"
 

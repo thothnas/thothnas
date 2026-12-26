@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: 한국어\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:476
+#: app.py:477
 msgid "action must be reboot or poweroff"
 msgstr "동작은 재부팅 또는 poweroff이어야 합니다."
 
-#: app.py:478
+#: app.py:479
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "이 시스템은 여기에서 재시작할 수 없습니다 (systemd )"
 
-#: app.py:482
+#: app.py:483
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "업데이트는 재시작 또는 종료 전에 이미 설치됩니다."
 
@@ -114,7 +114,7 @@ msgstr "루트 로그인은 허용되지 않습니다."
 msgid "Invalid username format."
 msgstr "사용자 이름 형식이 잘못되었습니다."
 
-#: auth.py:402 modules/kvm.py:1413 modules/systems.py:484
+#: auth.py:402 modules/kvm.py:1413 modules/systems.py:530
 msgid "this request came from another website, so it was refused"
 msgstr "이 요청은 다른 웹 사이트에서 왔으므로 거부되었습니다."
 
@@ -847,7 +847,7 @@ msgstr "네트워크 검색"
 #: modules/wireguard.py:43 templates/base.html:246 templates/base.html:251
 #: templates/dashboard.html:98 templates/hardware/index.html:26
 #: templates/kvm/index.html:356 templates/kvm/index.html:416
-#: templates/kvm/index.html:1206 templates/microvm/index.html:33
+#: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
 #: templates/network/index.html:292
@@ -1625,7 +1625,7 @@ msgstr "삭제"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:213 templates/borgbackup/index.html:278
 #: templates/cloudsync/index.html:122 templates/compose/index.html:876
-#: templates/kvm/index.html:1023 templates/microvm/index.html:315
+#: templates/kvm/index.html:1052 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
@@ -4664,8 +4664,8 @@ msgstr "%(label)s: %(low)s로 %(high)s"
 
 #: modules/microvm.py:551 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:282
-#: templates/kvm/index.html:432 templates/kvm/index.html:1147
-#: templates/kvm/index.html:1183 templates/microvm/index.html:124
+#: templates/kvm/index.html:432 templates/kvm/index.html:1176
+#: templates/kvm/index.html:1212 templates/microvm/index.html:124
 msgid "vCPUs"
 msgstr "vCPUs"
 
@@ -8031,102 +8031,102 @@ msgstr "아직 README를 복원하지; 그것은 첫 번째 백업으로 작성�
 msgid "running other systems from this one is turned off; turn it on on the Systems page"
 msgstr "이 것에서 다른 시스템을 실행하는 것은 꺼집니다; 시스템 페이지에서 켜기"
 
-#: modules/systems.py:308
+#: modules/systems.py:314
 msgid "that isn't a web address"
 msgstr "웹 주소가 아닌"
 
-#: modules/systems.py:310
+#: modules/systems.py:316
 msgid "enter the address you open the other system's ThothNAS at, like https://192.168.1.20:5000"
 msgstr "https://192.168.1.20:5000와 같은 다른 시스템의 ThothNAS를 열면 주소에 입력"
 
-#: modules/systems.py:314
+#: modules/systems.py:320
 msgid "the host name isn't valid"
 msgstr "호스트 이름은 유효하지 않습니다."
 
-#: modules/systems.py:398 modules/systems.py:488
+#: modules/systems.py:405 modules/systems.py:534
 #, python-format
 msgid "%(name)s's HTTPS certificate has changed"
 msgstr "%(name)s의 HTTPS 인증서가 변경되었습니다."
 
-#: modules/systems.py:400 modules/systems.py:451 modules/systems.py:490
-#: modules/systems.py:524 modules/systems.py:662 modules/systems.py:670
-#: modules/systems.py:677
+#: modules/systems.py:407 modules/systems.py:413 modules/systems.py:497
+#: modules/systems.py:536 modules/systems.py:570 modules/systems.py:708
+#: modules/systems.py:716 modules/systems.py:723
 #, python-format
 msgid "%(name)s can't be reached: %(error)s"
 msgstr "%(name)s는 도달 할 수 없습니다: %(error)s"
 
-#: modules/systems.py:408 modules/systems.py:684
+#: modules/systems.py:419 modules/systems.py:421 modules/systems.py:730
 #, python-format
 msgid "%(name)s answered %(status)s"
 msgstr "%(name)s는 %(status)s에 대답했습니다"
 
-#: modules/systems.py:428
+#: modules/systems.py:454 modules/systems.py:474
+msgid "there's no such system here"
+msgstr "여기에 그런 시스템이 없습니다."
+
+#: modules/systems.py:474
 #, python-format
 msgid "System %(id)s"
 msgstr "체계 %(id)s"
 
-#: modules/systems.py:428
-msgid "there's no such system here"
-msgstr "여기에 그런 시스템이 없습니다."
-
-#: modules/systems.py:448
+#: modules/systems.py:494
 #, python-format
 msgid "%(name)s's HTTPS certificate isn't the one it had when it was added. If you changed it, trust the new one on the Systems page."
 msgstr "%(name)s의 HTTPS 인증서가 추가되었을 때 한 가지가 없습니다. 변경하면 시스템 페이지에서 새로운 것을 신뢰하십시오."
 
-#: modules/systems.py:460 modules/systems.py:517
+#: modules/systems.py:506 modules/systems.py:563
 #, python-format
 msgid "%(name)s refused: %(error)s"
 msgstr "%(name)s는 거부: %(error)s"
 
-#: modules/systems.py:460 modules/systems.py:518
+#: modules/systems.py:506 modules/systems.py:564
 msgid "not allowed"
 msgstr "이용안내"
 
-#: modules/systems.py:481
+#: modules/systems.py:527
 msgid "this server can't pass WebSockets on"
 msgstr "이 서버는 WebSocket을 전달할 수 없습니다"
 
-#: modules/systems.py:506
+#: modules/systems.py:552
 msgid "no answer to the WebSocket"
 msgstr "WebSocket에서 응답이 없습니다"
 
-#: modules/systems.py:649
+#: modules/systems.py:695
 msgid "enter a user and password that can log in to ThothNAS there"
 msgstr "ThothNAS에 로그인할 수 있는 사용자 및 암호를 입력하세요."
 
-#: modules/systems.py:656
+#: modules/systems.py:702
 msgid "that isn't a certificate fingerprint"
 msgstr "인증서 지문이 없습니다."
 
-#: modules/systems.py:663
+#: modules/systems.py:709
 msgid "check the other system's certificate first"
 msgstr "다른 시스템의 인증서를 먼저 확인"
 
-#: modules/systems.py:667
+#: modules/systems.py:713
 #, python-format
 msgid "%(url)s now has a different certificate from the one you checked; someone may be in between. Nothing was sent."
 msgstr "%(url)s는 이제 당신이 검사 한 한 가지 다른 인증서를 가지고 있습니다. 누군가가 사이에서있을 수 있습니다. 아무것도 보내지 않았습니다."
 
-#: modules/systems.py:679
+#: modules/systems.py:725
 #, python-format
 msgid "%(url)s answered, but not like a ThothNAS server that can be added (it may need a newer version)"
 msgstr "%(url)s는 대답했지만 ThothNAS 서버와는 달리 추가될 수 있습니다 (더 새로운 버전이 필요할 수 있습니다)"
 
-#: modules/systems.py:689
+#: modules/systems.py:735
 #, python-format
 msgid "%(url)s gave an answer that doesn't make sense"
 msgstr "%(url)s는 감각을 만들지 않는 대답을 준"
 
-#: modules/systems.py:703 modules/systems.py:724
+#: modules/systems.py:749 modules/systems.py:770
 msgid "no such system"
 msgstr "그런 체계 없음"
 
-#: modules/systems.py:707
+#: modules/systems.py:753
 msgid "a name is letters, digits, dots and dashes"
 msgstr "이름은 문자, 숫자, 점 및 dashes입니다."
 
-#: modules/systems.py:729
+#: modules/systems.py:775
 #, python-format
 msgid "It couldn't be told (%(error)s), so its key for this system is still there; remove %(name)s on its Systems page."
 msgstr "%(error)s )는 말하지 못했습니다. 이 시스템에 대한 핵심은 여전히 존재합니다. 시스템 페이지에서 %(name)s를 제거하십시오."
@@ -8581,6 +8581,167 @@ msgstr "사용자를 찾을 수 없습니다"
 #: modules/users.py:396
 msgid "Invalid new name"
 msgstr "잘못된 새로운 이름"
+
+#: modules/vmmigrate.py:108
+#, python-format
+msgid "a device passed through from this machine (%(kind)s)"
+msgstr "이 컴퓨터에서 패스스루된 장치(%(kind)s)"
+
+#: modules/vmmigrate.py:112
+msgid "a network card passed through from this machine"
+msgstr "이 컴퓨터에서 패스스루된 네트워크 카드"
+
+#: modules/vmmigrate.py:117
+#, python-format
+msgid "the shared folder %(folder)s"
+msgstr "공유 폴더 %(folder)s"
+
+#: modules/vmmigrate.py:122
+msgid "this machine's own TPM"
+msgstr "이 컴퓨터 자체의 TPM"
+
+#: modules/vmmigrate.py:151
+#, python-format
+msgid "disk %(dev)s isn't an image file (it's a whole disk, a volume or on the network); only image files can be moved"
+msgstr "디스크 %(dev)s은(는) 이미지 파일이 아닙니다(디스크 전체, 볼륨 또는 네트워크에 있음). 이미지 파일만 옮길 수 있습니다"
+
+#: modules/vmmigrate.py:155
+#, python-format
+msgid "disk %(dev)s needs a key that libvirt keeps on this machine"
+msgstr "디스크 %(dev)s에는 libvirt가 이 컴퓨터에 보관하는 키가 필요합니다"
+
+#: modules/vmmigrate.py:164
+#, python-format
+msgid "disk %(dev)s builds on another image file (a linked clone or an external snapshot); make a full clone of the VM and move that"
+msgstr "디스크 %(dev)s은(는) 다른 이미지 파일을 기반으로 합니다(연결된 복제본 또는 외부 스냅샷). VM의 전체 복제본을 만들어 그것을 옮기세요"
+
+#: modules/vmmigrate.py:169
+#, python-format
+msgid "disk %(dev)s can't be read: %(error)s"
+msgstr "디스크 %(dev)s을(를) 읽을 수 없습니다: %(error)s"
+
+#: modules/vmmigrate.py:178
+msgid "its TPM's state is encrypted or kept in a place of its own"
+msgstr "TPM 상태가 암호화되어 있거나 별도의 위치에 보관되어 있습니다"
+
+#: modules/vmmigrate.py:219
+msgid "it exists only while it runs"
+msgstr "실행 중에만 존재합니다"
+
+#: modules/vmmigrate.py:221
+msgid "its running state is saved on this machine; start it and shut it down first"
+msgstr "실행 상태가 이 컴퓨터에 저장되어 있습니다. 먼저 시작한 다음 종료하세요"
+
+#: modules/vmmigrate.py:228
+msgid "its UEFI settings aren't kept in a file"
+msgstr "UEFI 설정이 파일에 보관되어 있지 않습니다"
+
+#: modules/vmmigrate.py:238
+#, python-format
+msgid "snapshot %(name)s is kept in separate files; delete it first"
+msgstr "스냅샷 %(name)s은(는) 별도의 파일에 보관되어 있습니다. 먼저 삭제하세요"
+
+#: modules/vmmigrate.py:266
+msgid "choose the system to move it to"
+msgstr "옮길 대상 시스템을 선택하세요"
+
+#: modules/vmmigrate.py:277
+#, python-format
+msgid "%(name)s has an older ThothNAS; update it first"
+msgstr "%(name)s의 ThothNAS가 이전 버전입니다. 먼저 업데이트하세요"
+
+#: modules/vmmigrate.py:322
+#, python-format
+msgid "say first that these may stay behind: %(items)s"
+msgstr "먼저 다음을 남겨 두어도 된다고 확인하세요: %(items)s"
+
+#: modules/vmmigrate.py:325
+msgid "shut the VM down first"
+msgstr "먼저 VM을 종료하세요"
+
+#: modules/vmmigrate.py:575
+msgid "that isn't a VM this ThothNAS version can take"
+msgstr "이 버전의 ThothNAS가 받을 수 있는 VM이 아닙니다"
+
+#: modules/vmmigrate.py:585
+#, python-format
+msgid "there is a VM named %(name)s there already"
+msgstr "%(name)s(이)라는 VM이 그곳에 이미 있습니다"
+
+#: modules/vmmigrate.py:587
+msgid "this VM is there already, under another name"
+msgstr "이 VM은 다른 이름으로 그곳에 이미 있습니다"
+
+#: modules/vmmigrate.py:591
+#, python-format
+msgid "that system has another kind of processor (%(arch)s)"
+msgstr "그 시스템은 프로세서 종류가 다릅니다(%(arch)s)"
+
+#: modules/vmmigrate.py:602
+#, python-format
+msgid "its machine type %(name)s doesn't exist there"
+msgstr "머신 유형 %(name)s이(가) 그곳에 없습니다"
+
+#: modules/vmmigrate.py:604
+#, python-format
+msgid "it can't run there: %(error)s"
+msgstr "그곳에서 실행할 수 없습니다: %(error)s"
+
+#: modules/vmmigrate.py:608
+#, python-format
+msgid "its UEFI firmware %(path)s isn't installed there"
+msgstr "UEFI 펌웨어 %(path)s이(가) 그곳에 설치되어 있지 않습니다"
+
+#: modules/vmmigrate.py:615
+#, python-format
+msgid "there is no network %(name)s there"
+msgstr "그곳에 네트워크 %(name)s이(가) 없습니다"
+
+#: modules/vmmigrate.py:617
+#, python-format
+msgid "choose what to connect %(name)s to"
+msgstr "%(name)s을(를) 무엇에 연결할지 선택하세요"
+
+#: modules/vmmigrate.py:623
+msgid "that system has no storage pool that is a folder; add one there first"
+msgstr "그 시스템에는 폴더 형식의 스토리지 풀이 없습니다. 먼저 그곳에 추가하세요"
+
+#: modules/vmmigrate.py:625
+msgid "choose a storage pool"
+msgstr "스토리지 풀을 선택하세요"
+
+#: modules/vmmigrate.py:627
+#, python-format
+msgid "the pool %(name)s doesn't have enough free space"
+msgstr "풀 %(name)s에 여유 공간이 부족합니다"
+
+#: modules/vmmigrate.py:634
+msgid "The VM is set to use more memory than that system has."
+msgstr "VM에 그 시스템이 가진 것보다 많은 메모리가 설정되어 있습니다."
+
+#: modules/vmmigrate.py:639
+msgid "The VM has more processors than that system."
+msgstr "VM의 프로세서가 그 시스템보다 많습니다."
+
+#: modules/vmmigrate.py:882
+msgid "that piece is too big"
+msgstr "그 조각이 너무 큽니다"
+
+#: modules/vmmigrate.py:887 modules/vmmigrate.py:1067
+msgid "this move was given up; start it again"
+msgstr "이 이동은 중단되었습니다. 다시 시작하세요"
+
+#: modules/vmmigrate.py:889
+msgid "there's no such file in this move"
+msgstr "이 이동에는 그런 파일이 없습니다"
+
+#: modules/vmmigrate.py:893
+msgid "that piece is outside the file"
+msgstr "그 조각이 파일 범위를 벗어났습니다"
+
+#: modules/vmmigrate.py:1072
+msgid "not everything has arrived yet"
+msgstr "아직 모두 도착하지 않았습니다"
 
 #: modules/wireguard.py:32
 #, python-format
@@ -9189,7 +9350,7 @@ msgstr "자동 갱신"
 #: templates/firewall/index.html:58 templates/firewall/index.html:97
 #: templates/iperf3/index.html:65 templates/iscsi/index.html:61
 #: templates/kvm/index.html:238 templates/kvm/index.html:251
-#: templates/kvm/index.html:824 templates/kvm/index.html:1043
+#: templates/kvm/index.html:853 templates/kvm/index.html:1072
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
@@ -9288,7 +9449,7 @@ msgstr "새로 고침"
 #: templates/features/missing.html:11 templates/filebrowser/index.html:444
 #: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
-#: templates/kvm/index.html:1251 templates/luks/index.html:67
+#: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
@@ -9411,7 +9572,7 @@ msgstr "아키텍처"
 #: templates/bcachefs/index.html:59 templates/btrfs/index.html:40
 #: templates/btrfs/index.html:53 templates/disks/index.html:22
 #: templates/filebrowser/index.html:67 templates/kvm/index.html:494
-#: templates/kvm/index.html:905 templates/luks/index.html:28
+#: templates/kvm/index.html:934 templates/luks/index.html:28
 #: templates/lvm/index.html:23 templates/lvm/index.html:36
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
@@ -9560,7 +9721,7 @@ msgstr "일정 ( cron, 빈 = 손으로 만)"
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:121
 #: templates/compose/index.html:269 templates/compose/index.html:874
-#: templates/kvm/index.html:1021 templates/microvm/index.html:93
+#: templates/kvm/index.html:1050 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:265
 #: templates/rsync/index.html:123 templates/scripts/index.html:347
@@ -9630,47 +9791,48 @@ msgstr "시간표 업데이트"
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:397
-#: templates/kvm/index.html:713 templates/kvm/index.html:803
-#: templates/kvm/index.html:823 templates/kvm/index.html:877
-#: templates/kvm/index.html:925 templates/kvm/index.html:945
-#: templates/kvm/index.html:980 templates/kvm/index.html:1042
-#: templates/kvm/index.html:1066 templates/kvm/index.html:1085
-#: templates/kvm/index.html:1157 templates/kvm/index.html:1224
-#: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
-#: templates/microvm/index.html:141 templates/microvm/index.html:167
-#: templates/microvm/index.html:196 templates/microvm/index.html:219
-#: templates/microvm/index.html:235 templates/microvm/index.html:279
-#: templates/microvm/index.html:296 templates/microvm/index.html:320
-#: templates/network/index.html:181 templates/network/index.html:197
-#: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:181 templates/nfs/index.html:199
-#: templates/nfs/index.html:238 templates/notifications/index.html:178
-#: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:81 templates/proxy/index.html:101
-#: templates/remotemount/index.html:99 templates/restic/index.html:202
-#: templates/restic/index.html:269 templates/restic/index.html:287
-#: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
-#: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:136
-#: templates/samba/index.html:152 templates/scripts/index.html:257
-#: templates/scripts/index.html:355 templates/scripts/index.html:394
-#: templates/settings/index.html:204 templates/settings/index.html:326
-#: templates/settings/index.html:541 templates/snapraid/index.html:140
-#: templates/snapraid/index.html:271 templates/sysbackup/index.html:147
-#: templates/systems/index.html:54 templates/systems/index.html:75
-#: templates/tempmon/index.html:65 templates/tempmon/index.html:101
-#: templates/tgt/index.html:57 templates/tgt/index.html:76
-#: templates/tgt/index.html:99 templates/updates/index.html:401
-#: templates/usbbackup/index.html:67 templates/users/index.html:146
-#: templates/users/index.html:201 templates/users/index.html:225
-#: templates/users/index.html:245 templates/users/index.html:286
-#: templates/wireguard/index.html:215 templates/wireguard/index.html:276
-#: templates/wireguard/index.html:338 templates/zfs/index.html:159
-#: templates/zfs/index.html:219 templates/zfs/index.html:233
-#: templates/zfs/index.html:249 templates/zfs/index.html:294
-#: templates/zfs/index.html:358 templates/zfs/index.html:411
+#: templates/kvm/index.html:721 templates/kvm/index.html:742
+#: templates/kvm/index.html:832 templates/kvm/index.html:852
+#: templates/kvm/index.html:906 templates/kvm/index.html:954
+#: templates/kvm/index.html:974 templates/kvm/index.html:1009
+#: templates/kvm/index.html:1071 templates/kvm/index.html:1095
+#: templates/kvm/index.html:1114 templates/kvm/index.html:1186
+#: templates/kvm/index.html:1253 templates/luks/index.html:46
+#: templates/lvm/index.html:53 templates/mdadm/index.html:41
+#: templates/mergerfs/index.html:142 templates/mergerfs/index.html:165
+#: templates/mergerfs/index.html:192 templates/microvm/index.html:141
+#: templates/microvm/index.html:167 templates/microvm/index.html:196
+#: templates/microvm/index.html:219 templates/microvm/index.html:235
+#: templates/microvm/index.html:279 templates/microvm/index.html:296
+#: templates/microvm/index.html:320 templates/network/index.html:181
+#: templates/network/index.html:197 templates/network/index.html:251
+#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/nfs/index.html:199 templates/nfs/index.html:238
+#: templates/notifications/index.html:178 templates/nvmet/index.html:58
+#: templates/nvmet/index.html:77 templates/powersched/index.html:81
+#: templates/proxy/index.html:101 templates/remotemount/index.html:99
+#: templates/restic/index.html:202 templates/restic/index.html:269
+#: templates/restic/index.html:287 templates/rsnapshot/index.html:84
+#: templates/rsync/index.html:135 templates/rsync/index.html:178
+#: templates/rsync/index.html:195 templates/s3/index.html:69
+#: templates/samba/index.html:136 templates/samba/index.html:152
+#: templates/scripts/index.html:257 templates/scripts/index.html:355
+#: templates/scripts/index.html:394 templates/settings/index.html:204
+#: templates/settings/index.html:326 templates/settings/index.html:541
+#: templates/snapraid/index.html:140 templates/snapraid/index.html:271
+#: templates/sysbackup/index.html:147 templates/systems/index.html:54
+#: templates/systems/index.html:75 templates/tempmon/index.html:65
+#: templates/tempmon/index.html:101 templates/tgt/index.html:57
+#: templates/tgt/index.html:76 templates/tgt/index.html:99
+#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/users/index.html:146 templates/users/index.html:201
+#: templates/users/index.html:225 templates/users/index.html:245
+#: templates/users/index.html:286 templates/wireguard/index.html:215
+#: templates/wireguard/index.html:276 templates/wireguard/index.html:338
+#: templates/zfs/index.html:159 templates/zfs/index.html:219
+#: templates/zfs/index.html:233 templates/zfs/index.html:249
+#: templates/zfs/index.html:294 templates/zfs/index.html:358
+#: templates/zfs/index.html:411
 msgid "Cancel"
 msgstr "취소"
 
@@ -10069,7 +10231,7 @@ msgstr "현재"
 #: templates/compose/index.html:883 templates/fail2ban/index.html:10
 #: templates/fail2ban/index.html:60 templates/filebrowser/index.html:424
 #: templates/firewall/index.html:94 templates/iperf3/index.html:61
-#: templates/kvm/index.html:172 templates/kvm/index.html:1034
+#: templates/kvm/index.html:172 templates/kvm/index.html:1063
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
@@ -10117,8 +10279,8 @@ msgstr "알림 추가"
 
 #: templates/avahi/index.html:28 templates/avahi/index.html:42
 #: templates/kvm/index.html:349 templates/kvm/index.html:467
-#: templates/kvm/index.html:555 templates/kvm/index.html:733
-#: templates/kvm/index.html:843 templates/microvm/index.html:70
+#: templates/kvm/index.html:555 templates/kvm/index.html:762
+#: templates/kvm/index.html:872 templates/microvm/index.html:70
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:62
@@ -10337,7 +10499,7 @@ msgstr "닫기"
 msgid "A web interface for running a home NAS on Debian or Ubuntu."
 msgstr "Debian 또는 Ubuntu에 홈 NAS를 실행하는 웹 인터페이스."
 
-#: templates/base.html:545 templates/kvm/index.html:1135
+#: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
 #: templates/updates/index.html:169
 msgid "Version"
@@ -10397,7 +10559,7 @@ msgstr "filesystem 만들기"
 #: templates/bcachefs/index.html:76 templates/bcachefs/index.html:272
 #: templates/btrfs/index.html:28 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:185
-#: templates/kvm/index.html:849 templates/lvm/index.html:36
+#: templates/kvm/index.html:878 templates/lvm/index.html:36
 #: templates/microvm/index.html:44 templates/microvm/index.html:184
 #: templates/snapraid/index.html:108 templates/sysbackup/index.html:142
 #: templates/usbbackup/index.html:30
@@ -10703,7 +10865,7 @@ msgid "Changes apply straight away; existing data is moved to match in the backg
 msgstr "변경은 곧 적용; 기존 데이터는 배경에 일치하기 위해 이동된다."
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
-#: templates/kvm/index.html:443 templates/kvm/index.html:1086
+#: templates/kvm/index.html:443 templates/kvm/index.html:1115
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "적용"
@@ -10741,10 +10903,10 @@ msgstr "폴더 안"
 #: templates/compose/index.html:523 templates/compose/index.html:566
 #: templates/compose/index.html:678 templates/compose/index.html:712
 #: templates/compose/index.html:746 templates/filebrowser/index.html:497
-#: templates/kvm/index.html:398 templates/kvm/index.html:681
-#: templates/kvm/index.html:804 templates/kvm/index.html:878
-#: templates/kvm/index.html:926 templates/kvm/index.html:1225
-#: templates/kvm/index.html:1241 templates/tgt/index.html:77
+#: templates/kvm/index.html:398 templates/kvm/index.html:688
+#: templates/kvm/index.html:833 templates/kvm/index.html:907
+#: templates/kvm/index.html:955 templates/kvm/index.html:1254
+#: templates/kvm/index.html:1270 templates/tgt/index.html:77
 #: templates/users/index.html:287 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
@@ -11300,7 +11462,7 @@ msgstr "오류를 재설정"
 
 #: templates/btrfs/index.html:40 templates/disks/_power.html:7
 #: templates/disks/_power.html:26 templates/disks/_speed.html:12
-#: templates/disks/index.html:22 templates/kvm/index.html:851
+#: templates/disks/index.html:22 templates/kvm/index.html:880
 #: templates/microvm/index.html:33 templates/microvm/index.html:177
 #: templates/processes/index.html:103
 msgid "Disk"
@@ -11454,7 +11616,7 @@ msgstr "다른 기계 (SSH)"
 msgid "Into the folder"
 msgstr "폴더로"
 
-#: templates/btrfs/index.html:197 templates/kvm/index.html:860
+#: templates/btrfs/index.html:197 templates/kvm/index.html:889
 #: templates/nfs/index.html:63 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:375
 msgid "Host"
@@ -11873,12 +12035,12 @@ msgid "Log in"
 msgstr "로그인하기"
 
 #: templates/compose/index.html:173 templates/compose/index.html:617
-#: templates/kvm/index.html:123 templates/kvm/index.html:723
+#: templates/kvm/index.html:123 templates/kvm/index.html:752
 msgid "New Network"
 msgstr "새 네트워크"
 
 #: templates/compose/index.html:188 templates/compose/index.html:687
-#: templates/kvm/index.html:156 templates/kvm/index.html:887
+#: templates/kvm/index.html:156 templates/kvm/index.html:916
 msgid "New Volume"
 msgstr "새 볼륨"
 
@@ -12098,7 +12260,7 @@ msgid "Stack name *"
 msgstr "스택 이름 *"
 
 #: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:845
+#: templates/compose/index.html:515 templates/kvm/index.html:874
 msgid "Directory"
 msgstr "디렉터리"
 
@@ -12164,9 +12326,9 @@ msgstr "환경 변수 추가"
 
 #: templates/compose/index.html:598 templates/compose/index.html:623
 #: templates/compose/index.html:693 templates/compose/index.html:835
-#: templates/kvm/index.html:270 templates/kvm/index.html:729
-#: templates/kvm/index.html:839 templates/kvm/index.html:896
-#: templates/kvm/index.html:1173 templates/mergerfs/index.html:94
+#: templates/kvm/index.html:270 templates/kvm/index.html:758
+#: templates/kvm/index.html:868 templates/kvm/index.html:925
+#: templates/kvm/index.html:1202 templates/mergerfs/index.html:94
 #: templates/scripts/index.html:235 templates/wireguard/index.html:143
 #: templates/wireguard/index.html:231
 msgid "Name *"
@@ -12184,7 +12346,7 @@ msgstr "부모 인터페이스"
 
 #: templates/compose/index.html:639 templates/compose/index.html:739
 #: templates/filebrowser/index.html:69 templates/filebrowser/index.html:390
-#: templates/kvm/index.html:172 templates/kvm/index.html:755
+#: templates/kvm/index.html:172 templates/kvm/index.html:784
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "모드"
@@ -12229,7 +12391,7 @@ msgstr "호스트 디렉토리에 Bind (옵션)"
 msgid "Driver options (key=value, comma separated)"
 msgstr "드라이버 옵션 (key=value, comma 분리)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:856
+#: templates/compose/index.html:726 templates/kvm/index.html:885
 msgid "Path *"
 msgstr "경로 *"
 
@@ -12310,11 +12472,11 @@ msgstr "Cron 일정 (비어 있는 = 설명서)"
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 1 * * 0 또는 @ 주간"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1024
+#: templates/compose/index.html:877 templates/kvm/index.html:1053
 msgid "On error"
 msgstr "오류가 발생"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1025
+#: templates/compose/index.html:878 templates/kvm/index.html:1054
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
 msgid "Always"
@@ -12541,7 +12703,7 @@ msgstr "지금 기억"
 
 #: templates/dashboard.html:64 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:286
-#: templates/kvm/index.html:436 templates/kvm/index.html:1187
+#: templates/kvm/index.html:436 templates/kvm/index.html:1216
 #: templates/nvidia/index.html:11 templates/nvidia/index.html:18
 #: templates/processes/index.html:80
 msgid "Memory"
@@ -13585,7 +13747,7 @@ msgid "Into folder"
 msgstr "폴더로"
 
 #: templates/filebrowser/index.html:348 templates/filebrowser/index.html:356
-#: templates/kvm/index.html:663 templates/kvm/index.html:1035
+#: templates/kvm/index.html:663 templates/kvm/index.html:1064
 msgid "Compress"
 msgstr "압축"
 
@@ -13595,7 +13757,7 @@ msgstr "보관 이름"
 
 #: templates/filebrowser/index.html:352 templates/filesystems/index.html:100
 #: templates/kvm/index.html:324 templates/kvm/index.html:501
-#: templates/kvm/index.html:916
+#: templates/kvm/index.html:945
 msgid "Format"
 msgstr "포맷"
 
@@ -13815,7 +13977,7 @@ msgstr "/mnt/data"
 
 #: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:507 templates/kvm/index.html:575
-#: templates/kvm/index.html:782 templates/users/index.html:282
+#: templates/kvm/index.html:811 templates/users/index.html:282
 msgid "auto"
 msgstr "자동"
 
@@ -13872,7 +14034,7 @@ msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps 
 msgstr "오래된 장소에 링크를 남겨두면 ThothNAS 밖에 설정하지 마십시오."
 
 #: templates/filesystems/index.html:258 templates/kvm/index.html:674
-#: templates/kvm/index.html:946
+#: templates/kvm/index.html:722 templates/kvm/index.html:975
 msgid "Move"
 msgstr "이동"
 
@@ -14107,7 +14269,7 @@ msgstr "결과 로그"
 msgid "Test"
 msgstr "테스트"
 
-#: templates/iperf3/index.html:54 templates/kvm/index.html:981
+#: templates/iperf3/index.html:54 templates/kvm/index.html:1010
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
 #: templates/settings/index.html:483 templates/wireguard/index.html:88
 msgid "Download"
@@ -14273,7 +14435,7 @@ msgstr "Kernel 시리즈"
 msgid "Adds the Proxmox no-subscription repository if needed, removes Debian firmware packages that conflict with Proxmox's, and boots the newest kernel of this series by default. ZFS follows the Proxmox packages afterwards. Reboot to use it."
 msgstr "Proxmox의 비동기 저장소를 추가하면 Debian 펌웨어 패키지를 Proxmox의 비동기로 제거하고 기본으로이 시리즈의 최신 커널을 부츠로 덮습니다. ZFS는 Proxmox 패키지를 다음과 같이 사용합니다. 다시 부팅하여 사용하십시오."
 
-#: templates/kernel/index.html:121 templates/kvm/index.html:1158
+#: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
 #: templates/updates/index.html:16 templates/updates/index.html:141
 msgid "Install"
@@ -14303,7 +14465,7 @@ msgstr "볼륨 &amp; ISO"
 msgid "Monitor"
 msgstr "모니터"
 
-#: templates/kvm/index.html:75 templates/kvm/index.html:1095
+#: templates/kvm/index.html:75 templates/kvm/index.html:1124
 msgid "Install Appliance"
 msgstr "어플라이언스 설치"
 
@@ -14321,7 +14483,7 @@ msgid "Display"
 msgstr "화면 출력"
 
 #: templates/kvm/index.html:83 templates/kvm/index.html:106
-#: templates/kvm/index.html:392 templates/kvm/index.html:1221
+#: templates/kvm/index.html:392 templates/kvm/index.html:1250
 #: templates/microvm/index.html:33
 msgid "Autostart"
 msgstr "자동 시작"
@@ -14350,7 +14512,7 @@ msgstr "저장량"
 msgid "All volumes &amp; ISOs"
 msgstr "모든 볼륨 &amp; ISO"
 
-#: templates/kvm/index.html:154 templates/kvm/index.html:955
+#: templates/kvm/index.html:154 templates/kvm/index.html:984
 msgid "Download ISO"
 msgstr "ISO 다운로드"
 
@@ -14484,17 +14646,17 @@ msgid "Network &amp; Display"
 msgstr "네트워크 &amp; 디스플레이"
 
 #: templates/kvm/index.html:351 templates/kvm/index.html:557
-#: templates/kvm/index.html:1124 templates/kvm/index.html:1201
+#: templates/kvm/index.html:1153 templates/kvm/index.html:1230
 msgid "Virtual network"
 msgstr "가상 네트워크"
 
 #: templates/kvm/index.html:352 templates/kvm/index.html:558
-#: templates/kvm/index.html:738 templates/kvm/index.html:1125
-#: templates/kvm/index.html:1202
+#: templates/kvm/index.html:767 templates/kvm/index.html:1154
+#: templates/kvm/index.html:1231
 msgid "Host bridge"
 msgstr "호스트 브리지"
 
-#: templates/kvm/index.html:357 templates/kvm/index.html:1207
+#: templates/kvm/index.html:357 templates/kvm/index.html:1236
 #: templates/zfs/index.html:277
 msgid "default"
 msgstr "기본값"
@@ -14746,292 +14908,308 @@ msgstr "디스크를 다른 풀로 이동"
 msgid "Power off if running"
 msgstr "실행하면 전원"
 
-#: templates/kvm/index.html:678
+#: templates/kvm/index.html:678 templates/kvm/index.html:709
+msgid "Move to another ThothNAS"
+msgstr "다른 ThothNAS로 옮기기"
+
+#: templates/kvm/index.html:680
+msgid "Copies the VM, shut down, to one of your other systems. The one here stays until you delete it."
+msgstr "종료된 VM을 다른 시스템 중 하나로 복사합니다. 이곳의 VM은 삭제할 때까지 남아 있습니다."
+
+#: templates/kvm/index.html:681
+msgid "Move…"
+msgstr "이동…"
+
+#: templates/kvm/index.html:685
 msgid "Linked clone"
 msgstr "연결된 복제본"
 
-#: templates/kvm/index.html:680
+#: templates/kvm/index.html:687
 msgid "New VM name"
 msgstr "새로운 VM 이름"
 
-#: templates/kvm/index.html:683
+#: templates/kvm/index.html:690
 msgid "Creates qcow2 overlays backed by this VM's disks. The source VM must stay unchanged afterwards."
 msgstr "이 VM의 디스크에 의해 뒷받침된 qcow2를 만듭니다. 소스 VM은 나중에 변경되지 않아야 합니다."
 
-#: templates/kvm/index.html:688
+#: templates/kvm/index.html:695
 msgid "Persistent (inactive) definition. Changes apply on next boot. Invalid XML is rejected by libvirt."
 msgstr "Persistent (inactive) 정의. 변경은 다음 부팅에 적용됩니다. 잘못된 XML은 libvirt에 의해 거부됩니다."
 
-#: templates/kvm/index.html:691 templates/kvm/index.html:819
+#: templates/kvm/index.html:698 templates/kvm/index.html:848
 msgid "Copy to clipboard"
 msgstr "클립보드에 복사"
 
-#: templates/kvm/index.html:692
+#: templates/kvm/index.html:699
 msgid "Save XML"
 msgstr "XML 저장"
 
-#: templates/kvm/index.html:702
+#: templates/kvm/index.html:715
+msgid "Move to system"
+msgstr "옮길 시스템"
+
+#: templates/kvm/index.html:731
 msgid "Clone VM –"
 msgstr "클론 VM –"
 
-#: templates/kvm/index.html:707
+#: templates/kvm/index.html:736
 msgid "New VM Name *"
 msgstr "새로운 VM 이름 *"
 
-#: templates/kvm/index.html:710
+#: templates/kvm/index.html:739
 msgid "The VM must be shut off. All disks are copied, which may take several minutes."
 msgstr "VM은 차단되어야 합니다. 모든 디스크는 몇 분 걸릴 수 있는 복사됩니다."
 
-#: templates/kvm/index.html:714
+#: templates/kvm/index.html:743
 msgid "Clone"
 msgstr "복제"
 
-#: templates/kvm/index.html:736
+#: templates/kvm/index.html:765
 msgid "Routed"
 msgstr "마쓰모토"
 
-#: templates/kvm/index.html:737
+#: templates/kvm/index.html:766
 msgid "Isolated"
 msgstr "격리됨"
 
-#: templates/kvm/index.html:745
+#: templates/kvm/index.html:774
 msgid "Host bridge *"
 msgstr "호스트 브리지 *"
 
-#: templates/kvm/index.html:751
+#: templates/kvm/index.html:780
 msgid "Host interface *"
 msgstr "호스트 인터페이스 *"
 
-#: templates/kvm/index.html:764
+#: templates/kvm/index.html:793
 msgid "Gateway IP"
 msgstr "게이트웨이 IP"
 
-#: templates/kvm/index.html:768
+#: templates/kvm/index.html:797
 msgid "Netmask"
 msgstr "넷마스크"
 
-#: templates/kvm/index.html:781
+#: templates/kvm/index.html:810
 msgid "Bridge MAC address (optional)"
 msgstr "Bridge MAC 주소 (선택 사항)"
 
-#: templates/kvm/index.html:786
+#: templates/kvm/index.html:815
 msgid "Enable DHCP"
 msgstr "DHCP 사용"
 
-#: templates/kvm/index.html:791
+#: templates/kvm/index.html:820
 msgid "DHCP Start"
 msgstr "DHCP 시작"
 
-#: templates/kvm/index.html:795
+#: templates/kvm/index.html:824
 msgid "DHCP End"
 msgstr "DHCP 끝"
 
-#: templates/kvm/index.html:813
+#: templates/kvm/index.html:842
 msgid "Network XML –"
 msgstr "네트워크 XML –"
 
-#: templates/kvm/index.html:820
+#: templates/kvm/index.html:849
 msgid "Restart network to apply now (disconnects running guests)"
 msgstr "이제까지 적용할 수 있는 재시작 네트워크 (잠금자 차단)"
 
-#: templates/kvm/index.html:833
+#: templates/kvm/index.html:862
 msgid "New Storage Pool"
 msgstr "새 스토리지 풀"
 
-#: templates/kvm/index.html:847
+#: templates/kvm/index.html:876
 msgid "Logical (LVM)"
 msgstr "논리 (LVM)"
 
-#: templates/kvm/index.html:848
+#: templates/kvm/index.html:877
 msgid "Network Filesystem"
 msgstr "네트워크 파일 시스템"
 
-#: templates/kvm/index.html:864
+#: templates/kvm/index.html:893
 msgid "Source Path / Device / IQN"
 msgstr "소스 경로 / 장치 / IQN"
 
-#: templates/kvm/index.html:868
+#: templates/kvm/index.html:897
 msgid "Volume Group Name"
 msgstr "볼륨 그룹 이름"
 
-#: templates/kvm/index.html:872
+#: templates/kvm/index.html:901
 msgid "ZPool Name"
 msgstr "ZPool 이름"
 
-#: templates/kvm/index.html:892 templates/kvm/index.html:965
+#: templates/kvm/index.html:921 templates/kvm/index.html:994
 msgid "Pool *"
 msgstr "풀 *"
 
-#: templates/kvm/index.html:900
+#: templates/kvm/index.html:929
 msgid "Backing image (optional – creates a qcow2 overlay)"
 msgstr "기반 이미지 (선택 사항 – qcow2 오버레이 생성)"
 
-#: templates/kvm/index.html:934
+#: templates/kvm/index.html:963
 msgid "Move ISO"
 msgstr "ISO를 이동"
 
-#: templates/kvm/index.html:940
+#: templates/kvm/index.html:969
 msgid "Move to pool"
 msgstr "풀로 이동"
 
-#: templates/kvm/index.html:960
+#: templates/kvm/index.html:989
 msgid "URL *"
 msgstr "URL *"
 
-#: templates/kvm/index.html:969
+#: templates/kvm/index.html:998
 msgid "Filename (optional)"
 msgstr "파일명 (optional)"
 
-#: templates/kvm/index.html:974
+#: templates/kvm/index.html:1003
 msgid "Checksum (optional – md5/sha1/sha256/sha512, detected by length)"
 msgstr "체크섬 (선택 – md5/sha1/sha256/sha512, 길이로 검출)"
 
-#: templates/kvm/index.html:977
+#: templates/kvm/index.html:1006
 msgid "Overwrite if it exists"
 msgstr "있으면 덮어쓰기"
 
-#: templates/kvm/index.html:990
+#: templates/kvm/index.html:1019
 msgid "Add Backup Job"
 msgstr "백업 작업 추가"
 
-#: templates/kvm/index.html:997 templates/scripts/index.html:303
+#: templates/kvm/index.html:1026 templates/scripts/index.html:303
 msgid "Job Name *"
 msgstr "작업 이름 *"
 
-#: templates/kvm/index.html:1001
+#: templates/kvm/index.html:1030
 msgid "VM *"
 msgstr "VM *"
 
-#: templates/kvm/index.html:1006
+#: templates/kvm/index.html:1035
 msgid "Backup Directory *"
 msgstr "백업 디렉토리 *"
 
-#: templates/kvm/index.html:1011
+#: templates/kvm/index.html:1040
 msgid "Cron Schedule (blank = manual only)"
 msgstr "Cron 일정 (비어 있는 = 수동 전용)"
 
-#: templates/kvm/index.html:1012
+#: templates/kvm/index.html:1041
 msgid "0 3 * * *  or  @daily"
 msgstr "0 3 * * * 또는 @daily"
 
-#: templates/kvm/index.html:1015
+#: templates/kvm/index.html:1044
 msgid "Keep (0 = keep all)"
 msgstr "유지 (0 = 모두 유지)"
 
-#: templates/kvm/index.html:1029
+#: templates/kvm/index.html:1058
 msgid "Full backup every N runs (incremental)"
 msgstr "전체 백업 모든 N 실행 (incremental)"
 
-#: templates/kvm/index.html:1036
+#: templates/kvm/index.html:1065
 msgid "Incremental"
 msgstr "증분"
 
-#: templates/kvm/index.html:1037
+#: templates/kvm/index.html:1066
 msgid "Power off during backup"
 msgstr "백업 중 전원"
 
-#: templates/kvm/index.html:1038
+#: templates/kvm/index.html:1067
 msgid "Keep source disk format"
 msgstr "원본 디스크 형식 유지"
 
-#: templates/kvm/index.html:1052
+#: templates/kvm/index.html:1081
 msgid "Restore –"
 msgstr "재점 –"
 
-#: templates/kvm/index.html:1057
+#: templates/kvm/index.html:1086
 msgid "VM name (blank = original; an existing VM with this name is replaced)"
 msgstr "VM 이름 (blank = Original; 이 이름과 기존 VM은 대체됩니다)"
 
-#: templates/kvm/index.html:1061
+#: templates/kvm/index.html:1090
 msgid "Restore disks to directory (blank = original location)"
 msgstr "디렉토리에 디스크 복원 (blank = Original location)"
 
-#: templates/kvm/index.html:1067 templates/microvm/index.html:297
+#: templates/kvm/index.html:1096 templates/microvm/index.html:297
 #: templates/restic/index.html:279 templates/restic/index.html:288
 msgid "Restore"
 msgstr "복원"
 
-#: templates/kvm/index.html:1076
+#: templates/kvm/index.html:1105
 msgid "Fix permissions –"
 msgstr "수정 권한 –"
 
-#: templates/kvm/index.html:1080
+#: templates/kvm/index.html:1109
 msgid "chown pool directory to libvirt-qemu:kvm"
 msgstr "풀 폴더의 소유자를 libvirt-qemu:kvm으로 변경"
 
-#: templates/kvm/index.html:1081
+#: templates/kvm/index.html:1110
 msgid "Recursive"
 msgstr "하위 항목 포함"
 
-#: templates/kvm/index.html:1082
+#: templates/kvm/index.html:1111
 msgid "Add o+x to all parent directories (lets qemu traverse the path)"
 msgstr "모든 부모 디렉토리에 o+x 추가 (lets qemu 경로를 가로)"
 
-#: templates/kvm/index.html:1100
+#: templates/kvm/index.html:1129
 msgid "Appliance"
 msgstr "어플라이언스"
 
-#: templates/kvm/index.html:1103
+#: templates/kvm/index.html:1132
 msgid "OpenMediaVault 8 (installer ISO)"
 msgstr "OpenMediaVault 8 (설치자 ISO)"
 
-#: templates/kvm/index.html:1104
+#: templates/kvm/index.html:1133
 msgid "IPFire (installer ISO)"
 msgstr "IPFire (설치자 ISO)"
 
-#: templates/kvm/index.html:1112
+#: templates/kvm/index.html:1141
 msgid "VM name *"
 msgstr "VM 이름 *"
 
-#: templates/kvm/index.html:1116
+#: templates/kvm/index.html:1145
 msgid "Storage pool *"
 msgstr "스토리지 풀 *"
 
-#: templates/kvm/index.html:1122 templates/kvm/index.html:1199
+#: templates/kvm/index.html:1151 templates/kvm/index.html:1228
 msgid "Network type"
 msgstr "네트워크 유형"
 
-#: templates/kvm/index.html:1129
+#: templates/kvm/index.html:1158
 msgid "Network / Bridge *"
 msgstr "네트워크/브릿지 *"
 
-#: templates/kvm/index.html:1139
+#: templates/kvm/index.html:1168
 msgid "Core update"
 msgstr "핵심 업데이트"
 
-#: templates/kvm/index.html:1143 templates/microvm/index.html:125
+#: templates/kvm/index.html:1172 templates/microvm/index.html:125
 msgid "Memory (MiB)"
 msgstr "기억 (MiB)"
 
-#: templates/kvm/index.html:1151
+#: templates/kvm/index.html:1180
 msgid "Disk (GB)"
 msgstr "디스크 (GB)"
 
-#: templates/kvm/index.html:1167
+#: templates/kvm/index.html:1196
 msgid "New LXC Container"
 msgstr "새로운 LXC 컨테이너"
 
-#: templates/kvm/index.html:1177
+#: templates/kvm/index.html:1206
 msgid "Rootfs Path *"
 msgstr "루트프 경로 *"
 
-#: templates/kvm/index.html:1211
+#: templates/kvm/index.html:1240
 msgid "Bootstrap Image (optional)"
 msgstr "부트 스트랩 이미지 (옵션)"
 
-#: templates/kvm/index.html:1213
+#: templates/kvm/index.html:1242
 msgid "Distribution Image"
 msgstr "관련 이미지"
 
-#: templates/kvm/index.html:1215
+#: templates/kvm/index.html:1244
 msgid "None (use existing rootfs)"
 msgstr "없음 (현재 rootfs 사용)"
 
-#: templates/kvm/index.html:1218
+#: templates/kvm/index.html:1247
 msgid "Load images from linuxcontainers.org"
 msgstr "linuxcontainers.org에서 이미지로드"
 
-#: templates/kvm/index.html:1234
+#: templates/kvm/index.html:1263
 msgid "Snapshots –"
 msgstr "스냅샷 –"
 

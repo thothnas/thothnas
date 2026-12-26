@@ -14,15 +14,15 @@ msgstr ""
 "X-Language-Name: Gaeilge\n"
 "X-Machine-Translation: yes\n"
 
-#: app.py:476
+#: app.py:477
 msgid "action must be reboot or poweroff"
 msgstr "Ní mór gníomh a reboot nó poweroff"
 
-#: app.py:478
+#: app.py:479
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "Ní féidir an córas seo atosú ó anseo (gan systemd)"
 
-#: app.py:482
+#: app.py:483
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "nuashonruithe á shuiteáil cheana féin roimh atosú nó múchadh"
 
@@ -114,7 +114,7 @@ msgstr "Níl cead logáil isteach fréamhacha."
 msgid "Invalid username format."
 msgstr "Formáid ainm úsáideora neamhbhailí."
 
-#: auth.py:402 modules/kvm.py:1413 modules/systems.py:484
+#: auth.py:402 modules/kvm.py:1413 modules/systems.py:530
 msgid "this request came from another website, so it was refused"
 msgstr "Tháinig an t-iarratas seo ó láithreán gréasáin eile, mar sin diúltaíodh é"
 
@@ -855,7 +855,7 @@ msgstr "Aimsiú ar an líonra"
 #: modules/wireguard.py:43 templates/base.html:246 templates/base.html:251
 #: templates/dashboard.html:98 templates/hardware/index.html:26
 #: templates/kvm/index.html:356 templates/kvm/index.html:416
-#: templates/kvm/index.html:1206 templates/microvm/index.html:33
+#: templates/kvm/index.html:1235 templates/microvm/index.html:33
 #: templates/microvm/index.html:121 templates/microvm/index.html:151
 #: templates/network/index.html:2 templates/network/index.html:3
 #: templates/network/index.html:292
@@ -1641,7 +1641,7 @@ msgstr "Scrios"
 #: templates/aptmirror/index.html:78 templates/borgbackup/index.html:137
 #: templates/borgbackup/index.html:213 templates/borgbackup/index.html:278
 #: templates/cloudsync/index.html:122 templates/compose/index.html:876
-#: templates/kvm/index.html:1023 templates/microvm/index.html:315
+#: templates/kvm/index.html:1052 templates/microvm/index.html:315
 #: templates/notifications/index.html:103
 #: templates/notifications/index.html:106 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
@@ -4696,8 +4696,8 @@ msgstr "%(label)s: %(low)s go %(high)s"
 
 #: modules/microvm.py:551 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:282
-#: templates/kvm/index.html:432 templates/kvm/index.html:1147
-#: templates/kvm/index.html:1183 templates/microvm/index.html:124
+#: templates/kvm/index.html:432 templates/kvm/index.html:1176
+#: templates/kvm/index.html:1212 templates/microvm/index.html:124
 msgid "vCPUs"
 msgstr "vCPUs"
 
@@ -8063,102 +8063,102 @@ msgstr "Níl ar ais README fós; tá sé scríofa leis an chéad cúltaca"
 msgid "running other systems from this one is turned off; turn it on on the Systems page"
 msgstr "córais eile a reáchtáil ón gceann seo iompú amach; é a chur ar leathanach na gCóras"
 
-#: modules/systems.py:308
+#: modules/systems.py:314
 msgid "that isn't a web address"
 msgstr "nach bhfuil seoladh gréasáin"
 
-#: modules/systems.py:310
+#: modules/systems.py:316
 msgid "enter the address you open the other system's ThothNAS at, like https://192.168.1.20:5000"
 msgstr "dul isteach ar an seoladh a osclaíonn tú an córas eile ThothNAS ag, cosúil le https://192.168.1.20:5000"
 
-#: modules/systems.py:314
+#: modules/systems.py:320
 msgid "the host name isn't valid"
 msgstr "nach bhfuil an t-ainm ósta bailí"
 
-#: modules/systems.py:398 modules/systems.py:488
+#: modules/systems.py:405 modules/systems.py:534
 #, python-format
 msgid "%(name)s's HTTPS certificate has changed"
 msgstr "%(name)s's HTTPS Tá deimhniú athraithe"
 
-#: modules/systems.py:400 modules/systems.py:451 modules/systems.py:490
-#: modules/systems.py:524 modules/systems.py:662 modules/systems.py:670
-#: modules/systems.py:677
+#: modules/systems.py:407 modules/systems.py:413 modules/systems.py:497
+#: modules/systems.py:536 modules/systems.py:570 modules/systems.py:708
+#: modules/systems.py:716 modules/systems.py:723
 #, python-format
 msgid "%(name)s can't be reached: %(error)s"
 msgstr "Ní féidir %(name)s a bhaint amach: %(error)s"
 
-#: modules/systems.py:408 modules/systems.py:684
+#: modules/systems.py:419 modules/systems.py:421 modules/systems.py:730
 #, python-format
 msgid "%(name)s answered %(status)s"
 msgstr "%(name)s fhreagair %(status)s"
 
-#: modules/systems.py:428
+#: modules/systems.py:454 modules/systems.py:474
+msgid "there's no such system here"
+msgstr "Níl aon chóras den sórt sin anseo"
+
+#: modules/systems.py:474
 #, python-format
 msgid "System %(id)s"
 msgstr "Córas %(id)s"
 
-#: modules/systems.py:428
-msgid "there's no such system here"
-msgstr "Níl aon chóras den sórt sin anseo"
-
-#: modules/systems.py:448
+#: modules/systems.py:494
 #, python-format
 msgid "%(name)s's HTTPS certificate isn't the one it had when it was added. If you changed it, trust the new one on the Systems page."
 msgstr "%(name)s's HTTPS Ní deimhniú an ceann a bhí sé nuair a cuireadh leis. Má d'athraigh tú é, muinín an ceann nua ar an leathanach Córais."
 
-#: modules/systems.py:460 modules/systems.py:517
+#: modules/systems.py:506 modules/systems.py:563
 #, python-format
 msgid "%(name)s refused: %(error)s"
 msgstr "%(name)s dhiúltaigh: %(error)s"
 
-#: modules/systems.py:460 modules/systems.py:518
+#: modules/systems.py:506 modules/systems.py:564
 msgid "not allowed"
 msgstr "gan a bheith ceadaithe"
 
-#: modules/systems.py:481
+#: modules/systems.py:527
 msgid "this server can't pass WebSockets on"
 msgstr "ní féidir leis an bhfreastalaí seo WebSockets a chur ar aghaidh"
 
-#: modules/systems.py:506
+#: modules/systems.py:552
 msgid "no answer to the WebSocket"
 msgstr "gan freagra ón WebSocket"
 
-#: modules/systems.py:649
+#: modules/systems.py:695
 msgid "enter a user and password that can log in to ThothNAS there"
 msgstr "dul isteach úsáideoir agus focal faire is féidir a logáil isteach go ThothNAS ann"
 
-#: modules/systems.py:656
+#: modules/systems.py:702
 msgid "that isn't a certificate fingerprint"
 msgstr "nach bhfuil deimhniú méarloirg"
 
-#: modules/systems.py:663
+#: modules/systems.py:709
 msgid "check the other system's certificate first"
 msgstr "seiceáil an córas eile ar an gcéad deimhniú"
 
-#: modules/systems.py:667
+#: modules/systems.py:713
 #, python-format
 msgid "%(url)s now has a different certificate from the one you checked; someone may be in between. Nothing was sent."
 msgstr "%(url)s Tá deimhniú difriúil anois ón gceann a sheiceáil tú; d'fhéadfadh duine a bheith i idir."
 
-#: modules/systems.py:679
+#: modules/systems.py:725
 #, python-format
 msgid "%(url)s answered, but not like a ThothNAS server that can be added (it may need a newer version)"
 msgstr "%(url)s fhreagair, ach ní cosúil le freastalaí ThothNAS is féidir a chur leis (d'fhéadfadh sé gá leagan níos nuaí)"
 
-#: modules/systems.py:689
+#: modules/systems.py:735
 #, python-format
 msgid "%(url)s gave an answer that doesn't make sense"
 msgstr "Thug %(url)s freagra nach ndéanann ciall"
 
-#: modules/systems.py:703 modules/systems.py:724
+#: modules/systems.py:749 modules/systems.py:770
 msgid "no such system"
 msgstr "aon chóras den sórt sin"
 
-#: modules/systems.py:707
+#: modules/systems.py:753
 msgid "a name is letters, digits, dots and dashes"
 msgstr "Is ainm litreacha, digití, poncanna agus Fleasc"
 
-#: modules/systems.py:729
+#: modules/systems.py:775
 #, python-format
 msgid "It couldn't be told (%(error)s), so its key for this system is still there; remove %(name)s on its Systems page."
 msgstr "Ní fhéadfaí é a insint ( %(error)s), mar sin tá a eochair don chóras seo fós ann; bain %(name)s ar a leathanach Córais."
@@ -8613,6 +8613,167 @@ msgstr "Úsáideoir le fáil"
 #: modules/users.py:396
 msgid "Invalid new name"
 msgstr "Ainm luachmhar nua"
+
+#: modules/vmmigrate.py:108
+#, python-format
+msgid "a device passed through from this machine (%(kind)s)"
+msgstr "gléas ón meaisín seo a tugadh don VM (%(kind)s)"
+
+#: modules/vmmigrate.py:112
+msgid "a network card passed through from this machine"
+msgstr "cárta líonra ón meaisín seo a tugadh don VM"
+
+#: modules/vmmigrate.py:117
+#, python-format
+msgid "the shared folder %(folder)s"
+msgstr "an fillteán comhroinnte %(folder)s"
+
+#: modules/vmmigrate.py:122
+msgid "this machine's own TPM"
+msgstr "TPM an mheaisín seo féin"
+
+#: modules/vmmigrate.py:151
+#, python-format
+msgid "disk %(dev)s isn't an image file (it's a whole disk, a volume or on the network); only image files can be moved"
+msgstr "ní comhad íomhá é diosca %(dev)s (is diosca iomlán nó imleabhar é, nó tá sé ar an líonra); ní féidir ach comhaid íomhá a bhogadh"
+
+#: modules/vmmigrate.py:155
+#, python-format
+msgid "disk %(dev)s needs a key that libvirt keeps on this machine"
+msgstr "teastaíonn eochair a choinníonn libvirt ar an meaisín seo ó dhiosca %(dev)s"
+
+#: modules/vmmigrate.py:164
+#, python-format
+msgid "disk %(dev)s builds on another image file (a linked clone or an external snapshot); make a full clone of the VM and move that"
+msgstr "tá diosca %(dev)s bunaithe ar chomhad íomhá eile (clón nasctha nó grianghraf staide seachtrach); déan clón iomlán den VM agus bog é sin"
+
+#: modules/vmmigrate.py:169
+#, python-format
+msgid "disk %(dev)s can't be read: %(error)s"
+msgstr "ní féidir diosca %(dev)s a léamh: %(error)s"
+
+#: modules/vmmigrate.py:178
+msgid "its TPM's state is encrypted or kept in a place of its own"
+msgstr "tá staid a TPM criptithe nó coinnithe ina háit féin"
+
+#: modules/vmmigrate.py:219
+msgid "it exists only while it runs"
+msgstr "níl sé ann ach fad is atá sé ag rith"
+
+#: modules/vmmigrate.py:221
+msgid "its running state is saved on this machine; start it and shut it down first"
+msgstr "tá a staid reatha sábháilte ar an meaisín seo; tosaigh é agus múch é ar dtús"
+
+#: modules/vmmigrate.py:228
+msgid "its UEFI settings aren't kept in a file"
+msgstr "ní choinnítear a shocruithe UEFI i gcomhad"
+
+#: modules/vmmigrate.py:238
+#, python-format
+msgid "snapshot %(name)s is kept in separate files; delete it first"
+msgstr "coinnítear an grianghraf staide %(name)s i gcomhaid ar leith; scrios é ar dtús"
+
+#: modules/vmmigrate.py:266
+msgid "choose the system to move it to"
+msgstr "roghnaigh an córas ar a mbogfar é"
+
+#: modules/vmmigrate.py:277
+#, python-format
+msgid "%(name)s has an older ThothNAS; update it first"
+msgstr "tá ThothNAS níos sine ag %(name)s; nuashonraigh é ar dtús"
+
+#: modules/vmmigrate.py:322
+#, python-format
+msgid "say first that these may stay behind: %(items)s"
+msgstr "deimhnigh ar dtús gur féidir leo seo fanacht anseo: %(items)s"
+
+#: modules/vmmigrate.py:325
+msgid "shut the VM down first"
+msgstr "múch an VM ar dtús"
+
+#: modules/vmmigrate.py:575
+msgid "that isn't a VM this ThothNAS version can take"
+msgstr "ní VM é sin is féidir leis an leagan seo de ThothNAS a ghlacadh"
+
+#: modules/vmmigrate.py:585
+#, python-format
+msgid "there is a VM named %(name)s there already"
+msgstr "tá VM darb ainm %(name)s ann ansin cheana"
+
+#: modules/vmmigrate.py:587
+msgid "this VM is there already, under another name"
+msgstr "tá an VM seo ansin cheana, faoi ainm eile"
+
+#: modules/vmmigrate.py:591
+#, python-format
+msgid "that system has another kind of processor (%(arch)s)"
+msgstr "tá próiseálaí de chineál eile ag an gcóras sin (%(arch)s)"
+
+#: modules/vmmigrate.py:602
+#, python-format
+msgid "its machine type %(name)s doesn't exist there"
+msgstr "níl a chineál meaisín %(name)s ann ansin"
+
+#: modules/vmmigrate.py:604
+#, python-format
+msgid "it can't run there: %(error)s"
+msgstr "ní féidir leis rith ansin: %(error)s"
+
+#: modules/vmmigrate.py:608
+#, python-format
+msgid "its UEFI firmware %(path)s isn't installed there"
+msgstr "níl a fhirmware UEFI %(path)s suiteáilte ansin"
+
+#: modules/vmmigrate.py:615
+#, python-format
+msgid "there is no network %(name)s there"
+msgstr "níl aon líonra %(name)s ansin"
+
+#: modules/vmmigrate.py:617
+#, python-format
+msgid "choose what to connect %(name)s to"
+msgstr "roghnaigh cad leis a gceanglófar %(name)s"
+
+#: modules/vmmigrate.py:623
+msgid "that system has no storage pool that is a folder; add one there first"
+msgstr "níl aon linn stórála ar fillteán í ag an gcóras sin; cuir ceann leis ansin ar dtús"
+
+#: modules/vmmigrate.py:625
+msgid "choose a storage pool"
+msgstr "roghnaigh linn stórála"
+
+#: modules/vmmigrate.py:627
+#, python-format
+msgid "the pool %(name)s doesn't have enough free space"
+msgstr "níl dóthain spáis shaoir ag an linn %(name)s"
+
+#: modules/vmmigrate.py:634
+msgid "The VM is set to use more memory than that system has."
+msgstr "Tá an VM socraithe chun níos mó cuimhne a úsáid ná mar atá ag an gcóras sin."
+
+#: modules/vmmigrate.py:639
+msgid "The VM has more processors than that system."
+msgstr "Tá níos mó próiseálaithe ag an VM ná ag an gcóras sin."
+
+#: modules/vmmigrate.py:882
+msgid "that piece is too big"
+msgstr "tá an píosa sin rómhór"
+
+#: modules/vmmigrate.py:887 modules/vmmigrate.py:1067
+msgid "this move was given up; start it again"
+msgstr "tréigeadh an bogadh seo; tosaigh arís é"
+
+#: modules/vmmigrate.py:889
+msgid "there's no such file in this move"
+msgstr "níl an comhad sin mar chuid den bhogadh seo"
+
+#: modules/vmmigrate.py:893
+msgid "that piece is outside the file"
+msgstr "tá an píosa sin lasmuigh den chomhad"
+
+#: modules/vmmigrate.py:1072
+msgid "not everything has arrived yet"
+msgstr "níl gach rud tagtha fós"
 
 #: modules/wireguard.py:32
 #, python-format
@@ -9225,7 +9386,7 @@ msgstr "Athnuachan féin"
 #: templates/firewall/index.html:58 templates/firewall/index.html:97
 #: templates/iperf3/index.html:65 templates/iscsi/index.html:61
 #: templates/kvm/index.html:238 templates/kvm/index.html:251
-#: templates/kvm/index.html:824 templates/kvm/index.html:1043
+#: templates/kvm/index.html:853 templates/kvm/index.html:1072
 #: templates/mergerfs/index.html:143 templates/microvm/index.html:105
 #: templates/microvm/index.html:142 templates/microvm/index.html:168
 #: templates/microvm/index.html:197 templates/microvm/index.html:321
@@ -9324,7 +9485,7 @@ msgstr "Athnuaigh"
 #: templates/features/missing.html:11 templates/filebrowser/index.html:444
 #: templates/filesystems/index.html:303 templates/iperf3/index.html:73
 #: templates/iscsi/index.html:69 templates/kernel/index.html:147
-#: templates/kvm/index.html:1251 templates/luks/index.html:67
+#: templates/kvm/index.html:1280 templates/luks/index.html:67
 #: templates/lvm/index.html:64 templates/mdadm/index.html:62
 #: templates/mergerfs/index.html:202 templates/microvm/index.html:343
 #: templates/minidlna/index.html:49 templates/network/index.html:304
@@ -9447,7 +9608,7 @@ msgstr "Ailtireachtaí"
 #: templates/bcachefs/index.html:59 templates/btrfs/index.html:40
 #: templates/btrfs/index.html:53 templates/disks/index.html:22
 #: templates/filebrowser/index.html:67 templates/kvm/index.html:494
-#: templates/kvm/index.html:905 templates/luks/index.html:28
+#: templates/kvm/index.html:934 templates/luks/index.html:28
 #: templates/lvm/index.html:23 templates/lvm/index.html:36
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
@@ -9596,7 +9757,7 @@ msgstr "Sceideal ( cron, folamh = amháin de láimh)"
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:221
 #: templates/clamav/index.html:86 templates/cloudsync/index.html:121
 #: templates/compose/index.html:269 templates/compose/index.html:874
-#: templates/kvm/index.html:1021 templates/microvm/index.html:93
+#: templates/kvm/index.html:1050 templates/microvm/index.html:93
 #: templates/microvm/index.html:314 templates/restic/index.html:170
 #: templates/restic/index.html:184 templates/restic/index.html:265
 #: templates/rsync/index.html:123 templates/scripts/index.html:347
@@ -9666,47 +9827,48 @@ msgstr "Nuashonruithe Sceidealta ar"
 #: templates/iperf3/index.html:64 templates/iscsi/index.html:60
 #: templates/kernel/index.html:98 templates/kernel/index.html:120
 #: templates/kernel/index.html:137 templates/kvm/index.html:397
-#: templates/kvm/index.html:713 templates/kvm/index.html:803
-#: templates/kvm/index.html:823 templates/kvm/index.html:877
-#: templates/kvm/index.html:925 templates/kvm/index.html:945
-#: templates/kvm/index.html:980 templates/kvm/index.html:1042
-#: templates/kvm/index.html:1066 templates/kvm/index.html:1085
-#: templates/kvm/index.html:1157 templates/kvm/index.html:1224
-#: templates/luks/index.html:46 templates/lvm/index.html:53
-#: templates/mdadm/index.html:41 templates/mergerfs/index.html:142
-#: templates/mergerfs/index.html:165 templates/mergerfs/index.html:192
-#: templates/microvm/index.html:141 templates/microvm/index.html:167
-#: templates/microvm/index.html:196 templates/microvm/index.html:219
-#: templates/microvm/index.html:235 templates/microvm/index.html:279
-#: templates/microvm/index.html:296 templates/microvm/index.html:320
-#: templates/network/index.html:181 templates/network/index.html:197
-#: templates/network/index.html:251 templates/network/index.html:278
-#: templates/nfs/index.html:181 templates/nfs/index.html:199
-#: templates/nfs/index.html:238 templates/notifications/index.html:178
-#: templates/nvmet/index.html:58 templates/nvmet/index.html:77
-#: templates/powersched/index.html:81 templates/proxy/index.html:101
-#: templates/remotemount/index.html:99 templates/restic/index.html:202
-#: templates/restic/index.html:269 templates/restic/index.html:287
-#: templates/rsnapshot/index.html:84 templates/rsync/index.html:135
-#: templates/rsync/index.html:178 templates/rsync/index.html:195
-#: templates/s3/index.html:69 templates/samba/index.html:136
-#: templates/samba/index.html:152 templates/scripts/index.html:257
-#: templates/scripts/index.html:355 templates/scripts/index.html:394
-#: templates/settings/index.html:204 templates/settings/index.html:326
-#: templates/settings/index.html:541 templates/snapraid/index.html:140
-#: templates/snapraid/index.html:271 templates/sysbackup/index.html:147
-#: templates/systems/index.html:54 templates/systems/index.html:75
-#: templates/tempmon/index.html:65 templates/tempmon/index.html:101
-#: templates/tgt/index.html:57 templates/tgt/index.html:76
-#: templates/tgt/index.html:99 templates/updates/index.html:401
-#: templates/usbbackup/index.html:67 templates/users/index.html:146
-#: templates/users/index.html:201 templates/users/index.html:225
-#: templates/users/index.html:245 templates/users/index.html:286
-#: templates/wireguard/index.html:215 templates/wireguard/index.html:276
-#: templates/wireguard/index.html:338 templates/zfs/index.html:159
-#: templates/zfs/index.html:219 templates/zfs/index.html:233
-#: templates/zfs/index.html:249 templates/zfs/index.html:294
-#: templates/zfs/index.html:358 templates/zfs/index.html:411
+#: templates/kvm/index.html:721 templates/kvm/index.html:742
+#: templates/kvm/index.html:832 templates/kvm/index.html:852
+#: templates/kvm/index.html:906 templates/kvm/index.html:954
+#: templates/kvm/index.html:974 templates/kvm/index.html:1009
+#: templates/kvm/index.html:1071 templates/kvm/index.html:1095
+#: templates/kvm/index.html:1114 templates/kvm/index.html:1186
+#: templates/kvm/index.html:1253 templates/luks/index.html:46
+#: templates/lvm/index.html:53 templates/mdadm/index.html:41
+#: templates/mergerfs/index.html:142 templates/mergerfs/index.html:165
+#: templates/mergerfs/index.html:192 templates/microvm/index.html:141
+#: templates/microvm/index.html:167 templates/microvm/index.html:196
+#: templates/microvm/index.html:219 templates/microvm/index.html:235
+#: templates/microvm/index.html:279 templates/microvm/index.html:296
+#: templates/microvm/index.html:320 templates/network/index.html:181
+#: templates/network/index.html:197 templates/network/index.html:251
+#: templates/network/index.html:278 templates/nfs/index.html:181
+#: templates/nfs/index.html:199 templates/nfs/index.html:238
+#: templates/notifications/index.html:178 templates/nvmet/index.html:58
+#: templates/nvmet/index.html:77 templates/powersched/index.html:81
+#: templates/proxy/index.html:101 templates/remotemount/index.html:99
+#: templates/restic/index.html:202 templates/restic/index.html:269
+#: templates/restic/index.html:287 templates/rsnapshot/index.html:84
+#: templates/rsync/index.html:135 templates/rsync/index.html:178
+#: templates/rsync/index.html:195 templates/s3/index.html:69
+#: templates/samba/index.html:136 templates/samba/index.html:152
+#: templates/scripts/index.html:257 templates/scripts/index.html:355
+#: templates/scripts/index.html:394 templates/settings/index.html:204
+#: templates/settings/index.html:326 templates/settings/index.html:541
+#: templates/snapraid/index.html:140 templates/snapraid/index.html:271
+#: templates/sysbackup/index.html:147 templates/systems/index.html:54
+#: templates/systems/index.html:75 templates/tempmon/index.html:65
+#: templates/tempmon/index.html:101 templates/tgt/index.html:57
+#: templates/tgt/index.html:76 templates/tgt/index.html:99
+#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/users/index.html:146 templates/users/index.html:201
+#: templates/users/index.html:225 templates/users/index.html:245
+#: templates/users/index.html:286 templates/wireguard/index.html:215
+#: templates/wireguard/index.html:276 templates/wireguard/index.html:338
+#: templates/zfs/index.html:159 templates/zfs/index.html:219
+#: templates/zfs/index.html:233 templates/zfs/index.html:249
+#: templates/zfs/index.html:294 templates/zfs/index.html:358
+#: templates/zfs/index.html:411
 msgid "Cancel"
 msgstr "Cealaigh"
 
@@ -10105,7 +10267,7 @@ msgstr "Anois"
 #: templates/compose/index.html:883 templates/fail2ban/index.html:10
 #: templates/fail2ban/index.html:60 templates/filebrowser/index.html:424
 #: templates/firewall/index.html:94 templates/iperf3/index.html:61
-#: templates/kvm/index.html:172 templates/kvm/index.html:1034
+#: templates/kvm/index.html:172 templates/kvm/index.html:1063
 #: templates/microvm/index.html:133 templates/microvm/index.html:318
 #: templates/minidlna/index.html:10 templates/nfs/index.html:49
 #: templates/nfs/index.html:176 templates/nut/index.html:10
@@ -10153,8 +10315,8 @@ msgstr "Cuir fógra leis"
 
 #: templates/avahi/index.html:28 templates/avahi/index.html:42
 #: templates/kvm/index.html:349 templates/kvm/index.html:467
-#: templates/kvm/index.html:555 templates/kvm/index.html:733
-#: templates/kvm/index.html:843 templates/microvm/index.html:70
+#: templates/kvm/index.html:555 templates/kvm/index.html:762
+#: templates/kvm/index.html:872 templates/microvm/index.html:70
 #: templates/microvm/index.html:155 templates/remotemount/index.html:24
 #: templates/remotemount/index.html:44 templates/restic/index.html:57
 #: templates/restic/index.html:143 templates/scripts/index.html:62
@@ -10377,7 +10539,7 @@ msgstr "Dún"
 msgid "A web interface for running a home NAS on Debian or Ubuntu."
 msgstr "A comhéadan gréasáin le haghaidh reáchtáil NAS baile ar Debian nó Ubuntu."
 
-#: templates/base.html:545 templates/kvm/index.html:1135
+#: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
 #: templates/updates/index.html:169
 msgid "Version"
@@ -10437,7 +10599,7 @@ msgstr "Cruthaigh córas comhaid"
 #: templates/bcachefs/index.html:76 templates/bcachefs/index.html:272
 #: templates/btrfs/index.html:28 templates/btrfs/index.html:77
 #: templates/btrfs/index.html:84 templates/btrfs/index.html:185
-#: templates/kvm/index.html:849 templates/lvm/index.html:36
+#: templates/kvm/index.html:878 templates/lvm/index.html:36
 #: templates/microvm/index.html:44 templates/microvm/index.html:184
 #: templates/snapraid/index.html:108 templates/sysbackup/index.html:142
 #: templates/usbbackup/index.html:30
@@ -10743,7 +10905,7 @@ msgid "Changes apply straight away; existing data is moved to match in the backg
 msgstr "Athruithe i bhfeidhm láithreach; Tá na sonraí atá ann cheana ar athraíodh a ionad a mheaitseáil sa chúlra."
 
 #: templates/bcachefs/index.html:211 templates/filebrowser/index.html:395
-#: templates/kvm/index.html:443 templates/kvm/index.html:1086
+#: templates/kvm/index.html:443 templates/kvm/index.html:1115
 #: templates/network/index.html:66 templates/nvidia/index.html:35
 msgid "Apply"
 msgstr "Cuir i bhfeidhm"
@@ -10781,10 +10943,10 @@ msgstr "I fillteán"
 #: templates/compose/index.html:523 templates/compose/index.html:566
 #: templates/compose/index.html:678 templates/compose/index.html:712
 #: templates/compose/index.html:746 templates/filebrowser/index.html:497
-#: templates/kvm/index.html:398 templates/kvm/index.html:681
-#: templates/kvm/index.html:804 templates/kvm/index.html:878
-#: templates/kvm/index.html:926 templates/kvm/index.html:1225
-#: templates/kvm/index.html:1241 templates/tgt/index.html:77
+#: templates/kvm/index.html:398 templates/kvm/index.html:688
+#: templates/kvm/index.html:833 templates/kvm/index.html:907
+#: templates/kvm/index.html:955 templates/kvm/index.html:1254
+#: templates/kvm/index.html:1270 templates/tgt/index.html:77
 #: templates/users/index.html:287 templates/zfs/index.html:160
 #: templates/zfs/index.html:258 templates/zfs/index.html:295
 msgid "Create"
@@ -11340,7 +11502,7 @@ msgstr "comhaireamh earráid Athshocraigh"
 
 #: templates/btrfs/index.html:40 templates/disks/_power.html:7
 #: templates/disks/_power.html:26 templates/disks/_speed.html:12
-#: templates/disks/index.html:22 templates/kvm/index.html:851
+#: templates/disks/index.html:22 templates/kvm/index.html:880
 #: templates/microvm/index.html:33 templates/microvm/index.html:177
 #: templates/processes/index.html:103
 msgid "Disk"
@@ -11494,7 +11656,7 @@ msgstr "Eile meaisín (SSH)"
 msgid "Into the folder"
 msgstr "Isteach an fillteán"
 
-#: templates/btrfs/index.html:197 templates/kvm/index.html:860
+#: templates/btrfs/index.html:197 templates/kvm/index.html:889
 #: templates/nfs/index.html:63 templates/proxy/index.html:55
 #: templates/restic/index.html:71 templates/zfs/index.html:375
 msgid "Host"
@@ -11913,12 +12075,12 @@ msgid "Log in"
 msgstr "Logáil isteach"
 
 #: templates/compose/index.html:173 templates/compose/index.html:617
-#: templates/kvm/index.html:123 templates/kvm/index.html:723
+#: templates/kvm/index.html:123 templates/kvm/index.html:752
 msgid "New Network"
 msgstr "Líonra nua"
 
 #: templates/compose/index.html:188 templates/compose/index.html:687
-#: templates/kvm/index.html:156 templates/kvm/index.html:887
+#: templates/kvm/index.html:156 templates/kvm/index.html:916
 msgid "New Volume"
 msgstr "Imleabhar nua"
 
@@ -12138,7 +12300,7 @@ msgid "Stack name *"
 msgstr "Ainm an stack *"
 
 #: templates/compose/index.html:446 templates/compose/index.html:480
-#: templates/compose/index.html:515 templates/kvm/index.html:845
+#: templates/compose/index.html:515 templates/kvm/index.html:874
 msgid "Directory"
 msgstr "Eolaire"
 
@@ -12204,9 +12366,9 @@ msgstr "Cuir Comhshaol Athrógach"
 
 #: templates/compose/index.html:598 templates/compose/index.html:623
 #: templates/compose/index.html:693 templates/compose/index.html:835
-#: templates/kvm/index.html:270 templates/kvm/index.html:729
-#: templates/kvm/index.html:839 templates/kvm/index.html:896
-#: templates/kvm/index.html:1173 templates/mergerfs/index.html:94
+#: templates/kvm/index.html:270 templates/kvm/index.html:758
+#: templates/kvm/index.html:868 templates/kvm/index.html:925
+#: templates/kvm/index.html:1202 templates/mergerfs/index.html:94
 #: templates/scripts/index.html:235 templates/wireguard/index.html:143
 #: templates/wireguard/index.html:231
 msgid "Name *"
@@ -12224,7 +12386,7 @@ msgstr "Comhéadan Tuismitheora"
 
 #: templates/compose/index.html:639 templates/compose/index.html:739
 #: templates/filebrowser/index.html:69 templates/filebrowser/index.html:390
-#: templates/kvm/index.html:172 templates/kvm/index.html:755
+#: templates/kvm/index.html:172 templates/kvm/index.html:784
 #: templates/restic/index.html:46 templates/restic/index.html:251
 msgid "Mode"
 msgstr "Mód"
@@ -12269,7 +12431,7 @@ msgstr "Bind a óstáil eolaire (roghnach)"
 msgid "Driver options (key=value, comma separated)"
 msgstr "Roghanna Tiománaí (eochair = luach, camóg scartha)"
 
-#: templates/compose/index.html:726 templates/kvm/index.html:856
+#: templates/compose/index.html:726 templates/kvm/index.html:885
 msgid "Path *"
 msgstr "Conair *"
 
@@ -12350,11 +12512,11 @@ msgstr "Cron sceideal (blank = lámhleabhar)"
 msgid "0 4 * * 0  or  @weekly"
 msgstr "0 4 * 0 nó @weekly"
 
-#: templates/compose/index.html:877 templates/kvm/index.html:1024
+#: templates/compose/index.html:877 templates/kvm/index.html:1053
 msgid "On error"
 msgstr "Ar earráid"
 
-#: templates/compose/index.html:878 templates/kvm/index.html:1025
+#: templates/compose/index.html:878 templates/kvm/index.html:1054
 #: templates/microvm/index.html:315 templates/restic/index.html:171
 #: templates/restic/index.html:185 templates/restic/index.html:266
 msgid "Always"
@@ -12581,7 +12743,7 @@ msgstr "Cuimhne anois"
 
 #: templates/dashboard.html:64 templates/kvm/index.html:83
 #: templates/kvm/index.html:106 templates/kvm/index.html:286
-#: templates/kvm/index.html:436 templates/kvm/index.html:1187
+#: templates/kvm/index.html:436 templates/kvm/index.html:1216
 #: templates/nvidia/index.html:11 templates/nvidia/index.html:18
 #: templates/processes/index.html:80
 msgid "Memory"
@@ -13625,7 +13787,7 @@ msgid "Into folder"
 msgstr "fillteán Isteach"
 
 #: templates/filebrowser/index.html:348 templates/filebrowser/index.html:356
-#: templates/kvm/index.html:663 templates/kvm/index.html:1035
+#: templates/kvm/index.html:663 templates/kvm/index.html:1064
 msgid "Compress"
 msgstr "Comhbhrúigh"
 
@@ -13635,7 +13797,7 @@ msgstr "Ainm an eagrais"
 
 #: templates/filebrowser/index.html:352 templates/filesystems/index.html:100
 #: templates/kvm/index.html:324 templates/kvm/index.html:501
-#: templates/kvm/index.html:916
+#: templates/kvm/index.html:945
 msgid "Format"
 msgstr "Formáidigh"
 
@@ -13855,7 +14017,7 @@ msgstr "/mnt/data"
 
 #: templates/filesystems/index.html:175 templates/filesystems/index.html:220
 #: templates/kvm/index.html:507 templates/kvm/index.html:575
-#: templates/kvm/index.html:782 templates/users/index.html:282
+#: templates/kvm/index.html:811 templates/users/index.html:282
 msgid "auto"
 msgstr "uath"
 
@@ -13912,7 +14074,7 @@ msgid "Leave a link at the old place, so anything set up outside ThothNAS keeps 
 msgstr "Fág nasc ag an sean-áit, mar sin aon rud a chur ar bun taobh amuigh ThothNAS Coinníonn ag obair"
 
 #: templates/filesystems/index.html:258 templates/kvm/index.html:674
-#: templates/kvm/index.html:946
+#: templates/kvm/index.html:722 templates/kvm/index.html:975
 msgid "Move"
 msgstr "Bog"
 
@@ -14147,7 +14309,7 @@ msgstr "Loga na dtorthaí"
 msgid "Test"
 msgstr "Tástáil"
 
-#: templates/iperf3/index.html:54 templates/kvm/index.html:981
+#: templates/iperf3/index.html:54 templates/kvm/index.html:1010
 #: templates/microvm/index.html:55 templates/microvm/index.html:220
 #: templates/settings/index.html:483 templates/wireguard/index.html:88
 msgid "Download"
@@ -14313,7 +14475,7 @@ msgstr "Sraith eitile"
 msgid "Adds the Proxmox no-subscription repository if needed, removes Debian firmware packages that conflict with Proxmox's, and boots the newest kernel of this series by default. ZFS follows the Proxmox packages afterwards. Reboot to use it."
 msgstr "Cuireann an stór Proxmox aon-subscription más gá, cuireann pacáistí firmware Debian go bhfuil coimhlint le Proxmox ar, agus buataisí an eithne is nua den tsraith seo de réir réamhshocraithe. ZFS seo a leanas na pacáistí Proxmox ina dhiaidh sin."
 
-#: templates/kernel/index.html:121 templates/kvm/index.html:1158
+#: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
 #: templates/updates/index.html:16 templates/updates/index.html:141
 msgid "Install"
@@ -14343,7 +14505,7 @@ msgstr "Imleabhar &amp; ISOs"
 msgid "Monitor"
 msgstr "Monatóir"
 
-#: templates/kvm/index.html:75 templates/kvm/index.html:1095
+#: templates/kvm/index.html:75 templates/kvm/index.html:1124
 msgid "Install Appliance"
 msgstr "Suiteáil meaisín fíorúil réamhdhéanta"
 
@@ -14361,7 +14523,7 @@ msgid "Display"
 msgstr "Grafaicí"
 
 #: templates/kvm/index.html:83 templates/kvm/index.html:106
-#: templates/kvm/index.html:392 templates/kvm/index.html:1221
+#: templates/kvm/index.html:392 templates/kvm/index.html:1250
 #: templates/microvm/index.html:33
 msgid "Autostart"
 msgstr "Tosú uathoibríoch"
@@ -14390,7 +14552,7 @@ msgstr "Toirteanna stórála"
 msgid "All volumes &amp; ISOs"
 msgstr "Gach toirt &amp; ISOs"
 
-#: templates/kvm/index.html:154 templates/kvm/index.html:955
+#: templates/kvm/index.html:154 templates/kvm/index.html:984
 msgid "Download ISO"
 msgstr "Íoslódáil ISO"
 
@@ -14524,17 +14686,17 @@ msgid "Network &amp; Display"
 msgstr "Líonra &amp; Taispeáin"
 
 #: templates/kvm/index.html:351 templates/kvm/index.html:557
-#: templates/kvm/index.html:1124 templates/kvm/index.html:1201
+#: templates/kvm/index.html:1153 templates/kvm/index.html:1230
 msgid "Virtual network"
 msgstr "Líonra fíorúil"
 
 #: templates/kvm/index.html:352 templates/kvm/index.html:558
-#: templates/kvm/index.html:738 templates/kvm/index.html:1125
-#: templates/kvm/index.html:1202
+#: templates/kvm/index.html:767 templates/kvm/index.html:1154
+#: templates/kvm/index.html:1231
 msgid "Host bridge"
 msgstr "Droichead óstaigh"
 
-#: templates/kvm/index.html:357 templates/kvm/index.html:1207
+#: templates/kvm/index.html:357 templates/kvm/index.html:1236
 #: templates/zfs/index.html:277
 msgid "default"
 msgstr "réamhshocrú"
@@ -14786,292 +14948,308 @@ msgstr "Bog na dioscaí go linn eile"
 msgid "Power off if running"
 msgstr "Cumhacht amach má ritheann tú"
 
-#: templates/kvm/index.html:678
+#: templates/kvm/index.html:678 templates/kvm/index.html:709
+msgid "Move to another ThothNAS"
+msgstr "Bog go ThothNAS eile"
+
+#: templates/kvm/index.html:680
+msgid "Copies the VM, shut down, to one of your other systems. The one here stays until you delete it."
+msgstr "Cóipeálann sé an VM, agus é múchta, chuig ceann de do chórais eile. Fanann an ceann anseo go dtí go scriosann tú é."
+
+#: templates/kvm/index.html:681
+msgid "Move…"
+msgstr "Bog…"
+
+#: templates/kvm/index.html:685
 msgid "Linked clone"
 msgstr "Clón nasctha"
 
-#: templates/kvm/index.html:680
+#: templates/kvm/index.html:687
 msgid "New VM name"
 msgstr "Ainm VM nua"
 
-#: templates/kvm/index.html:683
+#: templates/kvm/index.html:690
 msgid "Creates qcow2 overlays backed by this VM's disks. The source VM must stay unchanged afterwards."
 msgstr "Cruthaigh overlays qcow2 tacaíocht ag dioscaí VM seo. Ní mór an VM foinse fanacht gan athrú ina dhiaidh sin."
 
-#: templates/kvm/index.html:688
+#: templates/kvm/index.html:695
 msgid "Persistent (inactive) definition. Changes apply on next boot. Invalid XML is rejected by libvirt."
 msgstr "Persistent (inactive) sainmhíniú. Athruithe i bhfeidhm ar tosaithe seo chugainn."
 
-#: templates/kvm/index.html:691 templates/kvm/index.html:819
+#: templates/kvm/index.html:698 templates/kvm/index.html:848
 msgid "Copy to clipboard"
 msgstr "Cóipeáil chuig an ghearrthaisce"
 
-#: templates/kvm/index.html:692
+#: templates/kvm/index.html:699
 msgid "Save XML"
 msgstr "Sábháil X"
 
-#: templates/kvm/index.html:702
+#: templates/kvm/index.html:715
+msgid "Move to system"
+msgstr "Bog go córas"
+
+#: templates/kvm/index.html:731
 msgid "Clone VM –"
 msgstr "Cluain Dolcáin –"
 
-#: templates/kvm/index.html:707
+#: templates/kvm/index.html:736
 msgid "New VM Name *"
 msgstr "Ainm VM Nua *"
 
-#: templates/kvm/index.html:710
+#: templates/kvm/index.html:739
 msgid "The VM must be shut off. All disks are copied, which may take several minutes."
 msgstr "Ní mór an VM a dhúnadh amach. Gach dioscaí a chóipeáil, a d'fhéadfadh a ghlacadh roinnt nóiméad."
 
-#: templates/kvm/index.html:714
+#: templates/kvm/index.html:743
 msgid "Clone"
 msgstr "Clónáil"
 
-#: templates/kvm/index.html:736
+#: templates/kvm/index.html:765
 msgid "Routed"
 msgstr "An tIonad Cultúrtha Réigiúnach"
 
-#: templates/kvm/index.html:737
+#: templates/kvm/index.html:766
 msgid "Isolated"
 msgstr "Scoite"
 
-#: templates/kvm/index.html:745
+#: templates/kvm/index.html:774
 msgid "Host bridge *"
 msgstr "Droichead na hóstáil *"
 
-#: templates/kvm/index.html:751
+#: templates/kvm/index.html:780
 msgid "Host interface *"
 msgstr "comhéadan óstach *"
 
-#: templates/kvm/index.html:764
+#: templates/kvm/index.html:793
 msgid "Gateway IP"
 msgstr "IP Geata"
 
-#: templates/kvm/index.html:768
+#: templates/kvm/index.html:797
 msgid "Netmask"
 msgstr "Glan an mhúch"
 
-#: templates/kvm/index.html:781
+#: templates/kvm/index.html:810
 msgid "Bridge MAC address (optional)"
 msgstr "Seoladh Droichead MAC (roghnach)"
 
-#: templates/kvm/index.html:786
+#: templates/kvm/index.html:815
 msgid "Enable DHCP"
 msgstr "Cumasaigh DHCP"
 
-#: templates/kvm/index.html:791
+#: templates/kvm/index.html:820
 msgid "DHCP Start"
 msgstr "DHCP Tosaigh"
 
-#: templates/kvm/index.html:795
+#: templates/kvm/index.html:824
 msgid "DHCP End"
 msgstr "Deireadh DHCP"
 
-#: templates/kvm/index.html:813
+#: templates/kvm/index.html:842
 msgid "Network XML –"
 msgstr "Líonra XML –"
 
-#: templates/kvm/index.html:820
+#: templates/kvm/index.html:849
 msgid "Restart network to apply now (disconnects running guests)"
 msgstr "Líonra atosú a chur i bhfeidhm anois (nochtáin aíonna ag rith)"
 
-#: templates/kvm/index.html:833
+#: templates/kvm/index.html:862
 msgid "New Storage Pool"
 msgstr "Linn stórála nua"
 
-#: templates/kvm/index.html:847
+#: templates/kvm/index.html:876
 msgid "Logical (LVM)"
 msgstr "Logical (LVM)"
 
-#: templates/kvm/index.html:848
+#: templates/kvm/index.html:877
 msgid "Network Filesystem"
 msgstr "Córas comhaid"
 
-#: templates/kvm/index.html:864
+#: templates/kvm/index.html:893
 msgid "Source Path / Device / IQN"
 msgstr "Foinse Path / Gléas / IQN"
 
-#: templates/kvm/index.html:868
+#: templates/kvm/index.html:897
 msgid "Volume Group Name"
 msgstr "Ainm an Ghrúpa Imleabhar"
 
-#: templates/kvm/index.html:872
+#: templates/kvm/index.html:901
 msgid "ZPool Name"
 msgstr "Ainm an tSoláin"
 
-#: templates/kvm/index.html:892 templates/kvm/index.html:965
+#: templates/kvm/index.html:921 templates/kvm/index.html:994
 msgid "Pool *"
 msgstr "Linn *"
 
-#: templates/kvm/index.html:900
+#: templates/kvm/index.html:929
 msgid "Backing image (optional – creates a qcow2 overlay)"
 msgstr "íomhá ar ais (roghnach – Cruthaíonn forleagan qcow2)"
 
-#: templates/kvm/index.html:934
+#: templates/kvm/index.html:963
 msgid "Move ISO"
 msgstr "Bog ISO"
 
-#: templates/kvm/index.html:940
+#: templates/kvm/index.html:969
 msgid "Move to pool"
 msgstr "Bog go linn"
 
-#: templates/kvm/index.html:960
+#: templates/kvm/index.html:989
 msgid "URL *"
 msgstr "URL *"
 
-#: templates/kvm/index.html:969
+#: templates/kvm/index.html:998
 msgid "Filename (optional)"
 msgstr "Ainm an chomhaid (roghnach)"
 
-#: templates/kvm/index.html:974
+#: templates/kvm/index.html:1003
 msgid "Checksum (optional – md5/sha1/sha256/sha512, detected by length)"
 msgstr "Seiceáil (roghnach - md5/sha1/sha256/sha512, a bhraitheann ar fad)"
 
-#: templates/kvm/index.html:977
+#: templates/kvm/index.html:1006
 msgid "Overwrite if it exists"
 msgstr "Forscríobh má tá sé ann"
 
-#: templates/kvm/index.html:990
+#: templates/kvm/index.html:1019
 msgid "Add Backup Job"
 msgstr "Cuir Cúltaca an Phoist"
 
-#: templates/kvm/index.html:997 templates/scripts/index.html:303
+#: templates/kvm/index.html:1026 templates/scripts/index.html:303
 msgid "Job Name *"
 msgstr "Ainm an Phoist *"
 
-#: templates/kvm/index.html:1001
+#: templates/kvm/index.html:1030
 msgid "VM *"
 msgstr "VM *"
 
-#: templates/kvm/index.html:1006
+#: templates/kvm/index.html:1035
 msgid "Backup Directory *"
 msgstr "Cúltaca Directory *"
 
-#: templates/kvm/index.html:1011
+#: templates/kvm/index.html:1040
 msgid "Cron Schedule (blank = manual only)"
 msgstr "Cron Sceideal (blank = lámhleabhar amháin)"
 
-#: templates/kvm/index.html:1012
+#: templates/kvm/index.html:1041
 msgid "0 3 * * *  or  @daily"
 msgstr "0 3 * * * nó @daily"
 
-#: templates/kvm/index.html:1015
+#: templates/kvm/index.html:1044
 msgid "Keep (0 = keep all)"
 msgstr "Coinnigh (0 = a choinneáil ar fad)"
 
-#: templates/kvm/index.html:1029
+#: templates/kvm/index.html:1058
 msgid "Full backup every N runs (incremental)"
 msgstr "cúltaca Iomlán gach N Ritheann (incriminteach)"
 
-#: templates/kvm/index.html:1036
+#: templates/kvm/index.html:1065
 msgid "Incremental"
 msgstr "Incriminteach"
 
-#: templates/kvm/index.html:1037
+#: templates/kvm/index.html:1066
 msgid "Power off during backup"
 msgstr "Cumhacht as le linn cúltaca"
 
-#: templates/kvm/index.html:1038
+#: templates/kvm/index.html:1067
 msgid "Keep source disk format"
 msgstr "Coinnigh formáid an diosca foinse"
 
-#: templates/kvm/index.html:1052
+#: templates/kvm/index.html:1081
 msgid "Restore –"
 msgstr "Athchóirigh –"
 
-#: templates/kvm/index.html:1057
+#: templates/kvm/index.html:1086
 msgid "VM name (blank = original; an existing VM with this name is replaced)"
 msgstr "VM ainm (blank = bunaidh; VM atá ann cheana féin leis an ainm in ionad)"
 
-#: templates/kvm/index.html:1061
+#: templates/kvm/index.html:1090
 msgid "Restore disks to directory (blank = original location)"
 msgstr "dioscaí a stóráil go eolaire (blank = suíomh bunaidh)"
 
-#: templates/kvm/index.html:1067 templates/microvm/index.html:297
+#: templates/kvm/index.html:1096 templates/microvm/index.html:297
 #: templates/restic/index.html:279 templates/restic/index.html:288
 msgid "Restore"
 msgstr "Athchóirigh"
 
-#: templates/kvm/index.html:1076
+#: templates/kvm/index.html:1105
 msgid "Fix permissions –"
 msgstr "Fix ceadanna –"
 
-#: templates/kvm/index.html:1080
+#: templates/kvm/index.html:1109
 msgid "chown pool directory to libvirt-qemu:kvm"
 msgstr "Tabhair fillteán na linne do libvirt-qemu:kvm"
 
-#: templates/kvm/index.html:1081
+#: templates/kvm/index.html:1110
 msgid "Recursive"
 msgstr "Athchúrsach"
 
-#: templates/kvm/index.html:1082
+#: templates/kvm/index.html:1111
 msgid "Add o+x to all parent directories (lets qemu traverse the path)"
 msgstr "Cuir o+x le gach stiúrthóireachta tuismitheoir ( ligeann qemu trasna an cosán)"
 
-#: templates/kvm/index.html:1100
+#: templates/kvm/index.html:1129
 msgid "Appliance"
 msgstr "Meaisín fíorúil réamhdhéanta"
 
-#: templates/kvm/index.html:1103
+#: templates/kvm/index.html:1132
 msgid "OpenMediaVault 8 (installer ISO)"
 msgstr "OpenMediaVault 8 (Suiteála ISO)"
 
-#: templates/kvm/index.html:1104
+#: templates/kvm/index.html:1133
 msgid "IPFire (installer ISO)"
 msgstr "IPFire (Suiteála ISO)"
 
-#: templates/kvm/index.html:1112
+#: templates/kvm/index.html:1141
 msgid "VM name *"
 msgstr "Ainm VM *"
 
-#: templates/kvm/index.html:1116
+#: templates/kvm/index.html:1145
 msgid "Storage pool *"
 msgstr "Linn stórála *"
 
-#: templates/kvm/index.html:1122 templates/kvm/index.html:1199
+#: templates/kvm/index.html:1151 templates/kvm/index.html:1228
 msgid "Network type"
 msgstr "cineál líonra"
 
-#: templates/kvm/index.html:1129
+#: templates/kvm/index.html:1158
 msgid "Network / Bridge *"
 msgstr "Líonra / Droichead *"
 
-#: templates/kvm/index.html:1139
+#: templates/kvm/index.html:1168
 msgid "Core update"
 msgstr "Uasdátú Core"
 
-#: templates/kvm/index.html:1143 templates/microvm/index.html:125
+#: templates/kvm/index.html:1172 templates/microvm/index.html:125
 msgid "Memory (MiB)"
 msgstr "Cuimhne (MiB)"
 
-#: templates/kvm/index.html:1151
+#: templates/kvm/index.html:1180
 msgid "Disk (GB)"
 msgstr "Diosca (GB)"
 
-#: templates/kvm/index.html:1167
+#: templates/kvm/index.html:1196
 msgid "New LXC Container"
 msgstr "New LXC coimeádán"
 
-#: templates/kvm/index.html:1177
+#: templates/kvm/index.html:1206
 msgid "Rootfs Path *"
 msgstr "Fréamhacha Conair *"
 
-#: templates/kvm/index.html:1211
+#: templates/kvm/index.html:1240
 msgid "Bootstrap Image (optional)"
 msgstr "Íomhá Buataisítrap (roghnach)"
 
-#: templates/kvm/index.html:1213
+#: templates/kvm/index.html:1242
 msgid "Distribution Image"
 msgstr "Íomhá Dáilte"
 
-#: templates/kvm/index.html:1215
+#: templates/kvm/index.html:1244
 msgid "None (use existing rootfs)"
 msgstr "Níl aon (fréamhacha atá ann cheana a úsáid)"
 
-#: templates/kvm/index.html:1218
+#: templates/kvm/index.html:1247
 msgid "Load images from linuxcontainers.org"
 msgstr "Load íomhánna ó linuxcontainers.org"
 
-#: templates/kvm/index.html:1234
+#: templates/kvm/index.html:1263
 msgid "Snapshots –"
 msgstr "Snapshots –"
 
