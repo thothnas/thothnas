@@ -22,9 +22,13 @@ msgstr "hành động phải được khởi động lại hay tắt điện"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "Không thể khởi chạy lại hệ thống này từ đây (không có) systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "Cập nhật đang được cài đặt trước khi khởi chạy lại hay tắt máy"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "DietPi đang được cập nhật"
 
 #: appearance.py:55
 msgid "Theme"
@@ -414,7 +418,7 @@ msgstr "trễ là 0 đến 1440 phút"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -778,7 +782,7 @@ msgstr "tập tin đã được ghi"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "cho phép một tên ngắn: chữ thường, số và gạch gạch ngang"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "nhập một tên gói, như zfsutits-linux"
 
@@ -890,7 +894,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "mỗi chi tiết là một dòng như path=/admin, tối đa 255 ký tự"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "chú thích là một dòng"
@@ -2482,6 +2486,14 @@ msgstr "chọn tập tin cần giữ trong mỗi tập tin"
 msgid "select at least one set of files"
 msgstr "chọn ít nhất một tập tin"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "Hệ thống này không phải là DietPi"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "Việc thiết lập DietPi lần đầu chưa hoàn tất: trước tiên hãy đăng nhập với tư cách root qua SSH"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "Ghi & vùng phụ"
@@ -3421,7 +3433,7 @@ msgstr "các ổ đĩa đang bận"
 msgid "%(host)s is on"
 msgstr "%(host)s đang bật"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "chọn tắt hoặc ngủ"
 
@@ -3452,7 +3464,7 @@ msgstr "%(host)s không phải là tên hay địa chỉ của một máy"
 msgid "list at most %(n)s machines"
 msgstr "liệt kê tối đa %(n)s máy"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "Đồng hồ của máy này không có báo thức, vì vậy nó không thể tự bật lên; để lại thời gian để bật trống, hoặc sử dụng ngủ và đánh thức nó theo cách khác"
 
@@ -5508,103 +5520,103 @@ msgstr "Gửi qua các chương trình email gửi cho root (cron, RAID, cập n
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "Một trình phục vụ thư chỉ gửi thư trên hệ thống này, vì trình duyệt 4 làm việc với cài đặt Debian mới, đã được thay thế. Thư điện tử đã gửi đi sẽ ở lại trong /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s phải là một số nguyên"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s Chắc chắn là %(low)s phải %(high)s"
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "thông báo hay lựa chọn không rõ"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "giờ"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "ngày"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "khoảng nhắc nhở"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "giới hạn cảnh báo"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "giới hạn cấp bách"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "giới hạn khẩn cấp không thể nằm dưới giới hạn cảnh báo"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "chọn kênh kiểu gì"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "cho kênh một tên"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "cấp không rõ"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "không có kênh như vậy"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "Thêm kênh trước"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "hàng ngày hay hàng tuần"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "không có thông báo như vậy"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "lịch thử ra không rõ"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "nhiệt độ giới hạn"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "Chọn kênh email"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "cài đặt thư hệ thống trước"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "Máy phục vụ thư không trả lời trong vòng một phút"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "Đã thoát bằng %(rc)s"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "chưa cài đặt trình phục vụ thư với hàng đợi"
 
@@ -5824,31 +5836,31 @@ msgstr "Thông điệp khác"
 msgid "Messages from programs that don't say what they are about"
 msgstr "Thông điệp từ các chương trình mà không nói về chúng là gì"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "Thứ Hai"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "Thứ Ba"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "Thứ Tư"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "Thứ Năm"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "Thứ Sáu"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "Thứ Bảy"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "Chủ Nhật"
 
@@ -6256,35 +6268,35 @@ msgstr "Tắt"
 msgid "Sleep (suspend)"
 msgstr "Ngủ (tạm dừng)"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "Thời gian chờ là một số phút"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "vào thời gian để tắt như HH:MM, như 23:30"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "chọn ngày để tắt máy"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "nhập thời gian để bật như HH:MM, như 0:00"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "chọn ngày để khởi động"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "Chờ ở mức  ứng xử tối đa là 280 phút cho một NAS bận rộn"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "chọn tắt hay ngủ, và 3 đến 60 phút"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "Cái đồng hồ này không có báo thức"
 
@@ -6847,7 +6859,7 @@ msgid "Notifications"
 msgstr "Thông báo"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "Cập nhật"
 
@@ -6931,7 +6943,7 @@ msgstr "Dọn dẹp"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "Cài đặt"
@@ -7966,7 +7978,7 @@ msgstr "Nhanh (đang tìm kiếm âm thanh)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "Bật"
 
@@ -8568,51 +8580,51 @@ msgstr "nhập mã hiện tại từ ứng dụng, hoặc mã hồi phục"
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s không sử dụng đăng nhập hai mặt"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "Một sự thay đổi gói khác vẫn đang chạy"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Các cập nhật đang được cài đặt trước khi khởi chạy lại hay tắt máy"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "Tên gói không hợp lệ"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "Gói hoặc phiên bản không hợp lệ"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "Việc lấy ghi chú công bố đã quá lâu"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Không tìm thấy ghi chú giải thoát cho %(package)s %(version)sKho chứa có thể không xuất bản chúng, hoặc không thể truy cập internet."
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s không có cập nhật để cài đặt"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "apt mất quá lâu để trả lời"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s chưa được cài đặt"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "thời gian bắt đầu không hợp lệ"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "Bản ghi của apt cho việc chạy này đã biến mất (các bản ghi cũ đã bị xoá sau một năm)"
 
@@ -9361,7 +9373,7 @@ msgstr "Dùng cho giao diện web"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "Gỡ bỏ"
 
@@ -9504,8 +9516,8 @@ msgstr "Tự nó làm mới lại"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9520,7 +9532,7 @@ msgstr "Lưu"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "Nhật ký"
@@ -9554,8 +9566,8 @@ msgstr "Nhật ký"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9583,7 +9595,7 @@ msgstr "Làm mới"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "Đầu ra"
@@ -9699,7 +9711,7 @@ msgstr "Kiến trúc"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "Dung lượng"
@@ -9946,7 +9958,7 @@ msgstr "Cập nhật đã lên lịch"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9975,7 +9987,7 @@ msgstr "Trên mỗi máy sử dụng nó, chạy như gốc:"
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Sao chép"
 
@@ -10061,7 +10073,7 @@ msgstr "Tiền đặt trước và tiền đặt trước"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "Kho phần mềm"
 
@@ -10098,20 +10110,20 @@ msgstr "Ưu tiên"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Đang tải…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "Thay đổi"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "Khi nào"
 
@@ -10211,7 +10223,7 @@ msgid "Types"
 msgstr "Kiểu"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "Gói"
 
@@ -10623,7 +10635,7 @@ msgstr "Một giao diện web để chạy một llS trên Debian hoặc Ubuntu.
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "Phiên bản"
 
@@ -10775,7 +10787,7 @@ msgstr "Bản chụp nhanh"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "Giữ lại"
@@ -12184,8 +12196,8 @@ msgstr "Dockerfile mới"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "Mô tả"
 
@@ -12255,7 +12267,7 @@ msgid "except %(exclude)s"
 msgstr "Ngoại trừ %(exclude)s"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "Chạy ngay"
 
@@ -13262,7 +13274,7 @@ msgstr "Bốn lần thử lại: tập tin lớn đọc và viết theo thứ t�
 msgid "Run test"
 msgstr "Chạy thử ra"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "Kết quả"
 
@@ -13311,7 +13323,7 @@ msgstr "Chép tất cả"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "Xóa sạch"
 
@@ -13434,7 +13446,7 @@ msgid "All features"
 msgstr "Mọi tính năng"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "Đã cài đặt"
 
@@ -13459,7 +13471,7 @@ msgid "Browse"
 msgstr "Duyệt"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "Tìm kiếm"
 
@@ -13732,11 +13744,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13816,7 +13828,7 @@ msgstr "Áp dụng cho các trường đã chọn"
 msgid "Select every set shown"
 msgstr "Chọn mọi bộ đã hiển thị"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "Hiện thêm"
 
@@ -14559,7 +14571,7 @@ msgstr "Thêm kho phần mềm Proxmox không ký tự nếu cần, gỡ bỏ c�
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "Cài đặt"
 
@@ -16888,7 +16900,7 @@ msgstr "Bộ xử lý (%%)"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "Ổ đĩa, đọc và ghi (MB mỗi giây)"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "Vào"
 
@@ -17213,7 +17225,7 @@ msgid "Add share"
 msgstr "Thêm chia sẻ"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "Nguồn"
 
@@ -18176,8 +18188,8 @@ msgstr "Người chạy"
 msgid "Ran"
 msgstr "Đã chạy"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "Kết quả"
 
@@ -18561,7 +18573,7 @@ msgstr "Sắc thái mới"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "Mọi người chọn chủ đề riêng của họ theo cách nhìn nhận của tài khoản. chủ đề bạn tạo ở đây được cung cấp cho tất cả mọi người và giữ trong bản sao lưu. những người có sẵn không thể thay đổi, nhưng bạn có thể sao chép một và thay đổi bản sao."
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "Xem thử"
 
@@ -19696,7 +19708,7 @@ msgstr "Tự động"
 msgid "Live Output"
 msgstr "Kết xuất sống"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "Kiểm tra cập nhật"
 
@@ -19716,355 +19728,359 @@ msgstr "Giải tán"
 msgid "Autoremove"
 msgstr "Tự động gỡ bỏ"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "Cập nhật DietPi"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "Có gì mới ở ThothNAS"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "Comment"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "Nhấn vào <strong> kiểm tra cập nhật </strong> để lấy danh sách gói mới nhất."
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "Gói nâng cấp được"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "Lọc gói…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "Cài đặt một bản cập nhật tự nó. Nếu nó cần phiên bản mới hơn của các gói khác, hoặc gói bạn chưa có, những gói này đến với nó: bạn thấy danh sách trước khi có thay đổi gì. Một cập nhật sẽ gỡ bỏ gói để gỡ bỏ Dout-Upgrad."
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "Gói"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "Còn trống"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "Kiến trúc"
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "Tìm gói"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "Tên gói…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "Lọc kết quả…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "Hành động"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "Gói đã cài đặt"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "Lọc…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "Tải các gói đã cài đặt"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "Gói đang giữ"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "Một gói đã được tổ chức sẽ ở lại phiên bản đã cài đặt: Cập nhật, cập nhật tự động bao gồm, để lại nó một mình cho đến khi bạn phát hành nó. Hãy dùng nó khi một phiên bản mới của một cái gì đó bị hỏng, và phát hành nó một khi một sửa chữa được ra, như gói đã giữ cũng không có sự sửa chữa bảo mật. Để chọn kho nào xuất phát từ, hãy dùng nó để biết một gói nào đó được sửa chữa. <a href=\"%(link)s#tab-pinning\">Các kho _tàng _Gỡ bỏ</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "tên gói"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "Giữ phiên bản"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "Giữ ở phiên bản"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "Bản cập nhật đang chờ"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "Các gói đã tải về"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "Bản sao của các gói cập nhật và tính năng đã cài đặt. Chúng được tải về lần nữa nếu cần thiết."
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "Đổ bộ nhớ tạm"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "Gói không cần gì nữa"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "Cái nào?"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "Gỡ chúng"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "Thiết lập còn lại"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "Xóa chúng"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "Nhật ký hệ thống"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "Nhật ký hệ thống, những gì Dịch vụ &amp; cho thấy."
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "mới nhất 100 MB"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "500 MB mới nhất"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "mới nhất 1 GB"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "2 tuần qua"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "tháng trước"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "Thu gọn ngay"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "Đừng bao giờ để nó lớn lên trong quá khứ"
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "mặc định của hệ thống (đến 10%% của đĩa, ít nhất 4 GB)"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "Được cài đặt bằng tay, cần thiết bởi không có gì khác"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "Gói nào mà người khác đã chọn cài đặt không có gói nào phụ thuộc vào, vì vậy loại bỏ một không làm hỏng bất cứ điều gì khác. Những thứ mà một NAS thường không được đánh dấu với một lý do nào đó; chỉ bạn biết bạn vẫn sử dụng chúng. Các gói riêng của hệ thống, hạt nhân (xem trang Kernel) và những gì mà ThothNAS không được liệt kê."
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "Chỉ những người được đề nghị"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "Chọn những cái được đề nghị"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "Đây là gì"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "Xóa mục đã chọn…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "Cập nhật tự động cần thiết gói cấp không có giám sát. <a href=\"/features/\"> cài đặt nó từ tính năng </a>."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "Ngay bây giờ"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "Hiển thị những gì nó sẽ cài đặt, mà không cài đặt bất cứ điều gì"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "Đây là thiết lập của hệ thống. Tiết kiệm dưới đây đặt ThothNAS phụ trách chúng."
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "Tự động cài đặt chúng"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "Chỉ tải về thôi; tôi cài đặt chúng trên trang này"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "Để chúng lại, tôi cài chúng vào trang này"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "Bao nhiêu lần"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "Mỗi ngày"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "Mỗi tuần một lần"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "Nếu hệ thống bị tắt, nó sẽ bắt đầu khi nó bắt đầu."
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "Không bao giờ cập nhật những gói này"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "e.g. docker-ce lix- image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "Tên gói được tách ra theo khoảng trắng. Kết thúc tên có * để bao gồm mỗi gói có tên bắt đầu với gói đó. Chúng vẫn hiển thị trên các cập nhật sẵn sàng."
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "Sau đó, loại bỏ hạt nhân cũ và gói không cần gì thêm"
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "Khi một cập nhật cần khởi chạy lại"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "Đừng khởi động lại; hãy nói với tôi (Các thông báo hệ thống)"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "Khởi động lại vào thời điểm ấn định"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "Khởi chạy lại ngay sau khi cập nhật"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "Chạy lại tại"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "Khởi động lại ngay cả khi có ai đó được đăng nhập"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "Bản cập nhật nào"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "Bảo mật chỉ sửa"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "Những gì hệ thống cài đặt theo mặc định <span class=\"text-muted text-sm\"> (bảo mật sửa chữa và thả điểm) </span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "Từ các nguồn tôi đánh dấu bên dưới"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "Nguồn gói hệ thống này dùng. Một con bọ chét trong cột cuối có nghĩa là tự động cài đặt các cập nhật từ nó."
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "Bản phát hành"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "Từ đâu"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "Nó đã làm gì?"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "Để được biết những gì đã được cài đặt, hoặc khi nó thất bại, set <b>Tự động cập nhật</b> trên <a href=\"/notifications/\">Thông báo Hệ thống</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "Những gì đã được cài đặt và gỡ bỏ"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "Mỗi khi phần mềm được cài đặt, cập nhật hay gỡ bỏ, từ trang này, bản cập nhật tự động hay dòng lệnh, trước tiên. Nhấn vào một hàng để xem mỗi gói, và <b>Lig</b> cho những gì đã được hiển thị trên màn hình trong khi nó chạy. Hệ thống giữ khoảng một năm của điều này."
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "Tìm một gói hay lệnh"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "Đã chạy gì"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "Chưa có lệnh nào chạy."
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "Gỡ bỏ các gói"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "Có gì mới không?"
 

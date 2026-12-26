@@ -22,9 +22,13 @@ msgstr "Hatua lazima iwe upya au nguvu"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "Mfumo huu hauwezi kuanza tena (hakuna systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "Tayari update ni kuwa imewekwa kabla ya kuanza upya au kuzima"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "DietPi inasasishwa"
 
 #: appearance.py:55
 msgid "Theme"
@@ -414,7 +418,7 @@ msgstr "Muda wa kusubiri ni dakika 0 hadi 1440"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -780,7 +784,7 @@ msgstr "Faili hiyo tayari imeondolewa"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "kutoa utawala jina fupi: barua chini-kadi, idadi na dashes"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "Ingiza jina la mfuko, kama vile zfsutils-linux"
 
@@ -892,7 +896,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "kila maelezo ni mstari mmoja kama path=/admin, usiozidi herufi 255"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "Maoni ni line moja"
@@ -2487,6 +2491,14 @@ msgstr "Chagua faili ili uendelee kwenye kila seti"
 msgid "select at least one set of files"
 msgstr "Chagua angalau seti moja ya faili"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "Mfumo huu si DietPi"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "Usanidi wa kwanza wa DietPi haujakamilika: ingia kwanza kama root kwa SSH"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "Kuandika kwa ufupi"
@@ -3426,7 +3438,7 @@ msgstr "diski zina shughuli"
 msgid "%(host)s is on"
 msgstr "%(host)s imewashwa"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "Chagua kuondoka au kuondoka"
 
@@ -3457,7 +3469,7 @@ msgstr "%(host)s si jina wala anwani ya mashine"
 msgid "list at most %(n)s machines"
 msgstr "orodhesha mashine zisizozidi %(n)s"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "Saa ya mashine hii haina kengele ya kuamka, hivyo haiwezi kugeuka yenyewe; kuacha wakati wa kugeuka kwenye tupu, au kutumia usingizi na kuiamsha njia nyingine."
 
@@ -5516,103 +5528,103 @@ msgstr "Tuma kwenye programu za barua pepe kutuma mizizi (cron, RAID, sasisho...
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "Seva ya barua ambayo hutoa tu barua kwenye mfumo huu, kama exim4 inafanya kwenye usanidi mpya wa Debian, imebadilishwa. Mail tayari imewasilisha anakaa katika /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s lazima iwe idadi kamili ya"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s lazima iwe %(low)s kwa %(high)s"
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "Taarifa zisizojulikana au chaguo"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "Saa ya"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "Siku ya"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "Muda wa Kukumbuka"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "Kiwango cha tahadhari"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "Mkutano wa dharura"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "Kiwango cha chini cha tahadhari hakiwezi kuwa chini ya kiwango cha tahadhari"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "Chagua aina gani ya channel"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "Kuwasilisha jina la channel"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "kiwango kisichojulikana"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "Hakuna njia ya mkato kama hii"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "Ongeza channel yako kwanza"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "kila siku au kila wiki"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "Hakuna taarifa ya aina hiyo"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "Ratiba ya mtihani haijulikani"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "Kiwango cha joto"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "Chagua kituo cha barua pepe"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "Mfumo wa kwanza wa kutuma barua"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "Simu ya mkononi yashindwa kujibu ndani ya dakika moja"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "Kuondolewa kwa %(rc)s"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "Hakuna server ya barua pepe iliyo na foleni imewekwa"
 
@@ -5832,31 +5844,31 @@ msgstr "Ujumbe mwingine"
 msgid "Messages from programs that don't say what they are about"
 msgstr "Ujumbe kutoka kwa programu ambazo hazielezei ni nini"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "Jumatatu"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "Jumanne"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "Jumatano"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "Alhamisi"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "Ijumaa"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "Jumamosi"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "Jumapili"
 
@@ -6264,35 +6276,35 @@ msgstr "Zima"
 msgid "Sleep (suspend)"
 msgstr "Usingizi (sitisha)"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "Muda wa kusubiri ni dakika kadhaa"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "Kugeuka kutoka kwa HH:MM, kama vile 23:30"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "Chagua siku za kuondoka"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "Kuingia wakati wa kugeuka kama HH:MM, kama vile 07:00"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "Chagua siku za kurudi"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "Kusubiri kwa dakika 480 kwa NAS busy"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "Chagua kuacha au kulala, na dakika 3 hadi 60"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "Simu hii ya mkononi haina tatizo lolote la"
 
@@ -6855,7 +6867,7 @@ msgid "Notifications"
 msgstr "Arifa"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "Masasisho"
 
@@ -6939,7 +6951,7 @@ msgstr "Safisha"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "Mipangilio"
@@ -7974,7 +7986,7 @@ msgstr "Haraka (inahitajika)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "Washa"
 
@@ -8576,51 +8588,51 @@ msgstr "Kuingia code ya sasa kutoka kwenye programu, au msimbo wa kufufua"
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s haichukui hatua mbili za kuingia"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "Mabadiliko mengine ya katiba bado yanaendelea"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Updates ni kuwa imewekwa kabla ya kuanza upya au kuzima"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "Jina la mfuko wa fedha"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "Kukubaliana na mpango au toleo"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "Kuchapisha taarifa za habari za uchaguzi huo kumechukua muda mrefu"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Hakuna maelezo ya kutolewa yaliyopatikana kwa %(package)s %(version)s. Hifadhi inaweza kuwachapisha, au mtandao hauwezi kufikiwa."
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s haina update ya kufunga"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "Ilichukua muda mrefu sana kujibu"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s haijawekwa"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "Wakati mbaya wa kuanza"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "apt's screen log for this run is gone (makumbusho ya zamani ni kufutwa baada ya mwaka)"
 
@@ -9370,7 +9382,7 @@ msgstr "Tumia interface ya mtandao"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "Ondoa"
 
@@ -9513,8 +9525,8 @@ msgstr "Kujitoa Mwenyewe"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9529,7 +9541,7 @@ msgstr "Hifadhi"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "Kumbukumbu"
@@ -9563,8 +9575,8 @@ msgstr "Kumbukumbu"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9592,7 +9604,7 @@ msgstr "Onyesha upya"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "Matokeo"
@@ -9708,7 +9720,7 @@ msgstr "Usanifu"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "Ukubwa"
@@ -9955,7 +9967,7 @@ msgstr "Taarifa zilizosasishwa juu ya"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9984,7 +9996,7 @@ msgstr "Katika kila mashine ambayo inapaswa kutumia, kukimbia kama mizizi:"
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Nakili"
 
@@ -10070,7 +10082,7 @@ msgstr "wa mapato na umuhimu wake"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "Hazina"
 
@@ -10107,20 +10119,20 @@ msgstr "Kipaumbele"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Inapakia…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "Mabadiliko"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "Lini"
 
@@ -10220,7 +10232,7 @@ msgid "Types"
 msgstr "Aina ya"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "Vifurushi"
 
@@ -10633,7 +10645,7 @@ msgstr "Interface ya mtandao kwa kuendesha NAS nyumbani kwenye Debian au Ubuntu.
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "Toleo"
 
@@ -10785,7 +10797,7 @@ msgstr "Picha za hali"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "Hifadhi"
@@ -12194,8 +12206,8 @@ msgstr "Mpya ya Dockerfile"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "Maelezo"
 
@@ -12265,7 +12277,7 @@ msgid "except %(exclude)s"
 msgstr "Kwa mfano, %(exclude)s"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "Endesha sasa"
 
@@ -13272,7 +13284,7 @@ msgstr "Majaribio manne yanaendeshwa kwa upande: faili kubwa zinasoma na kuandik
 msgid "Run test"
 msgstr "Endesha jaribio"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "Matokeo"
 
@@ -13321,7 +13333,7 @@ msgstr "Nakala ya kila kitu"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "Futa yote"
 
@@ -13444,7 +13456,7 @@ msgid "All features"
 msgstr "Sifa zote za"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "Imesakinishwa"
 
@@ -13469,7 +13481,7 @@ msgid "Browse"
 msgstr "Vinjari"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "Tafuta"
 
@@ -13742,11 +13754,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13826,7 +13838,7 @@ msgstr "Tumia kwa zilizochaguliwa"
 msgid "Select every set shown"
 msgstr "Chagua kila seti iliyoonyeshwa"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "Onyesha zaidi"
 
@@ -14569,7 +14581,7 @@ msgstr "Inaongeza uwepo wa usajili wa Proxmox ikiwa inahitajika, huondoa vifurus
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "Sakinisha"
 
@@ -16899,7 +16911,7 @@ msgstr "Kichakataji (%%)"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "Diski, kusoma na kuandika (MB kwa sekunde)"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "Kwa wakati"
 
@@ -17224,7 +17236,7 @@ msgid "Add share"
 msgstr "Ongeza hisa"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "Chanzo"
 
@@ -18187,8 +18199,8 @@ msgstr "Na"
 msgid "Ran"
 msgstr "Kilichoendeshwa"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "Matokeo"
 
@@ -18572,7 +18584,7 @@ msgstr "Mandhari mpya"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "Kila mtu anachukua mandhari yake mwenyewe chini ya Akaunti › Kuonekana. Mandhari unayofanya hapa hutolewa kwa kila mtu na kuwekwa katika salama za usanidi. Wale waliojengwa hawawezi kubadilishwa, lakini unaweza kunakili moja na kubadilisha nakala."
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "Hakiki"
 
@@ -19707,7 +19719,7 @@ msgstr "Otomatiki"
 msgid "Live Output"
 msgstr "Matokeo ya"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "Angalia kwa ajili ya Updates"
 
@@ -19727,355 +19739,359 @@ msgstr "Kiwango cha juu"
 msgid "Autoremove"
 msgstr "Autoremove ya"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "Sasisha DietPi"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "Nini kipya katika ThothNAS"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "Mfumo huu hadi sasa"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "Bonyeza <strong> Angalia kwa Updates </strong> ili kupata orodha ya hivi karibuni ya mfuko."
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "Mipango ya juu"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "Chuja vifurushi…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "Sakinisha unaweka katika sasisho moja yenyewe. Ikiwa inahitaji matoleo mapya ya vifurushi vingine, au vifurushi ambavyo bado haujapata, wale huja nayo: unaona orodha kabla ya mabadiliko yoyote. Sasisho ambalo litaondoa vifurushi linaachwa Dist-Upgrade."
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "Kifurushi"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "Inapatikana"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "Usanifu"
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "Nyaraka za Kutafuta"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "Jina la kifurushi…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "Chuja matokeo…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "Kitendo"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "Mipango ya Kupangisha"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "Chuja…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "Vifaa vya Kupakia Vifurushi"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "Vifurushi zilizozuiliwa"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "Mfuko uliofanyika anakaa katika toleo imewekwa sasa: updates, updates moja kwa moja pamoja, kuondoka ni peke yake mpaka wewe kutolewa ni. Matumizi yake wakati toleo jipya la kitu mapumziko, na kutolewa mara moja fix ni nje, kama mfuko uliofanyika haina kupata fixes usalama pia. kuchagua ambayo kuhifadhi mfuko huja kutoka, matumizi <a href=\"%(link)s#tab-pinning\">Kurasa zilizounganishwa na \"Panning\"</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "jina la kifurushi"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "Zuia toleo"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "Imeshikiliwa kwenye toleo"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "Sasisho linalosubiri"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "Download mchezo Kutoroka"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "Nakala ya vifurushi kwamba updates na makala imewekwa. Wao ni kupakuliwa tena kama wao ni milele zinahitajika."
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "Kusafisha cache"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "Hakuna kitu cha ziada ambacho kinahitaji"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "Zipi"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "Ziondoe"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "Mipangilio ya Left"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "Zifute"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "Jarida la Mfumo wa"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "Ingia ya mfumo, ni huduma gani za &amp; Ingia zinaonyesha. Viingilio vya wazee vinaweza kwenda mara moja hakuna mtu anahitaji kuangalia nyuma."
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "100 Mb ya zamani"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "500 MB ya mwisho"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "1 GB ya mwisho"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "Wiki mbili zilizopita"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "Mwezi uliopita"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "Punguza sasa"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "Kamwe usiruhusu kukua kabla ya wakati"
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "default mfumo (hadi 10 %% ya disk, katika zaidi ya 4 GB)"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "Kufungwa kwa mkono, hakuna kitu kingine"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "Vifurushi mtu aliamua kufunga kwamba hakuna mfuko mwingine hutegemea, hivyo kuondoa moja haina kuvunja kitu kingine chochote. wale NAS kawaida haina alama na sababu; tu unajua kama bado matumizi yao. paket mfumo mwenyewe, kernels (angalia ukurasa wa Kernel) na nini ThothNAS mahitaji si waliotajwa."
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "Ni mapendekezo tu ya"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "Chagua mapendekezo yaliyopendekezwa"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "Ni nini"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "Ondoa zilizochaguliwa…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "Sasisho moja kwa moja zinahitaji mfuko wa vifaa visivyo na gharama. <a href=\"/features/\"> Inasanidi kutoka kwa Features </a>."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "Kwa sasa"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "kuonyesha nini kitafanya, bila ya kuweka chochote"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "Hii ni mipangilio ya mfumo wenyewe.Kuokoa chini huweka ThothNAS kuwasimamia."
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "Zisakinishe kiotomatiki"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "Tu kupakua yao; mimi kufunga yao katika ukurasa huu"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "Acha tu; Ninawafungia kwenye ukurasa huu"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "Mara nyingi kiasi"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "Kila siku"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "Mara moja kwa wiki"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "Ikiwa mfumo huo umeondolewa, utaondolewa wakati unapoanza."
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "Kamwe usiwahi update hizi"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "k.m. docker-ce linux-image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "Weka majina yaliyotenganishwa na nafasi. Enda jina na * kufunika kila mfuko ambao jina lake linaanza na hilo. Bado wanaonyesha kwenye Sasisho za Inapatikana."
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "Baada ya hapo, kuondoa kernels za zamani na vifurushi hakuna kitu kinachohitajika tena."
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "Wakati update inahitaji upya"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "Usiulize tena; eleza (mfumo wa taarifa)"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "Kurejea katika kipindi cha mpito"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "Kurejea kwa haraka baada ya update"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "Kuanza upya"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "Kurejea hata kama mtu anashindwa kuingia"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "Kwa updates gani"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "Usalama waimarishwa tu"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "Mfumo unaosanidiwa na <span class=\"text-muted text-sm\"> (marekebisho ya usalama na utoaji wa uhakika) </span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "Kutoka kwenye vyanzo nilivyovitaja hapo chini"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "Kifurushi vyanzo mfumo huu hutumia. tiba katika safu ya mwisho inamaanisha sasisho kutoka kwake imewekwa moja kwa moja."
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "Toleo"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "Kutoka wapi"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "Ilichofanya"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "Kumuuliza kuhusu kukuza au ziada, naye atajirekebisha. <b>Moja kwa moja updates</b> Juu ya <a href=\"/notifications/\">Mfumo wa Taarifa</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "Nini kilichopendekezwa na kuondolewa"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "Kila wakati programu imewekwa, updated au kuondolewa, kutoka ukurasa huu, updates moja kwa moja au mstari wa amri, mpya zaidi ya kwanza. Bofya mstari kuona kila mfuko, na <b> Ingia </b> kwa kile kilichoonyeshwa kwenye skrini wakati inaendesha. mfumo unaendelea kuhusu mwaka wa hii."
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "Kupata pakiti au amri"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "Kilichoendeshwa"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "Hakuna amri ya kuondoka."
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "Kuondoa vifurushi"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "Nini maana ya mpya"
 

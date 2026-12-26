@@ -22,9 +22,13 @@ msgstr "Veprimi"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "Ky sistem nuk mund të riniset nga këtu (jo systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "Directories po instalohen para se të riniset apo të mbyllet"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "DietPi po përditësohet"
 
 #: appearance.py:55
 msgid "Theme"
@@ -414,7 +418,7 @@ msgstr "është 0 në 1440 minuta"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -780,7 +784,7 @@ msgstr "File është zhdukur"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "jep rregullin si emër të shkurtër: shkronja të vogla, numra dhe viza"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "a emri"
 
@@ -892,7 +896,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "çdo hollësi është një rresht si path=/admin, deri në 255 shenja"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "komenti është një rresht"
@@ -2487,6 +2491,14 @@ msgstr "Zgjidh file që duhet mbajtur në çdo set"
 msgid "select at least one set of files"
 msgstr "zgjidh të paktën një grup file"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "Ky sistem nuk është DietPi"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "Konfigurimi i parë i DietPi nuk ka përfunduar: hyni më parë si root me SSH"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "Shkrim i ri"
@@ -3426,7 +3438,7 @@ msgstr "disqet janë të zënë"
 msgid "%(host)s is on"
 msgstr "%(host)s është i ndezur"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "Zgjidh fik ose fli"
 
@@ -3457,7 +3469,7 @@ msgstr "%(host)s nuk është emri ose adresa e një makine"
 msgid "list at most %(n)s machines"
 msgstr "jepni e shumta %(n)s makina"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "Ora e kësaj makine nuk ka alarm zgjimi, kështu që nuk mund të ndizet, lëre kohën të ndizet bosh, ose përdor gjumin dhe zgjo një mënyrë tjetër"
 
@@ -5516,103 +5528,103 @@ msgstr "Kalo tek programet email dërgon root (cron, RAID, reportazhet...) përm
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "Një server poste që dërgon mesazhe vetëm në këtë sistem, siç bën exim4 në një instalimi të ri Debian, zëvendësohet. Posta që është dorëzuar tashmë mbetet në /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s duhet të jetë një numër i tërë"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s duhet të jetë %(low)s për %(high)s"
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "ligim apo zgjedhje e panjohur"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "ora"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "Ditën"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "Intervali i alarmit"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "limiti i paralajmërimit"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "limiti urgjent"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "Kufiri urgjent nuk mund të jetë nën kufirin e paralajmërimit"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "Zgjidh çfarë lloj kanali"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "a emri"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "Nivel i panjohur"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "ky kanal nuk ekziston"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "Shto i pari"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "çdo ditë ose çdo javë"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "Asnjë njoftim"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "Plani i kontrollit të panjohur"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "limiti i temperaturës"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "Zgjidh një kanal email"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "Instalimi i parë i postës së sistemit"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "Serveri i postës nuk përgjigjet brenda një minute"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "Posta përfundoi me %(rc)s"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "Nuk është instaluar asnjë server poste me një radhë"
 
@@ -5832,31 +5844,31 @@ msgstr "Mesazhet e tjerë"
 msgid "Messages from programs that don't say what they are about"
 msgstr "Mesazhet nga programet që nuk thonë se për çfarë janë"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "E hënë"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "E martë"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "E mërkurë"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "E enjte"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "E premte"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "E shtunë"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "E diel"
 
@@ -6264,35 +6276,35 @@ msgstr "Fike"
 msgid "Sleep (suspend)"
 msgstr "Gjumë (pezullim)"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "Koha e pritjes është një numër minutash"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "të hyjmë në kohë për t'u fikur si HH:M, si 23:30"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "Zgjidh ditët për të aktivizuar"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "Hyni në kohë për të ndezur si HH:M, si 07:00"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "Zgjidh ditët për të ndezur"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "Prit më shumë se 480 minuta për një NAS të zënë"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "Zgjidh fike ose fli, dhe 3 deri 60 minuta"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "Ora e kësaj makine nuk ka alarm zgjimi"
 
@@ -6855,7 +6867,7 @@ msgid "Notifications"
 msgstr "Njoftimet"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "Përditësimet"
 
@@ -6939,7 +6951,7 @@ msgstr "Pastrim"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "Cilësimet"
@@ -7974,7 +7986,7 @@ msgstr "E shpejtë (kërkohet e gjerë)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "Ndezur"
 
@@ -8576,51 +8588,51 @@ msgstr "a kodi"
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s nuk përdor hyrjen me dy burime"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "Një tjetër ndryshim paketash është ende në funksionim"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Rifreskohen para se të riniset apo të mbyllet"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "Emër i pavlefshëm pakete"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "pakete apo version i pavlefshëm"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "Marrja e shënimeve të lirimit mori shumë kohë"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Nuk u gjet asnjë njoftim për lirim %(package)s %(version)sDepozita mund të mos i publikojë ato, ose interneti nuk mund të arrihet."
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s nuk ka asnjë rifreskim për t'u instaluar"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "Apt mori shumë kohë për t'u përgjigjur"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s nuk është instaluar"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "koha e nisjes është e gabuar"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "për është pas një vit"
 
@@ -9370,7 +9382,7 @@ msgstr "Përdor për interfaqja web"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "Hiq"
 
@@ -9513,8 +9525,8 @@ msgstr "Rinovon vetë"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9529,7 +9541,7 @@ msgstr "Ruaj"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "Regjistri"
@@ -9563,8 +9575,8 @@ msgstr "Regjistri"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9592,7 +9604,7 @@ msgstr "Rifresko"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "Dalja"
@@ -9708,7 +9720,7 @@ msgstr "Arkitekturat"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "Madhësia"
@@ -9955,7 +9967,7 @@ msgstr "Përditësime të planifikuara mbi"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9984,7 +9996,7 @@ msgstr "Në çdo makinë që duhet përdorur, vrapo si root:"
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Kopjo"
 
@@ -10070,7 +10082,7 @@ msgstr "Ripërmban depozitimet dhe prioritetin e tyre"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "Depoja"
 
@@ -10107,20 +10119,20 @@ msgstr "Përparësia"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Po ngarkohet…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "Ndryshimet"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "Kur"
 
@@ -10220,7 +10232,7 @@ msgid "Types"
 msgstr "Llojet"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "Paketat"
 
@@ -10633,7 +10645,7 @@ msgstr "Një ndërfaqe interneti për drejtimin e një shtëpie NAS në Debian o
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "Versioni"
 
@@ -10785,7 +10797,7 @@ msgstr "Fotografimet"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "Mbaj"
@@ -12194,8 +12206,8 @@ msgstr "E re Dockerfile"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "Përshkrimi"
 
@@ -12265,7 +12277,7 @@ msgid "except %(exclude)s"
 msgstr "Me përjashtim të %(exclude)s"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "Ekzekuto tani"
 
@@ -13272,7 +13284,7 @@ msgstr "Katër teste të drejtuara nga ana e tyre: skedarë të mëdhenj të lex
 msgid "Run test"
 msgstr "Vër në funksion provën"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "Rezultatet"
 
@@ -13321,7 +13333,7 @@ msgstr "Kopjo gjithçka"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "Pastro"
 
@@ -13444,7 +13456,7 @@ msgid "All features"
 msgstr "Të gjitha veçoritë"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "Instaluar"
 
@@ -13469,7 +13481,7 @@ msgid "Browse"
 msgstr "Shfleto"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "Kërko"
 
@@ -13742,11 +13754,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13826,7 +13838,7 @@ msgstr "Aplikoje tek i zgjedhuri"
 msgid "Select every set shown"
 msgstr "Zgjidh çdo"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "Shfaq më shumë"
 
@@ -14569,7 +14581,7 @@ msgstr "Shton magazinën e Proxmox no-subscription nëse nevoitet, heq paketat e
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "Instalo"
 
@@ -16899,7 +16911,7 @@ msgstr "Procesori (%%)"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "Disqet, lexim dhe shkrim (MB në sekondë)"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "Në"
 
@@ -17224,7 +17236,7 @@ msgid "Add share"
 msgstr "Shto ndarje"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "Burimi"
 
@@ -18187,8 +18199,8 @@ msgstr "Nga"
 msgid "Ran"
 msgstr "Çfarë u ekzekutua"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "Rezultati"
 
@@ -18572,7 +18584,7 @@ msgstr "Temë e re"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "Të gjithë zgjedhin vetë temën e tyre nën paraqitjen e llogarisë ⇩. Temes që bëni këtu janë ofruar për të gjithë dhe mbahen në rezervistë e konfigurimit. Ato nuk mund të ndryshohen, por ju mund të kopjoni një dhe të ndryshoni kopjen."
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "Parapamje"
 
@@ -19707,7 +19719,7 @@ msgstr "Në menyrë automatike"
 msgid "Live Output"
 msgstr "Output i drejtpërdrejtë"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "Kontrollo për rifreskimet"
 
@@ -19727,355 +19739,359 @@ msgstr "Dist-Upgrad"
 msgid "Autoremove"
 msgstr "Automatike"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "Përditëso DietPi"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "Çfarë ka të re në ThothNAS"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "Sistemi është i përditësuar"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "Klik <strong> Kontrolli për për përditësimet </strong> për të marrë listën e fundit të paketave."
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "Paketa të përditësuara"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "Filtro paketat…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "Instalon vetë një përditësim. Nëse i duhen versione më të reja të paketave të tjera, apo paketave që nuk i keni ende, ato vijnë me të: do të shihni listën para çdo ndryshimi. Një përditësim që do të hiqte paketat do të lihet në Dizt-Unimpgrad."
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "Paketa"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "E disponueshme"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "Ark."
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "Paketat e kërkimit"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "Emri i paketës…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "Filtro rezultatet…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "Veprimi"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "Paketa të instaluara"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "Filtro…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "Ngarko paketat e instaluara"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "Paketat e mbajtura"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "Një paketë e mbajtur qëndron në versionin e instaluar tani: përditësime, ndryshime automatike të përfshira, lëre atë vetëm derisa ta lironi. Përdore kur një version i ri i diçkaje thyhet, dhe lëshone atë sapo të mbarojë një rregullim, pasi një paketë e mbajtur nuk merr as rregullimet e sigurisë. Për të zgjedhur se nga cila depo vjen një paketë, përdore <a href=\"%(link)s#tab-pinning\">Rezervat ⇩ Pinting</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "emri i paketës"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "Mbaj versionin"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "Mbajtur në versionin"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "Përditësim në pritje"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "Paketa të shkarkuara"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "Kopjet e paketave që redaktojnë dhe instalojnë karakteristikat, shkarkohen përsëri nëse janë të nevojshme."
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "Zbraz cache"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "Paketat asgjë nuk ka nevojë më"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "Cilat"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "Hiqi"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "Rregullimet e mbetura"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "Fshiji"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "Ditari i sistemit"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "Teksti i sistemit, çfarë tregon Shërbimi &amp; Logs. Dokumentet e vjetra mund të shkojnë sapo askush të mos ketë nevojë të kthehet prapa deri atje."
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "100 MB më e re"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "500 MB më e re"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "1 GB më e re"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "2 javët e fundit"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "muajin e fundit"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "Zvogëlo tani"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "Mos lejo kurrë që të kalojë."
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "prezgjedhura e sistemit (deri në 10 %% të diskut, në shumicën e 4 GB)"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "I instaluar me dorë, i nevojshëm nga asgjë tjetër"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "Paketat që dikush ka zgjedhur për të instaluar që nuk varet nga asnjë paketë tjetër, kështu që heqja e njërës nuk thyen asgjë tjetër. ato që një NAS zakonisht nuk i ka, janë të shënuara me një arsye; vetëm ju e dini nëse i përdorni ende ato. Paketat e vetë sistemit, kokrrat (shiko faqen e Kernelëve) dhe çfarë i duhet ThothNAS nuk janë të renditura."
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "Vetëm të sugjeruarit"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "Zgjidh të dhënat e sugjeruara"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "Çfarë është"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "Hiq të zgjedhurat…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "Rifreskon automatikisht paketën e sapo-përfundimit. <a href=\"/features/\"> Instalon nga karakteristikat </a>."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "Pikërisht tani"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "Shfaq se çfarë do të instalonte, pa instaluar asgjë"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "Këto janë rregullimet e vetë sistemit. Ruajtja më poshtë vë ThothNAS në krye të tyre."
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "Instalo automatikisht"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "Vetëm shkarkoni ato; i instaloj ato në këtë faqe"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "Lëri; i instaloj në këtë faqe"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "Sa shpesh"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "Çdo ditë"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "Një herë në javë"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "Nëse sistemi është i fikur atëherë, ajo kapet kur fillon."
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "Asnjëherë këto paketa nuk do të freskohen"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "p.sh. docker-ce linux-image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "Fund me çdo pako emri."
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "Pastaj, hiq kokrrat e vjetra dhe pakot asgjë nuk ka nevojë më"
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "Kur një rifreskim ka nevojë për një rinisje"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "Mos rinisni, më thoni (Sistem ⇩ Njoftime)"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "Rinisja në një kohë të caktuar"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "Rinis"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "Rinis në"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "Rinis edhe kur dikush është futur"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "Cilat nga të dhënat"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "Vetëm rregullimet e sigurisë"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "Çfarë sistemi instalon për prezgjedhur <span class=\"text-muted text-sm\"> (security dhe pika e lëshimit) </span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "Nga burimet që gudulis poshtë"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "Burimet e paketave që përdor ky sistem. Një këpushë në kollonën e fundit do të thotë se ndryshimet nga ajo janë instaluar automatikisht."
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "Versioni"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "Nga ku"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "Çfarë bëri?"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "Për t'u thënë se çfarë është instaluar, ose kur dështon, caktuar <b>Në menyrë automatike</b> në <a href=\"/notifications/\">Njoftimet e sistemit ⇩</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "Çfarë është instaluar dhe hequr"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "Sa herë që programët të instalohen, rifreskohen ose hiqen, nga kjo faqe, rifreskohen automatikisht ose në rreshtin e komandave, së pari kliko një rresht për të parë çdo paketë dhe <b> Log</b> për atë që është shfaqur në ekran ndërsa është duke funksionuar. Sistemi mban rreth një vit të kësaj."
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "Gjej një paketë apo komandë"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "Çfarë u ekzekutua"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "Asnjë urdhër nuk ka vrapuar ende."
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "Hiq paketat"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "Çfarë është e re?"
 

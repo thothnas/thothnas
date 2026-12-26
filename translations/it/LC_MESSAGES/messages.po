@@ -21,9 +21,13 @@ msgstr "l’azione deve essere reboot o poweroff"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "questo sistema non può essere riavviato da qui (no systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "gli aggiornamenti vengono già installati prima di un riavvio o di uno spegnimento"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "DietPi è in fase di aggiornamento"
 
 #: appearance.py:55
 msgid "Theme"
@@ -413,7 +417,7 @@ msgstr "il ritardo è da 0 a 1440 minuti"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -779,7 +783,7 @@ msgstr "il file non esiste più"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "dare alla regola un nome breve: lettere minuscole, numeri e trattini"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "inserisci un nome di pacchetto, come zfsutils-linux"
 
@@ -891,7 +895,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "ogni dettaglio è una riga come path=/admin, di massimo 255 caratteri"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "il commento deve stare su una riga"
@@ -2486,6 +2490,14 @@ msgstr "scegliere il file da tenere in ogni set"
 msgid "select at least one set of files"
 msgstr "selezionare almeno un insieme di file"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "Questo sistema non è DietPi"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "La prima configurazione di DietPi non è terminata: accedi prima come root via SSH"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "Scrittura sequenziale"
@@ -3425,7 +3437,7 @@ msgstr "i dischi sono occupati"
 msgid "%(host)s is on"
 msgstr "%(host)s è acceso"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "scegli spegnimento o sospensione"
 
@@ -3456,7 +3468,7 @@ msgstr "%(host)s non è un nome o un indirizzo di una macchina"
 msgid "list at most %(n)s machines"
 msgstr "indica al massimo %(n)s macchine"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "l'orologio di questa macchina non ha una sveglia di accensione, quindi non può accendersi da sola; lascia vuota l'ora di accensione, o usa la sospensione e riattivala in un altro modo"
 
@@ -5515,103 +5527,103 @@ msgstr "Inoltra la posta che i programmi inviano a root (cron, RAID, aggiornamen
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "Un server di posta che consegna la posta solo su questo sistema, come fa exim4 in una nuova installazione Debian, viene sostituito. La posta già consegnata resta in /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s deve essere un numero intero"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s deve essere tra %(low)s e %(high)s"
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "notifica o scelta sconosciuta"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "l'ora"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "il giorno"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "l'intervallo di promemoria"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "il limite di avviso"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "il limite d'urgenza"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "il limite d'urgenza non può essere inferiore al limite di avviso"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "scegli il tipo di canale"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "dare al canale un nome"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "livello sconosciuto"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "questo canale non esiste"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "aggiungi prima un canale"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "giornaliero o settimanale"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "questa notifica non esiste"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "programma di test sconosciuto"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "il limite di temperatura"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "scegliere un canale e-mail"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "installa prima Posta di sistema"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "il server di posta non ha risposto entro un minuto"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "mail è terminato con il codice %(rc)s"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "nessun server di posta con una coda è installato"
 
@@ -5831,31 +5843,31 @@ msgstr "Altri messaggi"
 msgid "Messages from programs that don't say what they are about"
 msgstr "Messaggi di programmi che non dicono di cosa parlano"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "Lunedì"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "Martedì"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "Mercoledì"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "Giovedì"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "Venerdì"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "Sabato"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "Domenica"
 
@@ -6263,35 +6275,35 @@ msgstr "Spegni"
 msgid "Sleep (suspend)"
 msgstr "Sospensione"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "il tempo di attesa è un numero di minuti"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "inserisci l'ora di spegnimento come HH:MM, ad es. 23:30"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "scegli i giorni in cui spegnere"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "inserisci l'ora di accensione come HH:MM, ad es. 07:00"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "scegli i giorni in cui accendere"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "attendere al massimo 480 minuti per un NAS occupato"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "scegli spegnimento o sospensione, e da 3 a 60 minuti"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "l'orologio di questa macchina non ha una sveglia di accensione"
 
@@ -6854,7 +6866,7 @@ msgid "Notifications"
 msgstr "Notifiche"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "Aggiornamenti"
 
@@ -6938,7 +6950,7 @@ msgstr "Pulizia"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "Impostazioni"
@@ -7973,7 +7985,7 @@ msgstr "Veloce (spostamenti più rumorosi)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "Attivato"
 
@@ -8575,51 +8587,51 @@ msgstr "inserisci un codice attuale dall'app, o un codice di recupero"
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s non usa l'accesso a due fattori"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "È ancora in corso un'altra modifica dei pacchetti"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "Si stanno installando aggiornamenti prima di un riavvio o di uno spegnimento"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "Nome del pacchetto non valido"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "Pacchetto o versione non valida"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "Recuperare le note di rilascio ha richiesto troppo tempo"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "Nessuna nota di rilascio trovata per %(package)s %(version)s. Il repository potrebbe non pubblicarle, o internet non è raggiungibile."
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s non ha aggiornamenti da installare"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "apt ha impiegato troppo a rispondere"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s non è installato"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "ora di inizio non valida"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "il log a schermo di apt per questa esecuzione non c'è più (i log vecchi vengono eliminati dopo un anno)"
 
@@ -9369,7 +9381,7 @@ msgstr "Usa per l'interfaccia web"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "Rimuovi"
 
@@ -9512,8 +9524,8 @@ msgstr "Rinnova da solo"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9528,7 +9540,7 @@ msgstr "Salva"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "Log"
@@ -9562,8 +9574,8 @@ msgstr "Log"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9591,7 +9603,7 @@ msgstr "Aggiorna"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "Output"
@@ -9707,7 +9719,7 @@ msgstr "Architetture"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "Dimensione"
@@ -9954,7 +9966,7 @@ msgstr "Aggiornamenti pianificati il"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9983,7 +9995,7 @@ msgstr "Su ogni macchina che deve usarlo, esegui come root:"
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "Copia"
 
@@ -10069,7 +10081,7 @@ msgstr "Repositori e la loro priorità"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "Repository"
 
@@ -10106,20 +10118,20 @@ msgstr "Priorità"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "Caricamento…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "Modifiche"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "Quando"
 
@@ -10219,7 +10231,7 @@ msgid "Types"
 msgstr "Tipi"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "Pacchetti"
 
@@ -10632,7 +10644,7 @@ msgstr "Un'interfaccia web per gestire un NAS di casa con Debian o Ubuntu."
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "Versione"
 
@@ -10784,7 +10796,7 @@ msgstr "Snapshot"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "Mantieni"
@@ -12193,8 +12205,8 @@ msgstr "Nuovo Dockerfile"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "Descrizione"
 
@@ -12264,7 +12276,7 @@ msgid "except %(exclude)s"
 msgstr "eccetto %(exclude)s"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "Esegui ora"
 
@@ -13271,7 +13283,7 @@ msgstr "Vengono eseguiti quattro test a turno: file grandi letti e scritti in or
 msgid "Run test"
 msgstr "Avvia il test"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "Risultati"
 
@@ -13320,7 +13332,7 @@ msgstr "Copia tutto"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "Svuota"
 
@@ -13443,7 +13455,7 @@ msgid "All features"
 msgstr "Tutte le funzionalità"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "Installato"
 
@@ -13468,7 +13480,7 @@ msgid "Browse"
 msgstr "Sfoglia"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "Cerca"
 
@@ -13741,11 +13753,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13825,7 +13837,7 @@ msgstr "Applica ai selezionati"
 msgid "Select every set shown"
 msgstr "Seleziona tutti i gruppi mostrati"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "Mostra di più"
 
@@ -14568,7 +14580,7 @@ msgstr "Aggiunge il repository Proxmox no-subscription se serve, rimuove i pacch
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "Installa"
 
@@ -16898,7 +16910,7 @@ msgstr "Processore (%%)"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "Dischi, lettura e scrittura (MB al secondo)"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "Alle"
 
@@ -17223,7 +17235,7 @@ msgid "Add share"
 msgstr "Aggiungi condivisione"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "Origine"
 
@@ -18186,8 +18198,8 @@ msgstr "Da"
 msgid "Ran"
 msgstr "Eseguito"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "Risultato"
 
@@ -18571,7 +18583,7 @@ msgstr "Nuovo tema"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "Ognuno sceglie il proprio tema in Account › Aspetto. I temi creati qui vengono offerti a tutti e conservati nei backup della configurazione. Quelli integrati non si possono modificare, ma puoi copiarne uno e modificare la copia."
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "Anteprima"
 
@@ -19706,7 +19718,7 @@ msgstr "Automatico"
 msgid "Live Output"
 msgstr "Output in tempo reale"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "Controlla aggiornamenti"
 
@@ -19726,355 +19738,359 @@ msgstr "Dist-Upgrade"
 msgid "Autoremove"
 msgstr "Rimozione automatica"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "Aggiorna DietPi"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "Cosa c'è di nuovo in ThothNAS"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "Il sistema è aggiornato"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "Fai clic su <strong>Controlla aggiornamenti</strong> per scaricare l'elenco dei pacchetti più recente."
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "Pacchetti aggiornabili"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "Filtra i pacchetti…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "Installa applica un solo aggiornamento. Se richiede versioni più recenti di altri pacchetti, o pacchetti che non hai ancora, arrivano insieme: vedi l'elenco prima che cambi qualcosa. Un aggiornamento che rimuoverebbe pacchetti è lasciato a Dist-Upgrade."
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "Pacchetto"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "Disponibile"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "Arch."
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "Cerca pacchetti"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "Nome del pacchetto…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "Filtra i risultati…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "Azione"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "Pacchetti installati"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "Filtra…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "Carica i pacchetti installati"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "Pacchetti bloccati"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "Un pacchetto bloccato resta alla versione installata. Gli aggiornamenti, anche quelli automatici, lo ignorano finché non lo sblocchi. Bloccalo se una nuova versione causa problemi e sbloccalo appena esce una correzione, perché i pacchetti bloccati non ricevono nemmeno gli aggiornamenti di sicurezza. Per scegliere da quale repository arriva un pacchetto, usa <a href=\"%(link)s#tab-pinning\">Repository › Pinning</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "nome del pacchetto"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "Blocca"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "Bloccato alla versione"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "Aggiornamento in attesa"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "Pacchetti scaricati"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "Copie dei pacchetti installati da aggiornamenti e funzionalità. Vengono scaricate di nuovo se mai servono."
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "Svuota la cache"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "Pacchetti che non servono più"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "Quali"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "Rimuovili"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "Impostazioni rimaste"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "Eliminale"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "Journal di sistema"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "Il log del sistema, quello mostrato da Servizi e log. Le voci più vecchie possono essere eliminate quando nessuno deve più guardare così indietro."
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "gli ultimi 100 MB"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "gli ultimi 500 MB"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "l'ultimo GB"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "le ultime 2 settimane"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "l'ultimo mese"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "Riduci ora"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "Non lasciarlo mai superare"
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "il valore predefinito del sistema (fino al 10 %% del disco, al massimo 4 GB)"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "Installati a mano, non servono a nient'altro"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "Pacchetti che qualcuno ha scelto di installare e da cui non dipende nessun altro pacchetto, quindi rimuoverne uno non rompe nient'altro. Quelli di cui un NAS di solito fa a meno sono segnati con un motivo; solo tu sai se li usi ancora. I pacchetti propri del sistema, i kernel (vedi la pagina Kernel) e ciò che serve a ThothNAS non sono elencati."
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "Solo quelli suggeriti"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "Seleziona quelli suggeriti"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "Che cos'è"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "Rimuovi selezionati…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "Gli aggiornamenti automatici richiedono il pacchetto unattended-upgrades. <a href=\"/features/\">Installalo da Funzionalità</a>."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "Adesso"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "Mostra cosa installerebbe, senza installare nulla"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "Queste sono le impostazioni proprie del sistema. Salvarle qui sotto le affida a ThothNAS."
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "Installali automaticamente"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "Scaricali soltanto; li installo da questa pagina"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "Lasciali; li installo da questa pagina"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "Quanto spesso"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "Ogni giorno"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "Una volta alla settimana"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "Se a quell'ora il sistema è spento, recupera all'avvio."
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "Non aggiornare mai questi pacchetti"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "es. docker-ce linux-image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "Nomi di pacchetto separati da spazi. Termina un nome con * per includere ogni pacchetto il cui nome inizia così. Restano visibili in Aggiornamenti disponibili."
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "Dopo, rimuovi i vecchi kernel e i pacchetti che non servono più a nulla"
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "Quando un aggiornamento ha bisogno di un riavvio"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "Non riavviare; avvisami (Sistema › Notifiche)"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "Riavvia a un orario fisso"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "Riavvia subito dopo l'aggiornamento"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "Riavvia alle"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "Riavvia anche se qualcuno è connesso"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "Quali aggiornamenti"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "Solo correzioni di sicurezza"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "Cosa installa il sistema per impostazione predefinita <span class=\"text-muted text-sm\">(correzioni di sicurezza e rilasci minori)</span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "Dalle origini che seleziono qui sotto"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "Le origini dei pacchetti usate da questo sistema. Un segno di spunta nell'ultima colonna indica che i suoi aggiornamenti vengono installati automaticamente."
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "Versione"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "Da dove"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "Che cosa ha fatto"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "Per sapere cosa è stato installato, o se qualcosa non riesce, imposta <b>Aggiornamenti automatici</b> in <a href=\"/notifications/\">Sistema › Notifiche</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "Che cosa è stato installato e rimosso"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "Ogni installazione, aggiornamento o rimozione di software, da questa pagina, dagli aggiornamenti automatici o dalla riga di comando, dal più recente. Fai clic su una riga per vedere ogni pacchetto, e su <b>Log</b> per ciò che è apparso a schermo durante l'esecuzione. Il sistema conserva circa un anno di cronologia."
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "Trova un pacchetto o un comando"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "Cosa è stato eseguito"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "Nessun comando eseguito finora."
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "Rimuovi pacchetti"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "Cosa c'è di nuovo"
 

@@ -22,9 +22,13 @@ msgstr "操作必須為 reboot 或 poweroff"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "此係統無法在此重新啟動( 無) systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "更新已經在重新啟動或關閉前安裝"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "正在更新 DietPi"
 
 #: appearance.py:55
 msgid "Theme"
@@ -414,7 +418,7 @@ msgstr "延遲時間為0至1440分"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -778,7 +782,7 @@ msgstr "該檔案已經丟失"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "給規則一個短名: 小寫字母、數字和破折號"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "輸入一個軟體包名稱, 如 zfsutils-linux"
 
@@ -890,7 +894,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "每項詳細資料占一行，例如 path=/admin，最多 255 個字元"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "註釋為一行"
@@ -2482,6 +2486,14 @@ msgstr "選擇要儲存在每個集中的檔案"
 msgid "select at least one set of files"
 msgstr "至少選擇一組檔案"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "此系統不是 DietPi"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "DietPi 的首次設定尚未完成：請先透過 SSH 以 root 身分登入"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "順序寫入"
@@ -3421,7 +3433,7 @@ msgstr "磁碟忙碌"
 msgid "%(host)s is on"
 msgstr "%(host)s 已開機"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "選擇關閉或睡眠"
 
@@ -3452,7 +3464,7 @@ msgstr "%(host)s 不是機器的名稱或位址"
 msgid "list at most %(n)s machines"
 msgstr "最多列出 %(n)s 台機器"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "機器的鐘沒有警鐘,所以它不能開啟自己; 留下時間開啟空的,或者用睡眠和喚醒它另一種方式"
 
@@ -5508,103 +5520,103 @@ msgstr "透過您的電子郵件頻道將電子郵件程式傳送到 root( cron,
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "郵件伺服器, 僅在此係統中傳送郵件, 如 exim4 運行於新系統 Debian 安裝, 被替換。 已傳送郵件將留在 /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s 必須是整個數字"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s必須是%(low)s到%(high)s."
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "未知的通知或選擇"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "小時"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "當天"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "提醒間隔"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "警告限制"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "緊急限制"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "緊急限制不能低於警告限度"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "選擇哪種頻道"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "給頻道取名"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "未知級別"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "無此頻道"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "先新增一個頻道"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "每日或每週"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "無此類通知"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "未知的測試時間表"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "溫度限制"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "選擇電子郵件頻道"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "先安裝系統郵件"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "郵件伺服器沒有在一分鐘內回覆"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "郵件退出 %(rc)s"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "沒有安裝佇列的郵件伺服器"
 
@@ -5824,31 +5836,31 @@ msgstr "其他資訊"
 msgid "Messages from programs that don't say what they are about"
 msgstr "程式上不說內容的訊息"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "星期一"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "星期二"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "星期三"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "星期四"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "星期五"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "星期六"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "星期日"
 
@@ -6256,35 +6268,35 @@ msgstr "關閉"
 msgid "Sleep (suspend)"
 msgstr "睡眠（暫停）"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "等待時間為幾分鐘"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "輸入關閉時間為 HH:MM, 如23: 30"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "選擇要關閉的天數"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "輸入開啟時間為 HH:MM, 如 07: 00"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "選擇要開啟的天數"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "最多等480分鐘,忙碌的NAS"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "選擇關閉或睡眠, 以及3至60分鐘"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "這臺機器的鐘沒有警鐘"
 
@@ -6847,7 +6859,7 @@ msgid "Notifications"
 msgstr "通知"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "更新"
 
@@ -6931,7 +6943,7 @@ msgstr "清理"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "設定"
@@ -7966,7 +7978,7 @@ msgstr "快( 搜尋更遠)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "開"
 
@@ -8568,51 +8580,51 @@ msgstr "從應用程式輸入當前程式碼, 或恢復程式碼"
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s 不使用雙因子登入"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "還有一個軟體包更改仍在執行中"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "更新正在安裝, 以待重新啟動或關閉"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "無效的軟體包名稱"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "無效的軟體包或版本"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "獲取發行筆記花費了太長時間"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "沒有找到此批註 %(package)s %(version)s. 儲存器可能不會發布,或者無法連線到網際網路."
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s 沒有要安裝的更新"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "回答得太久了 說不定是想說"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s 尚未安裝"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "啟動時間不好"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "apt的螢幕日誌用於此執行已丟失( 一年後舊日誌被刪除)"
 
@@ -9361,7 +9373,7 @@ msgstr "用於網頁介面"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "移除"
 
@@ -9504,8 +9516,8 @@ msgstr "本身的更新"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9520,7 +9532,7 @@ msgstr "儲存"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "記錄"
@@ -9554,8 +9566,8 @@ msgstr "記錄"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9583,7 +9595,7 @@ msgstr "重新整理"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "輸出"
@@ -9699,7 +9711,7 @@ msgstr "架構"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "大小"
@@ -9946,7 +9958,7 @@ msgstr "預定更新時間"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9975,7 +9987,7 @@ msgstr "在每個應該使用它,執行為根:"
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "複製"
 
@@ -10061,7 +10073,7 @@ msgstr "倉庫及其優先權"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "軟體庫"
 
@@ -10098,20 +10110,20 @@ msgstr "優先順序"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "正在載入…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "變更"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "時間點"
 
@@ -10211,7 +10223,7 @@ msgid "Types"
 msgstr "型別"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "套件"
 
@@ -10623,7 +10635,7 @@ msgstr "執行家用 NAS 的網路介面 Debian 或 單 Ubuntu."
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "版本"
 
@@ -10775,7 +10787,7 @@ msgstr "快照"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "保留"
@@ -12184,8 +12196,8 @@ msgstr "新設 Dockerfile"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "說明"
 
@@ -12255,7 +12267,7 @@ msgid "except %(exclude)s"
 msgstr "除外 %(exclude)s"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "立即執行"
 
@@ -13262,7 +13274,7 @@ msgstr "四個測試依次進行:大檔案按順序讀寫(如複製影片),小4�
 msgid "Run test"
 msgstr "執行測試"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "結果"
 
@@ -13311,7 +13323,7 @@ msgstr "複製全部"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "清除"
 
@@ -13434,7 +13446,7 @@ msgid "All features"
 msgstr "所有特性"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "已安裝"
 
@@ -13459,7 +13471,7 @@ msgid "Browse"
 msgstr "瀏覽"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "搜尋"
 
@@ -13732,11 +13744,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13816,7 +13828,7 @@ msgstr "應用到選中的"
 msgid "Select every set shown"
 msgstr "選擇所顯示的每組"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "顯示更多"
 
@@ -14559,7 +14571,7 @@ msgstr "新增 Proxmox 需要時不訂閱暫存器, 刪除 Debian 與衝突中�
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "安裝"
 
@@ -16888,7 +16900,7 @@ msgstr "處理器（%%）"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "磁碟讀寫（MB/秒）"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "時"
 
@@ -17213,7 +17225,7 @@ msgid "Add share"
 msgstr "新增共用"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "來源"
 
@@ -18176,8 +18188,8 @@ msgstr "執行者"
 msgid "Ran"
 msgstr "執行內容"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "結果"
 
@@ -18561,7 +18573,7 @@ msgstr "新主題"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "每個人都在 Account ›外觀下選擇自己的主題。 這裡向所有人提供您製作的主題, 並儲存在配置備份中。 內建的主題不能更改, 但您可以複製一個並更改副本 。"
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "預覽"
 
@@ -19696,7 +19708,7 @@ msgstr "自動"
 msgid "Live Output"
 msgstr "現場輸出"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "檢查更新"
 
@@ -19716,355 +19728,359 @@ msgstr "離間升級"
 msgid "Autoremove"
 msgstr "自動移動"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "更新 DietPi"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "新的內容是什麼 ThothNAS"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "系統更新了"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "點選 <strong>檢查更新</strong> 以獲取最新的軟體包列表。"
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "可升級軟體包"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "篩選套件…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "安裝本身就將一個更新。 如果需要更新其他軟體包, 或者需要您尚未更新的軟體包, 這些軟體包會隨同它一起來: 在任何更改之前, 您可以看到列表。 將刪除軟體包的更新將留給 Dist- Update 處理 。"
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "套件"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "可用"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "架構"
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "搜尋軟體包"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "套件名稱…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "篩選結果…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "動作"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "已安裝的軟體包"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "篩選…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "裝入已安裝的軟體包"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "已保留版本的套件"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "被持有的軟體包留在現在安裝的版本: 更新、 自動更新、 留到您釋出。 當新版本的東西崩潰時使用, 並在固定完成後釋出, 因為被持有的軟體包也沒有安全修正 。 要選擇一個軟體包來自哪個倉庫, 請使用 。 <a href=\"%(link)s#tab-pinning\">倉庫 ++平起倒起</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "軟體包名稱"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "保留版本"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "鎖定的版本"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "待安裝更新"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "已下載軟體包"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "安裝了更新和功能的軟體包的副本,如果需要,它們會被再次下載."
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "清空快取"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "包 不需要了!"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "哪個"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "移除它們"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "遺留設定"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "刪除它們"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "系統日記"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "系統日誌,什麼服務 &amp; 日誌顯示。 舊條目可以去, 一旦沒有人需要回顧到那麼遠。"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "最新的 100 MB"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "最新500 MB 超高"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "最新1GB 資料"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "過去兩週"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "上個月"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "立即縮減"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "永遠不要讓它過去"
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "系統預設值( 最多 10)%% 磁碟,最多4GB)"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "手動安裝,別無他法"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "包是有人選擇安裝的, 而不是其他包所依賴的, 所以刪除一個包不會打破其他任何內容。 NAS 通常沒有的包會標上一個原因; 只有你知道你是否仍然使用它們。 系統本身的包, 核心( 參見 Kernel 頁面) 和 ThothNAS 需要的不列出 。"
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "只有建議"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "選擇建議中的"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "說明"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "移除所選項目…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "自動更新需要未加註意的升級包 。 <a href=\"/features/\">從地物安裝</a>."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "現在"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "顯示它會安裝什麼, 不安裝任何東西"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "這些是系統自己的設定。 儲存在下面的讓 ThothNAS 負責它們 。"
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "自動安裝"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "只下載它們; 我安裝在這個頁面上"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "離開他們,我把它們安裝在這個頁面上"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "頻率"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "每天都會"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "每週一次"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "如果系統關閉了,它就會在開始的時候趕上。"
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "永遠不要更新這些軟體包"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "例如 docker-ce linux-image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "包名以空格分隔。 結尾一個名稱為 * , 以覆蓋每個名稱以它開頭的包。 它們仍然顯示在可用更新上 。"
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "之後,刪除舊核心和軟體包,不需要再做"
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "當更新需要重新啟動時"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "不要重啟; 告訴我(系統 › 通知)"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "在設定的時間重新開始"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "更新後直接重新啟動"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "重新開始於( E)"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "即使在有人登入時 也重新開始"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "哪個更新"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "僅限安全修復"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "系統預設安裝的 <span class=\"text-muted text-sm\">(安全整頓和點放)</span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "從來源我抽取下"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "此係統使用的軟體包源。 最後一個列中的勾選意味著自動安裝了它的更新 。"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "發行版"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "來源"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "或暗"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "要告訴安裝了什麼, 或者當它失敗時, 設定 <b>自動更新</b> 開啟 <a href=\"/notifications/\">系統 › 通知</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "安裝和取出的東西"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "每次軟體從本頁面上安裝、更新或移除,自動更新或命令列,都是最新的。單擊一行即可看到每個軟體包,然後為螢幕上顯示的軟體執行時顯示的軟體,請點選 <b>Log</b>。系統儲存了大約一年的這個資料。"
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "查詢軟體包或命令"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "執行內容"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "還沒有命令執行。"
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "刪除軟體包"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "有什麼新情況嗎?"
 

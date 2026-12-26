@@ -22,9 +22,13 @@ msgstr "کارروائی reboot یا poweroff ہونی چاہیے"
 msgid "this system can't be restarted from here (no systemd)"
 msgstr "یہ نظام یہاں سے دوبارہ نہیں کیا جا سکتا (کوئی نہیں)۔ systemd)"
 
-#: app.py:483
+#: app.py:484
 msgid "updates are already being installed before a restart or shutdown"
 msgstr "تنصیبات پہلے ہی ختم یا بند ہونے سے پہلے نصب کی جا رہی ہیں۔"
+
+#: app.py:486 modules/updates.py:62 modules/updates.py:292
+msgid "DietPi is being updated"
+msgstr "DietPi کو اپ ڈیٹ کیا جا رہا ہے"
 
 #: appearance.py:55
 msgid "Theme"
@@ -414,7 +418,7 @@ msgstr "تاخیر 0 سے 1440 منٹ ہوتی ہے۔"
 #: modules/anacron.py:102 modules/aptmirror.py:630 modules/avahi.py:375
 #: modules/clamav.py:430 modules/cloudsync.py:404 modules/cloudsync.py:452
 #: modules/ddns.py:466 modules/iperf3.py:155 modules/microvm.py:1176
-#: modules/powersched.py:261 modules/proxy.py:977 modules/roles.py:430
+#: modules/powersched.py:262 modules/proxy.py:977 modules/roles.py:430
 #: modules/rsync.py:451 modules/s3.py:402 modules/tgt.py:485
 #: modules/usbbackup.py:334
 msgid "it was deleted meanwhile; reload the page"
@@ -780,7 +784,7 @@ msgstr "فائل پہلے ہی ختم ہو گیا ہے"
 msgid "give the rule a short name: lower-case letters, numbers and dashes"
 msgstr "مختصر نام بتا: ذیلی حروف، نمبر اور دابوں کو دو"
 
-#: modules/aptrepos.py:1127 modules/updates.py:569
+#: modules/aptrepos.py:1127 modules/updates.py:644
 msgid "enter a package name, such as zfsutils-linux"
 msgstr "پیکج کا نام داخل کریں جیسے زیفسوتلس-لینux"
 
@@ -892,7 +896,7 @@ msgid "each detail is one line such as path=/admin, up to 255 characters"
 msgstr "ہر تفصیل ایک سطر ہے جیسے path=/admin، زیادہ سے زیادہ 255 حروف"
 
 #: modules/avahi.py:349 modules/cloudsync.py:360 modules/ddns.py:434
-#: modules/iscsi.py:246 modules/powersched.py:226 modules/rsync.py:246
+#: modules/iscsi.py:246 modules/powersched.py:227 modules/rsync.py:246
 #: modules/s3.py:387 modules/usbbackup.py:295
 msgid "the comment is one line"
 msgstr "تبصرہ ایک لائن ہے۔"
@@ -2487,6 +2491,14 @@ msgstr "فائل فہرست حاصل کی جارہی ہے"
 msgid "select at least one set of files"
 msgstr "کم از کم فائلوں کا سیٹ منتخب کریں"
 
+#: modules/dietpi.py:86
+msgid "This system isn't DietPi"
+msgstr "یہ سسٹم DietPi نہیں ہے"
+
+#: modules/dietpi.py:89
+msgid "DietPi's first setup isn't finished: log in to it as root with SSH first"
+msgstr "DietPi کا پہلا سیٹ اپ مکمل نہیں ہوا: پہلے SSH سے root کے طور پر لاگ ان کریں"
+
 #: modules/diskbench.py:37
 msgid "Sequential write"
 msgstr "ساہتیہ لکھنؤ"
@@ -3426,7 +3438,7 @@ msgstr "ڈسکیں مصروف ہیں"
 msgid "%(host)s is on"
 msgstr "%(host)s چل رہا ہے"
 
-#: modules/idlepower.py:253 modules/powersched.py:211
+#: modules/idlepower.py:253 modules/powersched.py:212
 msgid "choose turn off or sleep"
 msgstr "کسی چیز کو ترک کریں یا نیند اٹھائیں"
 
@@ -3457,7 +3469,7 @@ msgstr "%(host)s کسی مشین کا نام یا پتہ نہیں ہے"
 msgid "list at most %(n)s machines"
 msgstr "زیادہ سے زیادہ %(n)s مشینیں درج کریں"
 
-#: modules/idlepower.py:276 modules/powersched.py:258
+#: modules/idlepower.py:276 modules/powersched.py:259
 msgid "this machine's clock has no wake alarm, so it can't turn itself on; leave the time to turn on empty, or use sleep and wake it another way"
 msgstr "اس مشین کی گھڑیال میں کوئی بیداری نہیں ہوتی، اس لیے وہ خود کو پیچھے نہیں موڑ سکتا؛ خالی سمت میں جانے کے لیے وقت چھوڑ دینا یا نیند استعمال کرنا اور اسے بیدار کرنا"
 
@@ -5516,103 +5528,103 @@ msgstr "ای میل کے پروگرامز پر جائیںcron, RAID. . اپ کے
 msgid "A mail server that only delivers mail on this system, as exim4 does on a new Debian install, is replaced. Mail it already delivered stays in /var/mail."
 msgstr "ایک ڈاک سرور جو صرف اس نظام پر ڈاک لاتا ہے، جیسا کہ Exem4 ایک نیا پر کرتا ہے۔ Debian تنصیب ، تبدیل. اسے پہلے ہی ہی سے محفوظ رکھا گیا ہے. /var/mail."
 
-#: modules/notifications.py:707
+#: modules/notifications.py:719
 #, python-format
 msgid "%(what)s must be a whole number"
 msgstr "%(what)s کا مکمل نمبر ہونا چاہیے۔"
 
-#: modules/notifications.py:709
+#: modules/notifications.py:721
 #, python-format
 msgid "%(what)s must be %(low)s to %(high)s"
 msgstr "%(what)s ہونا ضروری ہے %(low)s جگہ %(high)s"
 
-#: modules/notifications.py:719
+#: modules/notifications.py:731
 msgid "unknown notification or choice"
 msgstr "نامعلوم اطلاع یا انتخاب"
 
-#: modules/notifications.py:723
+#: modules/notifications.py:735
 msgid "the hour"
 msgstr "گھڑی"
 
-#: modules/notifications.py:725
+#: modules/notifications.py:737
 msgid "the day"
 msgstr "دن"
 
-#: modules/notifications.py:727
+#: modules/notifications.py:739
 msgid "the reminder interval"
 msgstr "یاد رکھنا"
 
-#: modules/notifications.py:729
+#: modules/notifications.py:741
 msgid "the warning limit"
 msgstr "تاکہ عذر (رفع) کردیا جائے"
 
-#: modules/notifications.py:731
+#: modules/notifications.py:743
 msgid "the urgent limit"
 msgstr "فوری حد"
 
-#: modules/notifications.py:736
+#: modules/notifications.py:748
 msgid "the urgent limit can't be below the warning limit"
 msgstr "فوری حد حد آگاہی حد سے نیچے نہیں ہو سکتی ہے۔"
 
-#: modules/notifications.py:744
+#: modules/notifications.py:756
 msgid "choose what kind of channel"
 msgstr "چینل کی کس قسم کا انتخاب کریں"
 
-#: modules/notifications.py:747
+#: modules/notifications.py:759
 msgid "give the channel a name"
 msgstr "چینل کا نام دے"
 
-#: modules/notifications.py:750 modules/rsnapshot.py:284
+#: modules/notifications.py:762 modules/rsnapshot.py:284
 msgid "unknown level"
 msgstr "نامعلوم سطح"
 
-#: modules/notifications.py:773 modules/notifications.py:807
+#: modules/notifications.py:785 modules/notifications.py:819
 msgid "no such channel"
 msgstr "کوئی ایسا چینل نہیں"
 
-#: modules/notifications.py:813
+#: modules/notifications.py:825
 #, python-format
 msgid "%(channel)s: %(error)s"
 msgstr "%(channel)s: %(error)s"
 
-#: modules/notifications.py:821
+#: modules/notifications.py:833
 msgid "add a channel first"
 msgstr "پهلے چینل شامل کريں"
 
-#: modules/notifications.py:845
+#: modules/notifications.py:857
 msgid "daily or weekly"
 msgstr "روزانہ یا ہفتہ وار"
 
-#: modules/notifications.py:857
+#: modules/notifications.py:869
 msgid "no such notification"
 msgstr "ایسا کوئی پیغام نہیں"
 
-#: modules/notifications.py:900
+#: modules/notifications.py:912
 msgid "unknown test schedule"
 msgstr "نامعلوم ٹیسٹ شیڈول"
 
-#: modules/notifications.py:902
+#: modules/notifications.py:914
 msgid "the temperature limit"
 msgstr "درجہ حرارت کی حد"
 
-#: modules/notifications.py:919 modules/notifications.py:923
+#: modules/notifications.py:931 modules/notifications.py:935
 msgid "choose an email channel"
 msgstr "ای میل نیٹ ورک منتخب کریں"
 
-#: modules/notifications.py:925 modules/notifications.py:937
+#: modules/notifications.py:937 modules/notifications.py:949
 msgid "install System mail first"
 msgstr "نظام ای میل سب سے پہلے نصب کریں"
 
-#: modules/notifications.py:943
+#: modules/notifications.py:955
 msgid "the mail server didn't answer within a minute"
 msgstr "میل سرور نے ایک منٹ کے اندر جواب نہیں دیا"
 
-#: modules/notifications.py:946
+#: modules/notifications.py:958
 #, python-format
 msgid "mail exited with %(rc)s"
 msgstr "%(rc)s کے ساتھ خارج کیا گیا میل"
 
-#: modules/notifications.py:962
+#: modules/notifications.py:974
 msgid "no mail server with a queue is installed"
 msgstr "ایک ایک کویک کے ساتھ کوئی میل سرور نصب نہیں کیا گیا"
 
@@ -5832,31 +5844,31 @@ msgstr "دیگر پیغامات"
 msgid "Messages from programs that don't say what they are about"
 msgstr "ایسے پروگرامز کے پیغامات جو ان کے بارے میں نہیں کہتے"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Monday"
 msgstr "پیر"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Tuesday"
 msgstr "منگل"
 
-#: modules/notify.py:118 templates/updates/index.html:300
+#: modules/notify.py:118 templates/updates/index.html:318
 msgid "Wednesday"
 msgstr "بدھ"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Thursday"
 msgstr "جمعرات"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Friday"
 msgstr "جمعہ"
 
-#: modules/notify.py:118 templates/updates/index.html:301
+#: modules/notify.py:118 templates/updates/index.html:319
 msgid "Saturday"
 msgstr "ہفتہ"
 
-#: modules/notify.py:119 templates/updates/index.html:302
+#: modules/notify.py:119 templates/updates/index.html:320
 msgid "Sunday"
 msgstr "اتوار"
 
@@ -6264,35 +6276,35 @@ msgstr "بند کریں"
 msgid "Sleep (suspend)"
 msgstr "نیند (معطل)"
 
-#: modules/powersched.py:209
+#: modules/powersched.py:210
 msgid "the waiting time is a number of minutes"
 msgstr "انتظار وقت کئی منٹ ہے۔"
 
-#: modules/powersched.py:213
+#: modules/powersched.py:214
 msgid "enter the time to turn off as HH:MM, such as 23:30"
 msgstr "HH:MM جیسے کہ 23:30 کے طور پر تبدیل کرنے کے لیے وقت داخل کریں"
 
-#: modules/powersched.py:215
+#: modules/powersched.py:216
 msgid "choose the days to turn off on"
 msgstr "اُن دنوں کا انتخاب کریں جو مُنہ موڑنے کے لئے"
 
-#: modules/powersched.py:218
+#: modules/powersched.py:219
 msgid "enter the time to turn on as HH:MM, such as 07:00"
 msgstr "HH:MM جیسا کہ 07:00 پر محیط وقت میں داخل ہونے کے لیے"
 
-#: modules/powersched.py:220
+#: modules/powersched.py:221
 msgid "choose the days to turn on on"
 msgstr "توجہ دینے کے لیے دن کا انتخاب کریں"
 
-#: modules/powersched.py:224
+#: modules/powersched.py:225
 msgid "wait at most 480 minutes for a busy NAS"
 msgstr "ایک مصروف ناسا کے لئے زیادہ سے زیادہ 480 منٹ انتظار کریں"
 
-#: modules/powersched.py:287
+#: modules/powersched.py:288
 msgid "choose turn off or sleep, and 3 to 60 minutes"
 msgstr "مُنہ بند کریں یا سوئیں اور 3 سے 60 منٹ"
 
-#: modules/powersched.py:289
+#: modules/powersched.py:290
 msgid "this machine's clock has no wake alarm"
 msgstr "اس مشین کی گھڑیال میں کوئی بیداری نہیں ہے۔"
 
@@ -6855,7 +6867,7 @@ msgid "Notifications"
 msgstr "اطلاعات"
 
 #: modules/roles.py:138 templates/base.html:352 templates/updates/index.html:2
-#: templates/updates/index.html:288
+#: templates/updates/index.html:306
 msgid "Updates"
 msgstr "اپ ڈیٹس"
 
@@ -6939,7 +6951,7 @@ msgstr "صفائی"
 #: templates/settings/index.html:2 templates/settings/index.html:3
 #: templates/settings/index.html:123 templates/snapraid/index.html:34
 #: templates/sysbackup/index.html:19 templates/terminal/index.html:84
-#: templates/updates/index.html:286 templates/writecache/index.html:10
+#: templates/updates/index.html:304 templates/writecache/index.html:10
 #: templates/zfs/index.html:28
 msgid "Settings"
 msgstr "ترتیبات"
@@ -7974,7 +7986,7 @@ msgstr "تیز رفتار (loder)"
 
 #: modules/spindown.py:43 templates/aptrepos/index.html:81
 #: templates/iscsi/index.html:29 templates/notifications/index.html:176
-#: templates/updates/index.html:298
+#: templates/updates/index.html:316
 msgid "On"
 msgstr "چالو"
 
@@ -8576,51 +8588,51 @@ msgstr "ایپ سے موجودہ کوڈ داخل کریں یا پھر بحالی
 msgid "%(user)s doesn't use two-factor login"
 msgstr "%(user)s دو استعمال نہیں کرتا"
 
-#: modules/updates.py:57
+#: modules/updates.py:58 modules/updates.py:295
 msgid "Another package change is still running"
 msgstr "ایک اور پیکج تبدیل اب بھی چلا آ رہا ہے۔"
 
-#: modules/updates.py:59
+#: modules/updates.py:60
 msgid "Updates are being installed before a restart or shutdown"
 msgstr "کسی دور یا بند ہونے سے پہلے اپ ڈیٹ نصب کی جا رہی ہے۔"
 
-#: modules/updates.py:369 modules/updates.py:431 modules/updates.py:466
-#: modules/updates.py:480 modules/updates.py:491
+#: modules/updates.py:444 modules/updates.py:506 modules/updates.py:541
+#: modules/updates.py:555 modules/updates.py:566
 msgid "Invalid package name"
 msgstr "غیر متصل پیکج نام"
 
-#: modules/updates.py:412
+#: modules/updates.py:487
 msgid "Invalid package or version"
 msgstr "غیر متصل پیکج یا ورژن میں"
 
-#: modules/updates.py:419
+#: modules/updates.py:494
 msgid "Fetching the release notes took too long"
 msgstr "ریلیز کے نوٹوں کو زیادہ دیر تک نکالنا"
 
-#: modules/updates.py:422
+#: modules/updates.py:497
 #, python-format
 msgid "No release notes found for %(package)s %(version)s. The repository may not publish them, or the internet can't be reached."
 msgstr "کوئی بھی نوٹس نہیں دیتا %(package)s %(version)s. پناہ گزین شاید ان کو شائع نہ کر سکے یا انٹرنیٹ تک رسائی ممکن نہیں۔"
 
-#: modules/updates.py:457
+#: modules/updates.py:532
 #, python-format
 msgid "%(package)s has no update to install"
 msgstr "%(package)s نصب کرنے کے لیے کوئی تجدیدی کام نہیں ہے۔"
 
-#: modules/updates.py:472
+#: modules/updates.py:547
 msgid "apt took too long to answer"
 msgstr "ابو بہت جلد جواب دینے لگے"
 
-#: modules/updates.py:572
+#: modules/updates.py:647
 #, python-format
 msgid "%(package)s isn't installed"
 msgstr "%(package)s نصب نہیں کیا گیا ہے"
 
-#: modules/updates.py:720
+#: modules/updates.py:795
 msgid "bad start time"
 msgstr "خراب وقت شروع کریں"
 
-#: modules/updates.py:723
+#: modules/updates.py:798
 msgid "apt's screen log for this run is gone (old logs are deleted after a year)"
 msgstr "اس رن کے لیے عاص کا اسکرین لاگ ختم ہو گیا ہے (ایک سال بعد پرانی لاگس ختم ہو جاتی ہے۔"
 
@@ -9370,7 +9382,7 @@ msgstr "ویب سائٹ مواجہ کے لیے استعمال کریں"
 #: templates/acme/index.html:33 templates/kernel/index.html:131
 #: templates/kernel/index.html:138 templates/settings/index.html:135
 #: templates/settings/index.html:363 templates/updates/index.html:17
-#: templates/updates/index.html:402
+#: templates/updates/index.html:420
 msgid "Remove"
 msgstr "ہٹائیں"
 
@@ -9513,8 +9525,8 @@ msgstr "خود سے نیا"
 #: templates/systems/index.html:76 templates/tempmon/index.html:102
 #: templates/terminal/index.html:175 templates/tftp/index.html:25
 #: templates/tgt/index.html:58 templates/tgt/index.html:100
-#: templates/updates/index.html:243 templates/updates/index.html:325
-#: templates/updates/index.html:343 templates/usbbackup/index.html:68
+#: templates/updates/index.html:261 templates/updates/index.html:343
+#: templates/updates/index.html:361 templates/usbbackup/index.html:68
 #: templates/users/index.html:147 templates/users/index.html:202
 #: templates/wireguard/index.html:216 templates/wireguard/index.html:277
 #: templates/wireguard/index.html:339 templates/writecache/index.html:52
@@ -9529,7 +9541,7 @@ msgstr "محفوظ کریں"
 #: templates/restic/index.html:28 templates/rsnapshot/index.html:22
 #: templates/rsync/index.html:20 templates/s3/index.html:52
 #: templates/snapraid/index.html:35 templates/sysbackup/index.html:21
-#: templates/updates/index.html:411 templates/usbbackup/index.html:35
+#: templates/updates/index.html:429 templates/usbbackup/index.html:35
 #: templates/writecache/index.html:116
 msgid "Log"
 msgstr "لاگ"
@@ -9563,8 +9575,8 @@ msgstr "لاگ"
 #: templates/rsync/index.html:81 templates/samba/index.html:52
 #: templates/scripts/index.html:158 templates/scripts/index.html:204
 #: templates/services/index.html:42 templates/snapraid/index.html:92
-#: templates/sysbackup/index.html:126 templates/updates/index.html:251
-#: templates/updates/index.html:349 templates/updates/index.html:362
+#: templates/sysbackup/index.html:126 templates/updates/index.html:269
+#: templates/updates/index.html:367 templates/updates/index.html:380
 #: templates/usbbackup/index.html:28 templates/writecache/index.html:62
 #: templates/zfs/index.html:36 templates/zfs/index.html:48
 #: templates/zfs/index.html:117
@@ -9592,7 +9604,7 @@ msgstr "تازہ کریں"
 #: templates/sftp/index.html:54 templates/snapraid/index.html:299
 #: templates/ssh/index.html:60 templates/sysbackup/index.html:156
 #: templates/tftp/index.html:32 templates/tgt/index.html:108
-#: templates/updates/index.html:379 templates/usbbackup/index.html:76
+#: templates/updates/index.html:397 templates/usbbackup/index.html:76
 #: templates/writecache/index.html:122
 msgid "Output"
 msgstr "آؤٹ پٹ"
@@ -9708,7 +9720,7 @@ msgstr "آرکیٹیکچرز"
 #: templates/mdadm/index.html:24 templates/microvm/index.html:44
 #: templates/microvm/index.html:59 templates/microvm/index.html:82
 #: templates/microvm/index.html:254 templates/sysbackup/index.html:77
-#: templates/tgt/index.html:24 templates/updates/index.html:261
+#: templates/tgt/index.html:24 templates/updates/index.html:279
 #: templates/usbbackup/index.html:30 templates/zfs/index.html:275
 msgid "Size"
 msgstr "سائز"
@@ -9955,7 +9967,7 @@ msgstr "پری ہوئی تجدید"
 #: templates/systems/index.html:75 templates/tempmon/index.html:65
 #: templates/tempmon/index.html:101 templates/tgt/index.html:57
 #: templates/tgt/index.html:76 templates/tgt/index.html:99
-#: templates/updates/index.html:401 templates/usbbackup/index.html:67
+#: templates/updates/index.html:419 templates/usbbackup/index.html:67
 #: templates/users/index.html:146 templates/users/index.html:201
 #: templates/users/index.html:225 templates/users/index.html:245
 #: templates/users/index.html:286 templates/wireguard/index.html:215
@@ -9984,7 +9996,7 @@ msgstr "ہر مشین پر جو اسے استعمال کرنا چاہیے، جڑ
 #: templates/filebrowser/index.html:339 templates/iscsi/index.html:20
 #: templates/nvidia/index.html:65 templates/rsync/index.html:94
 #: templates/settings/index.html:220 templates/settings/index.html:244
-#: templates/updates/index.html:413 templates/usbbackup/index.html:48
+#: templates/updates/index.html:431 templates/usbbackup/index.html:48
 msgid "Copy"
 msgstr "کاپی کریں"
 
@@ -10070,7 +10082,7 @@ msgstr "دوبارہ سے کوشش کریں اور اپنی ترجیح دیں"
 #: templates/borgbackup/index.html:86 templates/borgbackup/index.html:160
 #: templates/restic/index.html:36 templates/restic/index.html:46
 #: templates/restic/index.html:138 templates/restic/index.html:217
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Repository"
 msgstr "ریپوزیٹری"
 
@@ -10107,20 +10119,20 @@ msgstr "ترجیح"
 #: templates/remotemount/index.html:25 templates/scripts/index.html:148
 #: templates/services/index.html:48 templates/settings/index.html:273
 #: templates/snapraid/index.html:46 templates/sysbackup/index.html:122
-#: templates/tempmon/index.html:55 templates/updates/index.html:190
-#: templates/updates/index.html:370 templates/users/index.html:128
+#: templates/tempmon/index.html:55 templates/updates/index.html:208
+#: templates/updates/index.html:388 templates/users/index.html:128
 #: templates/wireguard/index.html:115 templates/zfs/index.html:40
 msgid "Loading…"
 msgstr "لوڈ ہو رہا ہے…"
 
 #: templates/aptrepos/index.html:64 templates/confighistory/index.html:77
-#: templates/updates/index.html:369 templates/writecache/index.html:98
+#: templates/updates/index.html:387 templates/writecache/index.html:98
 msgid "Changes"
 msgstr "تبدیلیاں"
 
 #: templates/aptrepos/index.html:66 templates/firewall/index.html:77
-#: templates/notifications/index.html:154 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/notifications/index.html:154 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "When"
 msgstr "کب"
 
@@ -10220,7 +10232,7 @@ msgid "Types"
 msgstr "قسم"
 
 #: templates/aptrepos/index.html:123 templates/aptrepos/index.html:186
-#: templates/bcachefs/index.html:105 templates/updates/index.html:351
+#: templates/bcachefs/index.html:105 templates/updates/index.html:369
 msgid "Packages"
 msgstr "پیکجز"
 
@@ -10633,7 +10645,7 @@ msgstr "Debian یا Ubuntu پر ایک گھریلو نیٹ ورک چلانے ک�
 
 #: templates/base.html:545 templates/kvm/index.html:1164
 #: templates/microvm/index.html:59 templates/systems/index.html:21
-#: templates/updates/index.html:169
+#: templates/updates/index.html:187
 msgid "Version"
 msgstr "ورژن"
 
@@ -10785,7 +10797,7 @@ msgstr "اسنیپ شاٹس"
 #: templates/filebrowser/index.html:280 templates/kvm/index.html:172
 #: templates/microvm/index.html:93 templates/rsnapshot/index.html:64
 #: templates/sysbackup/index.html:51 templates/sysbackup/index.html:101
-#: templates/updates/index.html:230 templates/zfs/index.html:72
+#: templates/updates/index.html:248 templates/zfs/index.html:72
 #: templates/zfs/index.html:394
 msgid "Keep"
 msgstr "رکھیں"
@@ -12194,8 +12206,8 @@ msgstr "نیا Dockerfile"
 #: templates/compose/index.html:796 templates/nut/index.html:18
 #: templates/nvmet/index.html:37 templates/samba/index.html:67
 #: templates/scripts/index.html:62 templates/scripts/index.html:248
-#: templates/settings/index.html:297 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/users/index.html:143
+#: templates/settings/index.html:297 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/users/index.html:143
 msgid "Description"
 msgstr "تفصیل"
 
@@ -12265,7 +12277,7 @@ msgid "except %(exclude)s"
 msgstr "%(exclude)s کے سوا"
 
 #: templates/compose/index.html:280 templates/kvm/index.html:184
-#: templates/scripts/index.html:125 templates/updates/index.html:274
+#: templates/scripts/index.html:125 templates/updates/index.html:292
 msgid "Run now"
 msgstr "ابھی چلائیں"
 
@@ -13272,7 +13284,7 @@ msgstr "چار ٹیسٹ جاری ہوتے ہیں: بڑے فائل پڑھنے ا�
 msgid "Run test"
 msgstr "ٹیسٹ کرو"
 
-#: templates/disks/_speed.html:26 templates/updates/index.html:123
+#: templates/disks/_speed.html:26 templates/updates/index.html:141
 msgid "Results"
 msgstr "نتائج"
 
@@ -13321,7 +13333,7 @@ msgstr "تمام کاپییں"
 #: templates/errors/index.html:35 templates/features/index.html:47
 #: templates/notifications/index.html:151 templates/scripts/index.html:46
 #: templates/scripts/index.html:208 templates/terminal/index.html:104
-#: templates/updates/index.html:382
+#: templates/updates/index.html:400
 msgid "Clear"
 msgstr "صاف کریں"
 
@@ -13444,7 +13456,7 @@ msgid "All features"
 msgstr "تمام خصوصیات"
 
 #: templates/features/index.html:43 templates/nvidia/index.html:27
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Installed"
 msgstr "انسٹال ہے"
 
@@ -13469,7 +13481,7 @@ msgid "Browse"
 msgstr "بائٹس"
 
 #: templates/filebrowser/index.html:11 templates/filebrowser/index.html:94
-#: templates/updates/index.html:115
+#: templates/updates/index.html:133
 msgid "Search"
 msgstr "تلاش کریں"
 
@@ -13742,11 +13754,11 @@ msgstr "1 MB"
 msgid "16 MB"
 msgstr "16 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:241
+#: templates/filebrowser/index.html:243 templates/updates/index.html:259
 msgid "100 MB"
 msgstr "100 MB"
 
-#: templates/filebrowser/index.html:243 templates/updates/index.html:242
+#: templates/filebrowser/index.html:243 templates/updates/index.html:260
 msgid "1 GB"
 msgstr "1 GB"
 
@@ -13826,7 +13838,7 @@ msgstr "منتخب پر عمل کریں"
 msgid "Select every set shown"
 msgstr "تمام علا قے منتخب کريں"
 
-#: templates/filebrowser/index.html:295 templates/updates/index.html:372
+#: templates/filebrowser/index.html:295 templates/updates/index.html:390
 msgid "Show more"
 msgstr "مزید دکھائیں"
 
@@ -14569,7 +14581,7 @@ msgstr "شامل کریں Proxmox ضرورت پڑنے پر کوئی بھی چی�
 
 #: templates/kernel/index.html:121 templates/kvm/index.html:1187
 #: templates/notifications/index.html:97 templates/notifications/index.html:122
-#: templates/updates/index.html:16 templates/updates/index.html:141
+#: templates/updates/index.html:16 templates/updates/index.html:159
 msgid "Install"
 msgstr "انسٹال کریں"
 
@@ -16899,7 +16911,7 @@ msgstr "پروسیسر (%%)"
 msgid "Disks, reading and writing (MB per second)"
 msgstr "ڈسکیں، پڑھنا اور لکھنا (MB فی سیکنڈ)"
 
-#: templates/powersched/index.html:67 templates/updates/index.html:303
+#: templates/powersched/index.html:67 templates/updates/index.html:321
 msgid "At"
 msgstr "پر"
 
@@ -17224,7 +17236,7 @@ msgid "Add share"
 msgstr "شیئر شامل کریں"
 
 #: templates/remotemount/index.html:24 templates/rsnapshot/index.html:30
-#: templates/rsync/index.html:98 templates/updates/index.html:341
+#: templates/rsync/index.html:98 templates/updates/index.html:359
 msgid "Source"
 msgstr "ماخذ"
 
@@ -18187,8 +18199,8 @@ msgstr "کس نے"
 msgid "Ran"
 msgstr "کیا چلا"
 
-#: templates/scripts/index.html:214 templates/updates/index.html:351
-#: templates/updates/index.html:369
+#: templates/scripts/index.html:214 templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "Result"
 msgstr "نتیجہ"
 
@@ -18572,7 +18584,7 @@ msgstr "نیا موضوع"
 msgid "Everyone picks their own theme under Account › Appearance. Themes you make here are offered to everyone and kept in configuration backups. The built-in ones can't be changed, but you can copy one and change the copy."
 msgstr "ہر شخص اپنے موضوع کو حساب کے تحت منتخب کرتا ہے › کے تحت آپ یہاں سب کو بنا کر رکھ دیا جاتا ہے اور آپ کو قابلِ تناظر میں رکھا جاتا ہے."
 
-#: templates/settings/index.html:281 templates/updates/index.html:273
+#: templates/settings/index.html:281 templates/updates/index.html:291
 msgid "Preview"
 msgstr "منظر"
 
@@ -19707,7 +19719,7 @@ msgstr "خودکار"
 msgid "Live Output"
 msgstr "سیرت"
 
-#: templates/updates/index.html:31 templates/updates/index.html:79
+#: templates/updates/index.html:31 templates/updates/index.html:97
 msgid "Check for Updates"
 msgstr "دوبارہ دریافت کرنے کا جائز طریقہ"
 
@@ -19727,355 +19739,359 @@ msgstr "تقسیم-Upgrad"
 msgid "Autoremove"
 msgstr "خود کار طور پر"
 
-#: templates/updates/index.html:58
+#: templates/updates/index.html:68
+msgid "Update DietPi"
+msgstr "DietPi اپ ڈیٹ کریں"
+
+#: templates/updates/index.html:76
 msgid "What's new in ThothNAS"
 msgstr "ThothNAS میں کیا نیا ہے۔"
 
-#: templates/updates/index.html:69
+#: templates/updates/index.html:87
 msgid "System is up to date"
 msgstr "نظام آج تک قائم ہے۔"
 
-#: templates/updates/index.html:77
+#: templates/updates/index.html:95
 msgid "Click <strong>Check for Updates</strong> to fetch the latest package list."
 msgstr "کلک کرو <strong>دوبارہ دریافت کرنے کا جائز طریقہ</strong> تازہ پیکج فہرست کو دوبارہ شامل کرنے کے لئے."
 
-#: templates/updates/index.html:86
+#: templates/updates/index.html:104
 msgid "Upgradable Packages"
 msgstr "قابلِ‌رسائی پیکجز"
 
-#: templates/updates/index.html:87
+#: templates/updates/index.html:105
 msgid "Filter packages…"
 msgstr "پیکج فلٹر کریں…"
 
-#: templates/updates/index.html:90
+#: templates/updates/index.html:108
 msgid "Install puts in one update by itself. If it needs newer versions of other packages, or packages you don't have yet, those come with it: you see the list before anything changes. An update that would remove packages is left to Dist-Upgrade."
 msgstr "نصب کریں اپنے آپ کی طرف سے ایک تجدید میں ۔ اگر اس کے لیے دیگر پیکجوں کے نئے نسخے درکار نہ ہوں تو پھر بھی آپ کے پاس آنے والے ہیں: آپ کسی بھی چیز کی تبدیلی سے پہلے فہرست دیکھیں گے. ایک تجدید جو پیکج نکال دے گی"
 
-#: templates/updates/index.html:95 templates/updates/index.html:129
-#: templates/updates/index.html:169 templates/updates/index.html:189
-#: templates/updates/index.html:261
+#: templates/updates/index.html:113 templates/updates/index.html:147
+#: templates/updates/index.html:187 templates/updates/index.html:207
+#: templates/updates/index.html:279
 msgid "Package"
 msgstr "پیکیج"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Available"
 msgstr "دستیاب"
 
-#: templates/updates/index.html:95
+#: templates/updates/index.html:113
 msgid "Arch"
 msgstr "آرک"
 
-#: templates/updates/index.html:108
+#: templates/updates/index.html:126
 msgid "Search Packages"
 msgstr "تلاش پیکجز"
 
-#: templates/updates/index.html:112
+#: templates/updates/index.html:130
 msgid "Package name…"
 msgstr "پیکج کا نام…"
 
-#: templates/updates/index.html:124
+#: templates/updates/index.html:142
 msgid "Filter results…"
 msgstr "نتائج فلٹر کریں…"
 
-#: templates/updates/index.html:129 templates/updates/index.html:169
+#: templates/updates/index.html:147 templates/updates/index.html:187
 msgid "Action"
 msgstr "عمل"
 
-#: templates/updates/index.html:156
+#: templates/updates/index.html:174
 msgid "Installed Packages"
 msgstr "پیکجوں کو دوبارہ نصب کریں"
 
-#: templates/updates/index.html:157
+#: templates/updates/index.html:175
 msgid "Filter…"
 msgstr "فلٹر…"
 
-#: templates/updates/index.html:163
+#: templates/updates/index.html:181
 msgid "Load installed packages"
 msgstr "نصب شدہ پیکجوں کو لوڈ کریں"
 
-#: templates/updates/index.html:179
+#: templates/updates/index.html:197
 msgid "Held packages"
 msgstr "روکے گئے پیکجز"
 
-#: templates/updates/index.html:181
+#: templates/updates/index.html:199
 #, python-format
 msgid "A held package stays at the version installed now: updates, automatic updates included, leave it alone until you release it. Use it when a new version of something breaks, and release it once a fix is out, as a held package doesn't get security fixes either. To choose which repository a package comes from, use <a href=\"%(link)s#tab-pinning\">Repositories › Pinning</a>."
 msgstr "اب نصب شدہ نسخہ میں ایک با تدہ پیکج باقی ہے: اپ ڈیٹس, خودکار تجدید شامل کرنے کے لئے، اسے آزاد کرو تاوقتیکہ آپ اسے آزاد کر دیں۔ جب کسی چیز کا نیا ورژن شروع کر دیا جائے تو اسے ایک بار حل کر کے آزاد کرایئے، کیونکہ اسے محفوظ پیکج کوئی سیکورٹی حل نہیں مل سکتا۔ <a href=\"%(link)s#tab-pinning\">po پینین</a>."
 
-#: templates/updates/index.html:183
+#: templates/updates/index.html:201
 msgid "package name"
 msgstr "پیکج کا نام"
 
-#: templates/updates/index.html:185
+#: templates/updates/index.html:203
 msgid "Hold"
 msgstr "ورژن روکیں"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Kept at version"
 msgstr "اس ورژن پر روکا"
 
-#: templates/updates/index.html:189
+#: templates/updates/index.html:207
 msgid "Update waiting"
 msgstr "منتظر اپ ڈیٹ"
 
-#: templates/updates/index.html:200
+#: templates/updates/index.html:218
 msgid "Downloaded packages"
 msgstr "پیکجوں کی مرمت کریں"
 
-#: templates/updates/index.html:202
+#: templates/updates/index.html:220
 msgid "Copies of the packages that updates and features installed. They're downloaded again if they're ever needed."
 msgstr "پیکجوں کی ایسی کاپییں جو اپ ڈیٹ اور خصوصیات نصب کرتی ہیں اگر کبھی ضرورت پڑے تو دوبارہ ڈاؤن لوڈ کی جاتی ہیں۔"
 
-#: templates/updates/index.html:204
+#: templates/updates/index.html:222
 msgid "Empty the cache"
 msgstr "رنگ کا نام"
 
-#: templates/updates/index.html:208
+#: templates/updates/index.html:226
 msgid "Packages nothing needs any more"
 msgstr "پیکجز کسی اور کی ضرورت نہیں ہے"
 
-#: templates/updates/index.html:211 templates/updates/index.html:220
+#: templates/updates/index.html:229 templates/updates/index.html:238
 msgid "Which ones"
 msgstr "جو"
 
-#: templates/updates/index.html:213
+#: templates/updates/index.html:231
 msgid "Remove them"
 msgstr "انہیں نکالو"
 
-#: templates/updates/index.html:217
+#: templates/updates/index.html:235
 msgid "Leftover settings"
 msgstr "غیر متصل ترتیبات"
 
-#: templates/updates/index.html:222
+#: templates/updates/index.html:240
 msgid "Delete them"
 msgstr "انہیں حذف کریں"
 
-#: templates/updates/index.html:226 templates/writecache/index.html:35
+#: templates/updates/index.html:244 templates/writecache/index.html:35
 msgid "System journal"
 msgstr "سسٹم روزنامہ"
 
-#: templates/updates/index.html:228
+#: templates/updates/index.html:246
 msgid "The system's log, what Services &amp; Logs shows. Older entries can go once nobody needs to look back that far."
 msgstr "نظام کے لاگ، کیا خدمات &amp; لیکن اگر آپ کسی کو بھی اِس بات پر غور نہیں کرنا چاہتے کہ آپ کو اِس دُور کو دیکھنے کی ضرورت ہے تو آپ کیا کر سکتے ہیں ؟"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 100 MB"
 msgstr "100 MB"
 
-#: templates/updates/index.html:232
+#: templates/updates/index.html:250
 msgid "the newest 500 MB"
 msgstr "نیا سب سے بڑا 500 MB"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the newest 1 GB"
 msgstr "نیا سب سے بڑا گیب"
 
-#: templates/updates/index.html:233
+#: templates/updates/index.html:251
 msgid "the last 2 weeks"
 msgstr "پچھلے ۲ ہفتوں"
 
-#: templates/updates/index.html:234
+#: templates/updates/index.html:252
 msgid "the last month"
 msgstr "پچھلے مہینے"
 
-#: templates/updates/index.html:235
+#: templates/updates/index.html:253
 msgid "Trim now"
 msgstr "ابھی چھوٹا کریں"
 
-#: templates/updates/index.html:238
+#: templates/updates/index.html:256
 msgid "Never let it grow past"
 msgstr "اسے کبھی نہیں بڑھاتے"
 
-#: templates/updates/index.html:240
+#: templates/updates/index.html:258
 #, python-format
 msgid "the system's default (up to 10%% of the disk, at most 4 GB)"
 msgstr "نظام شمسی (متوفی 10 %% کے ذریعے، زیادہ تر 4 GB) میں۔"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "250 MB"
 msgstr "250 MB"
 
-#: templates/updates/index.html:241
+#: templates/updates/index.html:259
 msgid "500 MB"
 msgstr "500 MB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "2 GB"
 msgstr "2 GB"
 
-#: templates/updates/index.html:242
+#: templates/updates/index.html:260
 msgid "4 GB"
 msgstr "4 GB"
 
-#: templates/updates/index.html:250
+#: templates/updates/index.html:268
 msgid "Installed by hand, needed by nothing else"
 msgstr "ہاتھ سے ہاتھ نیچے، کچھ اور کی ضرورت سے کچھ نہیں"
 
-#: templates/updates/index.html:253
+#: templates/updates/index.html:271
 msgid "Packages someone chose to install that no other package depends on, so removing one doesn't break anything else. The ones a NAS usually does without are marked with a reason; only you know whether you still use them. The system's own packages, kernels (see the Kernel page) and what ThothNAS needs aren't listed."
 msgstr "پیکجز کسی دوسرے پیکج پر انسٹال کرنے کے لیے منتخب کیا گیا ہے کہ کسی دوسرے پیکج پر انحصار نہیں کرتا، تو ایک ہٹانے والا کسی دوسرے چیز کو نہیں توڑتا. یہ لوگ عام طور پر این ایس این کر رہے ہیں، آپ جانتے ہیں کہ آپ اب بھی ان کا استعمال کرتے ہیں یا نہیں، نظام کی پیکج، ڈسک (کرنل صفحہ دیکھیں) ThothNAS ضرورتیں درج نہیں ہیں۔"
 
-#: templates/updates/index.html:255
+#: templates/updates/index.html:273
 msgid "Only the suggested ones"
 msgstr "صرف خدائے واحد و قہار کی اجازت نامہ ہے"
 
-#: templates/updates/index.html:256
+#: templates/updates/index.html:274
 msgid "Select the suggested ones"
 msgstr "تجاویز منتخب کريں"
 
-#: templates/updates/index.html:261
+#: templates/updates/index.html:279
 msgid "What it is"
 msgstr "یہ کیا ہے"
 
-#: templates/updates/index.html:263
+#: templates/updates/index.html:281
 msgid "Remove selected…"
 msgstr "منتخب ہٹائیں…"
 
-#: templates/updates/index.html:268
+#: templates/updates/index.html:286
 msgid "Automatic updates need the unattended-upgrades package. <a href=\"/features/\">Install it from Features</a>."
 msgstr "خودکار تجدید برائے غیر موزوں-uper-ped-pex پیکج کی ضرورت ہوتی ہے.<a href=\"/features/\"> اسے Lexs </a> سے نصب کیا گیا ہے."
 
-#: templates/updates/index.html:271
+#: templates/updates/index.html:289
 msgid "Right now"
 msgstr "ابھی اسی وقت"
 
-#: templates/updates/index.html:273
+#: templates/updates/index.html:291
 msgid "Show what it would install, without installing anything"
 msgstr "اسے کچھ بھی نہ دکھائیں گے کے بغیر اسے نصب کریں گے"
 
-#: templates/updates/index.html:280
+#: templates/updates/index.html:298
 msgid "These are the system's own settings. Saving below puts ThothNAS in charge of them."
 msgstr "یہ نظام خود مختاری کے ہیں. ذیلی درج ذیل مقامات پر Saving. ThothNAS ان کی نگرانی میں کام کرتے ہیں۔"
 
-#: templates/updates/index.html:290
+#: templates/updates/index.html:308
 msgid "Install them automatically"
 msgstr "انہیں خود ہی انسٹال کریں"
 
-#: templates/updates/index.html:291
+#: templates/updates/index.html:309
 msgid "Only download them; I install them on this page"
 msgstr "صرف ان کو ڈاؤن لوڈ کرنا؛ میں نے انہیں اس صفحے پر نصب کر دیا۔"
 
-#: templates/updates/index.html:292
+#: templates/updates/index.html:310
 msgid "Leave them; I install them on this page"
 msgstr "انہیں چھوڑ دو میں انہیں اس صفحے پر لاتا ہوں۔"
 
-#: templates/updates/index.html:295
+#: templates/updates/index.html:313
 msgid "How often"
 msgstr "کتنی بار"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Every day"
 msgstr "دن کے وقت سے لیکر"
 
-#: templates/updates/index.html:297
+#: templates/updates/index.html:315
 msgid "Once a week"
 msgstr "ہفتہ میں ایک بار"
 
-#: templates/updates/index.html:306
+#: templates/updates/index.html:324
 msgid "If the system is off then, it catches up when it starts."
 msgstr "اگر نظام ختم ہو جائے تو یہ شروع ہونے پر شکار ہو جاتا ہے۔"
 
-#: templates/updates/index.html:308
+#: templates/updates/index.html:326
 msgid "Never update these packages"
 msgstr "ان پیکجوں کی تجدید کبھی نہیں کی حکمت عملی"
 
-#: templates/updates/index.html:309
+#: templates/updates/index.html:327
 msgid "e.g. docker-ce linux-image*"
 msgstr "مثلاً docker-ce linux-image*"
 
-#: templates/updates/index.html:310
+#: templates/updates/index.html:328
 msgid "Package names separated by spaces. End a name with * to cover every package whose name starts with it. They still show on Available Updates."
 msgstr "پیکجوں کا نام الگ الگ کرکے."
 
-#: templates/updates/index.html:312
+#: templates/updates/index.html:330
 msgid "Afterwards, remove old kernels and packages nothing needs any more"
 msgstr "اس کے بعد پرانے پیکج اور پیکجوں کو ختم کرنا کسی بھی چیز کی زیادہ ضرورت نہیں ہے"
 
-#: templates/updates/index.html:314
+#: templates/updates/index.html:332
 msgid "When an update needs a restart"
 msgstr "جب تجدید کي ضرورت هے"
 
-#: templates/updates/index.html:316
+#: templates/updates/index.html:334
 msgid "Don't restart; tell me (System › Notifications)"
 msgstr "دوبارہ مت کرنا؛ مجھے بتا (سیسٹھم ینی)۔"
 
-#: templates/updates/index.html:317
+#: templates/updates/index.html:335
 msgid "Restart at a set time"
 msgstr "ایک معین تاریخ کے وقت پر"
 
-#: templates/updates/index.html:318
+#: templates/updates/index.html:336
 msgid "Restart straight after updating"
 msgstr "دوبارہ کوشش کے بعد براہ راست رجوع کریں"
 
-#: templates/updates/index.html:320
+#: templates/updates/index.html:338
 msgid "Restart at"
 msgstr "دوبارہ شروع کا وقت"
 
-#: templates/updates/index.html:322
+#: templates/updates/index.html:340
 msgid "Restart even when someone is logged in"
 msgstr "دوبارہ شروع کریں جب کسی شخص کو لاگو کیا جاتا ہے۔"
 
-#: templates/updates/index.html:330
+#: templates/updates/index.html:348
 msgid "Which updates"
 msgstr "جو تجدیدات"
 
-#: templates/updates/index.html:333
+#: templates/updates/index.html:351
 msgid "Security fixes only"
 msgstr "سیکورٹی صرف درست کریں"
 
-#: templates/updates/index.html:335
+#: templates/updates/index.html:353
 msgid "What the system installs by default <span class=\"text-muted text-sm\">(security fixes and point releases)</span>"
 msgstr "نظام کو مقررہ وقت سے ترتیب دیا جاتا ہے۔ <span class=\"text-muted text-sm\">( حفاظتی اصلاحات اور نقطہ آزادی)۔</span>"
 
-#: templates/updates/index.html:337
+#: templates/updates/index.html:355
 msgid "From the sources I tick below"
 msgstr "نیچے کے ذرائع سے"
 
-#: templates/updates/index.html:338
+#: templates/updates/index.html:356
 msgid "Package sources this system uses. A tick in the last column means updates from it are installed automatically."
 msgstr "پیکج ماخوذ یہ نظام استعمال کرتا ہے. آخری کالم میں ایک ٹیک کا مطلب ہے اس سے تجدید خودبخود نصب کی جاتی ہے۔"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Release"
 msgstr "ریلیز"
 
-#: templates/updates/index.html:341
+#: templates/updates/index.html:359
 msgid "Where from"
 msgstr "کہاں سے"
 
-#: templates/updates/index.html:348
+#: templates/updates/index.html:366
 msgid "What it did"
 msgstr "اس نے کیا کیا"
 
-#: templates/updates/index.html:354
+#: templates/updates/index.html:372
 msgid "To be told what was installed, or when it fails, set <b>Automatic updates</b> on <a href=\"/notifications/\">System › Notifications</a>."
 msgstr "یہ کہنا کہ نصب کیا گیا تھا یا جب ناکام ہو جائے تو سیٹ مقرر کیا جائے۔ <b>خودکار تجدید</b> پر <a href=\"/notifications/\">سسٹم NAX NSTED</a>."
 
-#: templates/updates/index.html:361
+#: templates/updates/index.html:379
 msgid "What was installed and removed"
 msgstr "کیا نصب‌اُلعین قائم کر دیا گیا اور ہٹا دیا گیا"
 
-#: templates/updates/index.html:364
+#: templates/updates/index.html:382
 msgid "Every time software was installed, updated or removed, from this page, automatic updates or the command line, newest first. Click a row to see each package, and <b>Log</b> for what was shown on screen while it ran. The system keeps about a year of this."
 msgstr "جب بھی سوفٹ ویئر نصب کردیا گیا، اسے تازہ یا ختم کردیا گیا، اس صفحہ سے خودکار تجدید یا کمانڈ لائن یا کمانڈ لائن، پہلی بار، <b>لاگ</b> جو چیز پردے پر دکھائی گئی تھی وہ اس کے دوران ظاہر ہوئی تھی. نظام تقریباً ایک سال تک جاری رہتا ہے۔"
 
-#: templates/updates/index.html:365
+#: templates/updates/index.html:383
 msgid "Find a package or command"
 msgstr "پیکج یا کمانڈ تلاش کريں"
 
-#: templates/updates/index.html:369
+#: templates/updates/index.html:387
 msgid "What ran"
 msgstr "کیا چلا"
 
-#: templates/updates/index.html:387
+#: templates/updates/index.html:405
 msgid "No commands run yet."
 msgstr "ابھی تک کوئی کمانڈنگ نہیں چلا."
 
-#: templates/updates/index.html:396
+#: templates/updates/index.html:414
 msgid "Remove packages"
 msgstr "پیکجوں کو نصب کریں"
 
-#: templates/updates/index.html:423
+#: templates/updates/index.html:441
 msgid "What's new"
 msgstr "نیا کیا ہے"
 
