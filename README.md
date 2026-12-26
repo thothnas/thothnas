@@ -173,12 +173,10 @@ and plain JavaScript with no build step. It runs as root from `/opt/thothnas`.
 - [docs/user-guide/](docs/user-guide/README.md): the user guide, also shown in
   the web interface (User Guide in the sidebar, and the help button on every page).
 
-There are three kinds of test:
+There are four kinds of test:
 
-- `python3 tests/test_share_server.py`, `python3 tests/test_notify.py`,
-  `python3 tests/test_dedupe.py`, `python3 tests/test_cleanup.py`,
-  `python3 tests/test_packages.py`, `python3 tests/test_restore_steps.py` and
-  `python3 tests/test_guide.py` run anywhere, without root.
+- `tests/run-unit.sh` runs the unit tests, without root or a VM.
+  `tests/run-unit.sh nfs proxy` runs only those sections.
 - `tests/test_thothnas.py` tests a running instance over HTTP, in tiers from
   read-only to real system changes.
 - `sudo tests/vm/run.sh` builds the package and runs the whole suite on a
@@ -192,6 +190,27 @@ There are three kinds of test:
   from a checkout on that machine. It wipes only the spare disks you list and adds
   tests a VM can't do, such as SMART and sensors.
   [tests/hw/README.md](tests/hw/README.md) has the setup, with notes for the Helios64.
+
+## How ThothNAS is written
+
+ThothNAS was started by Aaron Murray, who has supported openmediavault and written
+plugins for it for more than 15 years. Much of the code began as those plugins and was
+ported here, with some help from AI. Features since then are written by people
+and AI together, and AI writes most of the HTML and JavaScript under close direction.
+
+AI is a tool here, like a linter, and the code is judged by whether it works:
+
+- **Review:** a person reads every line AI writes before it goes in, and is
+  responsible for it.
+- **Automated tests:** these are written by AI. They are there to catch
+  regressions, not to replace testing by hand.
+- **Testing by hand:** changes are tried on several systems, real and virtual, and
+  the latest code runs on the developer's own machines.
+- **Translations:** these are written by AI too, so corrections from native speakers
+  are welcome.
+
+The public history starts with one large commit because it was started over when
+the project moved to GitHub, after 304 local commits.
 
 ## License
 
