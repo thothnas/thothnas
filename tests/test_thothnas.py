@@ -3823,6 +3823,140 @@ def t_d_network(ctx):
         c.put("/network/api/dns", {"servers": "9.9.9.9"}, expect=409)
 
 
+# --------------------------------------------------------------------------- config changes
+
+def _ch_changes(c, path="", **params):
+    """The changes of one file (or of all), newest first."""
+    return c.get("/confighistory/api/changes", params=dict(params, path=path))["changes"]
+
+
+@test("confighistory", "read")
+def t_confighistory_read(ctx):
+    """Config changes: status, the list, one change with its diff; bad ids and paths refused"""
+    c = ctx.c
+    st = c.get("/confighistory/api/status")
+    assert {"available", "enabled", "size"} <= set(st), st
+    c.get("/confighistory/api/changes/not-an-id", expect=404)
+    c.get(f"/confighistory/api/changes/{'0' * 40}", expect=404)
+    changes = _ch_changes(c, limit=5)
+    if not changes:
+        raise Skip("no history here (turned off, or nothing recorded yet)")
+    one = c.get(f"/confighistory/api/changes/{changes[0]['id']}")
+    assert one["id"] == changes[0]["id"] and one["files"], _short(one)
+    url = f"/confighistory/api/changes/{one['id']}"
+    c.get(f"{url}/diff", params={"path": one["files"][0]["path"]})
+    for bad in ("", "../root/.bashrc", "/root/.bashrc"):
+        c.get(f"{url}/diff", params={"path": bad}, expect=400)
+        c.get(f"{url}/file", params={"path": bad}, expect=400)
+    c.get(f"{url}/file", params={"path": f"/etc/{PREFIX}-none"}, expect=404)
+
+
+@test("confighistory", "disposable")
+def t_d_confighistory(ctx):
+    """Config changes: a page's change and one made outside, no password in any of them; turned off, on and cleared"""
+    c = ctx.c
+    st = c.get("/confighistory/api/status")
+    assert st["available"] and st["enabled"] and st["size"] > 0, st
+
+    def shown(change, path):
+        """What the page shows of a file in a change: (diff lines, the reply as text, the whole file)."""
+        url = f"/confighistory/api/changes/{change['id']}"
+        r = c.request("GET", f"{url}/diff", params={"path": path})
+        lines = [ln for h in r.json()["hunks"] for ln in h["lines"]]
+        assert lines, f"{path}: an empty diff"
+        return lines, r.text, c.get(f"{url}/file", params={"path": path})["text"]
+
+    ctx.step("a change made on a page")
+    c.ok("POST", "/network/api/hosts", {"address": "192.0.2.20", "names": f"{SHORT}-ch"},
+         headers={"X-Page": "Test%20page"})
+    row = need(c.get("/network/api/hosts")["rows"], names=f"{SHORT}-ch")
+    ctx.cleanup(c.delete, f"/network/api/hosts/{row['id']}", expect=None)
+    ch = _ch_changes(c, "/etc/hosts")[0]
+    assert (ch["label"], ch["source"], ch["detail"]) == ("Test page", "page", "POST /network/api/hosts") and ch["user"], ch
+    assert any(f["path"] == "hosts" and f["status"] == "M" for f in ch["files"]), ch
+    lines, _text, _whole = shown(ch, "/etc/hosts")
+    assert any(ln[0] == "+" and f"{SHORT}-ch" in ln[3] for ln in lines), lines
+
+    ctx.step("a user's password")
+    user, user_pw = _share_user(ctx)
+    ch = _ch_changes(c, "/etc/shadow")[0]
+    assert ch["source"] in ("page", "task"), ch
+    assert "keeps no copy" in shown(ch, "/etc/shadow")[2]
+
+    ctx.step("files with passwords, written outside ThothNAS")
+    pw = {k: f"Tn{secrets.token_hex(10)}" for k in ("conf", "url", "wifi", "vpn", "netplan", "root", "new")}
+    conf, rootonly = f"/etc/{PREFIX}.conf", f"/etc/{PREFIX}-root.conf"
+    profile = f"/etc/NetworkManager/system-connections/{PREFIX}.nmconnection"
+    netplan = f"/etc/netplan/99-{PREFIX}.yaml"
+    files = {
+        conf: f"workgroup = SHOWN\npassword = {pw['conf']}\nserver = https://someone:{pw['url']}@nas.example.invalid/\n",
+        rootonly: f"anything {pw['root']}\n",
+        profile: f"[connection]\nid=SHOWN\ntype=wifi\nautoconnect=false\n[wifi-security]\nkey-mgmt=wpa-psk\npsk={pw['wifi']}\n"
+                 f"[vpn]\nodd-name={pw['vpn']}\n",
+        netplan: "network:\n  version: 2\n  wifis:\n    wltest0:\n      optional: true\n      access-points:\n"
+                 f"        SHOWN:\n          password: {pw['netplan']}\n",
+    }
+    script = "umask 077\nmkdir -p /etc/NetworkManager/system-connections /etc/netplan\n"
+    script += "".join(f"printf %s {shlex.quote(text)} > {path}\n" for path, text in files.items())
+    ctx.write_file(f"{ctx.scratch}/outside.sh", script + f"chmod 644 {conf}\n")
+    ctx.cleanup(ctx.sh, f"rm -f {' '.join(files)}; rmdir --ignore-fail-on-non-empty "
+                        "/etc/NetworkManager/system-connections /etc/NetworkManager /etc/netplan 2>/dev/null; true")
+    # From a timer, once the task that sets it is over: what a task changes is put down to the task
+    ctx.sh(f"systemd-run --on-active=10 --timer-property=AccuracySec=100ms sh {ctx.scratch}/outside.sh")
+    time.sleep(14)
+    ctx.sh(" && ".join(f"test -s {path}" for path in files))    # its start records what came before it
+    for path in files:
+        ch = _ch_changes(c, path)[0]
+        assert ch["source"] == "outside" and not ch["user"], (path, ch)
+        lines, text, whole = shown(ch, path)
+        assert not [k for k, v in pw.items() if v in text or v in whole], f"{path}: a password is shown"
+        if path == rootonly:
+            assert "keeps no copy" in whole, whole
+        else:
+            assert "SHOWN" in whole and "••••••" in whole and "keeps no copy" not in whole, whole
+
+    ctx.step("a new password is a changed line, still hidden")
+    ctx.write_file(f"{ctx.scratch}/new.sh", f"sed -i 's/{pw['conf']}/{pw['new']}/' {conf}\n")
+    ctx.sh(f"sh {ctx.scratch}/new.sh")
+    ch = _ch_changes(c, conf)[0]
+    # A script this quick can be over before the request that started it, which then records the change
+    assert ch["source"] in ("page", "task") and ch["user"], ch
+    lines, text, _whole = shown(ch, conf)
+    old, new = ([ln[3] for ln in lines if ln[0] == k] for k in "-+")
+    assert len(old) == len(new) == 1 and old != new and "••••••" in old[0] and "••••••" in new[0], lines
+    assert pw["conf"] not in text and pw["new"] not in text, "a password is shown"
+
+    ctx.step("no password anywhere in the repository")
+    repo = "/var/lib/thothnas/config-history"
+    assert ctx.sh(f"stat -c %a:%U {repo}").strip() == "700:root"
+    secret = f"{ctx.scratch}/patterns"
+    ctx.write_file(secret, "\n".join([*pw.values(), user_pw]) + "\n")
+    ctx.sh(f"getent shadow {user} | cut -d: -f2 >> {secret}")
+    ctx.sh(f"git --git-dir={repo} log -p --all > {ctx.scratch}/history")
+    ctx.cleanup(ctx.sh, f"rm -f {ctx.scratch}/history {secret}")
+    # The first count shows that the search would have found something
+    assert int(ctx.sh(f"grep -acF {SHORT}-ch {ctx.scratch}/history || true")) > 0
+    assert ctx.sh(f"grep -acFf {secret} {ctx.scratch}/history || true").strip() == "0", "a password is in the history"
+
+    ctx.step("turned off and on again")
+    ctx.cleanup(c.post, "/confighistory/api/settings", {"enabled": True})
+    c.ok("POST", "/confighistory/api/settings", {"enabled": False})
+    before = _ch_changes(c, "/etc/hosts")
+    c.ok("PUT", f"/network/api/hosts/{row['id']}", {"address": "192.0.2.21", "names": f"{SHORT}-ch"})
+    assert _ch_changes(c, "/etc/hosts") == before, "a change was recorded while turned off"
+    c.ok("POST", "/confighistory/api/settings", {"enabled": True})
+    ch = _ch_changes(c, "/etc/hosts")[0]
+    assert ch["source"] == "outside" and "turned off" in ch["detail"], ch
+    assert ch["id"] in {x["id"] for x in _ch_changes(c, source="outside")}
+    assert ch["id"] not in {x["id"] for x in _ch_changes(c, source="thothnas")}
+
+    ctx.step("cleared")
+    c.ok("POST", "/confighistory/api/clear")
+    changes = _ch_changes(c, "/etc/hosts")
+    assert len(changes) == 1 and changes[0]["source"] == "start", changes
+    assert c.get("/confighistory/api/status")["enabled"]
+
+
 # The test VM's second NIC (tests/vm/run.sh SPARE_NIC_MAC), on an isolated network
 SPARE_NIC_MAC = "52:54:00:7e:57:01"
 
