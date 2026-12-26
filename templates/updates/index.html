@@ -52,6 +52,24 @@
       </div>
     </div>
 
+{% if dietpi %}
+    <!-- DietPi's own scripts and system files, which aren't packages -->
+    <div class="card mb-3" id="dietpi-card">
+      <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div class="flex items-center gap-3" style="flex:1 1 300px">
+          <div class="stat-icon blue"><i class="fa fa-microchip"></i></div>
+          <div>
+            <div class="stat-label" translate="no">DietPi</div>
+            <div style="font-weight:600" id="dietpi-text"></div>
+            <div class="text-sm text-muted" id="dietpi-note"></div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="dietpiUpdate()" id="btn-dietpi" style="display:none">
+          <i class="fa fa-arrow-up"></i> <span id="btn-dietpi-text">{{ _("Update DietPi") }}</span></button>
+      </div>
+    </div>
+{% endif %}
+
     <!-- ThothNAS's own release notes, when it has an update -->
     <div class="card mb-3" id="tn-notes-card" style="display:none">
       <div class="card-header">
@@ -434,7 +452,9 @@
 let allPackages = [];
 let busy = false;
 
-const BTN_IDS = ['btn-check','btn-upgrade','btn-dist','btn-autoremove'];
+let dietpi = {{ dietpi | tojson }};
+
+const BTN_IDS = ['btn-check','btn-upgrade','btn-dist','btn-autoremove','btn-dietpi'];
 
 // After Check for Updates, the Available Updates tab opens by itself a moment
 // later (the output stays on Live Output), unless another tab is picked or a command starts.
@@ -564,6 +584,9 @@ async function checkUpdates() {
           showPackages(JSON.parse(data));
         } else if (event === 'updated') {
           showListsAge(parseFloat(data));
+        } else if (event === 'dietpi') {
+          dietpi = JSON.parse(data);
+          showDietpi();
         } else if (event === 'done') {
           rc = parseInt(data, 10);
         }
@@ -592,7 +615,64 @@ function showPackages(pkgs) {
   document.getElementById('notchecked-card').style.display = 'none';
   document.getElementById('summary-card').style.display = allPackages.length ? '' : 'none';
   document.getElementById('pkg-card').style.display = allPackages.length ? '' : 'none';
-  document.getElementById('uptodate-card').style.display = allPackages.length ? 'none' : '';
+  showUptodate();
+}
+
+// Not while DietPi's own update waits: the packages aren't everything there
+function showUptodate() {
+  const checked = document.getElementById('notchecked-card').style.display === 'none';
+  document.getElementById('uptodate-card').style.display =
+    checked && !allPackages.length && !dietpi.available && !dietpi.fixes ? '' : 'none';
+}
+
+function showDietpi() {
+  if (!dietpi.version) return;
+  const waiting = dietpi.available || dietpi.fixes;
+  document.getElementById('dietpi-text').textContent = dietpi.available
+    ? _('Version {new} is available. Version {old} is installed.', { new: dietpi.available, old: dietpi.version })
+    : dietpi.fixes
+      ? _n('Version {version} is installed. {n} small fix for it is available.',
+           'Version {version} is installed. {n} small fixes for it are available.', dietpi.fixes, { version: dietpi.version })
+      : _('Version {version} is installed. No newer version was found.', { version: dietpi.version });
+  document.getElementById('dietpi-note').textContent = dietpi.running ? _('DietPi is being updated')
+    : dietpi.checked === false ? _("DietPi's server couldn't be reached to look for a new version.")
+    : dietpi.failed ? _('The last update of DietPi failed. What it said is in {file}.', { file: dietpi.log })
+    : _("DietPi's own scripts and system files aren't packages, so they are updated separately.");
+  document.getElementById('btn-dietpi-text').textContent = dietpi.available ? _('Update DietPi') : _('Install fixes');
+  document.getElementById('btn-dietpi').style.display = waiting ? '' : 'none';
+  showUptodate();
+}
+
+async function dietpiUpdate() {
+  if (busy) return;
+  followLost = false;
+  const message = dietpi.available
+    ? [_("File sharing, Docker and its containers, scheduled jobs and other services DietPi knows stop while it runs, and start again at the end."),
+       _('All waiting package updates are installed too.'),
+       _("DietPi's own system files are replaced, so changes you made to those by hand are lost."),
+       _("It can take a while and can't be stopped partway. Don't turn the system off meanwhile.")].join('\n\n')
+    : _("DietPi's fixes for the version you have are installed. If DietPi is set to install package updates by itself, those are installed too.");
+  const label = dietpi.available ? _('Update DietPi') : _('Install fixes');
+  if (!await confirmDialog({
+    title: dietpi.available ? _('Update DietPi to {version}?', { version: dietpi.available }) : _("Install DietPi's fixes?"),
+    message, confirm: label })) return;
+  const rc = await aptTask('/updates/api/dietpi', undefined, 'dietpi-update', true);
+  if (rc !== null || followLost) await dietpiDone(rc);
+}
+
+async function dietpiDone(rc) {
+  // Its package updates can include ThothNAS, whose restart loses the task
+  // but not the update: the page loaded again goes on following it
+  if (followLost) {
+    appendOutput('\n' + _('ThothNAS is restarting. The page reloads when it is back.'));
+    do await new Promise(r => setTimeout(r, 3000));
+    while (!(await fetch('/updates/api/running', { cache: 'no-store' }).then(r => r.status < 500, () => false)));
+    location.reload();
+    return;
+  }
+  showToast(rc === 0 ? _('DietPi updated') : _('Updating DietPi failed'), rc === 0 ? 'success' : 'error');
+  if (rc === 0) return checkUpdates();
+  try { dietpi = await get('/updates/api/dietpi'); showDietpi(); } catch (e) { /* the card stays as it was */ }
 }
 
 function agoText(secs) {
@@ -628,10 +708,13 @@ async function loadPending() {
   }
 }
 loadPending();
+showDietpi();
 
 // Package changes run as tasks on the server. Leaving the page only stops
 // following one: it carries on, and the page follows it again when reopened.
-async function followApt(taskId, title) {
+let followLost = false;    // the last one followed was lost before it ended
+
+async function followApt(taskId, title, isDietpi = false) {
   setBusy(true);
   switchToOutput(title);
   appendOutput(headerLine(title));
@@ -651,10 +734,11 @@ async function followApt(taskId, title) {
     if (t.done) { rc = t.rc; break; }
     await new Promise(r => setTimeout(r, 1000));
   }
+  followLost = rc === null;
   aptUpdatedSelf = /^Setting up thothnas /m.test(all);
   // The restart that follows can beat the last poll: that's not an error
   if (rc === null && aptUpdatedSelf) rc = 0;
-  if (rc === null) {
+  if (rc === null && !isDietpi) {
     // e.g. ThothNAS restarted during an upgrade, which loses its tasks
     appendOutput('\n' + _('ThothNAS lost track of this command. The History tab shows how it went.'));
     rc = 1;
@@ -679,19 +763,20 @@ async function waitForRestart() {
   location.reload();
 }
 
-async function aptTask(url, body, title) {
+async function aptTask(url, body, title, isDietpi = false) {
   if (busy) return null;
   let r;
   try { r = await post(url, body); }
   catch (e) { showToast(e.message, 'error'); return null; }
-  return followApt(r.task, title);
+  return followApt(r.task, title, isDietpi);
 }
 
 async function resumeApt() {
   let r;
   try { r = await get('/updates/api/running'); } catch (e) { return; }
   if (!r.task || busy) return;
-  const rc = await followApt(r.task, r.title);
+  const rc = await followApt(r.task, r.title, r.dietpi);
+  if (r.dietpi) return dietpiDone(rc);
   if (rc === 0 && aptUpdatedSelf) return waitForRestart();
   showToast(rc === 0 ? _('{title} finished', { title: r.title }) : _('{title} failed (rc {rc})', { title: r.title, rc }), rc === 0 ? 'success' : 'error');
 }

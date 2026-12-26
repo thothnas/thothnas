@@ -478,9 +478,12 @@ def system_power():
     if not shutil.which("systemctl"):
         return jsonify({"error": i18n.gettext("this system can't be restarted from here (no systemd)")}), 400
     if d.get("update"):
+        from modules import dietpi
         from modules.updates import power_update_running, update_then_power
         if power_update_running():
             return jsonify({"error": i18n.gettext("updates are already being installed before a restart or shutdown")}), 409
+        if dietpi.running():
+            return jsonify({"error": i18n.gettext("DietPi is being updated")}), 409
         logger.info("update then %s requested by %s", action, session.get("username"))
         title = "Install updates, then " + ("restart" if action == "reboot" else "shut down")
         return task_response(start_task(title, lambda task: update_then_power(task, action)))

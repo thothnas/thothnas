@@ -96,7 +96,7 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_kernel.py` | GRUB entries and default, a kernel's packages, removal plans, the disks an ISO may be written to |
 | `tests/test_cloudsync.py` | rclone.conf for each kind of remote, job commands and safety checks, the forms |
 | `tests/test_ssh.py` | sshd settings and the Include, putting old files back, public keys, SFTP's configuration (`sshd -t` when sshd is there) and mounts |
-| `tests/test_dietpi.py` | Telling DietPi apart, the write cache and SSH refusing what DietPi already runs (RAMlog, Dropbear), Recommends asked for and kept, chrony turning off DietPi's time sync |
+| `tests/test_dietpi.py` | Telling DietPi apart, the write cache and SSH refusing what DietPi already runs (RAMlog, Dropbear), Recommends asked for and kept, chrony turning off DietPi's time sync, DietPi's own updates (`bin/tn-dietpi-update` against a stand-in) |
 | `tests/test_mdadm.py` | RAID progress, how many disks an array can lose, creating and growing, mdadm.conf's block |
 | `tests/test_lvm.py` | Volume groups, volumes, snapshots, and shrinking only together with ext4 |
 | `tests/test_clamav.py` | clamd.conf and freshclam.conf, the forms, the scan command for each action |

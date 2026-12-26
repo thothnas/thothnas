@@ -1,0 +1,60 @@
+#!/bin/sh
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Runs DietPi's own updater without questions; "Update DietPi" on the Updates
+# page. ThothNAS starts it with systemd-run so it is a unit of its own: the
+# update also upgrades apt's packages, and when ThothNAS is among them its
+# restart would otherwise stop the update partway. The page follows LOG and
+# reads the last line, "TN-RC <exit code>".
+#
+#   tn-dietpi-update LOG
+
+set -u
+log=${1:-}
+[ -n "$log" ] || { echo "usage: $0 LOG" >&2; exit 2; }
+exec >>"$log" 2>&1 </dev/null
+
+dietpi=${TN_DIETPI:-/boot/dietpi}
+flag=${TN_DIETPI_FLAG:-/run/dietpi/.update_available}
+restart_flag=${TN_RESTART_FLAG:-/run/reboot-required}
+modules=${TN_MODULES:-/lib/modules}/$(uname -r)
+
+# DietPi then answers its own questions with No
+export HOME=/root G_INTERACTIVE=0 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+had_modules=0
+[ -d "$modules" ] && had_modules=1
+
+echo '$ dietpi-update 1'
+"$dietpi/dietpi-update" 1
+rc=$?
+
+# It exits 0 also when it couldn't reach its server. What it leaves behind
+# tells: the flag goes once the update is in, and so do fixes not applied.
+if [ "$rc" -eq 0 ] && { [ -e "$flag" ] || grep -q "^G_LIVE_PATCH_STATUS.*='not applied'" "$dietpi/.version"; }; then
+    echo "DietPi's update didn't go through."
+    rc=1
+fi
+
+# It stops file sharing, Docker, cron and more first, and starts them again
+# only when all went well
+if [ "$rc" -ne 0 ]; then
+    echo "The update failed. Starting the services it stopped again..."
+    "$dietpi/dietpi-services" start
+fi
+
+# A new kernel replaced the running one's modules: DietPi only asks about a
+# restart, on a screen nobody sees here. This is what ThothNAS's notice reads.
+if [ "$had_modules" -eq 1 ] && [ ! -d "$modules" ]; then
+    echo "The kernel was updated: restart the system when it suits you."
+    touch "$restart_flag"
+fi
+
+echo "TN-RC $rc"
+exit "$rc"

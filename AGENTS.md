@@ -110,6 +110,9 @@ and licensed GPL-3.0-only, copyright Aaron Murray.
   are on Updates › Held (`modules/updates.py`).
   `modules/aptmirror.py`: Sharing › APT Mirror, debmirror copies served by an nginx
   of its own (`thothnas-aptmirror.service`, never the system's `nginx.service`).
+- `modules/dietpi.py`: DietPi's own updates, a card on the Updates page (routes in
+  `modules/updates.py`). `bin/tn-dietpi-update` runs `dietpi-update 1` as a unit of its own,
+  since its package updates can restart ThothNAS, and starts DietPi's services again if it fails.
 - `modules/nvidia.py`: System › NVIDIA, two features. `nvidia` is the headless
   driver from NVIDIA's Debian repository (open modules built by DKMS, headers that
   follow the kernel metapackage, an optional series pin). `nvidia-container` is the
@@ -380,7 +383,7 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   one file each for MicroVMs, bcachefs, APT repositories (`test_aptrepos.py`), the APT
   mirror, the write cache's settings (`test_writecache.py`), Updates, automatic
   updates (`test_autoupdate.py`), Kernel, Cloud sync, SSH and SFTP (`test_ssh.py`),
-  DietPi's settings (`test_dietpi.py`),
+  DietPi's settings and its own updates (`test_dietpi.py`),
   RAID (`test_mdadm.py`), LVM, ClamAV, USB backup, iSCSI targets and NVMe over TCP
   (`test_blockshares.py`), rsnapshot, System backup and Timeshift
   (`test_systembackups.py`), Services & Logs and Processes (`test_services.py`), the

@@ -86,7 +86,9 @@ A few of DietPi's settings meet ThothNAS's:
   `dietpi-config`.
 - **Updates:** DietPi turns off apt's daily update timers and checks for
   updates its own way. Turning on **Automatic** updates in ThothNAS turns
-  those timers back on.
+  those timers back on. New versions of DietPi itself show on ThothNAS's
+  *Updates* page, where **Update DietPi** installs them; there's no need to run
+  `dietpi-update`.
 - **Time:** installing ThothNAS's time sync (chrony) sets DietPi's own time sync
   mode to *Custom*, so the two don't both set the clock.
 

@@ -544,10 +544,18 @@ def check_errors():
 def check_updates():
     if not shutil.which("apt"):
         return
+    from modules import dietpi
     from modules.updates import APT_ENV, _parse_upgradable
     r = subprocess.run(["apt", "list", "--upgradable"], capture_output=True, text=True, timeout=120, env=APT_ENV)
     pkgs = _parse_upgradable(r.stdout)
     names = {p["name"] for p in pkgs}
+    # DietPi's own updates aren't packages. A version counts once, so the next one is told too
+    own = dietpi.state()
+    version = own.get("available")
+    if version:
+        names.add(f"DietPi {version}")
+    elif own.get("fixes"):
+        names.add(f"DietPi {own['version']} fixes")
     try:
         seen = set(json.loads(get_setting(PREFIX + "updates_seen") or "[]"))
     except ValueError:
@@ -560,7 +568,11 @@ def check_updates():
     security = [p for p in pkgs if "security" in p["repo"]]
     lines = [f"{p['name']}  {p['old_version']} → {p['new_version']}" + ("  (security)" if p in security else "")
              for p in pkgs]
-    subject = f"{len(pkgs)} update{'s' if len(pkgs) != 1 else ''} available" + \
+    if version:
+        lines.insert(0, f"DietPi  {own['version']} → {version}")
+    elif own.get("fixes"):
+        lines.insert(0, f"DietPi  {own['version']}: small fixes")
+    subject = f"{len(lines)} update{'s' if len(lines) != 1 else ''} available" + \
         (f", {len(security)} for security" if security else "")
     notify.send("updates", subject, "Install them on the Updates page.\n\n" + "\n".join(lines),
                 level="warning" if security else "info")

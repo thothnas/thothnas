@@ -44,6 +44,7 @@ LOCK_DIRS = ("/run/lock", "/run")
 BUSY_PROGRAMS = {"borg": "a Borg backup", "restic": "a restic backup", "rsync": "rsync", "rclone": "rclone",
                  "snapraid": "SnapRAID", "rsnapshot": "rsnapshot", "apt": "a package install",
                  "apt-get": "a package install", "dpkg": "a package install", "unattended-upgr": "an automatic update",
+                 "dietpi-update": "a DietPi update",
                  "timeshift": "Timeshift", "zfs": "a ZFS send", "btrfs": "a btrfs send or scrub"}
 BUSY_CHECK = 60          # seconds between checks while waiting
 

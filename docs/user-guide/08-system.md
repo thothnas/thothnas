@@ -513,6 +513,13 @@ with security fixes.
 - **What's new** next to an update shows its release notes: what changed
   since the version you have. When ThothNAS itself has an update, its notes
   show above the list. Fetching them needs the internet.
+- On **DietPi**, a card shows which version of DietPi you have. DietPi's own
+  scripts and system files aren't packages, so **Upgrade All** doesn't update
+  them. **Check for Updates** also looks for a new DietPi version, and **Update
+  DietPi** installs it, the same as running `dietpi-update`. File sharing,
+  Docker, scheduled jobs and some other services stop while it runs, and all
+  package updates are installed with it. If it fails, ThothNAS starts the
+  services again. Automatic updates leave DietPi's own update to you.
 - **Install** and **Remove** find and install or remove other software packages.
 - **Clean up** frees space: the cache of downloaded packages, packages nothing
   needs any more, leftover settings, and old system logs.

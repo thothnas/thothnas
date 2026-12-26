@@ -2733,6 +2733,42 @@ def t_updates_power_read(ctx):
     c.post("/api/system/power", {"action": "hibernate", "update": True}, expect=400)
 
 
+@test("updates", "read")
+def t_updates_dietpi_read(ctx):
+    """DietPi's own version is told on DietPi; elsewhere its update is refused"""
+    c = ctx.c
+    st = c.get("/updates/api/dietpi")
+    if c.get("/api/about")["os"].startswith("DietPi"):
+        assert re.fullmatch(r"\d+\.\d+\.\d+", st["version"]) and st["running"] is False, st
+    else:
+        assert st == {}, st
+        c.post("/updates/api/dietpi", {}, expect=400)
+
+
+@test("updates", "disposable")
+def t_updates_dietpi_update(ctx):
+    """DietPi's update: found by Check for Updates, installed, services running again"""
+    c = ctx.c
+    if not c.get("/api/about")["os"].startswith("DietPi"):
+        raise Skip("only on DietPi")
+    now = c.get("/updates/api/dietpi")["version"]
+    sub = int(now.split(".")[1])
+    if not sub:
+        raise Skip(f"DietPi {now} has no version before it with the same first number")
+    ctx.step("pretend the version before is installed, and look for a new one")
+    ctx.sh(f"sed -i 's/^G_DIETPI_VERSION_SUB=.*/G_DIETPI_VERSION_SUB={sub - 1}/' /boot/dietpi/.version")
+    rc, _lines, _events = c.sse("POST", "/updates/api/check")
+    st = c.get("/updates/api/dietpi")
+    assert rc == 0 and st["available"], (rc, st)
+    ctx.step(f"update to {st['available']}")
+    rc, out = c.task(c.post("/updates/api/dietpi", {}), timeout=3600)
+    assert rc == 0, out[-3000:]
+    after = c.get("/updates/api/dietpi")
+    assert after["version"] == st["available"] and not after["available"] and not after["failed"], after
+    assert ctx.sh("systemctl is-active cron").strip() == "active", "DietPi stops cron and must start it again"
+    assert "\x1b" not in out, "colour codes in the output"
+
+
 @test("autoupdate", "read")
 def t_autoupdate_read(ctx):
     """automatic updates: status, sources and history; bad settings are refused"""

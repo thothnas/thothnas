@@ -17,6 +17,7 @@ from auth import login_required
 from db import get_setting, set_setting
 from features import BIN_DIR
 from i18n import gettext as _
+from modules import dietpi
 from modules.aptrepos import repair_own_key
 from restore import register_apply
 from tasks import find_task, run_command, start_task, task_response
@@ -57,6 +58,8 @@ def _start_apt(cmd):
             return jsonify({"error": _("Another package change is still running")}), 409
         if power_update_running():
             return jsonify({"error": _("Updates are being installed before a restart or shutdown")}), 409
+        if dietpi.running():
+            return jsonify({"error": _("DietPi is being updated")}), 409
         title = " ".join(a for a in cmd if not a.startswith("-") and "::" not in a)
         _apt_task = start_task(title, lambda t: run_command(t, cmd, env=APT_ENV))
     return task_response(_apt_task)
@@ -214,27 +217,84 @@ def update_then_power(task, action) -> int:
     if r.returncode:
         task.write(r.stderr or r.stdout)
         return r.returncode
-    pos, told, rc = 0, False, None
-    while rc is None:
+
+    def cancel():
+        open(POWER_LOG + ".cancel", "w").close()
+        task.write("\nThe updates still finish installing, but the system will stay on.\n")
+    return _follow_unit(task, POWER_LOG, power_update_running, cancel)
+
+
+def _follow_unit(task, log, running, cancel, clean=None) -> int:
+    """Show a unit's log in a task until its last line, "TN-RC <exit code>".
+    cancel is called once when the task is stopped, which the unit survives."""
+    pos, told, rest = 0, False, ""
+    while True:
+        alive = running()    # before reading: what it wrote last is then read too
         if task.cancelled and not told:
-            open(POWER_LOG + ".cancel", "w").close()
-            task.write("\nThe updates still finish installing, but the system will stay on.\n")
+            cancel()
             told = True
-        with open(POWER_LOG, errors="replace") as f:
+        with open(log, errors="replace") as f:
             f.seek(pos)
             new = f.read()
             pos = f.tell()
-        if new:
-            task.write(new)
-            m = re.search(r"^TN-RC (\d+)$", new, re.M)
+        # Whole lines only, so neither the last line nor a colour code is cut in two
+        lines, nl, rest = (rest + new).rpartition("\n")
+        if nl:
+            task.write(clean(lines + nl) if clean else lines + nl)
+            m = re.search(r"^TN-RC (\d+)$", lines, re.M)
             if m:
-                rc = int(m.group(1))
-                break
-        if not new and not power_update_running():
-            task.write("\nThe update stopped without saying how it went.\n")
+                return int(m.group(1))
+        if not new and not alive:
+            task.write(f"{rest}\nThe update stopped without saying how it went.\n")
             return 1
         time.sleep(1)
-    return rc
+
+
+# --- DietPi's own update ---
+
+DIETPI_TITLE = "DietPi update"
+
+
+def _follow_dietpi(task) -> int:
+    def cancel():
+        task.write("\nDietPi's update can't be stopped partway: it goes on.\n")
+    return _follow_unit(task, dietpi.LOG, dietpi.running, cancel, dietpi.clean)
+
+
+def _update_dietpi(task) -> int:
+    """Start bin/tn-dietpi-update as a unit of its own and follow its log."""
+    open(dietpi.LOG, "w").close()
+    r = subprocess.run(["systemd-run", f"--unit={dietpi.UNIT}", "--collect", "-p", "Type=exec",
+                        "--description=Update DietPi",
+                        os.path.join(BIN_DIR, "tn-dietpi-update"), dietpi.LOG],
+                       capture_output=True, text=True)
+    if r.returncode:
+        task.write(r.stderr or r.stdout)
+        return r.returncode
+    return _follow_dietpi(task)
+
+
+@updates_bp.route("/api/dietpi")
+@login_required
+def api_dietpi():
+    return jsonify(dietpi.state())
+
+
+@updates_bp.route("/api/dietpi", methods=["POST"])
+@login_required
+def api_dietpi_update():
+    global _apt_task
+    error = dietpi.refused()
+    if error:
+        return jsonify({"error": error}), 400
+    with _apt_lock:
+        if dietpi.running():
+            return jsonify({"error": _("DietPi is being updated")}), 409
+        # It upgrades packages too, and would fail on apt's lock partway
+        if running_task() or power_update_running() or apt_busy():
+            return jsonify({"error": _("Another package change is still running")}), 409
+        _apt_task = start_task(DIETPI_TITLE, _update_dietpi)
+    return task_response(_apt_task)
 
 
 @updates_bp.route("/api/pending")
@@ -260,7 +320,7 @@ def api_list():
 @updates_bp.route("/")
 @login_required
 def index():
-    return render_template("updates/index.html")
+    return render_template("updates/index.html", dietpi=dietpi.state())
 
 
 @updates_bp.route("/api/check", methods=["POST"])
@@ -301,6 +361,16 @@ def api_check():
         # Emit structured data as a named event
         yield f"event: packages\ndata: {json.dumps(packages)}\n\n"
         yield f"event: updated\ndata: {lists_updated() or 0}\n\n"
+
+        if dietpi.state():
+            yield "data: \ndata: Looking for a new DietPi version…\n\n"
+            checked = False
+            for line in dietpi.check():
+                if isinstance(line, bool):
+                    checked = line
+                else:
+                    yield f"data: {line}\n\n"
+            yield f"event: dietpi\ndata: {json.dumps({**dietpi.state(), 'checked': checked})}\n\n"
         yield "event: done\ndata: 0\n\n"
 
     return _sse_response(generate())
@@ -331,8 +401,13 @@ def api_autoremove():
 @login_required
 def api_running():
     """The package change still running, so a reopened page can follow it again."""
-    t = running_task()
-    return jsonify({"task": t.id, "title": t.title} if t else {})
+    global _apt_task
+    with _apt_lock:
+        # DietPi's update goes on when it restarts ThothNAS, which loses the task
+        if not running_task() and dietpi.running():
+            _apt_task = start_task(DIETPI_TITLE, _follow_dietpi)
+        t = running_task()
+    return jsonify({"task": t.id, "title": t.title, "dietpi": t.title == DIETPI_TITLE} if t else {})
 
 
 # --- Package search / install / remove ---
