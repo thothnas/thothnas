@@ -147,7 +147,7 @@
    "note": "configured listen address or a comparison, not a hidden bind"
   },
   "bandit|B104 hardcoded_bind_all_interfaces|modules/network.py|8a4045865e9a|1": {
-   "where": "modules/network.py:471",
+   "where": "modules/network.py:490",
    "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
    "note": "configured listen address or a comparison, not a hidden bind"
   },
@@ -170,6 +170,11 @@
    "where": "modules/proxy.py:1021",
    "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
    "note": "configured listen address or a comparison, not a hidden bind"
+  },
+  "bandit|B104 hardcoded_bind_all_interfaces|modules/vmmigrate.py|2891e050985f|1": {
+   "where": "modules/vmmigrate.py:62",
+   "what": "B104 hardcoded_bind_all_interfaces: Possible binding to all interfaces.",
+   "note": "addresses compared with, not a bind"
   },
   "bandit|B105 hardcoded_password_string|auth.py|0f4c874d4cf7|1": {
    "where": "auth.py:426",
@@ -212,19 +217,29 @@
    "note": "setting names, empty defaults or form labels; demo-data values are fake"
   },
   "bandit|B105 hardcoded_password_string|modules/confighistory.py|b695f80aa2fa|1": {
-   "where": "modules/confighistory.py:91",
+   "where": "modules/confighistory.py:94",
    "what": "B105 hardcoded_password_string: Possible hardcoded password: 'password|passwd|pass|passphrase|secret|token|key|privatekey|private_key|private-key|presharedkey|preshared_key|preshared-key|psk|w",
    "note": "setting names, empty defaults or form labels; demo-data values are fake"
   },
   "bandit|B105 hardcoded_password_string|modules/network.py|08a0ec366479|1": {
-   "where": "modules/network.py:679",
+   "where": "modules/network.py:710",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "an open Wi-Fi network has no password; nothing is hardcoded"
+  },
+  "bandit|B105 hardcoded_password_string|modules/network.py|24ebd5c04af0|1": {
+   "where": "modules/network.py:716",
    "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
    "note": "an open Wi-Fi network has no password; nothing is hardcoded"
   },
   "bandit|B105 hardcoded_password_string|modules/network.py|d896a38fd294|1": {
-   "where": "modules/network.py:93",
+   "where": "modules/network.py:105",
    "what": "B105 hardcoded_password_string: Possible hardcoded password: '********'",
    "note": "the mask shown in place of a Wi-Fi password in the netplan preview"
+  },
+  "bandit|B105 hardcoded_password_string|modules/networkmanager.py|1de95330dda2|1": {
+   "where": "modules/networkmanager.py:184",
+   "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
+   "note": "left empty on purpose: the Wi-Fi password stays with NetworkManager"
   },
   "bandit|B105 hardcoded_password_string|modules/nut.py|113a35488c85|1": {
    "where": "modules/nut.py:39",
@@ -247,7 +262,7 @@
    "note": "setting names, empty defaults or form labels; demo-data values are fake"
   },
   "bandit|B105 hardcoded_password_string|modules/rsync.py|577e3464d375|1": {
-   "where": "modules/rsync.py:250",
+   "where": "modules/rsync.py:251",
    "what": "B105 hardcoded_password_string: Possible hardcoded password: ''",
    "note": "setting names, empty defaults or form labels; demo-data values are fake"
   },
@@ -582,7 +597,7 @@
    "note": "root-written VM/config XML; ElementTree resolves no external entities, expat limits expansion"
   },
   "bandit|B324 hashlib|app.py|daff138184cc|1": {
-   "where": "app.py:354",
+   "where": "app.py:360",
    "what": "B324 hashlib: Use of weak SHA1 hash for security. Consider usedforsecurity=False",
    "note": "cache keys, names and git object hashes, not security"
   },
@@ -597,7 +612,7 @@
    "note": "SHA1 only fingerprints the translation catalog's URL for caching, not security"
   },
   "bandit|B324 hashlib|modules/confighistory.py|c961251c2487|1": {
-   "where": "modules/confighistory.py:229",
+   "where": "modules/confighistory.py:330",
    "what": "B324 hashlib: Use of weak SHA1 hash for security. Consider usedforsecurity=False",
    "note": "cache keys, names and git object hashes, not security"
   },
@@ -652,12 +667,12 @@
    "note": "screenshot tool run by hand, fixed commands"
   },
   "bandit|B606 start_process_with_no_shell|modules/terminal.py|cbec3a4655fb|1": {
-   "where": "modules/terminal.py:626",
+   "where": "modules/terminal.py:632",
    "what": "B606 start_process_with_no_shell: Starting a process without a shell.",
    "note": "exec of the login shell, by design"
   },
   "bandit|B606 start_process_with_no_shell|modules/terminal.py|d1a73bbed784|1": {
-   "where": "modules/terminal.py:624",
+   "where": "modules/terminal.py:630",
    "what": "B606 start_process_with_no_shell: Starting a process without a shell.",
    "note": "exec of the login shell, by design"
   },
@@ -667,12 +682,12 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|db.py|00546131a65a|1": {
-   "where": "db.py:1472",
+   "where": "db.py:1488",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
   "bandit|B608 hardcoded_sql_expressions|db.py|107b4fcc42ec|1": {
-   "where": "db.py:1507",
+   "where": "db.py:1523",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
@@ -687,7 +702,7 @@
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
   "bandit|B608 hardcoded_sql_expressions|db.py|897a00d90cfc|1": {
-   "where": "db.py:1473",
+   "where": "db.py:1489",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
@@ -697,12 +712,12 @@
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
   "bandit|B608 hardcoded_sql_expressions|db.py|b0cd07ced4c6|1": {
-   "where": "db.py:1539",
+   "where": "db.py:1555",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
   "bandit|B608 hardcoded_sql_expressions|db.py|f62089bb5945|1": {
-   "where": "db.py:1527",
+   "where": "db.py:1543",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "DB editor: admin-only (roles grantable None); names checked against PRAGMA table_info"
   },
@@ -767,7 +782,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|4540c182915a|1": {
-   "where": "modules/borgbackup.py:1392",
+   "where": "modules/borgbackup.py:1393",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -777,7 +792,7 @@
    "note": "column names from the code's own dicts or placeholders only; values are bound with ?"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|668b2b3636a2|1": {
-   "where": "modules/borgbackup.py:1112",
+   "where": "modules/borgbackup.py:1113",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -787,7 +802,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/borgbackup.py|9e1d5538fcf4|1": {
-   "where": "modules/borgbackup.py:1389",
+   "where": "modules/borgbackup.py:1390",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -877,22 +892,17 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/network.py|944096b2b77a|1": {
-   "where": "modules/network.py:1649",
+   "where": "modules/network.py:1883",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/network.py|9699d9af76cc|1": {
-   "where": "modules/network.py:1639",
+   "where": "modules/network.py:1873",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/network.py|e1e93e7f7777|1": {
-   "where": "modules/network.py:1612",
-   "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
-   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
-  },
-  "bandit|B608 hardcoded_sql_expressions|modules/network.py|e1e93e7f7777|2": {
-   "where": "modules/network.py:1738",
+   "where": "modules/network.py:1067",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -957,7 +967,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/restic.py|3ec46870ae88|1": {
-   "where": "modules/restic.py:780",
+   "where": "modules/restic.py:781",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -967,7 +977,7 @@
    "note": "column names from the code's own dicts or placeholders only; values are bound with ?"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/roles.py|27b2aca58809|1": {
-   "where": "modules/roles.py:207",
+   "where": "modules/roles.py:208",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1032,7 +1042,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "bandit|B608 hardcoded_sql_expressions|modules/terminal.py|5271044603a4|1": {
-   "where": "modules/terminal.py:342",
+   "where": "modules/terminal.py:348",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1051,20 +1061,25 @@
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
-  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|2d444471bcbc|1": {
-   "where": "modules/zfs.py:1738",
+  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|bde41ad4f7d6|1": {
+   "where": "modules/zfs.py:1742",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
-   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+   "note": "table names and the extra condition come from the JOB_TABLES constant; values use ? placeholders"
   },
-  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|9cb45f1fb811|1": {
-   "where": "modules/zfs.py:1728",
+  "bandit|B608 hardcoded_sql_expressions|modules/zfs.py|d7735a588825|1": {
+   "where": "modules/zfs.py:1732",
    "what": "B608 hardcoded_sql_expressions: Possible SQL injection vector through string-based query construction.",
-   "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
+   "note": "table names and the extra condition come from the JOB_TABLES constant; values use ? placeholders"
   },
   "bandit|B704 markupsafe_markup_xss|features.py|6f064a64067c|1": {
    "where": "features.py:651",
    "what": "B704 markupsafe_markup_xss: Potential XSS with ``markupsafe.Markup`` detected. Do not use ``Markup`` on untrusted data.",
    "note": "attribute values escaped with escape() first"
+  },
+  "gitleaks|f0d98d1f6f65d42421c15f0d797e39750ac1be2a894dda758cf7d4994197fa62:tests/test_netlosses.py:curl-auth-user:66": {
+   "where": "tests/test_netlosses.py:66",
+   "what": "curl-auth-user: Discovered a potential basic authorization token provided in a curl command, which could compromise the curl accessed resource. (commit f0d98d1f6f)",
+   "note": "made-up login in a test's sample ifupdown file, used nowhere"
   },
   "gitleaks|f65f405dcf1daab03414566736db3ecca71232b9d42c7d2b97130ffb21bd1874:docs/user-guide/tools/demo-data.py:generic-api-key:599": {
    "where": "docs/user-guide/tools/demo-data.py:599",
@@ -1372,27 +1387,27 @@
    "note": "argument list, no shell; names validated or from the database"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|00546131a65a|1": {
-   "where": "db.py:1472",
+   "where": "db.py:1488",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|107b4fcc42ec|1": {
-   "where": "db.py:1507",
+   "where": "db.py:1523",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|897a00d90cfc|1": {
-   "where": "db.py:1473",
+   "where": "db.py:1489",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|b0cd07ced4c6|1": {
-   "where": "db.py:1539",
+   "where": "db.py:1555",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|db.py|f62089bb5945|1": {
-   "where": "db.py:1527",
+   "where": "db.py:1543",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1427,7 +1442,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|4540c182915a|1": {
-   "where": "modules/borgbackup.py:1392",
+   "where": "modules/borgbackup.py:1393",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1437,7 +1452,7 @@
    "note": "column names from the code's own dicts (_repo_values); values are bound with ?"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|668b2b3636a2|1": {
-   "where": "modules/borgbackup.py:1112",
+   "where": "modules/borgbackup.py:1113",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1452,7 +1467,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/borgbackup.py|fa1d0adf4578|1": {
-   "where": "modules/borgbackup.py:1157",
+   "where": "modules/borgbackup.py:1158",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1512,7 +1527,7 @@
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
   "semgrep|python.flask.security.injection.tainted-sql-string.tainted-sql-string|modules/restic.py|3ec46870ae88|1": {
-   "where": "modules/restic.py:780",
+   "where": "modules/restic.py:781",
    "what": "python.flask.security.injection.tainted-sql-string.tainted-sql-string: Detected user input used to manually construct a SQL string. This is usually bad practice because manual construction could accidentally result in a SQL injecti",
    "note": "table/column names come from code or fixed-key validators; values use ? placeholders"
   },
@@ -1597,7 +1612,7 @@
    "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
   },
   "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/confighistory.py|2cf67c7e9d7d|1": {
-   "where": "modules/confighistory.py:176",
+   "where": "modules/confighistory.py:186",
    "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
    "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
   },
@@ -1627,7 +1642,7 @@
    "note": "deliberate mode: sftp chroot dirs must be root 0755, libvirt disk 0660, mail spool 1730, others 0700"
   },
   "semgrep|python.lang.security.audit.insecure-file-permissions.insecure-file-permissions|modules/scripts.py|77a998d9226a|1": {
-   "where": "modules/scripts.py:552",
+   "where": "modules/scripts.py:553",
    "what": "python.lang.security.audit.insecure-file-permissions.insecure-file-permissions: These permissions `0o700` are widely permissive and grant access to more people than may be necessary. A good default is `0o644` which gives read and write acce",
    "note": "0o700 is the fix (scripts are root's alone); the rule misfires"
   },
@@ -1692,7 +1707,7 @@
    "note": "cache keys, names and git object hashes, not security"
   },
   "semgrep|python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1|app.py|daff138184cc|1": {
-   "where": "app.py:354",
+   "where": "app.py:360",
    "what": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1: Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA25",
    "note": "cache keys, names and git object hashes, not security"
   },
@@ -1707,7 +1722,7 @@
    "note": "SHA1 only fingerprints the translation catalog's URL for caching, not security"
   },
   "semgrep|python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1|modules/confighistory.py|c961251c2487|1": {
-   "where": "modules/confighistory.py:229",
+   "where": "modules/confighistory.py:330",
    "what": "python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1: Detected SHA1 hash algorithm which is considered insecure. SHA1 is not collision resistant and is therefore not suitable as a cryptographic signature. Use SHA25",
    "note": "cache keys, names and git object hashes, not security"
   },
