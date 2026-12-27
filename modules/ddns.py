@@ -29,7 +29,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from auth import is_admin, login_required, operate
 from db import get_db, get_row, save_row
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from modules import notify
 
 logger = logging.getLogger(__name__)

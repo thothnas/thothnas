@@ -20,7 +20,7 @@ from db import get_db, get_settings, set_setting, insert_row
 from features import Feature, guard_blueprint, register
 from i18n import N_, gettext as _
 from restore import register_apply
-from tasks import run_command, start_task, task_response
+from tasks import start_task, task_response
 from modules import roles, svc
 
 rsnapshot_bp = Blueprint("rsnapshot", __name__)

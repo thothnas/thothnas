@@ -23,7 +23,6 @@ from flask import Blueprint, jsonify, render_template
 
 from auth import login_required
 from modules import disktemp
-from i18n import N_, gettext as _, ngettext
 
 hardware_bp = Blueprint("hardware", __name__)
 

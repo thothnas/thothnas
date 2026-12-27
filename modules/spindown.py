@@ -16,7 +16,7 @@ import sys
 from flask import Blueprint, jsonify, redirect, request, url_for
 
 from auth import login_required
-from db import get_db, get_row
+from db import get_db
 from features import BIN_DIR, Feature, guard_blueprint, is_installed, register
 from i18n import N_, gettext as _
 from restore import register_apply

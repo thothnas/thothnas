@@ -5,9 +5,8 @@ import os
 import configparser
 import secrets
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
-from pathlib import Path
 
 CONFIG_FILE = "/etc/thothnas.conf"
 SECRET_FILE = "/etc/thothnas.secret"
@@ -105,23 +104,3 @@ def _load_or_create_secret() -> str:
     except Exception as e:
         logger.error(f"Failed to load/create secret: {e}")
         return secrets.token_urlsafe(64)
-
-
-def save_config(updates: dict) -> bool:
-    cfg = configparser.ConfigParser()
-    try:
-        cfg.read(CONFIG_FILE)
-    except Exception:
-        pass
-    if "server" not in cfg:
-        cfg["server"] = {}
-    for k, v in updates.items():
-        cfg["server"][k] = str(v)
-    try:
-        os.makedirs(os.path.dirname(CONFIG_FILE), exist_ok=True)
-        with open(CONFIG_FILE, "w") as f:
-            cfg.write(f)
-        return True
-    except Exception as e:
-        logger.error(f"Failed to save config: {e}")
-        return False

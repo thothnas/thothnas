@@ -19,7 +19,7 @@ from flask import Blueprint, jsonify, render_template, request
 from auth import login_required
 from db import get_db, insert_row, update_row
 from modules import disktemp, roles
-from i18n import N_, gettext as _, ngettext
+from i18n import gettext as _
 
 logger = logging.getLogger(__name__)
 tempmon_bp = Blueprint("tempmon", __name__)

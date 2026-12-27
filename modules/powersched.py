@@ -18,7 +18,6 @@ import fcntl
 import glob
 import os
 import re
-import subprocess
 import time
 from datetime import datetime, timedelta
 
@@ -28,7 +27,7 @@ from flask import Blueprint, jsonify, render_template, request
 from auth import login_required
 from db import get_db, get_row, save_row
 from modules import notify, svc
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from scheduler import sync_cron
 from tasks import start_task, task_response
 

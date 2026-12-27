@@ -37,7 +37,7 @@ from auth import login_required
 from config import load_config
 from db import get_db, insert_row, update_row
 from features import BIN_DIR, Feature, guard_blueprint, is_installed, register
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from restore import register_apply
 from modules import notify, ssh, svc
 from modules.listen import NOT_REACHABLE

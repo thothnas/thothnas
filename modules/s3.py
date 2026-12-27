@@ -22,7 +22,6 @@ import pwd
 import re
 import secrets
 import shutil
-import sys
 import tempfile
 import threading
 import time

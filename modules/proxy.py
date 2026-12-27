@@ -47,7 +47,7 @@ from auth import LOGIN_THROTTLED, PROXIED_KEY, USERNAME_PATTERN, account_locked,
 from config import load_config
 from db import get_db, save_row
 from features import Feature, guard_blueprint, is_installed, register
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from restore import WriteTask, register_apply
 from modules import svc
 from tasks import start_task, task_response

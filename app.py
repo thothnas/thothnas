@@ -16,9 +16,8 @@ import subprocess
 import threading
 import time
 import psutil
-from pathlib import Path
 
-from flask import Flask, render_template, redirect, request, url_for, session, jsonify, got_request_exception
+from flask import Flask, render_template, request, session, jsonify, got_request_exception
 from flask.sessions import SecureCookieSessionInterface
 from flask_socketio import SocketIO
 

@@ -24,7 +24,6 @@ import json
 import os
 import re
 import shutil
-import time
 
 from flask import Blueprint, jsonify, render_template, request
 

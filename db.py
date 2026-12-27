@@ -5,9 +5,8 @@ import os
 import re
 import sqlite3
 import logging
-import json
 from contextlib import contextmanager
-from flask import Blueprint, render_template, request, jsonify, session
+from flask import Blueprint, render_template, request, jsonify
 
 from auth import login_required
 from config import load_config

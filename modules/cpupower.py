@@ -19,7 +19,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from auth import login_required
 from features import Feature, guard_blueprint, register
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from restore import register_apply
 from modules import svc
 from tasks import start_task, task_response

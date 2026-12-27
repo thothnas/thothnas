@@ -24,7 +24,7 @@ import tempfile
 from flask import Blueprint, jsonify, render_template, request, send_file
 
 from auth import login_required
-from features import FEATURES, Feature, guard_blueprint, is_installed, register, update_in_task
+from features import Feature, guard_blueprint, is_installed, register, update_in_task
 from i18n import N_, gettext as _
 from tasks import run_command, start_task, task_response
 

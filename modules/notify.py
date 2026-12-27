@@ -565,12 +565,6 @@ def alert(key, event, problem=None, ok_subject="", ok_body=""):
                      "last_sent = excluded.last_sent", (key, level, subject, now, sent))
 
 
-def forget_alerts(prefix):
-    """Drop the remembered problems under a key prefix (say, after a check is turned off)."""
-    with get_db() as conn:
-        conn.execute("DELETE FROM notify_state WHERE key LIKE ?", (prefix + "%",))
-
-
 # --- Summaries ---
 
 def _digest(how, label):

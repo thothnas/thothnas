@@ -22,7 +22,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from auth import login_required
 from features import BIN_DIR, Feature, guard_blueprint, register
-from i18n import N_, gettext as _, ngettext
+from i18n import N_, gettext as _
 from restore import WriteTask, register_apply
 from modules import notify, svc
 from tasks import start_task, task_response

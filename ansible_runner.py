@@ -9,7 +9,6 @@ import logging
 import json
 import threading
 from typing import Callable, Optional
-from pathlib import Path
 
 from config import load_config
 
@@ -136,39 +135,4 @@ def run_playbook(
         return {"rc": 1, "stdout": "", "stderr": msg, "success": False}
     except Exception as e:
         logger.error(f"Playbook error: {e}")
-        return {"rc": 1, "stdout": "", "stderr": str(e), "success": False}
-
-
-def run_adhoc(
-    module: str,
-    args: str = "",
-    hosts: str = "localhost",
-    inventory: Optional[str] = None,
-) -> dict:
-    """Run an ad-hoc ansible command."""
-    if inventory is None:
-        inventory = os.path.join(get_ansible_dir(), "inventory", "hosts.yml")
-
-    cmd = [
-        "ansible",
-        hosts,
-        "-i", inventory,
-        "-m", module,
-    ]
-    if args:
-        cmd += ["-a", args]
-
-    env = os.environ.copy()
-    env["ANSIBLE_HOST_KEY_CHECKING"] = "False"
-
-    try:
-        result = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                                timeout=60, env=env)
-        return {
-            "rc": result.returncode,
-            "stdout": result.stdout,
-            "stderr": result.stderr,
-            "success": result.returncode == 0,
-        }
-    except Exception as e:
         return {"rc": 1, "stdout": "", "stderr": str(e), "success": False}
