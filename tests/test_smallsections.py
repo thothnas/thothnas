@@ -60,6 +60,16 @@ class Nut(Base):
         self.assertIn("MONITOR ups@nas1 1 u p secondary", client["upsmon.conf"])
         self.assertEqual(client["ups.conf"], nut.HEADER, "no UPS of its own")
 
+    def test_battery_date(self):
+        for date, made, want in (("2001/09/25", "2024/12/26", "2024/12/26"), ("2001/09/25", None, None),
+                                 ("2020/01/01", "2024/12/26", "2024/12/26"), ("2025/03/01", "2020/12/26", "2025/03/01"),
+                                 (None, "2024/12/26", "2024/12/26"), ("09/25/19", "2024/12/26", "09/25/19"),
+                                 ("2001/09/25", "2001/09/25", None), (None, None, None)):
+            status = {k: v for k, v in (("battery.date", date), ("battery.mfr.date", made)) if v}
+            before = dict(status)
+            self.assertEqual(dict(nut._summary(status)).get("battery.date"), want, (date, made))
+            self.assertEqual(status, before, "All values shows what the UPS said")
+
     def test_refused(self):
         base = {"mode": "standalone", "upsname": "ups", "driver": "driver = usbhid-ups", "shutdown_mode": "onbatt",
                 "shutdown_timer": 60, "powervalue": 1}
