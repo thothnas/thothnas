@@ -66,7 +66,12 @@ option is for amd64 only.
 
 32-bit ARM (armhf) boards, such as the Helios4, ODROID-HC1/XU4 and Raspberry Pi 2,
 are for file sharing and backups: virtual machines, ZFS, bcachefs and Docker aren't
-offered on them. They aren't tested on real boards yet.
+offered on them. Changes are lightly tested on a Raspberry Pi 2.
+
+64-bit RISC-V (riscv64) boards work too2. Docker comes from the distribution there
+and many app images aren't built for RISC-V yet. Virtual machines need a processor
+with the H (hypervisor) extension, which most current boards lack.  Changes are
+lightly tested on a VisionFive 2.
 
 ## Installing
 
@@ -204,6 +209,10 @@ AI is a tool here, like a linter, and the code is judged by whether it works:
   responsible for it.
 - **Automated tests:** these are written by AI. They are there to catch
   regressions, not to replace testing by hand.
+- **Security:** AI is also used to look for vulnerabilities in the code, alongside
+  ordinary scanners such as Semgrep, Bandit and Trivy
+  ([tests/security](tests/security/README.md)). A person decides what to do about
+  each finding.
 - **Testing by hand:** changes are tried on several systems, real and virtual, and
   the latest code runs on the developer's own machines.
 - **Translations:** these are written by AI too, so corrections from native speakers

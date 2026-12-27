@@ -7,7 +7,9 @@
   sharing and backups, 4 GB if you want ZFS, antivirus or apps, 8 GB or more
   for virtual machines). Older 32-bit ARM boards (Helios4, ODROID-HC1,
   Raspberry Pi 2...) work for sharing files and backups, but not for virtual
-  machines, ZFS, bcachefs or Docker.
+  machines, ZFS, bcachefs or Docker. 64-bit RISC-V boards (such as the
+  VisionFive 2) work too, but many Docker apps aren't made for them yet, and
+  most can't run virtual machines.
 - **A system disk** of 8 GB or more, ideally a small SSD. This holds Linux and
   ThothNAS.
 - **Data disks** for your files. Keep them separate from the system disk: then
