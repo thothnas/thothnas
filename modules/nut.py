@@ -47,6 +47,9 @@ UNITS = ("nut-monitor", "nut-server", "nut-driver-enumerator")
 # What the status card shows, in this order
 KEYS = ("ups.status", "battery.charge", "battery.runtime", "ups.load", "input.voltage", "output.voltage",
         "battery.voltage", "ups.realpower.nominal", "ups.model", "ups.mfr", "ups.serial", "battery.date")
+YMD_RE = re.compile(r"^(\d{4})[/-](\d{2})[/-](\d{2})$")
+# What many APC units report as the replacement date when nobody ever set one
+UNSET_DATE = ("2001", "09", "25")
 
 
 def _in_use() -> str:
@@ -224,6 +227,19 @@ def index():
     return render_template("nut/index.html", modes=MODES)
 
 
+def _summary(status) -> list:
+    """The status card's values. A battery date that was never set, or is from
+    before the battery was made, gives way to the day it was made."""
+    shown = dict(status)
+    made = shown.get("battery.mfr.date", "")
+    date, made_on = (YMD_RE.match(v) for v in (shown.get("battery.date", ""), made))
+    if date and (date.groups() == UNSET_DATE or (made_on and date.groups() < made_on.groups())):
+        del shown["battery.date"]
+    if made and (not made_on or made_on.groups() != UNSET_DATE):
+        shown.setdefault("battery.date", made)
+    return [[k, shown[k]] for k in KEYS if k in shown]
+
+
 @nut_bp.route("/api/state")
 @login_required
 def state():
@@ -233,7 +249,7 @@ def state():
         s.pop(k)
     return jsonify({"settings": s, "active": svc.active("nut-monitor"), "status": status,
                     "listen": " ".join(svc.listen_names(PREFIX)),
-                    "summary": [[k, status[k]] for k in KEYS if k in status]})
+                    "summary": _summary(status)})
 
 
 @nut_bp.route("/api/settings", methods=["PUT"])
