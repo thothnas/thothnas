@@ -121,6 +121,19 @@ class Routes(unittest.TestCase):
             self.assertNotIn('.md"', r.get_data(as_text=True))
             self.assertNotIn('src="images/', r.get_data(as_text=True))
         self.assertEqual(self.client.get("/guide/99-nope").status_code, 404)
+
+    def test_code_blocks(self):
+        # every ``` block becomes one, also inside a numbered step
+        for c in guide.chapters():
+            lines, _ = guide.parse(c["id"])
+            fences = sum(1 for x in lines if x.lstrip().startswith("```"))
+            page = self.client.get(f"/guide/{c['id']}").get_data(as_text=True)
+            self.assertEqual(page.count("<pre><code"), fences // 2, c["id"])
+        page = self.client.get("/guide/01-getting-started").get_data(as_text=True)
+        self.assertIn("<pre><code>curl -fsSL https://thothnas.org/install.sh | sudo bash\n</code></pre>", page)
+
+    def test_unknown_pages(self):
+        self.assertEqual(self.client.get("/guide/99-nope").status_code, 404)
         self.assertEqual(self.client.get("/guide/..%2fapp").status_code, 404)
 
     def test_images(self):

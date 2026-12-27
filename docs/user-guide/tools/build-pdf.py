@@ -5,7 +5,7 @@
 page with a cover and contents, printed by headless Chromium (Playwright).
 
 Links between chapters become links inside the PDF. The screenshots are then
-stored again as palette images, which halves the file. Needs the markdown,
+stored again as palette images, which halves the file. Needs the markdown-it-py,
 playwright, pymupdf and pillow Python packages (the guide VM's ~/shots venv).
 
     python3 build-pdf.py [--guide DIR] [--out FILE] [--html FILE]
@@ -19,10 +19,12 @@ import shutil
 import struct
 from pathlib import Path
 
-import markdown
+from markdown_it import MarkdownIt
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
+# Reads lists and the code blocks in them as GitHub does, which python-markdown doesn't
+MD = MarkdownIt("commonmark").enable("table")
 
 CSS = """
 @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
@@ -39,7 +41,8 @@ code { font-family: "DejaVu Sans Mono", monospace; font-size: 9pt; background: #
 pre { background: #f3f1ea; padding: 8pt 10pt; border-radius: 4px; overflow-wrap: anywhere;
       white-space: pre-wrap; break-inside: avoid; }
 pre code { background: none; padding: 0; }
-img { display: block; margin: 8pt auto;
+/* max-width: one wider than its list item makes Chromium shrink every page */
+img { display: block; margin: 8pt auto; max-width: 100%; box-sizing: border-box;
       border: 1px solid #d8d4c8; border-radius: 4px; break-inside: avoid; }
 table { border-collapse: collapse; width: 100%; margin: 8pt 0; font-size: 9.5pt; break-inside: avoid; }
 th, td { border: 1px solid #d8d4c8; padding: 4pt 6pt; text-align: left; vertical-align: top; }
@@ -78,18 +81,6 @@ def chapter(path):
     """A chapter as HTML with ids prefixed by its file name, and its headings."""
     src = path.read_text()
     stem = path.stem
-    seen, heads = {}, []
-
-    def head(m):
-        level, text = len(m.group(1)), m.group(2).strip()
-        base = slug(text)
-        n = seen.get(base, 0)
-        seen[base] = n + 1
-        hid = f"{stem}--{base}" + (f"-{n}" if n else "")
-        heads.append((level, text, hid))
-        return f'{m.group(1)} {text} {{#{hid}}}'
-
-    src = re.sub(r"^(#{1,3}) (.+)$", head, src, flags=re.M)
 
     def link(m):
         label, target = m.group(1), m.group(2)
@@ -100,8 +91,21 @@ def chapter(path):
         return f"[{label}](#{other}--{frag})" if frag else f"[{label}](#{other}--top)"
 
     src = re.sub(r"(?<!!)\[([^\]]+)\]\(([^)]+)\)", link, src)
-    body = markdown.markdown(src, extensions=["tables", "fenced_code", "attr_list"])
-    body = re.sub(r'<img alt="([^"]*)" src="images/([^"]+)"', lambda m: img(path.parent / "images", *m.groups()), body)
+    tokens = MD.parse(src)
+    seen, heads = {}, []
+    for tok, inline in zip(tokens, tokens[1:]):
+        if tok.type != "heading_open":
+            continue
+        text = inline.content
+        base = slug(text)
+        n = seen.get(base, 0)
+        seen[base] = n + 1
+        hid = f"{stem}--{base}" + (f"-{n}" if n else "")
+        heads.append((int(tok.tag[1]), text, hid))
+        tok.attrSet("id", hid)
+    body = MD.renderer.render(tokens, MD.options, {})
+    body = re.sub(r'<img src="images/([^"]+)" alt="([^"]*)"',
+                  lambda m: img(path.parent / "images", m.group(2), m.group(1)), body)
     return f'<section id="{stem}--top">{body}</section>', heads
 
 

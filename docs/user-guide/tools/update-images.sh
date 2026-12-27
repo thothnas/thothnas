@@ -64,8 +64,9 @@ vm true || die "can't reach the guide VM over SSH on port ${PORT}"
 log "browser and tools in the VM"
 vm 'test -x ~/shots/bin/python || {
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3-venv pngquant fonts-noto-core >/dev/null &&
-  python3 -m venv ~/shots && ~/shots/bin/pip -q install playwright markdown pymupdf pillow &&
+  python3 -m venv ~/shots && ~/shots/bin/pip -q install playwright markdown-it-py pymupdf pillow &&
   sudo DEBIAN_FRONTEND=noninteractive ~/shots/bin/playwright install-deps chromium >/dev/null && ~/shots/bin/playwright install chromium >/dev/null; }
+  ~/shots/bin/python -c "import markdown_it" 2>/dev/null || ~/shots/bin/pip -q install markdown-it-py
   command -v pngquant >/dev/null || sudo apt-get install -y -q pngquant >/dev/null
   rm -rf ~/guide/repo ~/guide/shots && mkdir -p ~/guide/repo/docs ~/guide/repo/static/img'
 put "${HERE}"/*.py "${REPO}/tests/test_thothnas.py" tester@127.0.0.1:guide/

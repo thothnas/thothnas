@@ -166,18 +166,23 @@ def _chapter_url(name, frag=""):
 def _indent_lists(lines):
     """The guide indents what belongs to a list item by the marker's width
     ("1. " is three), as GitHub reads it; python-markdown wants four, or a
-    picture between steps ends the list and the numbers start again at 1."""
+    picture between steps ends the list and the numbers start again at 1.
+    It also only knows ``` at the margin, so code in a list item becomes an
+    indented block (four more spaces, no fences)."""
     out, width, fence = [], 0, False
     for line in lines:
         if line.lstrip().startswith("```"):
             fence = not fence
+            if 0 < width < 4 and line.startswith(" " * width):
+                out.append("")
+                continue
         m = not fence and LIST_RE.match(line)
         if m:
             width = len(m.group(0))
         elif line and not line[0].isspace():
             width = 0                      # anything at the margin ends the list
         elif 0 < width < 4 and line.startswith(" " * width):
-            line = "    " + line[width:]
+            line = " " * (8 if fence else 4) + line[width:]
         out.append(line)
     return out
 
