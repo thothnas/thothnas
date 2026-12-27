@@ -7,6 +7,7 @@ system journal with filters and a follow mode. Following polls with the
 cursor of the last entry shown, so it needs no socket connection."""
 
 import json
+import logging
 import re
 import subprocess
 from datetime import datetime
@@ -16,6 +17,8 @@ from flask import Blueprint, jsonify, render_template, request
 from auth import login_required
 from db import get_setting, set_setting
 from i18n import gettext as _
+
+logger = logging.getLogger(__name__)
 
 services_bp = Blueprint("services", __name__)
 
@@ -73,9 +76,9 @@ def auto_units() -> list:
             continue
         try:
             units += f.daemons() if callable(f.daemons) else f.daemons
-        except Exception:
+        except Exception as e:
             # One broken feature shouldn't empty the card
-            pass
+            logger.warning("Couldn't list the services of %s: %s", f.id, e)
         units += [u for u in f.services if not u.endswith((".socket", ".path", ".timer"))]
     for listener in svc.LISTENERS.values():
         if not listener["feature"] or is_installed(listener["feature"]):

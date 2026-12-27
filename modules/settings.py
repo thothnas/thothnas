@@ -31,7 +31,7 @@ from config import CONFIG_FILE, load_config
 from db import set_setting
 from i18n import gettext as _
 from modules import svc
-from prefs import PREF_KEYS, get_prefs, set_prefs
+from prefs import get_prefs, set_prefs
 
 logger = logging.getLogger(__name__)
 settings_bp = Blueprint("settings", __name__)
@@ -164,10 +164,10 @@ def change_password():
     if r.returncode:
         return jsonify({"error": r.stderr.strip() or _("the password couldn't be changed")}), 400
     from modules import samba
-    samba.sync_user(user, new)
+    warning = samba.sync_user(user, new)
     end_other_sessions(user)
     logger.info(f"{user} changed their password")
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "warning": warning})
 
 
 # --- Login page (everyone) ---

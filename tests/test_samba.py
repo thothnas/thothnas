@@ -267,6 +267,21 @@ class Forms(unittest.TestCase):
             self.assertEqual(self.c.delete("/samba/api/users/anna").status_code, 200)
             self.assertIn(["smbpasswd", "-x", "anna"], run.calls)
 
+    def test_login_password_that_samba_refuses(self):
+        """The login has its new password by then, so it's a warning, not an error."""
+        with mock.patch.object(samba, "is_installed", return_value=True), \
+                mock.patch.object(samba.shutil, "which", return_value="/usr/bin/smbpasswd"):
+            with mock.patch.object(samba.subprocess, "run", support.FakeRun({"smbpasswd": (0, "", "")})):
+                self.assertEqual(samba.sync_user("anna", "long enough"), "")
+            with mock.patch.object(samba.subprocess, "run", support.FakeRun({"smbpasswd": (1, "", "no database")})), \
+                    self.assertLogs("modules.samba", "ERROR") as log:
+                self.assertIn("no database", samba.sync_user("anna", "long enough"))
+            self.assertNotIn("long enough", str(log.output))
+            with mock.patch.object(samba.subprocess, "run", side_effect=OSError("gone")), \
+                    self.assertLogs("modules.samba", "ERROR"):
+                self.assertIn("gone", samba.sync_user("anna", "long enough"))
+                self.assertEqual(samba.sync_user("anna", deleted=True), "", "only logged")
+
 
 class Apply(unittest.TestCase):
     def setUp(self):

@@ -339,14 +339,12 @@ async function saveUser() {
     password: document.getElementById('user-password').value,
   };
   try {
-    if (editName) {
-      await put(`/users/api/users/${editName}`, data);
-    } else {
-      await post('/users/api/users', data);
-    }
-    showToast(_('User saved'), 'success');
+    const r = editName ? await put(`/users/api/users/${editName}`, data) : await post('/users/api/users', data);
     closeModal('user-modal');
-    location.reload();
+    // A 207 (made, but without its password) comes with an error, not a warning
+    const problem = r.warning || r.error;
+    if (problem) { showToast(problem, 'error', 10000); setTimeout(() => location.reload(), 5000); }
+    else { showToast(_('User saved'), 'success'); location.reload(); }
   } catch(e) { showToast(e.message, 'error'); }
 }
 
@@ -389,9 +387,10 @@ async function submitPassword() {
   if (pw !== cf) { showToast(_('Passwords do not match'), 'error'); return; }
   if (pw.length < 8) { showToast(_('Password too short (min 8)'), 'error'); return; }
   try {
-    await post(`/users/api/users/${currentMgUser}/password`, { password: pw });
+    const r = await post(`/users/api/users/${currentMgUser}/password`, { password: pw });
     showToast(_('Password updated'), 'success');
     closeModal('password-modal');
+    if (r.warning) showToast(r.warning, 'error', 10000);
   } catch(e) { showToast(e.message, 'error'); }
 }
 

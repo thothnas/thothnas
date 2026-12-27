@@ -2013,8 +2013,8 @@ def create_pool():
     if pool_type in ("dir", "netfs", "fs") and path:
         try:
             os.makedirs(path, exist_ok=True)
-        except Exception:
-            pass
+        except Exception as e:
+            logger.warning(f"Could not create the folder of storage pool {name}: {e}")
 
     out, err, rc = _define(xml, kind="pool-define")
     if rc == 0:

@@ -106,7 +106,8 @@ def _key_pair(priv) -> tuple[str, str, str]:
 def _wg_genpsk() -> str:
     try:
         return subprocess.check_output(["wg", "genpsk"], text=True).strip()
-    except Exception:
+    except Exception as e:
+        logger.error(f"wg genpsk failed: {e}")
         return ""
 
 
@@ -499,6 +500,8 @@ def create_client():
         return jsonify({"error": _("The preshared key isn't a valid WireGuard key")}), 400
     if not psk and d.get("use_psk", True):
         psk = _wg_genpsk()
+        if not psk:
+            return jsonify({"error": _("Couldn't make the preshared key")}), 500
 
     with get_db() as conn:
         conn.execute(

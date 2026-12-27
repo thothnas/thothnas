@@ -83,7 +83,8 @@ class Keys(unittest.TestCase):
             self.assertEqual(wg._key_pair(K1)[2], "Couldn't work out the public key")
             with self.assertLogs("modules.wireguard", "ERROR"):
                 self.assertEqual(wg._key_pair(None)[2], "Failed to generate keys")
-            self.assertEqual(wg._wg_genpsk(), "")
+            with self.assertLogs("modules.wireguard", "ERROR"):
+                self.assertEqual(wg._wg_genpsk(), "")
 
     @unittest.skipUnless(shutil.which("wg"), "needs wg")
     def test_real_wg(self):
@@ -537,6 +538,14 @@ class ServerTunnels(unittest.TestCase):
         self.assertIn("MTU = 1420", text, "other changes wait for Apply")
         self.assertEqual(stat.S_IMODE(os.stat(self.path).st_mode), 0o600)
         self.assertEqual(self.c.delete(f"/wireguard/api/clients/{cid}").status_code, 404)
+
+    def test_no_client_without_its_preshared_key(self):
+        tid = self.add_tunnel()
+        with mock.patch.object(wg, "_wg_genpsk", return_value=""):
+            self.assertEqual(self.c.post("/wireguard/api/clients", json=self.client(tid)).status_code, 500)
+            self.assertEqual(self.c.get("/wireguard/api/clients").get_json(), [])
+            self.assertEqual(self.c.post("/wireguard/api/clients", json=self.client(tid, use_psk=False)).status_code,
+                             200, "it wasn't asked for")
 
     def test_deleted_tunnel_is_taken_down(self):
         self.on_system()

@@ -120,7 +120,7 @@ class Routes(Base):
         self.applied = []
         apply = lambda write: self.applied.append("samba") or 0
         refs = [(samba._forget_account, apply), (proxy._forget_account, None), (roles._forget_account, None)]
-        for p in (mock.patch.object(users, "_run", return_value=ok), mock.patch.object(users.samba, "sync_user"),
+        for p in (mock.patch.object(users, "_run", return_value=ok), mock.patch.object(users.samba, "sync_user", return_value=""),
                   mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)),
                   mock.patch.object(users.grp, "getgrnam", return_value=mock.Mock(gr_gid=1001)),
                   mock.patch.object(svc, "ACCOUNT_REFS", refs)):

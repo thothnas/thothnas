@@ -17,6 +17,7 @@ import json
 import os
 import re
 import shlex
+import sqlite3
 import subprocess
 from datetime import datetime, timedelta
 
@@ -326,8 +327,11 @@ def cron_jobs(kinds) -> list:
                 for r in conn.execute(f"SELECT id, cron FROM {k.table} WHERE enabled = 1"):
                     if valid_cron(r["cron"]):
                         out.append((r["cron"], k.name, r["id"]))
-    except Exception:  # the tables may not exist yet
-        pass
+    except sqlite3.OperationalError as e:
+        # The tables may not exist yet. Anything else goes on to sync_cron(),
+        # which keeps the old cron file instead of writing one without these jobs.
+        if "no such table" not in str(e):
+            raise
     return out
 
 

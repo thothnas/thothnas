@@ -232,7 +232,7 @@ class Tokens(unittest.TestCase):
         self.make("bob")
         c = support.client(support.make_app((users.users_bp, "/users")))
         with mock.patch.object(users, "_run", return_value={"ok": True, "stderr": ""}), \
-                mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)), mock.patch.object(users.samba, "sync_user"):
+                mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)), mock.patch.object(users.samba, "sync_user", return_value=""):
             self.assertEqual(c.delete("/users/api/users/bob", json={}).status_code, 200)
         with get_db() as conn:
             self.assertEqual([r[0] for r in conn.execute("SELECT username FROM api_tokens")], ["alice"])

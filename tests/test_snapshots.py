@@ -11,6 +11,7 @@ a throwaway database and scratch folders:
 """
 
 import os
+import sqlite3
 import sys
 import tempfile
 import unittest
@@ -29,7 +30,7 @@ db.init_db()
 
 from flask import Flask, session  # noqa: E402
 
-from modules import btrfs, snapshots as snap, zfs  # noqa: E402
+from modules import bcachefs, btrfs, snapshots as snap, zfs  # noqa: E402
 
 snap.sync_cron = lambda: True
 
@@ -149,6 +150,15 @@ class JobRoutes(unittest.TestCase):
         self.assertEqual(self.c.put("/btrfs/api/jobs/btrfs-balance/99999", json=body).status_code, 404)
         self.assertEqual(self.c.delete(f"/btrfs/api/jobs/btrfs-balance/{j['id']}").status_code, 200)
         self.assertEqual(self.c.get("/btrfs/api/jobs/nope").status_code, 404)
+
+    def test_cron_jobs_only_forgive_a_missing_table(self):
+        """Any other database error must stop sync_cron() from writing a file without these jobs."""
+        for mod, jobs in ((snap, lambda: snap.cron_jobs(btrfs.KINDS)), (bcachefs, bcachefs.cron_jobs)):
+            with mock.patch.object(mod, "get_db", side_effect=sqlite3.OperationalError("no such table: x")):
+                self.assertEqual(jobs(), [])
+            with mock.patch.object(mod, "get_db", side_effect=sqlite3.OperationalError("database is locked")), \
+                    self.assertRaises(sqlite3.OperationalError):
+                jobs()
 
     def test_validation(self):
         bad = [("/btrfs/api/jobs/btrfs-scrub", {"fs_uuid": "x", "cron": "0 3 * * *"}),

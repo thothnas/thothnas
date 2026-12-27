@@ -392,7 +392,7 @@ class Logins(Base):
         here, elsewhere, bob = self.client("alice"), self.client("alice"), self.client("bob")
         with mock.patch("auth.pam_authenticate", return_value=True), \
                 mock.patch.object(settings.subprocess, "run", return_value=SimpleNamespace(returncode=0, stderr="")), \
-                mock.patch("modules.samba.sync_user"):
+                mock.patch("modules.samba.sync_user", return_value=""):
             r = here.post("/settings/api/password", json={"current": "pw-alice", "password": "new-password-1"})
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertEqual(here.get("/").status_code, 200)
@@ -402,7 +402,7 @@ class Logins(Base):
     def test_administrator_ends_a_users_logins(self):
         admin = self.client("alice")
         ok = {"ok": True, "stdout": "", "stderr": "", "rc": 0}
-        with mock.patch.object(users, "_run", return_value=ok), mock.patch("modules.samba.sync_user"), \
+        with mock.patch.object(users, "_run", return_value=ok), mock.patch("modules.samba.sync_user", return_value=""), \
                 mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)):
             for name, call in (("new password", lambda: admin.post("/users/api/users/bob/password",
                                                                    json={"password": "new-password-1"})),
@@ -671,7 +671,7 @@ class ControlCharacters(Base):
     def test_url_values(self):
         admin = self.client("alice")
         ok = {"ok": True, "stdout": "", "stderr": "", "rc": 0}
-        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user"), \
+        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user", return_value=""), \
                 mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)):
             for name in ("bob%0A", "bob%0D", "b%00ob", "bob%1B", "bob%7F"):
                 with self.subTest(name):
@@ -688,7 +688,7 @@ class ControlCharacters(Base):
     def test_password_line_breaks(self):
         admin = self.client("alice")
         ok = {"ok": True, "stdout": "", "stderr": "", "rc": 0}
-        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user"), \
+        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user", return_value=""), \
                 mock.patch.object(users.pwd, "getpwnam", return_value=mock.Mock(pw_uid=1001)):
             for pw in ("new-password-1\nroot:owned-root", "new-password-1\rroot:x", "new-password-1\0"):
                 with self.subTest(repr(pw)):
@@ -708,7 +708,7 @@ class SystemAccounts(Base):
         ok = {"ok": True, "stdout": "", "stderr": "", "rc": 0}
         uids = {"root": 0, "www-data": 33, "nobody": 65534, "bob": 1001}
         gids = {"root": 0, "users": 100, "nogroup": 65534, "family": 1001, "thothnas": 1500}
-        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user"), \
+        with mock.patch.object(users, "_run", return_value=ok) as run, mock.patch("modules.samba.sync_user", return_value=""), \
                 mock.patch.object(users.pwd, "getpwnam", side_effect=lambda n: mock.Mock(pw_uid=uids[n])), \
                 mock.patch.object(users.grp, "getgrnam", side_effect=lambda n: mock.Mock(gr_gid=gids[n])), \
                 mock.patch.object(users, "get_config", return_value=mock.Mock(allowed_group="thothnas")):

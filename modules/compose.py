@@ -2301,7 +2301,8 @@ def _used_host_ports():
         out, _x, rc = _compose_cmd(row["path"], "config", "--format", "json", timeout=30)
         try:
             doc = json.loads(out) if rc == 0 else (yaml.safe_load(open(f)) or {})
-        except Exception:
+        except Exception as e:
+            logger.warning("Ports of stack %s left out, its file can't be read: %s", row["name"], e)
             continue
         for service, cfg in (doc.get("services") or {}).items():
             for entry in (cfg or {}).get("ports") or []:

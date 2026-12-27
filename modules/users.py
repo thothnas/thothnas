@@ -205,7 +205,7 @@ def create_user():
         pr = _run("chpasswd", input_data=f"{username}:{d['password']}\n")
         if not pr["ok"]:
             return jsonify({"error": _("User created but password failed: %(reason)s", reason=pr["stderr"])}), 207
-        samba.sync_user(username, d["password"])
+        return jsonify({"ok": True, "warning": samba.sync_user(username, d["password"])})
 
     return jsonify({"ok": True})
 
@@ -278,10 +278,10 @@ def set_password(username):
     r = _run("chpasswd", input_data=f"{username}:{password}\n")
     if not r["ok"]:
         return jsonify({"error": r["stderr"]}), 400
-    samba.sync_user(username, password)
+    warning = samba.sync_user(username, password)
     # A new password set for someone ends their logins, as when they change it
     end_other_sessions(username)
-    return jsonify({"ok": True})
+    return jsonify({"ok": True, "warning": warning})
 
 
 @users_bp.route("/api/users/<username>/lock", methods=["POST"])

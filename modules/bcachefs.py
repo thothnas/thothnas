@@ -14,6 +14,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
 import uuid as uuidlib
@@ -1393,8 +1394,9 @@ def cron_jobs() -> list:
                 for r in conn.execute(f"SELECT id, cron FROM {table} WHERE enabled = 1"):
                     if valid_cron(r["cron"]):
                         out.append((r["cron"], kind, r["id"]))
-    except Exception:
-        pass
+    except sqlite3.OperationalError as e:
+        if "no such table" not in str(e):  # as in snapshots.cron_jobs()
+            raise
     return out
 
 

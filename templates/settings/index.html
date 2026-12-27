@@ -1089,9 +1089,10 @@ async function tkCreate() {
 
 async function changePassword(form) {
   try {
-    await post('/settings/api/password', { current: form.current.value, password: form.password.value });
+    const r = await post('/settings/api/password', { current: form.current.value, password: form.password.value });
     form.reset();
     showToast(_('Password changed'), 'success');
+    if (r.warning) showToast(r.warning, 'error', 10000);
   } catch (e) { showToast(e.message, 'error'); }
 }
 

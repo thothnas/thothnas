@@ -32,7 +32,6 @@
 import argparse
 import getpass
 import ipaddress
-import json
 import os
 import shutil
 import sqlite3
@@ -504,9 +503,11 @@ def _set_password(user, from_stdin) -> int:
         return 1
     try:
         from modules import samba
-        samba.sync_user(user, password)
-    except Exception:
-        pass
+        warning = samba.sync_user(user, password)
+    except Exception as e:
+        warning = f"The password for Samba shares couldn't be set: {e}"
+    if warning:
+        say(warning)
     say("Password set.")
     return 0
 

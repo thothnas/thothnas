@@ -13,6 +13,7 @@ password on the Users page while Samba is installed.
 """
 
 import grp
+import logging
 import os
 import pwd
 import re
@@ -30,6 +31,8 @@ from restore import WriteTask, register_apply
 from modules import snapshots, svc
 from scheduler import sync_cron
 from tasks import start_task, task_response
+
+logger = logging.getLogger(__name__)
 
 samba_bp = Blueprint("samba", __name__)
 
@@ -263,18 +266,26 @@ def set_password(user, password) -> str:
     return ""
 
 
-def sync_user(user, password=None, deleted=False):
-    """Called by the Users page so Samba follows login passwords."""
+def sync_user(user, password=None, deleted=False) -> str:
+    """Called by the Users page so Samba follows login passwords. Never raises,
+    since the login itself is already changed: returns a warning or ""."""
+    err = ""
     try:
         if not is_installed("samba") or not shutil.which("smbpasswd"):
-            return
+            return ""
         if deleted:
             if user in _samba_users():
-                subprocess.run(["smbpasswd", "-x", user], capture_output=True)
+                r = subprocess.run(["smbpasswd", "-x", user], capture_output=True, text=True)
+                if r.returncode:
+                    err = (r.stderr or r.stdout).strip() or "smbpasswd failed"
         elif password:
-            set_password(user, password)
-    except Exception:
-        pass
+            err = set_password(user, password)
+    except Exception as e:
+        err = str(e)
+    if not err:
+        return ""
+    logger.error("Samba couldn't follow the %s of %s: %s", "removal" if deleted else "new password", user, err)
+    return "" if deleted else _("The password for Samba shares couldn't be set: %(reason)s", reason=err)
 
 
 # --- Recycle bin cleanup ---
