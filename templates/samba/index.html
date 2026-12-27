@@ -84,7 +84,9 @@
         </div>
         <div class="form-group" id="macs"><label class="form-label">{{ _("Macs") }}</label>
           <div class="checks"><label><input type="checkbox" id="s-macos"> {{ _("macOS improvements") }}</label></div>
-          <div class="text-sm text-muted mt-1">{{ _("Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself.") }}</div></div>
+          <div class="text-sm text-muted mt-1">{{ _("Turn this on if you have Macs: Finder is faster, keeps tags and colors, and leaves fewer ._ files. A share for Time Machine backups turns it on for every share by itself.") }}</div>
+          <div class="checks mt-2"><label><input type="checkbox" id="s-mac_modes"> {{ _("Let Macs change file permissions") }}</label></div>
+          <div class="text-sm text-muted mt-1">{{ _("Macs see and set the real permissions of files, including which ones can be run as programs. A Mac can then make files that other people using the share can't open or change. Only works with the macOS improvements on.") }}</div></div>
         <details class="mb-3"><summary class="text-sm" style="cursor:pointer">{{ _("Advanced") }}</summary>
           <div class="form-group mt-2"><label class="form-label">{{ _("Log level") }}</label>
             <input class="form-control" id="s-loglevel" type="number" min="0" max="10" style="max-width:120px"></div>
@@ -171,7 +173,7 @@
 <script>
 const GUEST = {{ guest|tojson }};
 const KEYS = ['workgroup', 'description', 'minprotocol', 'recycle_maxage', 'loglevel', 'extra'];
-const CHECKS = ['enabled', 'wsdd', 'netbios', 'macos', 'homes', 'homes_browseable', 'homes_recycle'];
+const CHECKS = ['enabled', 'wsdd', 'netbios', 'macos', 'mac_modes', 'homes', 'homes_browseable', 'homes_recycle'];
 const S_TEXT = ['name', 'path', 'comment', 'guest', 'users_rw', 'users_ro', 'timemachine_size', 'extra'];
 const S_CHECKS = ['enabled', 'readonly', 'browseable', 'hidedot', 'recycle', 'inherit', 'timemachine', 'previous_versions'];
 let st = null, editing = null, pwUser = null;

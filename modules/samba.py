@@ -42,7 +42,7 @@ WSDD_DROPIN = "/etc/systemd/system/wsdd2.service.d/thothnas.conf"
 SMBD, NMBD, WSDD = "smbd", "nmbd", "wsdd2"
 PREFIX = "samba_"
 DEFAULTS = {"enabled": "0", "workgroup": "WORKGROUP", "description": "", "minprotocol": "SMB2",
-            "netbios": "0", "wsdd": "1", "macos": "0", "homes": "0", "homes_browseable": "0",
+            "netbios": "0", "wsdd": "1", "macos": "0", "mac_modes": "0", "homes": "0", "homes_browseable": "0",
             "homes_recycle": "0", "recycle_maxage": "0", "loglevel": "0", "extra": "", "listen": ""}
 PROTOCOLS = {"SMB3": "SMB3_00", "SMB2": "SMB2_02", "SMB1": "NT1"}
 GUEST = {"no": "No guests", "allow": "Guests allowed", "only": "Guests only"}
@@ -114,7 +114,10 @@ def _conf(s, shares) -> str:
     if s["minprotocol"] == "SMB1":
         g.append("ntlm auth = ntlmv1-permitted")
     if fruit:
-        g += ["fruit:aapl = yes", "fruit:copyfile = yes", "fruit:nfs_aces = no", "fruit:model = MacSamba"]
+        # nfs_aces lets a Mac chmod what it writes, which can shut a share's other
+        # users out, so it's off unless asked for (Samba's own default is yes)
+        g += ["fruit:aapl = yes", "fruit:copyfile = yes",
+              f"fruit:nfs_aces = {'yes' if s['mac_modes'] == '1' else 'no'}", "fruit:model = MacSamba"]
     if s["extra"].strip():
         g += ["# Extra options", s["extra"].strip()]
     out = ["\n".join(g)]
@@ -379,7 +382,7 @@ def state():
 def put_settings():
     d = request.get_json(silent=True) or {}
     v = {k: str(d.get(k, DEFAULTS[k])).strip() for k in ("workgroup", "description", "minprotocol", "extra")}
-    for k in ("enabled", "netbios", "wsdd", "macos", "homes", "homes_browseable", "homes_recycle"):
+    for k in ("enabled", "netbios", "wsdd", "macos", "mac_modes", "homes", "homes_browseable", "homes_recycle"):
         v[k] = svc.flag(d.get(k))
     try:
         v["recycle_maxage"] = int(d.get("recycle_maxage") or 0)

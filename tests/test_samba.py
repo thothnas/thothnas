@@ -120,6 +120,13 @@ class Conf(unittest.TestCase):
         self.assertNotIn("fruit", samba._conf(settings(), [share()]))
         self.assertIn("fruit:aapl", samba._conf(settings(macos="1"), []))
 
+    def test_mac_permissions(self):
+        def nfs_aces(**kw):
+            return section(samba._conf(settings(**kw), []), "global").get("fruit:nfs_aces")
+        self.assertEqual(nfs_aces(macos="1"), "no")
+        self.assertEqual(nfs_aces(macos="1", mac_modes="1"), "yes")
+        self.assertIsNone(nfs_aces(mac_modes="1"))
+
     def test_previous_versions(self):
         with mock.patch.object(samba.snapshots, "samba_previous_versions",
                                return_value=("shadow_copy2", ["shadow:snapdir = .snapshots"])) as pv:

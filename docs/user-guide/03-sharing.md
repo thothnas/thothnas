@@ -96,6 +96,13 @@ improvements** on the **Settings** tab, Samba stores them the way a Mac expects:
 Finder is faster and leaves fewer `._` files behind. Turn it on before you copy
 files from a Mac, then disconnect the share on the Mac and connect again.
 
+**Let Macs change file permissions** is off to begin with, so a file copied from
+a Mac gets the share's usual permissions and everyone who may use the share can
+open it. Turn it on if you use `chmod` on the Mac or keep scripts and programs on
+the share. A Mac can then also make files that other people can't open or change.
+It only works with the macOS improvements on; connect the Mac again after
+changing it.
+
 To back up a Mac with **Time Machine**:
 
 1. Add a share of its own for it, such as `TimeMachine`, tick **Time Machine
