@@ -14,6 +14,7 @@ systemctl and mkfs are faked. Runs without root:
 
 import json
 import os
+import shutil
 import subprocess
 import unittest
 from unittest import mock
@@ -250,6 +251,44 @@ class Routes(Base):
                     mock.patch.object(mvm, "run_command", return_value=1) as run:
                 self.c.post("/microvm/api/images", json=body)
                 self.assertEqual(run.call_args.args[1][4:], sums)
+
+
+class SnapshotRestore(unittest.TestCase):
+    """bin/tn-microvm-snapshot-restore, run on scratch folders with a fake
+    Firecracker: memory saved in a format it can't load is left out."""
+
+    def restore(self, describe):
+        top = support.scratch("mvm-restore-")
+        with open(os.path.join(support.REPO, "bin/tn-microvm-snapshot-restore")) as f:
+            script = f.read()
+        for real, name in (("/etc/thothnas/microvm", "etc"), ("/usr/local/bin/firecracker", "firecracker")):
+            self.assertIn(real, script)
+            script = script.replace(real, f"{top}/{name}")
+        fake = f'#!/bin/sh\ncase "$1" in --snapshot-version) echo v13.0.0;; --describe-snapshot) {describe};; esac\n'
+        for name, text in (("restore", script), ("firecracker", fake), ("tn-microvm-list-disks", "#!/bin/sh\n")):
+            with open(f"{top}/{name}", "w") as f:
+                f.write(text)
+            os.chmod(f"{top}/{name}", 0o755)
+        for d in ("etc/vms", "snap", "vm"):
+            os.makedirs(f"{top}/{d}")
+        with open(f"{top}/etc/vms/web.json", "w") as f:
+            json.dump({"vm_dir": f"{top}/vm", "jailer": "0"}, f)
+        for name in ("rootfs.ext4", "vmstate", "memfile"):
+            with open(f"{top}/snap/{name}", "w") as f:
+                f.write("saved")
+        r = subprocess.run([f"{top}/restore", "web", f"{top}/snap"], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        with open(f"{top}/vm/rootfs.ext4") as f:
+            self.assertEqual(f.read(), "saved")
+        return os.path.exists(f"{top}/vm/.restore_from"), r.stdout
+
+    @unittest.skipUnless(shutil.which("jq"), "needs jq")
+    def test_memory_only_in_a_format_firecracker_loads(self):
+        for describe, warm in (("echo v13.0.0", True), ("echo v12.0.0", False), ("exit 1", False)):
+            with self.subTest(describe):
+                marked, out = self.restore(describe)
+                self.assertEqual(marked, warm)
+                self.assertEqual("cold boot" in out, not warm)
 
 
 if __name__ == "__main__":

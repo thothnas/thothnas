@@ -55,6 +55,19 @@ fi
 # A warm snapshot's device state holds the drive paths Firecracker saw:
 # chroot paths when jailed, host paths otherwise. So it only loads with the
 # jailer setting it was taken with.
+# Firecracker only loads memory saved in its own snapshot format, which some
+# of its updates change. The disks are fine either way, so boot from them
+# rather than overwrite the VM's and then fail to start it.
+if [ "$WARM" -eq 1 ]; then
+    FC=/usr/local/bin/firecracker
+    _format() { "$FC" "$@" 2>/dev/null | sed -n 's/^v\([0-9][0-9]*\)\..*/\1/p' | head -n 1; }
+    SNAP_FORMAT=$(_format --describe-snapshot "${SNAPSHOT_DIR}/vmstate")
+    if [ -z "$SNAP_FORMAT" ] || [ "$SNAP_FORMAT" != "$(_format --snapshot-version)" ]; then
+        _log "WARNING: the saved memory can't be used by the installed Firecracker (it was probably saved by another version) — restoring the disks only; the VM will cold boot."
+        WARM=0
+    fi
+fi
+
 if [ "$WARM" -eq 1 ]; then
     SNAP_JAILED=0
     [ -f "${SNAPSHOT_DIR}/jailed" ] && SNAP_JAILED=1

@@ -254,7 +254,10 @@ one runs a ready-made Linux image.
 Each VM has **Start** or **Shut down**, and **Edit**; **⋯** has the rest.
 **Console** opens the VM's text console on the Terminal page (press
 **Ctrl+\\** to leave it without stopping the VM). **Snapshots** takes a
-**snapshot** or goes back to one. **Disks** adds extra disks
+**snapshot** or goes back to one. A snapshot or backup of a running VM also
+holds its memory, so the VM goes on where it was. An update of Firecracker can
+make older saved memory unusable; the VM then gets its disks back and starts
+afresh. **Disks** adds extra disks
 (removing one asks whether to keep or delete its image file), and **Backups** and **Schedule** back
 VMs up.
 

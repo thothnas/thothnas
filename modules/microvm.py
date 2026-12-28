@@ -40,7 +40,7 @@ microvm_bp = Blueprint("microvm", __name__)
 
 # The pinned Firecracker release; changing it makes the Features page offer
 # an update, which downloads the new one (ansible/microvm/post_install.yml)
-FC_VERSION = "1.17.0"
+FC_VERSION = "1.19.0"
 FC_BIN = "/usr/local/bin/firecracker"
 UNIT_FILE = "/etc/systemd/system/tn-microvm@.service"
 CONF_DIR = "/etc/thothnas/microvm"
