@@ -256,10 +256,10 @@ class Terminal(unittest.TestCase):
 
     # What the terminal's pages load, as published on npm, unchanged
     VENDORED = {
-        "socket.io/socket.io.min.js": "0401de33701f1cad16ecf952899d23990b6437d0a5b7335524edf6bdfb932542",
-        "xterm/xterm.js": "f0aea0f75f48559013ae6643c2479dd737d26da42d5524e6d2b70915ae6523c7",
-        "xterm/xterm.css": "832f3f2c603b43ad4351ff04970150cc7a873014276db126a6065c6dd81e4872",
-        "xterm-addon-fit/xterm-addon-fit.js": "10f3194c5f17c1786fb7d5db865c1ec8539b6736a318063fd38bdaaf7c46848f",
+        "socket.io/socket.io.min.js": "d5d79a35039e860b32bdef4795528b05c2f788d4b2d9dacc913120e2878f7b3f",
+        "xterm/xterm.js": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
+        "xterm/xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+        "xterm-addon-fit/xterm-addon-fit.js": "ba3ea256ce0620a0992a197d6c9baea64823fc93d8da07a9e366ca9943c18527",
     }
 
     def test_libraries_served_from_thothnas(self):

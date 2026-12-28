@@ -72,7 +72,8 @@ didn't run, and 3 means Docker isn't there (`run-all.sh` counts that as skipped)
   upstream fails the build. To update one, change its version and hashes
   together (they're in the release's checksums file), then bump
   `PREP_VERSION` in `run.sh`.
-- **A library in `static/vendor`** needs its version updated in `vendor.json`.
+- **A library in `static/vendor`** needs its version updated in `vendor.json`,
+  and those of the packages in its `bundles` (built into its file).
   `vendorjs` fails when a folder isn't listed there, or when a file's own
   version string disagrees with the listed one.
 

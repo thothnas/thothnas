@@ -67,6 +67,10 @@ def main(repo, out):
                             errors.append(f"{os.path.relpath(os.path.join(root, fn), repo)} says version {v},"
                                           f" vendor.json says {lib['version']}")
 
+    # OSV lists a library's advisories under its own name only, so the packages
+    # built into its file are asked about too
+    libs = [p for lib in libs for p in
+            [lib] + [{**b, "path": lib["path"]} for b in lib.get("bundles", [])]]
     queries = [{"package": {"ecosystem": "npm", "name": lib["package"]}, "version": lib["version"]}
                for lib in libs]
     results = post("querybatch", {"queries": queries})["results"]
