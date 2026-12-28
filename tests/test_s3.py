@@ -86,6 +86,10 @@ class Files(unittest.TestCase):
                 f.write("ExecStart=docker run --mount type=bind,src=/srv/disk1/s3,dst=/data/s3\n")
             s3.upgrade_unit()
             self.assertEqual(len(started), 1, "an old unit is written again")
+            with open(unit, "w") as f:
+                f.write(s3.unit_text(S).replace(s3.IMAGE, "versity/versitygw:v1.0.0"))
+            s3.upgrade_unit()
+            self.assertEqual(len(started), 2, "so is one with an older image")
 
     def test_parse_table(self):
         self.assertEqual(s3.parse_table("Account   Role\n-------   ----\nbackups   user\nnas2      admin\n"),

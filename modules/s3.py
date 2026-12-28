@@ -39,7 +39,7 @@ from tasks import start_task, task_response
 logger = logging.getLogger(__name__)
 s3_bp = Blueprint("s3", __name__)
 
-IMAGE = "versity/versitygw:v1.11.0"
+IMAGE = "versity/versitygw:v1.12.0"
 CONTAINER = SERVICE = "thothnas-s3"
 UNIT = f"/etc/systemd/system/{SERVICE}.service"
 ENV_FILE = "/etc/thothnas/s3.env"
@@ -478,18 +478,20 @@ def _set_owner(s, name, owner, create=False):
 
 
 def upgrade_unit():
-    """At startup: a unit written by a version before the nosymfollow mount
-    is written again and the gateway restarted, in the background."""
+    """At startup: a unit written by an earlier version (before the
+    nosymfollow mount, or with an older image) is written again and the
+    gateway restarted, in the background."""
     try:
         with open(UNIT) as f:
-            if DATA_MOUNT in f.read():
-                return
+            unit = f.read()
+        if DATA_MOUNT in unit and IMAGE in unit.split():
+            return
     except OSError:
         return
 
     def run():
         from modules import confighistory
-        with confighistory.recording("S3 storage: buckets served without following symlinks", "startup"):
+        with confighistory.recording("S3 storage: updated for this version of ThothNAS", "startup"):
             out = []
             if apply(out.append):
                 logger.warning("S3 storage couldn't be restarted with its new unit: %s", "".join(out)[-500:])
