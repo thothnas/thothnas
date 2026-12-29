@@ -406,6 +406,9 @@ Docker container:
 - **Details**: rarely needed; one per line, such as `path=/admin` for a web page
   that isn't at the top address.
 
+Each is saved in `/etc/avahi/services` as a file with its name in it, such as
+`thothnas-own-photos.service` for one called *Photos*.
+
 An announcement only says where something is. It doesn't open the firewall.
 
 ## fail2ban

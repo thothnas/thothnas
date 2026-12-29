@@ -130,6 +130,28 @@ class Announcements(Base):
         self.assertEqual(value("txt-record"), ["path=/a?b=1&c", "flag"])
         self.assertIn(("reload", "avahi-daemon"), self.ctl)
 
+    def test_file_names(self):
+        self.add(name="Jürgen's Photos on %h")
+        self.assertEqual(self.files(), ["thothnas-own-jurgen-s-photos-on.service"])
+        row = avahi._rows()[0]
+        self.c.put(f"/avahi/api/services/{row['id']}", json={"name": "../Music", "type": "_http._tcp", "port": 81})
+        self.assertEqual(self.files(), ["thothnas-own-music.service"], "renamed, the old file gone")
+
+    def test_file_names_alike(self):
+        rows = [{"id": i, "name": n} for i, n in ((1, "Photos"), (2, "photos!"), (3, "Photos 2"), (4, "写真"))]
+        self.assertEqual(avahi._own_files(reversed(rows)), {
+            1: "thothnas-own-photos.service", 2: "thothnas-own-photos-2.service",
+            3: "thothnas-own-photos-2-3.service", 4: "thothnas-own-4.service"})
+
+    def test_old_file_names_replaced(self):
+        self.put(enabled=True)
+        self.add()
+        os.rename(os.path.join(self.services, "thothnas-own-photos.service"),
+                  os.path.join(self.services, "thothnas-own-1.service"))
+        with support.InlineTasks(avahi):
+            avahi._check({})
+        self.assertEqual(self.files(), ["thothnas-own-photos.service"])
+
     def test_refused(self):
         for bad in ({"name": ""}, {"name": "a\nb"}, {"name": "é" * 32}, {"type": "http"}, {"type": "_http._sctp"},
                     {"type": "_a-name-too-long-x._tcp"}, {"type": "_http._tcp</type>"}, {"type": "_123._tcp"},

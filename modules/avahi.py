@@ -18,6 +18,7 @@ import os
 import re
 import threading
 import time
+import unicodedata
 
 from flask import Blueprint, jsonify, render_template, request
 
@@ -202,6 +203,21 @@ def _rows() -> list:
         return [dict(r) for r in conn.execute("SELECT * FROM avahi_services ORDER BY name COLLATE NOCASE, id")]
 
 
+def _own_files(rows) -> dict:
+    """{row id: file name}, after the announcement's name, so a listing of
+    SERVICES_DIR says what each is for. Names alike get the id too."""
+    out, used = {}, set()
+    for r in sorted(rows, key=lambda r: r["id"]):
+        plain = unicodedata.normalize("NFKD", r["name"].replace("%h", " ")).encode("ascii", "ignore").decode()
+        # A name without any Latin letters or digits leaves nothing to use
+        name = re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-") or str(r["id"])
+        while name in used:
+            name += f"-{r['id']}"
+        used.add(name)
+        out[r["id"]] = f"{OURS}own-{name}.service"
+    return out
+
+
 def _wanted(s) -> dict:
     """{file name: content} of the announcements to make now."""
     files = {}
@@ -209,9 +225,11 @@ def _wanted(s) -> dict:
         if s[key] == "1":
             for n, e in enumerate(entries()):
                 files[f"{OURS}{key}{f'-{n + 1}' if n else ''}.service"] = service_xml([e])
-    for r in _rows():
+    rows = _rows()
+    names = _own_files(rows)
+    for r in rows:
         if r["enabled"]:
-            files[f"{OURS}own-{r['id']}.service"] = service_xml(
+            files[names[r["id"]]] = service_xml(
                 [(r["name"], r["type"], r["port"], (r["txt"] or "").splitlines())])
     return files
 
