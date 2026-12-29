@@ -1,3 +1,22 @@
+thothnas (1.0.1~rc20) stable; urgency=medium
+
+  * Terminal: pasting a lot of text into a program that isn't reading it no
+    longer locks up the terminal. Before, it couldn't even be closed.
+  * Terminal: closing a terminal saves the shell's history and ends its
+    background jobs, like closing a terminal window does.
+  * Terminal: a page closed while its terminal was starting no longer leaves
+    a shell running, which also kept the NAS from turning off when idle.
+  * Terminal: commands like "yes | head -1" no longer show a "Broken pipe"
+    error, and shells no longer inherit the web interface's network socket.
+  * Terminal: it follows every change of the space it has, not only of the
+    browser window's size. The log says from which address one was opened.
+  * Sign-in: a wrong password no longer makes the whole web interface wait,
+    and many guesses sent at the same moment can't get around the limit.
+  * Sign-in: the login cookie is marked secure behind a reverse proxy with
+    HTTPS too. If you use one, sign in again after the update.
+
+ -- Aaron Murray <aaron@thothnas.org>  Tue, 29 Dec 2026 19:30:00 +0000
+
 thothnas (1.0.1~rc19) stable; urgency=medium
 
   * UPS: the status no longer shows a false battery date. Many APC units
