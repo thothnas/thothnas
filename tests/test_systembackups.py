@@ -15,7 +15,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import time
 import unittest
 from unittest import mock
 
@@ -190,6 +192,148 @@ declare -a extra; gen_opts_array extra "$1"; [ ${#extra[@]} -eq 0 ] || printf '%
         r, words, _files = self.split("--exclude='/srv")
         self.assertEqual((r.returncode, words), (12, []))
         self.assertIn("isn't closed", r.stderr)
+
+
+def script(name, d):
+    """A copy of bin/<name> that keeps its log in d."""
+    with open(os.path.join(support.REPO, "bin", name)) as f:
+        text = f.read()
+    path = os.path.join(d, name)
+    with open(path, "w") as f:
+        f.write(text.replace('logDir="/var/log/"', f'logDir="{d}"'))
+    return path
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class Purge(unittest.TestCase):
+    """bin/tn-backup-purge --keep, on empty files."""
+
+    def purge(self, keep, good, failed, ext="dd.zst", method="dd"):
+        d = support.scratch("purge-")
+        folder = os.path.join(d, "thothnas-backup")
+        os.mkdir(folder)
+        for day in good + failed:
+            # A failed dd backup can still have its boot pieces
+            for e in ("fdisk", "espdd.zst") + ((ext,) if day in good else ()):
+                open(os.path.join(folder, f"backup-thothnas-2026-12-{day:02}_01-00-00.{e}"), "w").close()
+        conf = os.path.join(d, "conf")
+        with open(conf, "w") as f:
+            f.write(f"BACKUP_DEST={d}\nBACKUP_METHOD={method}\n")
+        r = subprocess.run(["bash", script("tn-backup-purge", d), "--keep", str(keep)], capture_output=True, text=True,
+                           timeout=60, env={**os.environ, "THOTHNAS_BACKUP_CONF": conf})
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return sorted({int(n.split("_")[0][-2:]) for n in os.listdir(folder)})
+
+    def test_failed_backups_dont_push_out_good_ones(self):
+        self.assertEqual(self.purge(3, [1, 2, 3], [4, 5, 6]), [1, 2, 3, 4, 5, 6])
+        self.assertEqual(self.purge(2, [1, 3, 5], [2, 4, 6]), [3, 4, 5, 6], "failed ones go once older than those kept")
+        self.assertEqual(self.purge(1, [], [1, 2]), [1, 2])
+
+    def test_every_method(self):
+        for method, ext in (("dd", "dd.zst"), ("ddfull", "ddfull.zst"), ("fsarchiver", "fsa")):
+            with self.subTest(method):
+                self.assertEqual(self.purge(2, [1, 2, 3, 4], [], ext, method), [3, 4])
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("zstd"), "needs bash and zstd")
+class Archive(unittest.TestCase):
+    """How bin/tn-backup writes an image: progress, and no unfinished file left."""
+
+    def start(self, body, zstd=None):
+        d = support.scratch("img-")
+        with open(script("tn-backup", d)) as f:
+            text = f.read()
+        # Its functions and traps, without the backup itself
+        head = text[:text.index("# Split options into an array")]
+        if zstd:
+            head += f"zstd() {{ {zstd}; }}\n"
+        path = os.path.join(d, "t.sh")
+        with open(path, "w") as f:
+            f.write(head + body)
+        with open(os.path.join(d, "src"), "wb") as f:
+            f.write(b"x" * 100000)
+        p = subprocess.Popen(["bash", path], cwd=d, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                             start_new_session=True, env={**os.environ, "THOTHNAS_BACKUP_CONF": "/nonexistent"})
+        return d, p
+
+    def test_written(self):
+        d, p = self.start("zstd_device src out.zst -q; exit $?")
+        out = p.communicate(timeout=30)[0]
+        self.assertEqual(p.returncode, 0, out)
+        r = subprocess.run(["zstd", "-dc", os.path.join(d, "out.zst")], capture_output=True)
+        self.assertEqual(r.stdout, b"x" * 100000)
+
+    def test_failed(self):
+        d, p = self.start("zstd_device src out.zst; exit $?", zstd="echo part > out.zst; return 7")
+        out = p.communicate(timeout=30)[0]
+        self.assertEqual(p.returncode, 7, "zstd's own exit code")
+        self.assertIn("Deleting incomplete file", out)
+        self.assertFalse(os.path.exists(os.path.join(d, "out.zst")))
+
+    def test_failed_keeps_a_file_that_was_there(self):
+        d, p = self.start("echo old > out.zst; zstd_device src out.zst; exit $?", zstd="return 1")
+        p.communicate(timeout=30)
+        self.assertTrue(os.path.exists(os.path.join(d, "out.zst")))
+
+    def test_stopped(self):
+        d, p = self.start("progress=1; zstd_device src out.zst", zstd="echo part > out.zst; sleep 60")
+        part = os.path.join(d, "out.zst")
+        for _i in range(100):
+            if os.path.exists(part):
+                break
+            time.sleep(0.1)
+        self.assertTrue(os.path.exists(part))
+        os.killpg(p.pid, signal.SIGTERM)  # as the task's Stop button does
+        p.communicate(timeout=30)
+        self.assertEqual(p.returncode, 143)
+        self.assertFalse(os.path.exists(part))
+
+    def test_progress(self):
+        # blockdev only knows real devices
+        body = "blockdev() { echo 100000; }; progressInterval=1; zstd_device src out.zst"
+        slow = "head -c 50000 >/dev/null; sleep 3"
+        out = self.start("progress=1; " + body, zstd=slow)[1].communicate(timeout=30)[0]
+        self.assertRegex(out, r"Progress: 50% \(0\.0 of 0\.0 GiB read\), less than 1 min left")
+        self.assertNotIn("rogress", self.start(body, zstd=slow)[1].communicate(timeout=30)[0], "only when asked")
+        p = self.start("progress=1; progressInterval=1; start_progress; sleep 3; stop_progress")[1]
+        out = p.communicate(timeout=30)[0]
+        self.assertIn("Still running, 0 min", out)
+
+    def test_warnings_say_so(self):
+        d, p = self.start("_log_warning 'Purge failed!'")
+        self.assertIn("[backup] WARNING: Purge failed!", p.communicate(timeout=30)[0])
+
+
+@unittest.skipUnless(shutil.which("bash") and shutil.which("borg"), "needs bash and borg")
+class BorgList(unittest.TestCase):
+    """The backups bin/tn-backup-recovery-usb lists for borg."""
+
+    def test_pruned_backups_are_left_out(self):
+        d = support.scratch("list-")
+        folder = os.path.join(d, "thothnas-backup")
+        repo = os.path.join(folder, "borgbackup")
+        os.mkdir(folder)
+        env = {**os.environ, "BORG_BASE_DIR": os.path.join(d, "borg"), "BORG_PASSPHRASE": "right",
+               "THOTHNAS_BACKUP_CONF": os.path.join(d, "conf")}
+        first, second = "2026-12-01_01-00-00", "2026-12-02_01-00-00"
+        for cmd in (["borg", "init", "-e", "repokey", repo],
+                    ["borg", "create", f"{repo}::backup-thothnas-{second}", __file__]):
+            subprocess.run(cmd, env=env, check=True, capture_output=True, timeout=60)
+        for date in (first, second):
+            with open(os.path.join(folder, f"backup-thothnas-{date}.manifest"), "w") as f:
+                f.write('method="borg"\n')
+
+        def listed(password):
+            with open(env["THOTHNAS_BACKUP_CONF"], "w") as f:
+                f.write(f"BACKUP_DEST={d}\nBACKUP_METHOD=borg\nBACKUP_PASSWD={password}\n")
+            r = subprocess.run(["bash", script("tn-backup-recovery-usb", d), "--list-backups"], env=env,
+                               capture_output=True, text=True, timeout=60)
+            return [b["date"] for b in json.loads(r.stdout)]
+
+        self.assertEqual(listed("right"), [second])
+        self.assertEqual(listed("wrong"), [second, first], "still there when borg can't read the repository")
+        shutil.rmtree(repo)
+        self.assertEqual(listed("right"), [], "the repository is gone")
 
 
 if __name__ == "__main__":

@@ -28,7 +28,7 @@ logFile="${logDir}/thothnas-backup.log"
 # Shim to write messages to stdout and to the logfile.
 _log_export()
 {
-  echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [purge] ${msg}" | tee -a ${logFile} >&2
+  echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [purge] ${1}" | tee -a ${logFile} >&2
 }
 
 _log()
@@ -128,9 +128,7 @@ if [ -n "${delete_date}" ]; then
       borg delete "${backupDir}/borgbackup::${prefix}-${delete_date}"
       if [ $? -eq 0 ]; then
         _log "Deleted borg archive ${prefix}-${delete_date}."
-        if borg compact --help >/dev/null 2>&1; then
-          borg compact "${backupDir}/borgbackup"
-        fi
+        borg compact "${backupDir}/borgbackup"
       else
         _log_error "Failed to delete borg archive ${prefix}-${delete_date}!"
         exit 8
@@ -174,15 +172,13 @@ case ${method} in
       exit 5
     fi
     _log "borgbackup prune complete."
-    # borg >= 1.2 needs an explicit compact to actually free repository space.
-    if borg compact --help >/dev/null 2>&1; then
-      _log "Compacting borg repository to reclaim space ..."
-      borg compact "${backupDir}/borgbackup"
-      if [ $? -eq 0 ]; then
-        _log "borgbackup compact complete."
-      else
-        _log_warning "borgbackup compact failed!"
-      fi
+    # Pruning alone does not free any repository space.
+    _log "Compacting borg repository to reclaim space ..."
+    borg compact "${backupDir}/borgbackup"
+    if [ $? -eq 0 ]; then
+      _log "borgbackup compact complete."
+    else
+      _log_warning "borgbackup compact failed!"
     fi
     # Remove sidecar metadata (and orphaned sidecars) older than the oldest
     # archive we kept.  borg prune only manages archives, not these files.
@@ -202,11 +198,22 @@ case ${method} in
   dd|ddfull|fsarchiver)
     # A backup "set" is all the files that share the same date stamp.  List the
     # distinct dates newest first, skip the newest ${keep}, and delete the rest.
+    # Sets without an archive (failed backups) don't count, or they'd push out
+    # the good ones; they go once older than the oldest backup kept.
     dates=$(find "${backupDir}" -maxdepth ${BACKUP_MAX_DEPTH} -type f -name "${prefix}-*" | \
             sed -n 's/.*'"${prefix}"'-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}_[0-9]\{2\}-[0-9]\{2\}-[0-9]\{2\}\).*/\1/p' | \
             sort -r | uniq)
-    total=$(echo "${dates}" | grep -c .)
+    declare -A complete=()
+    while IFS= read -r d; do
+      [ -n "${d}" ] && complete["${d}"]=1
+    done < <(find "${backupDir}" -maxdepth ${BACKUP_MAX_DEPTH} -type f -name "${prefix}-*" | \
+             sed -n 's/.*'"${prefix}"'-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}_[0-9]\{2\}-[0-9]\{2\}-[0-9]\{2\}\)\.\(dd\.zst\|ddfull\.zst\|fsa\)$/\1/p')
+    total=${#complete[@]}
+    failed=$(($(echo "${dates}" | grep -c .) - total))
     _log "Found ${total} backup set(s)."
+    if [[ ${failed} -gt 0 ]]; then
+      _log "Ignoring ${failed} set(s) without an archive (failed backups)."
+    fi
     if [[ ${total} -le ${keep} ]]; then
       _log "Nothing to purge - ${total} set(s) present, keeping ${keep}."
       exit 0
@@ -214,8 +221,8 @@ case ${method} in
     deleted=0
     index=0
     for d in ${dates}; do
-      index=$((index + 1))
-      if [[ ${index} -le ${keep} ]]; then
+      if [[ ${index} -lt ${keep} ]]; then
+        [ -n "${complete[${d}]}" ] && index=$((index + 1))
         continue
       fi
       _log "Deleting backup set ${d} ..."

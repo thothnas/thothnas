@@ -35,7 +35,7 @@ logFile="${logDir}/thothnas-backup.log"
 # Shim to write messages to stdout and to the logfile.
 _log_export()
 {
-  echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [backup] ${msg}" | tee -a ${logFile} >&2
+  echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [backup] ${1}" | tee -a ${logFile} >&2
 }
 
 _log()
@@ -90,6 +90,94 @@ purgeOld()
   fi
 }
 
+# With --progress, print how far the backup is every progressInterval seconds, to
+# the output only, not the log file.
+# $1 - Size of the device being read from fd 3, whose shared file offset gives
+#      the progress. Without it only the elapsed time is printed.
+progress=0
+progressInterval=30
+progressPid=""
+start_progress()
+{
+  [ ${progress} -eq 1 ] || return 0
+  (
+    size=${1:-0}
+    start=${SECONDS}
+    next=${progressInterval}
+    # Short sleeps, to end soon after the main script
+    while sleep 1 >/dev/null 2>&1 && kill -0 $$ 2>/dev/null; do
+      elapsed=$((SECONDS - start))
+      [ ${elapsed} -ge ${next} ] || continue
+      next=$((elapsed + progressInterval))
+      pos=0
+      if [ ${size} -gt 0 ]; then
+        pos=$(awk '/^pos:/ { print $2 }' /proc/self/fdinfo/3 2>/dev/null)
+      fi
+      if [ ${pos:-0} -gt 0 ]; then
+        left=$((elapsed * (size - pos) / pos))
+        if [ ${pos} -ge ${size} ]; then
+          eta="finishing"
+        elif [ ${left} -lt 60 ]; then
+          eta="less than 1 min left"
+        else
+          eta="about $(((left + 30) / 60)) min left"
+        fi
+        # sizes in tenths of a GiB
+        done10=$((pos * 10 / 1073741824))
+        size10=$((size * 10 / 1073741824))
+        msg="Progress: $((pos * 100 / size))% ($((done10 / 10)).$((done10 % 10)) of $((size10 / 10)).$((size10 % 10)) GiB read), ${eta}"
+      else
+        msg="Still running, $((elapsed / 60)) min $((elapsed % 60)) s elapsed"
+      fi
+      echo "[$(date +'%Y-%m-%d %H:%M:%S%z')] [backup] ${msg}" >&2
+    done
+  ) &
+  progressPid=$!
+}
+
+stop_progress()
+{
+  [ -n "${progressPid}" ] || return 0
+  kill "${progressPid}" 2>/dev/null
+  wait "${progressPid}" 2>/dev/null
+  progressPid=""
+}
+
+# The archive being written. One that isn't finished would fill the disk and
+# pass for a backup, so it's deleted when writing it fails or is stopped.
+partial=""
+drop_partial()
+{
+  if [ -n "${partial}" ] && [ -f "${partial}" ]; then
+    _log "Deleting incomplete file ${partial}"
+    rm -f -- "${partial}"
+  fi
+  partial=""
+}
+trap 'stop_progress; drop_partial' EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Compress device $1 to file $2, passing any other arguments to zstd. Returns
+# zstd's exit code.
+zstd_device()
+{
+  local src="${1}" dst="${2}" rc=1
+  shift 2
+  # Never delete a file that was there before
+  [ -e "${dst}" ] || partial="${dst}"
+  {
+    start_progress "$(blockdev --getsize64 "${src}" 2>/dev/null)"
+    zstd "$@" -o "${dst}" <&3
+    rc=$?
+    stop_progress
+  } 3<"${src}"
+  [ ${rc} -eq 0 ] && partial=""
+  drop_partial
+  return ${rc}
+}
+
 # Split options into an array the way a shell reads quotes, but without running
 # or expanding anything in them. On stdin, as options can hold a password.
 gen_opts_array() {
@@ -107,6 +195,13 @@ sys.stdout.write("".join(w + "\0" for w in words))')
     exit 12
   fi
 }
+
+for arg in "$@"; do
+  case "${arg}" in
+    --progress) progress=1 ;;
+    *) _log_error "Unknown argument: ${arg}"; exit 1 ;;
+  esac
+done
 
 _log "Starting backup ..."
 _log "threads :: ${threads}"
@@ -236,7 +331,7 @@ if [ "${part_type}" = "gpt" ]; then
       fi
       fstrim /boot/efi
       _log "Backup ESP partition"
-      zstd "${zstd_opts[@]}" ${vb} -o "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.espdd.zst" < "${esppart}"
+      zstd_device "${esppart}" "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.espdd.zst" "${zstd_opts[@]}" ${vb}
       if [ $? -eq 0 ]; then
         _log "Successfully backuped ESP partition"
       else
@@ -320,7 +415,7 @@ case ${method} in
     _log "Running fstrim on / ..."
     fstrim /
     _log "Starting dd backup ..."
-    zstd "${zstd_opts[@]}" ${vb} -v -o "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.dd.zst" <"${devicefile}"
+    zstd_device "${devicefile}" "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.dd.zst" "${zstd_opts[@]}" ${vb} -v
     rc=$?
     if [[ $rc -gt 0 ]]; then
       _log_error "zstd exit code = $rc"
@@ -334,11 +429,12 @@ case ${method} in
       _log "Running fstrim on /boot ..."
       fstrim /boot/
       _log "Starting dd backup of boot partition ..."
-      zstd "${zstd_opts[@]}" ${vb} -o "${backupDir}/${BACKUP_FILE_PREFIX}-${date}_boot.dd.zst" <"${bootpart}"
-      if [ $? -eq 0 ]; then
+      zstd_device "${bootpart}" "${backupDir}/${BACKUP_FILE_PREFIX}-${date}_boot.dd.zst" "${zstd_opts[@]}" ${vb}
+      rc=$?
+      if [ ${rc} -eq 0 ]; then
         _log "dd backup of boot partition complete."
       else
-        _log_error "zstd exit code = $?"
+        _log_error "zstd exit code = ${rc}"
         _log_error "dd backup of boot partition failed!"
         exit 15
       fi
@@ -355,14 +451,16 @@ case ${method} in
     else
       vb="--quiet"
     fi
-    for mp in $(lsblk --noheadings --output MOUNTPOINT ${root}); do
+    # Only real mount points: swap shows as [SWAP]
+    while read -r mp; do
       _log "Running fstrim on ${mp} ..."
       fstrim "${mp}"
-    done
+    done < <(lsblk --noheadings --output MOUNTPOINT ${root} | grep '^/')
     _log "Starting dd full disk ..."
-    zstd "${zstd_opts[@]}" ${vb} -o "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.ddfull.zst" < "${root}"
-    if [[ $? -gt 0 ]]; then
-      _log_error "zstd exit code = $?"
+    zstd_device "${root}" "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.ddfull.zst" "${zstd_opts[@]}" ${vb}
+    rc=$?
+    if [[ ${rc} -gt 0 ]]; then
+      _log_error "zstd exit code = ${rc}"
       _log_error "dd full disk backup failed!"
       exit 16
     else
@@ -388,8 +486,15 @@ case ${method} in
       _log "Encrypting archive ..."
       password="--cryptpass=${passwd}"
     fi
+    partial="${backupDir}/${BACKUP_FILE_PREFIX}-${date}.fsa"
+    start_progress
     fsarchiver savefs ${password} -o "${backupDir}/${BACKUP_FILE_PREFIX}-${date}.fsa" ${devicefile} ${bootpart} ${vb} -A -Z ${BACKUP_FSA_COMP_LEVEL} -j ${threads} "${extra[@]}"
-    if [ $? -ne 0 ]; then
+    rc=$?
+    stop_progress
+    # Only a stopped run's archive is deleted: one that failed on a few files
+    # still holds the rest
+    partial=""
+    if [ ${rc} -ne 0 ]; then
       _log_error "FSArchiver backup failed!"
       exit 17
     else
@@ -421,12 +526,14 @@ case ${method} in
     # Capture borg's own output into the log so a failure shows the real reason
     # (e.g. "No space left on device", a repository/integrity error) instead of
     # just "create failed".  PIPESTATUS holds borg's exit code through the tee.
+    start_progress
     borg create --stats "${backupDir}/borgbackup::${BACKUP_FILE_PREFIX}-${date}" / \
       -x --exclude-caches \
       -e "/dev" -e "/proc" -e "/sys" -e "/tmp" -e "/run" -e "/mnt" \
       -e "/media" -e "/lost+found" -e "/export" -e "/home/ftp" -e "/srv" "${extra[@]}" \
       2>&1 | tee -a "${logFile}" >&2
     rc=${PIPESTATUS[0]}
+    stop_progress
     # borg exit codes: 0 = success, 1 = warning (the archive is still created,
     # e.g. a file changed or could not be read during the run), >= 2 = error.
     if [ ${rc} -ge 2 ]; then
@@ -454,6 +561,13 @@ case ${method} in
           exit 19
         else
           _log "borgbackup prune complete."
+          # Pruning alone frees no space since borg 1.2
+          borg compact "${backupDir}/borgbackup" 2>&1 | tee -a "${logFile}" >&2
+          if [ ${PIPESTATUS[0]} -eq 0 ]; then
+            _log "borgbackup compact complete."
+          else
+            _log_warning "borgbackup compact failed!"
+          fi
         fi
       fi
     fi
@@ -468,6 +582,7 @@ case ${method} in
     _log "Starting rsync ..."
     gen_opts_array extra "${BACKUP_EXTRAOPTIONS}"
 
+    start_progress
     rsync -aAX${vb}xx /* "${backupDir}/" \
       --delete \
       --exclude=/dev \
@@ -481,7 +596,9 @@ case ${method} in
       --exclude=/export \
       --exclude=/home/ftp \
       --exclude=/srv "${extra[@]}"
-    if [ $? -ne 0 ]; then
+    rc=$?
+    stop_progress
+    if [ ${rc} -ne 0 ]; then
       _log_error "rsync backup failed!"
       exit 20
     else

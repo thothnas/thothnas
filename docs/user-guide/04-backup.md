@@ -290,8 +290,9 @@ data disks aren't included; back those up with the pages above.
 
    ![System backup settings](images/sysbackup-settings.png)
 
-2. **Back up now** makes one straight away. **Keep only the newest…** removes
-   old ones.
+2. **Back up now** makes one straight away and shows how it's getting on (with
+   the time left for dd and ddfull). **Keep only the newest…** removes old ones;
+   backups that failed don't count.
 3. **Make a recovery drive** copies a backup and a restore helper onto a USB
    stick.
 

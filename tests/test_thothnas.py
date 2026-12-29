@@ -8695,12 +8695,15 @@ def t_d_rsnapshot_settings(ctx):
 
 @test("sysbackup", "disposable")
 def t_d_sysbackup(ctx):
-    """system backup to a spare disk, info, purge and delete"""
+    """system backups to a spare disk (fsarchiver, dd, borg), info, purge and delete"""
     need_feature(ctx, "sysbackup")
     c = ctx.c
     dev, = spare_disks(ctx, 1)
     _format(ctx, dev, "ext4")
     dest = _mount(ctx, dev, "sysbackup", "ext4")
+    folder = f"{dest}/thothnas-backup"
+
+    ctx.step("fsarchiver")
     c.ok("PUT", "/sysbackup/api/settings", {"dest": dest, "method": "fsarchiver", "keep": 1, "keepmode": "count"})
     c.task(c.post("/sysbackup/api/run"), timeout=3600)
     backups = c.get("/sysbackup/api/state")["backups"]
@@ -8711,6 +8714,40 @@ def t_d_sysbackup(ctx):
     c.post("/sysbackup/api/purge", {"keep": 0}, expect=400)
     c.task(c.post("/sysbackup/api/purge", {"keep": 1}))
     assert len(c.get("/sysbackup/api/state")["backups"]) == 1
+    c.task(c.post("/sysbackup/api/backups/delete", {"date": date}))
+    assert c.get("/sysbackup/api/state")["backups"] == []
+
+    ctx.step("dd: the image is whole, and a failed backup doesn't push it out")
+    c.ok("PUT", "/sysbackup/api/settings", {"dest": dest, "method": "dd", "keep": 1, "keepmode": "count"})
+    c.task(c.post("/sysbackup/api/run"), timeout=3600)
+    backups = c.get("/sysbackup/api/state")["backups"]
+    assert len(backups) == 1 and backups[0]["method"] == "dd", backups
+    date = backups[0]["date"]
+    image = f"{folder}/backup-thothnas-{date}.dd.zst"
+    size = int(ctx.sh('blockdev --getsize64 "$(findmnt -nvo SOURCE /)"'))
+    got = int(ctx.sh(f"zstd -dc {shlex.quote(image)} | wc -c"))
+    assert got == size, f"the image holds {got} bytes, the system partition {size}"
+    failed = f"{folder}/backup-thothnas-2099-01-01_00-00-00.fdisk"
+    ctx.sh(f"touch {shlex.quote(failed)}")
+    c.task(c.post("/sysbackup/api/purge", {"keep": 1}))
+    assert image in ctx.sh(f"ls -d {folder}/*"), "a newer failed backup pushed out the good one"
+    ctx.sh(f"rm {shlex.quote(failed)}")
+    c.task(c.post("/sysbackup/api/backups/delete", {"date": date}))
+    assert image not in ctx.sh(f"ls -d {folder}/*"), "the image is still there"
+
+    ctx.step("borg, kept by days: the second backup prunes the first and frees its space")
+    c.ok("PUT", "/sysbackup/api/settings", {"dest": dest, "method": "borg", "keep": 1, "keepmode": "days"})
+    c.task(c.post("/sysbackup/api/run"), timeout=3600)
+    _rc, out = c.task(c.post("/sysbackup/api/run"), timeout=3600)
+    assert "borgbackup compact complete" in out, _tail(out)
+    archives = ctx.sh(f"BORG_UNKNOWN_UNENCRYPTED_REPO_ACCESS_IS_OK=yes borg list --short "
+                      f"{shlex.quote(folder + '/borgbackup')}").split()
+    assert len(archives) == 1, archives
+    date = archives[0].removeprefix("backup-thothnas-")
+    backups = c.get("/sysbackup/api/state")["backups"]
+    assert [(b["date"], b["method"]) for b in backups] == [(date, "borg")], f"the pruned one is still listed: {backups}"
+    _rc, out = c.task(c.post("/sysbackup/api/backups/info", {"date": date}))
+    assert archives[0] in out, _tail(out)
     c.task(c.post("/sysbackup/api/backups/delete", {"date": date}))
     assert c.get("/sysbackup/api/state")["backups"] == []
 

@@ -197,7 +197,8 @@ def put_settings():
 def run_now():
     if not _settings()["dest"]:
         return jsonify({"error": _("choose the backup folder first")}), 400
-    return task_response(start_task("System backup", lambda task: (write_conf(), run_command(task, [BACKUP]))[1]))
+    return task_response(start_task("System backup", lambda task: (
+        write_conf(), run_command(task, [BACKUP, "--progress"]))[1]))
 
 
 @sysbackup_bp.route("/api/purge", methods=["POST"])
