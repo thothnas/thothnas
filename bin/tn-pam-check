@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# This program is free software: you can redistribute it and/or modify it
+# under the terms of the GNU General Public License version 3 as published by
+# the Free Software Foundation. It is distributed WITHOUT ANY WARRANTY; see the
+# LICENSE file or <https://www.gnu.org/licenses/gpl-3.0.html> for details.
+#
+# Check a user name and password with PAM, for auth.py. A process of its own,
+# because the PAM module holds Python's interpreter lock during the delay after
+# a wrong password, which would freeze the whole web interface.
+# Reads {"username", "password", "rhost"} as JSON on stdin; exits with 0 only
+# when the password is right and the account may be used.
+
+import json
+import sys
+
+import PAM
+
+
+def authenticate(username, password, rhost=""):
+    def conv(auth, query_list, user_data):
+        answers = {PAM.PAM_PROMPT_ECHO_ON: username, PAM.PAM_PROMPT_ECHO_OFF: password}
+        return [(answers.get(q_type, ""), 0) for _query, q_type in query_list]
+
+    pam = PAM.pam()
+    pam.start("other")
+    pam.set_item(PAM.PAM_USER, username)
+    if rhost:
+        pam.set_item(PAM.PAM_RHOST, rhost)
+    pam.set_item(PAM.PAM_CONV, conv)
+    pam.authenticate()
+    pam.acct_mgmt()
+
+
+def main():
+    try:
+        d = json.load(sys.stdin)
+        authenticate(d["username"], d["password"], d.get("rhost") or "")
+    except Exception as e:
+        print(e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

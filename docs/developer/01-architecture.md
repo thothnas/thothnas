@@ -12,7 +12,8 @@ JavaScript, with no build step.
   point: it formats disks, writes `/etc/fstab`, adds users and restarts
   services. So every route is behind a login, and every value from the browser
   is checked before it reaches a command or a file.
-- Logging in uses PAM (`auth.py`) and is limited to members of the `thothnas`
+- Logging in uses PAM (`auth.py`, through `bin/tn-pam-check`, so the delay after
+  a wrong password doesn't hold up the server) and is limited to members of the `thothnas`
   group. A session ends after `session_timeout` minutes without use. Signed
   HMAC links log in root's tools and tests without a password.
 - The web server is werkzeug through Flask-SocketIO (in threading mode; the

@@ -62,7 +62,7 @@ and `node --check static/js/main.js` after changing it.
 | `tests/test_imageupdates.py` | Whether newer Docker images are out, against a fake registry |
 | `tests/test_confighistory.py` | Config changes on a scratch `/etc`: snapshots, what a change is put down to, secrets kept out, diffs |
 | `tests/test_proxy.py` | The reverse proxy's nginx configuration (`nginx -t` when nginx is there) and its login in front of a host |
-| `tests/test_websecurity.py` | Other sites' requests refused, logins ended at sign-out, where the login page sends a browser on, toasts as text, the terminal's libraries |
+| `tests/test_websecurity.py` | Other sites' requests refused, logins ended at sign-out, where the login page sends a browser on, toasts as text, the terminal's libraries, wrong-password throttling, the PAM helper, the login cookie behind an HTTPS proxy |
 | `tests/test_nfs.py` | NFS clients, paths and options, ThothNAS's block of `/etc/exports` and the lines outside it, importing hand-made exports, the routes |
 | `tests/test_scheduler.py` | `valid_cron`, the cron file built from every section's jobs, nothing injected through a schedule, a `jobrunner.py` handler for every kind |
 | `tests/test_catchup.py` | When a cron schedule was last due, which jobs count as missed, each made up for once, waiting after a start or a resume |

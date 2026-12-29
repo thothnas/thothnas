@@ -13,6 +13,7 @@ Runs without root against a throwaway database, with passwords faked:
     python3 tests/test_websecurity.py
 """
 
+import io
 import json
 import os
 import re
@@ -21,6 +22,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from types import SimpleNamespace
@@ -435,6 +437,117 @@ class Logins(Base):
         self.assertEqual(c.get("/").status_code, 200)
 
 
+class PamCheck(unittest.TestCase):
+    """pam_authenticate asks bin/tn-pam-check, here one made up."""
+
+    def helper(self, code):
+        path = os.path.join(tempfile.mkdtemp(dir=TMP), "helper")
+        with open(path, "w") as f:
+            f.write(code)
+        p = mock.patch.object(auth, "PAM_HELPER", path)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_answers(self):
+        self.helper("import json, sys\nd = json.load(sys.stdin)\n"
+                    "sys.exit(0 if d == {'username': 'alice', 'password': 'p\u00e4ss', 'rhost': '198.51.100.7'} "
+                    "and len(sys.argv) == 1 else 'refused')\n")
+        with Flask(__name__).test_request_context(environ_base={"REMOTE_ADDR": "198.51.100.7"}):
+            self.assertTrue(auth.pam_authenticate("alice", "p\u00e4ss"))
+            with self.assertLogs("auth", "WARNING") as logs:
+                self.assertFalse(auth.pam_authenticate("alice", "secret-guess"))
+        self.assertIn("refused", logs.output[0])
+        self.assertNotIn("secret-guess", "".join(logs.output))
+
+    def test_no_helper_lets_nobody_in(self):
+        with mock.patch.object(auth, "PAM_HELPER", "/nonexistent"), self.assertLogs("auth", "WARNING"):
+            self.assertFalse(auth.pam_authenticate("alice", "x"))
+        self.helper("import time; time.sleep(30)")
+        with mock.patch.object(auth, "PAM_TIMEOUT", 0.3), self.assertLogs("auth", "ERROR"):
+            self.assertFalse(auth.pam_authenticate("alice", "x"))
+
+    def test_other_threads_go_on(self):
+        self.helper("import time; time.sleep(1); raise SystemExit(1)")
+        with mock.patch.object(auth, "logger"):
+            t = threading.Thread(target=auth.pam_authenticate, args=("alice", "x"))
+            t.start()
+            n = 0
+            while t.is_alive():
+                time.sleep(0.01)
+                n += 1
+            t.join()
+        self.assertGreater(n, 30)
+
+    def test_real_helper(self):
+        """With a stand-in PAM module: what it's asked, and the exit code."""
+        with open(auth.PAM_HELPER) as f:
+            code = compile(f.read(), "tn-pam-check", "exec")
+
+        class Pam:
+            def start(self, service):
+                self.items = {}
+
+            def set_item(self, k, v):
+                self.items[k] = v
+
+            def authenticate(self):
+                got = self.items["conv"](self, [("Login:", "on"), ("Password:", "off"), ("Hi", "info")], None)
+                if got != [("alice", 0), ("pw-alice", 0), ("", 0)] or self.items["rhost"] != "198.51.100.7":
+                    raise RuntimeError("Authentication failure")
+
+            def acct_mgmt(self):
+                pass
+
+        fake = SimpleNamespace(pam=Pam, PAM_PROMPT_ECHO_ON="on", PAM_PROMPT_ECHO_OFF="off", PAM_USER="user",
+                               PAM_RHOST="rhost", PAM_CONV="conv")
+        for password, rc in (("pw-alice", 0), ("wrong", 1)):
+            sent = json.dumps({"username": "alice", "password": password, "rhost": "198.51.100.7"})
+            with mock.patch.dict(sys.modules, PAM=fake), mock.patch("sys.stdin", io.StringIO(sent)), \
+                    mock.patch("sys.stderr", io.StringIO()):
+                ns = {"__name__": "tn_pam_check"}
+                exec(code, ns)
+                self.assertEqual(ns["main"](), rc)
+
+
+class CookieOverHttps(unittest.TestCase):
+    """The login cookie is secure whenever the browser uses HTTPS."""
+
+    def cookie(self, own_https=False, cookies="", addr="127.0.0.1", **headers):
+        app = Flask(__name__)
+        app.secret_key = "test"
+        app.config["SESSION_COOKIE_SECURE"] = own_https
+        app.session_interface = auth.LoginCookie()
+
+        @app.route("/")
+        def index():
+            seen = session.get("username", "")
+            session["username"] = "alice"
+            return seen
+        if cookies:
+            headers["Cookie"] = cookies
+        with mock.patch.object(auth, "get_config", return_value=CONFIG):
+            r = app.test_client(use_cookies=False).get(
+                "/", headers={k.replace("_", "-"): v for k, v in headers.items()},
+                environ_base={"REMOTE_ADDR": addr})
+        sent = r.headers["Set-Cookie"]
+        return sent.split("=")[0], "Secure" in sent, r.get_data(as_text=True), sent.split(";")[0]
+
+    def test_names_and_flags(self):
+        self.assertEqual(self.cookie()[:2], ("session", False))
+        self.assertEqual(self.cookie(own_https=True)[:2], ("session", True))
+        self.assertEqual(self.cookie(own_https=True, X_Forwarded_Proto="https")[:2], ("session", True))
+        self.assertEqual(self.cookie(X_Forwarded_Proto="https")[:2], ("session_https", True))
+        self.assertEqual(self.cookie(X_Forwarded_Proto="http")[:2], ("session", False))
+        self.assertEqual(self.cookie(X_Forwarded_Proto="https", addr="198.51.100.1")[:2], ("session", False),
+                         "only a proxy is believed")
+
+    def test_read_back(self):
+        sent = self.cookie(X_Forwarded_Proto="https")[3]
+        self.assertEqual(self.cookie(X_Forwarded_Proto="https", cookies=sent)[2], "alice")
+        self.assertEqual(self.cookie(cookies=sent)[:3], ("session_https", True, "alice"),
+                         "a proxy that sends the header for some paths only")
+
+
 class LoginThrottle(unittest.TestCase):
     """Password guessing is slow without fail2ban (an optional feature):
     the real check_login, with PAM faked."""
@@ -496,6 +609,21 @@ class LoginThrottle(unittest.TestCase):
         later = time.time() + auth.LOGIN_WINDOW + 1
         with mock.patch.object(auth.time, "time", return_value=later):
             self.assertTrue(self.login()[0])
+
+    def test_many_at_once(self):
+        """Tries sent together count before any of them is answered."""
+        go = threading.Event()
+        self.pam.side_effect = lambda u, p: go.wait(5) and False
+        with mock.patch.object(auth, "logger"):
+            tries = [threading.Thread(target=self.login, args=("alice", "wrong"))
+                     for _ in range(auth.LOGIN_TRIES_ADDRESS + 5)]
+            for t in tries:
+                t.start()
+            time.sleep(0.5)
+            go.set()
+            for t in tries:
+                t.join(5)
+        self.assertEqual(self.pam.call_count, auth.LOGIN_TRIES_ADDRESS)
 
     def test_made_up_names_dont_fill_memory(self):
         with mock.patch.object(auth, "LOGIN_KEYS_MAX", 50), mock.patch.object(auth, "logger"):

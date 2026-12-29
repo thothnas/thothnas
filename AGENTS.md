@@ -330,7 +330,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   scratch `/etc`), `test_proxy.py` (the reverse proxy's nginx configuration, `nginx -t`
   when nginx is there, and its login), `test_websecurity.py` (other sites' requests,
   logins ended at sign-out, where the login page sends a browser on, toasts as text,
-  wrong-password throttling), `test_filebrowser.py` (an administrator's work on a
+  wrong-password throttling, PAM asked through `bin/tn-pam-check`, the login cookie behind an HTTPS
+  proxy), `test_filebrowser.py` (an administrator's work on a
   symlink touches the link, never what it points to; uploads not written through
   one; a folder swapped for a link mid-work stops the work; folder names in the path
   bar can't run script; copies onto FAT and exFAT, which refuse modes and links, as root on real images),
@@ -369,7 +370,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   and its hours), `test_apitokens.py`
   (token logins, read-only tokens, revoking), `test_terminal.py` (shells kept after the page
   is left and reattached with their output, dialog consoles ending with the dialog, other
-  logins kept out, the reaper, its settings, the bottom panel's page cost), `test_features.py` (a feature's slow
+  logins kept out, big pastes, how a shell is ended, what it inherits, the reaper, its settings,
+  the bottom panel's page cost), `test_features.py` (a feature's slow
   checks kept a minute for the sidebar), `test_s3.py` (the gateway's unit and env,
   syncing users and bucket owners), `test_i18n.py` (the language a request gets, the
   pseudo-language, a catalog made with `translations/tool.py` used by Python, templates

@@ -12,7 +12,11 @@ They may sign in only when [server] user_logins is on (off by default).
 import hmac
 import ipaddress
 import hashlib
+import json
+import os
 import secrets
+import subprocess
+import sys
 import threading
 import time
 import re
@@ -24,9 +28,9 @@ from functools import wraps
 from typing import Optional
 from urllib.parse import urlencode, urlsplit
 
-import PAM
 from flask import Blueprint, current_app, g, has_request_context, render_template, request, session, redirect, \
     url_for, jsonify
+from flask.sessions import SecureCookieSessionInterface
 
 from config import load_config, _load_or_create_secret
 from i18n import N_, gettext as _
@@ -114,29 +118,30 @@ def is_admin(username: Optional[str] = None) -> bool:
     return is_user_in_group(username, get_config().allowed_group)
 
 
-def pam_authenticate(username: str, password: str) -> bool:
-    def pam_conv(auth, query_list, user_data):
-        resp = []
-        for query, q_type in query_list:
-            if q_type == PAM.PAM_PROMPT_ECHO_ON:
-                resp.append((username, 0))
-            elif q_type == PAM.PAM_PROMPT_ECHO_OFF:
-                resp.append((password, 0))
-            else:
-                resp.append(("", 0))
-        return resp
+PAM_HELPER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "tn-pam-check")
+PAM_TIMEOUT = 60  # seconds
+_pam_slots = threading.BoundedSemaphore(4)  # checks at the same time, so a flood of logins can't start endless processes
 
-    try:
-        pam = PAM.pam()
-        pam.start("other")
-        pam.set_item(PAM.PAM_USER, username)
-        pam.set_item(PAM.PAM_CONV, pam_conv)
-        pam.authenticate()
-        pam.acct_mgmt()
-        return True
-    except Exception as e:
-        logger.warning(f"PAM auth failed for {username}: {e}")
+
+def pam_authenticate(username: str, password: str) -> bool:
+    """Ask PAM, in a process of its own (bin/tn-pam-check says why)."""
+    rhost = (request.remote_addr or "") if has_request_context() else ""
+    if not _pam_slots.acquire(timeout=PAM_TIMEOUT):
+        logger.error("PAM check not run: too many are running")
         return False
+    try:
+        r = subprocess.run([sys.executable, "-I", PAM_HELPER],
+                           input=json.dumps({"username": username, "password": password, "rhost": rhost}),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, timeout=PAM_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as e:
+        logger.error(f"PAM check failed to run: {type(e).__name__}")
+        return False
+    finally:
+        _pam_slots.release()
+    if r.returncode != 0:
+        logger.warning(f"PAM auth failed for {username}: {r.stderr.strip()[-200:]}")
+        return False
+    return True
 
 
 # Wrong passwords counted here, so guessing is slow even without fail2ban
@@ -171,12 +176,17 @@ def _recent_login_failures(key) -> int:
     return len(recent)
 
 
+def _throttled(username, address) -> bool:
+    """Call with _login_lock held."""
+    addr, user = _login_keys(username, address)
+    return (_recent_login_failures(addr) >= LOGIN_TRIES_ADDRESS
+            or _recent_login_failures(user) >= LOGIN_TRIES_USER)
+
+
 def login_throttled(username, address) -> bool:
     """Too many wrong passwords lately from address, or for username."""
-    addr, user = _login_keys(username, address)
     with _login_lock:
-        return (_recent_login_failures(addr) >= LOGIN_TRIES_ADDRESS
-                or _recent_login_failures(user) >= LOGIN_TRIES_USER)
+        return _throttled(username, address)
 
 
 # Names and addresses kept at most: guesses at endless made-up user names
@@ -186,17 +196,33 @@ def login_throttled(username, address) -> bool:
 LOGIN_KEYS_MAX = 20000
 
 
+def _count_failure(username, address):
+    """Call with _login_lock held."""
+    for key in _login_keys(username, address):
+        _login_failures.setdefault(key, []).append(time.time())
+    if len(_login_failures) > LOGIN_KEYS_MAX:
+        for key in list(_login_failures):
+            _recent_login_failures(key)
+        extra = len(_login_failures) - LOGIN_KEYS_MAX
+        if extra > 0:
+            for key in sorted(_login_failures, key=lambda k: _login_failures[k][-1])[:extra]:
+                del _login_failures[key]
+
+
 def login_failed(username, address):
     with _login_lock:
-        for key in _login_keys(username, address):
-            _login_failures.setdefault(key, []).append(time.time())
-        if len(_login_failures) > LOGIN_KEYS_MAX:
-            for key in list(_login_failures):
-                _recent_login_failures(key)
-            extra = len(_login_failures) - LOGIN_KEYS_MAX
-            if extra > 0:
-                for key in sorted(_login_failures, key=lambda k: _login_failures[k][-1])[:extra]:
-                    del _login_failures[key]
+        _count_failure(username, address)
+
+
+def _begin_login(username, address) -> bool:
+    """Whether another try is allowed. It counts as a wrong password until
+    login_succeeded, so many tries at the same moment can't all get in before
+    the first one is counted."""
+    with _login_lock:
+        if _throttled(username, address):
+            return False
+        _count_failure(username, address)
+        return True
 
 
 def login_succeeded(username, address):
@@ -209,13 +235,12 @@ def check_password(username: str, password: str) -> Optional[str]:
     """pam_authenticate with the throttle: None when the password is right,
     else what to tell the person. Wrong ones leave the line fail2ban reads."""
     address = request.remote_addr
-    if login_throttled(username, address):
+    if not _begin_login(username, address):
         logger.warning(f"Login throttled: {username} from {address} (too many failed sign-ins)")
         return LOGIN_THROTTLED
     if not pam_authenticate(username, password):
         # The address is what fail2ban's thothnas jail bans
         logger.warning(f"Failed login for {username} from {address}")
-        login_failed(username, address)
         return LOGIN_FAILED
     login_succeeded(username, address)
     return None
@@ -364,6 +389,33 @@ def forwarding_proxy() -> bool:
         except ValueError:
             continue
     return False
+
+
+HTTPS_COOKIE = "session_https"
+
+
+class LoginCookie(SecureCookieSessionInterface):
+    """The login cookie is marked secure (never sent over plain HTTP) when the
+    browser uses HTTPS through a reverse proxy too, not only with ThothNAS's
+    own HTTPS. It has a name of its own then: cookies don't know ports, and a
+    browser keeps a plain page (http://nas:8088) from replacing a secure
+    cookie of the same name, so signing in there would silently fail."""
+
+    @staticmethod
+    def _https_proxy(app) -> bool:
+        if app.config["SESSION_COOKIE_SECURE"]:
+            return False  # always secure, under the usual name
+        proto = request.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
+        # Browsers send a secure cookie back over HTTPS only, so having it says
+        # HTTPS as well, for a proxy that leaves the header out for the terminal
+        return (request.is_secure or HTTPS_COOKIE in request.cookies
+                or (proto == "https" and forwarding_proxy()))
+
+    def get_cookie_name(self, app):
+        return HTTPS_COOKIE if self._https_proxy(app) else super().get_cookie_name(app)
+
+    def get_cookie_secure(self, app):
+        return self._https_proxy(app) or super().get_cookie_secure(app)
 
 
 def still_signed_in(user, sid) -> bool:

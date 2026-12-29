@@ -18,7 +18,6 @@ import time
 import psutil
 
 from flask import Flask, render_template, request, session, jsonify, got_request_exception
-from flask.sessions import SecureCookieSessionInterface
 from flask_socketio import SocketIO
 
 # Setup logging early
@@ -46,7 +45,7 @@ logger = logging.getLogger(__name__)
 
 from config import load_config
 from auth import auth_bp, login_required, auto_login_via_hmac, check_access, check_request_source, for_users, \
-    is_admin, bearer, check_api_token, check_url_values, token_session
+    is_admin, bearer, check_api_token, check_url_values, token_session, LoginCookie
 from db import db_bp, init_db
 from prefs import get_prefs
 from tasks import start_task, task_response, tasks_bp
@@ -161,7 +160,7 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["PERMANENT_SESSION_LIFETIME"] = max(5, config.session_timeout) * 60
 
 
-class _SessionInterface(SecureCookieSessionInterface):
+class _SessionInterface(LoginCookie):
     """Pages send X-Background on their own fetches (main.js), so an open tab
     polling for stats doesn't keep the login alive; only use of the page does.
     A request another system signed (modules/systems.py), or one with an API
