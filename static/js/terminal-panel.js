@@ -177,7 +177,6 @@ window.TerminalPanel = (function () {
     document.addEventListener('pointermove', move);
     document.addEventListener('pointerup', up);
   });
-  new ResizeObserver(() => { if (isOpen && active && active.terminal) active.terminal.fit(); }).observe(panes);
 
   // The look, and the kept shells as tabs (none connected yet)
   async function load() {

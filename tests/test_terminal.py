@@ -5,6 +5,11 @@
 reattached with what they printed meanwhile; consoles in a dialog end with it;
 one login can't reach another's. A plain sh stands in for the login shell."""
 
+import os
+import re
+import shutil
+import signal
+import threading
 import time
 import unittest
 from unittest import mock
@@ -138,6 +143,106 @@ class TerminalSessions(unittest.TestCase):
         wait_for(self, lambda: exits.extend(self.received(s, "terminal_exit")) or exits,
                  "the page hears the shell ended")
         self.assertNotIn(sid, terminal.sessions)
+
+    def gone(self, pid):
+        """Ended and waited for."""
+        return not os.path.exists(f"/proc/{pid}")
+
+    def test_big_paste_and_stuck_program(self):
+        s = self.sock(self.http())
+        sess = terminal.sessions[self.start(s, keep=True)]
+        big = "a" * 200000
+        s.emit("terminal_input", {"data": "stty -icanon -echo; head -c 200000 | wc -c\n"}, namespace=NS)
+        time.sleep(0.5)  # until head reads, or the paste is taken as a command
+        s.emit("terminal_input", {"data": big}, namespace=NS)
+        seen = []
+        wait_for(self, lambda: "200000\r\n" in self.output(s, seen), "a big paste arrives whole")
+
+        s.emit("terminal_input", {"data": "sleep 60\n"}, namespace=NS)
+        paste = threading.Thread(target=terminal._write, args=(sess, (big * 3).encode()), daemon=True)
+        paste.start()
+        time.sleep(0.5)
+        self.assertTrue(paste.is_alive(), "nothing reads the paste")
+        end = threading.Thread(target=terminal._end, args=(sess,), daemon=True)
+        end.start()
+        end.join(2)
+        self.assertFalse(end.is_alive(), "closing doesn't wait for the paste")
+        wait_for(self, lambda: self.gone(sess.pid), "the shell ended")
+        paste.join(2)
+        self.assertFalse(paste.is_alive(), "and the paste with it")
+
+    def test_shell_ignoring_the_hangup_is_killed(self):
+        s = self.sock(self.http())
+        sess = terminal.sessions[self.start(s, keep=False)]
+        s.emit("terminal_input", {"data": "trap '' HUP TERM; echo set-$((1+1))\n"}, namespace=NS)
+        seen = []
+        wait_for(self, lambda: "set-2" in self.output(s, seen), "the trap is set")
+        with mock.patch.object(terminal, "HANGUP_GRACE", 0.5):
+            s.disconnect(namespace=NS)
+            wait_for(self, lambda: self.gone(sess.pid), "killed after the wait")
+
+    @unittest.skipUnless(shutil.which("bash"), "needs bash")
+    def test_closing_saves_history(self):
+        hist = os.path.join(support.scratch("terminal"), "history")
+        env = {"PATH": os.environ["PATH"], "HISTFILE": hist, "HOME": "/", "TERM": "xterm"}
+        with mock.patch.object(terminal, "_spawn_shell", lambda c, t, u: terminal._do_fork(
+                [shutil.which("bash"), "--norc", "--noprofile", "-i"], env=env)):
+            s = self.sock(self.http())
+            sess = terminal.sessions[self.start(s, keep=True)]
+        s.emit("terminal_input", {"data": "echo remember-$((1+1))\n"}, namespace=NS)
+        seen = []
+        wait_for(self, lambda: "remember-2" in self.output(s, seen), "the shell answers")
+        s.emit("close_terminal", namespace=NS)
+        wait_for(self, lambda: self.gone(sess.pid), "the shell ended")
+        with open(hist) as f:
+            self.assertIn("echo remember-", f.read())
+
+    def test_page_gone_while_starting(self):
+        """Its disconnect came before there was a shell to detach."""
+        for keep in (False, True):
+            s = self.sock(self.http())
+            before = set(terminal.sessions)
+            manager = self.socketio.server.manager
+            real, gone = manager.is_connected, []
+
+            def spawn(*_):
+                gone.append(True)  # it leaves right here
+                return terminal._do_fork(["/bin/sh", "-i"])
+            with mock.patch.object(terminal, "_spawn_shell", spawn), \
+                    mock.patch.object(manager, "is_connected", lambda *a: not gone and real(*a)):
+                s.emit("start_terminal", {"container": "host", "type": "host", "keep": keep}, namespace=NS)
+            self.assertTrue(gone, "a shell was started")
+            new = [terminal.sessions[i] for i in set(terminal.sessions) - before]
+            if keep:
+                self.assertEqual(new[0].viewers, set())
+                self.assertIsNotNone(new[0].detached_at, "left like any other, for the reaper")
+                terminal._end(new[0])
+            wait_for(self, lambda: not set(terminal.sessions) - before, "nothing is left running")
+
+    def test_shell_inherits_nothing(self):
+        leak = os.open("/dev/null", os.O_RDONLY)
+        self.addCleanup(os.close, leak)
+        os.set_inheritable(leak, True)  # as Werkzeug's listening socket is
+        fd, pid = terminal._do_fork(["/bin/sh", "-c", "grep SigIgn /proc/self/status; echo ready; read x"])
+        out = b""
+        while b"ready" not in out:
+            out += os.read(fd, 4096)
+        fds = set(os.listdir(f"/proc/{pid}/fd"))
+        os.kill(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
+        os.close(fd)
+        out = out.decode()
+        self.assertEqual(fds, {"0", "1", "2"})
+        ignored = int(re.search(r"SigIgn:\s+([0-9a-f]+)", out)[1], 16)
+        for sig in (signal.SIGPIPE, signal.SIGXFSZ):
+            self.assertFalse(ignored & 1 << (sig - 1), f"{sig} is ignored")
+
+    def test_address_is_logged(self):
+        s = self.sock(self.http())
+        with self.assertLogs(terminal.logger, "INFO") as logs:
+            sid = self.start(s, keep=True)
+        self.assertRegex("\n".join(logs.output), rf"Terminal {sid} opened: \S+ on host host from \S+")
+        terminal._end(terminal.sessions[sid])
 
     def reap_once(self):
         with mock.patch.object(terminal.time, "sleep", side_effect=[None, StopIteration]):

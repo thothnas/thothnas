@@ -207,6 +207,9 @@ def _get_all_containers():
 # when the login that opened it signs out. Consoles in a dialog end with it.
 
 
+HANGUP_GRACE = 3  # seconds a shell gets to end by itself before it is killed
+
+
 class TermSession:
     def __init__(self, master_fd, pid, owner, target, ctype, keep, user=""):
         self.id = secrets.token_hex(8)
@@ -214,12 +217,17 @@ class TermSession:
         self.owner, self.target, self.ctype, self.keep = owner, target, ctype, keep
         self.user = user  # checked by the reaper: a shell ends when its user stops being an administrator
         self.created = time.time()
-        self.lock = threading.Lock()  # output order, writes and closing the fd
+        self.lock = threading.Lock()  # output order and closing the fd; only ever held for a moment
+        self.write_lock = threading.Lock()  # input order; held while a program isn't reading
         self.buf = ""
         self.viewers = set()  # Socket.IO sids
         self.detached_at = None
-        self.ending = False
+        self.stop = threading.Event()  # being ended
         self.closed = False
+
+    @property
+    def ending(self):
+        return self.stop.is_set()
 
     def info(self):
         return {"id": self.id, "target": self.target, "type": self.ctype,
@@ -274,16 +282,50 @@ def end_owned(owner):
 
 
 def _end(sess: TermSession):
-    """Kill the shell. Its reader thread closes the pty, so the fd can't be
-    closed under a read and reused by something else."""
+    """Hang up, as closing a terminal window does: the shell saves its history
+    and ends its background jobs. Its reader thread closes the pty and waits
+    for the shell, so neither number can be reused while still in use here."""
     with sess.lock:
         if sess.ending:
             return
-        sess.ending = True
+        sess.stop.set()
+        try:
+            os.killpg(sess.pid, signal.SIGHUP)
+        except OSError:
+            pass
+
+
+def _wait_exit(pid):
+    """Wait for a shell that was hung up on, and kill one that ignores it."""
+    end = time.monotonic() + HANGUP_GRACE
     try:
-        os.kill(sess.pid, 9)
+        while time.monotonic() < end:
+            if os.waitpid(pid, os.WNOHANG)[0]:
+                return
+            time.sleep(0.05)
+        os.killpg(pid, signal.SIGKILL)
+        os.waitpid(pid, 0)
     except OSError:
         pass
+
+
+def _write(sess: TermSession, data: bytes):
+    """Type into the shell. The pty takes only so much while the program in
+    it isn't reading (a big paste), so this waits without holding what the
+    output or closing the terminal need."""
+    with sess.write_lock:
+        while data and not sess.ending:
+            with sess.lock:
+                if sess.closed:
+                    return
+                try:
+                    data = data[os.write(sess.master_fd, data):]
+                    continue
+                except BlockingIOError:
+                    pass
+                except OSError:
+                    return
+            sess.stop.wait(0.02)
 
 
 @terminal_bp.route("/api/sessions")
@@ -375,7 +417,7 @@ def register_socket_handlers(socketio):
         if not allowed():
             disconnect()
             return False
-        logger.info(f"Terminal connect: {session.get('username')} sid={request.sid}")
+        logger.info(f"Terminal connect: {session.get('username')} from {request.remote_addr} sid={request.sid}")
 
     def _detach(sid):
         with sessions_lock:
@@ -404,11 +446,19 @@ def register_socket_handlers(socketio):
             emit("session", sess.info())
             if sess.buf:
                 emit("output", {"data": sess.buf})
-            join_room(sess.id, sid=sid, namespace="/terminal")
             sess.viewers.add(sid)
+            try:
+                join_room(sess.id, sid=sid, namespace="/terminal")
+            except (KeyError, ValueError):
+                pass  # it left in the meantime, see below
             sess.detached_at = None
         with sessions_lock:
             attached[sid] = sess.id
+        # A page closed while its shell was starting: its disconnect found
+        # nothing to detach, and the shell would count as watched for good
+        if not socketio.server.manager.is_connected(sid, "/terminal"):
+            _detach(sid)
+            return True
         _resize(sess, rows, cols, redraw=True)
         return True
 
@@ -422,6 +472,8 @@ def register_socket_handlers(socketio):
                     continue
                 try:
                     output = os.read(sess.master_fd, 4096)
+                except BlockingIOError:
+                    continue
                 except OSError:
                     break
                 if not output:
@@ -439,20 +491,18 @@ def register_socket_handlers(socketio):
                     socketio.emit("output", {"data": text}, namespace="/terminal", to=sess.id)
         finally:
             with sess.lock:
-                sess.ending = sess.closed = True
+                sess.stop.set()
+                sess.closed = True
                 try:
-                    os.close(sess.master_fd)
+                    os.close(sess.master_fd)  # hangs up on whatever is in front, too
                 except OSError:
                     pass
-            try:
-                os.waitpid(sess.pid, 0)
-            except ChildProcessError:
-                pass
             with sessions_lock:
                 sessions.pop(sess.id, None)
                 for sid in [k for k, v in attached.items() if v == sess.id]:
                     attached.pop(sid, None)
             socketio.emit("terminal_exit", {"id": sess.id}, namespace="/terminal", to=sess.id)
+            _wait_exit(sess.pid)
             logger.info(f"Terminal {sess.id} ({sess.target}) closed")
 
     @socketio.on("disconnect", namespace="/terminal")
@@ -482,11 +532,13 @@ def register_socket_handlers(socketio):
         except Exception as e:
             emit("output", {"data": f"\r\nError starting terminal: {e}\r\n"})
             return
+        os.set_blocking(master_fd, False)  # for _write
         sess = TermSession(master_fd, pid, owner, container, ctype, keep, session["username"])
         with sessions_lock:
             sessions[sess.id] = sess
         threading.Thread(target=_reader, args=(sess,), daemon=True, name=f"terminal-{sess.id}").start()
-        logger.info(f"Terminal {sess.id} opened: {session['username']} on {ctype} {container}")
+        logger.info(f"Terminal {sess.id} opened: {session['username']} on {ctype} {container} "
+                    f"from {request.remote_addr}")
         _show(sess, sid, data.get("rows"), data.get("cols"))
 
     @socketio.on("attach_terminal", namespace="/terminal")
@@ -507,13 +559,7 @@ def register_socket_handlers(socketio):
         sess = _current()
         if not sess or not isinstance(data, dict):
             return
-        with sess.lock:
-            if sess.closed:
-                return
-            try:
-                os.write(sess.master_fd, str(data.get("data", "")).encode())
-            except OSError:
-                pass
+        _write(sess, str(data.get("data", "")).encode(errors="replace"))
 
     @socketio.on("resize", namespace="/terminal")
     def on_resize(data):
@@ -603,6 +649,21 @@ def _spawn_host_shell(username: str) -> Tuple[int, int]:
     return _do_fork(args, user=pw, cwd=home, env=env)
 
 
+def _clean_child():
+    """What subprocess would do for a new program: keep it from inheriting
+    the server's files (Werkzeug's listening socket is left open to children)
+    and the signals Python ignores (`yes | head -1` would complain of a broken
+    pipe)."""
+    for name in ("SIGPIPE", "SIGXFSZ"):
+        signal.signal(getattr(signal, name), signal.SIG_DFL)
+    for fd in map(int, os.listdir("/proc/self/fd")):
+        if fd > 2:
+            try:
+                os.set_inheritable(fd, False)
+            except OSError:
+                pass  # the one that listed the folder
+
+
 def _do_fork(cmd, user=None, cwd=None, env=None) -> Tuple[int, int]:
     master_fd, slave_fd = pty.openpty()
     pid = os.fork()
@@ -617,6 +678,7 @@ def _do_fork(cmd, user=None, cwd=None, env=None) -> Tuple[int, int]:
             os.dup2(slave_fd, 2)
             if slave_fd > 2:
                 os.close(slave_fd)
+            _clean_child()
             if user is not None:
                 # Hand the tty to the user and drop root's supplementary groups
                 if os.getuid() == 0:

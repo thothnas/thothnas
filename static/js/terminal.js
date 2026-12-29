@@ -42,7 +42,13 @@ function createTerminal(el, onStatus = () => {}, opts = {}) {
   term.loadAddon(fitAddon);
   term.open(el);
   fitAddon.fit();
-  window.addEventListener('resize', () => fitAddon.fit());
+  // Also when only the space around it changes (a sidebar, a dialog, the
+  // panel's edge). A hidden terminal has no size and keeps its last one.
+  let fitting = 0;
+  new ResizeObserver(() => {
+    cancelAnimationFrame(fitting);
+    fitting = requestAnimationFrame(() => { if (el.clientWidth && el.clientHeight) fitAddon.fit(); });
+  }).observe(el);
 
   // Re-measure once a web font has loaded, and when the code font is changed
   function applyFont() {
