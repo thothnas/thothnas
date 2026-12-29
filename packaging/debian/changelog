@@ -13,6 +13,18 @@ thothnas (1.0.1~rc19) stable; urgency=medium
     use (xterm 6.0.0, Socket.IO 4.8.4, CodeMirror 5.65.21).
   * KVM: Clonezilla 3.3.5-12, and new VMs start from Home Assistant OS 18.4
     and OpenMediaVault 8.3.1.
+  * System Backup: failed backups no longer count when keeping the newest
+    ones. Before, a few failed backups in a row could push out the good ones.
+  * System Backup: "Back up now" shows how far a dd or ddfull backup is and
+    about how long is left, and the time passed for the other methods.
+  * System Backup: a disk image that fails or is stopped partway is deleted
+    instead of filling the backup drive.
+  * System Backup: borg backups kept by days now free the space of the ones
+    removed. The first backup after the update can take longer for it.
+  * System Backup: borg backups that were already removed no longer show in
+    the list.
+  * System Backup: the log marks warnings as such and shows the right exit
+    code when an image fails.
 
  -- Aaron Murray <aaron@thothnas.org>  Sun, 27 Dec 2026 18:00:00 +0000
 
