@@ -13,6 +13,7 @@ Runs without root against a throwaway database, with passwords faked:
     python3 tests/test_websecurity.py
 """
 
+import atexit
 import io
 import json
 import os
@@ -35,6 +36,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-websecurity-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

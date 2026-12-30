@@ -10,7 +10,9 @@ a throwaway database and scratch folders:
     python3 tests/test_snapshots.py
 """
 
+import atexit
 import os
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -25,6 +27,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-snapshots-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

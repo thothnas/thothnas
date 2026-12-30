@@ -10,8 +10,10 @@ database, with the password check faked:
     python3 tests/test_twofactor.py
 """
 
+import atexit
 import os
 import re
+import shutil
 import sys
 import tempfile
 import time
@@ -25,6 +27,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-twofactor-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

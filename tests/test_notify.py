@@ -9,11 +9,13 @@ SMTP server standing in for the real ones. Runs without root:
     python3 tests/test_notify.py
 """
 
+import atexit
 import http.server
 import importlib.machinery
 import importlib.util
 import json
 import os
+import shutil
 import socketserver
 import sys
 import tempfile
@@ -29,6 +31,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-notify-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 
@@ -368,7 +371,7 @@ class Alerts(Base):
 
     def test_restart_needed(self):
         self.hook()
-        tmp = tempfile.mkdtemp()
+        tmp = tempfile.mkdtemp(dir=TMP)
         deb, armbian = os.path.join(tmp, "reboot-required"), os.path.join(tmp, ".reboot_required")
         flags = mock.patch.object(notifications.svc, "RESTART_FLAGS", (deb, armbian))
         auto = mock.patch("modules.autoupdate.restarts_itself", return_value=False)

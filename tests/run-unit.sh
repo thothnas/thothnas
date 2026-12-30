@@ -32,6 +32,13 @@ if [ ${#picked[@]} -eq 0 ]; then
     done
 fi
 
+# Every test's temporary files go in one folder, removed at the end even when a
+# test is killed. 711: run as root, some tests work as another user inside it.
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/tn-run-unit-XXXXXX") || exit 1
+trap 'rm -rf -- "$scratch"' EXIT
+chmod 711 "$scratch"
+export TMPDIR=$scratch
+
 total=0 failed=() start=$SECONDS
 for f in "${picked[@]}"; do
     out=$(python3 "$f" "${verbose[@]}" 2>&1)

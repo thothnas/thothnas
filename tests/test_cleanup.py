@@ -9,6 +9,7 @@ without root:
     python3 tests/test_cleanup.py
 """
 
+import atexit
 import os
 import shutil
 import sys
@@ -22,6 +23,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-cleanup-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 
@@ -116,7 +118,4 @@ class Cleanup(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    try:
-        unittest.main()
-    finally:
-        shutil.rmtree(TMP, ignore_errors=True)
+    unittest.main()

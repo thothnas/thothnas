@@ -15,7 +15,9 @@ file first, so nothing touches /etc/thothnas.db.
         tasks.last.text()
 """
 
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 from unittest import mock
@@ -29,6 +31,7 @@ import db  # noqa: E402
 import i18n  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-unit-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

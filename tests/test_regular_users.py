@@ -14,9 +14,11 @@ permissions, for real (the other tests are skipped then only if they need
 to be).
 """
 
+import atexit
 import json
 import os
 import pwd
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +34,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-regular-users-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 
@@ -266,7 +269,7 @@ class ShareLinkExport(unittest.TestCase):
     written again when that changes, and left alone when it hasn't."""
 
     def setUp(self):
-        tmp = tempfile.mkdtemp()
+        tmp = tempfile.mkdtemp(dir=TMP)
         self.export = os.path.join(tmp, "links.json")
         self.shared = os.path.join(tmp, "x")
         open(self.shared, "w").close()

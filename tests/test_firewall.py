@@ -10,6 +10,7 @@ network namespace of their own:
     python3 tests/test_firewall.py
 """
 
+import atexit
 import ipaddress
 import json
 import os
@@ -26,6 +27,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-firewall-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

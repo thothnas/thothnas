@@ -10,6 +10,7 @@ host, with the password check faked. Runs without root:
     python3 tests/test_proxy.py
 """
 
+import atexit
 import datetime
 import logging
 import os
@@ -29,6 +30,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-proxy-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

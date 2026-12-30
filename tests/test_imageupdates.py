@@ -9,11 +9,13 @@ and the notification. Runs without root or Docker:
     python3 tests/test_imageupdates.py
 """
 
+import atexit
 import base64
 import hashlib
 import http.server
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -28,6 +30,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-imageupdates-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 

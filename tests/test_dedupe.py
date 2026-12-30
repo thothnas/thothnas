@@ -8,7 +8,9 @@ and a throwaway database. Runs without root:
     python3 tests/test_dedupe.py
 """
 
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -20,6 +22,7 @@ sys.path.insert(0, REPO)
 import db  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="tn-dedupe-test-")
+atexit.register(shutil.rmtree, TMP, ignore_errors=True)
 db._db_file = os.path.join(TMP, "test.db")
 db.init_db()
 
