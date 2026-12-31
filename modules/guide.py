@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """The user guide (docs/user-guide) in the web UI: the chapters as pages,
 search, and the help panel each page opens from the top bar (HELP says which

@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """Unit tests for Network › Network discovery (modules/avahi.py): Avahi's

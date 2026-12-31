@@ -70,7 +70,7 @@ then a short docstring that says what the section does for the user:
 
 ```python
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+# Copyright (c) 2027 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """Example: what this section lets a NAS owner do, in a sentence or two."""

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """Fill a throwaway ThothNAS with a believable home setup for the user guide's
 screenshots: a mirrored array, a ZFS pool, a btrfs archive disk, family users, shares, backups and so on.

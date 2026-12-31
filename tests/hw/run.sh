@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # Run the ThothNAS end-to-end tests on a real machine kept for testing (say,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """File work that never follows a symlink on the way, for root working in
 folders other people can write to.

@@ -290,7 +290,7 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   translations (`CONVERTED` in `tests/test_i18n.py`), new text is marked: `{{ _() }}` in
   HTML, `_()` in its scripts and Python replies, whole sentences with named placeholders,
   and names that are never translated in `translate="no"`. Logs and task output stay English.
-- New files start with the same GPL-3.0-only header (`Copyright (c) 2026 Aaron Murray`,
+- New files start with the same GPL-3.0-only header (`Copyright (c) 2027 Aaron Murray`,
   `SPDX-License-Identifier: GPL-3.0-only`) as `bin/`. Code from third parties keeps
   its own license and needs a license check first.
 

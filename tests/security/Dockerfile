@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # The scanners tests/security/run.sh runs, pinned. The two downloaded binaries

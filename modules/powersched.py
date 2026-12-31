@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """System › Power schedule: turns the NAS off (or puts it to sleep) at set

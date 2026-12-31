@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+# Copyright (c) 2026-2027 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """Keeps services on the interfaces chosen for them (Network page) when

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+# Copyright (c) 2026-2027 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """rsync: copy folders to another folder, or to and from other machines, by

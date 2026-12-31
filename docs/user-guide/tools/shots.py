@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """Take the user guide's screenshots in the light theme with headless Chromium
 (Playwright), logged in as the demo owner from demo-data.py.

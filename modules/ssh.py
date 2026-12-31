@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Aaron Murray <aaron@thothnas.org>
+# Copyright (c) 2026-2027 Aaron Murray <aaron@thothnas.org>
 #
 # SPDX-License-Identifier: GPL-3.0-only
 """SSH: the system's own SSH server (ssh.service, or ssh.socket where the

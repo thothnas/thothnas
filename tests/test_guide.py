@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """Unit tests for the user guide in the web UI (modules/guide.py): every
 sidebar page has a help section that exists, the guide's own links and

@@ -53,7 +53,7 @@ snapshot), the user guide's glossary explains it.
 ThothNAS is GPL-3.0-only, copyright Aaron Murray. New files start with:
 
 ```python
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 ```
 

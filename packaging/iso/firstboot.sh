@@ -1,5 +1,5 @@
 #!/bin/sh
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 #
 # thothnas-iso-firstboot.service: what the install ISO's late.sh couldn't do

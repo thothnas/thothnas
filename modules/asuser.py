@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Aaron Murray
+# Copyright (c) 2026-2027 Aaron Murray
 # SPDX-License-Identifier: GPL-3.0-only
 """File work as a regular user: the kernel checks their permissions.
 

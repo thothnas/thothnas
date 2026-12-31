@@ -223,7 +223,7 @@ the project moved to GitHub, after 304 local commits.
 
 ## License
 
-GPL-3.0-only. Copyright (c) 2026 Aaron Murray. See [LICENSE](LICENSE).
+GPL-3.0-only. Copyright (c) 2026-2027 Aaron Murray. See [LICENSE](LICENSE).
 
 `vendor/nvmet` is the nvmet library from nvmetcli, under the Apache License 2.0
 (see [vendor/nvmet/README](vendor/nvmet/README)).
