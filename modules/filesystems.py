@@ -858,6 +858,9 @@ def _mount(d, e):
         # A disk on iSCSI (Storage › iSCSI Disks) is there only once the network is
         if "_netdev" not in e["options"].split(",") and _on_network(e["device"]):
             e["options"] += ",_netdev"
+        # The Mount dialog doesn't ask for these; an entry already there keeps its own
+        kept = _keep_check(d, "mountpoint", e["mountpoint"])
+        e.update({k: int(kept.get(k) or 0) for k in ("dump", "passno")})
         _upsert_mount(e)
         w = write_fstab()
         saved = "Added to /etc/fstab, so it's mounted at boot." if w.get("success") else \
@@ -1132,6 +1135,14 @@ def _fstab_outside() -> dict:
     return out
 
 
+def _keep_check(d, where, value) -> dict:
+    """d, with the stored entry's dump and passno where it doesn't give them,
+    so saving one without them doesn't turn off its check at boot."""
+    with get_db() as conn:
+        row = conn.execute(f"SELECT dump, passno FROM fs_mounts WHERE {where} = ? ORDER BY id LIMIT 1", (value,)).fetchone()
+    return {**(dict(row) if row else {}), **d}
+
+
 def _upsert_mount(e) -> int:
     """Insert, or update the entry for the same mount point. Returns its id."""
     with get_db() as conn:
@@ -1176,7 +1187,7 @@ def add_fstab_entry():
 @login_required
 def update_fstab_entry(entry_id):
     try:
-        e = _clean_entry(request.get_json(silent=True) or {})
+        e = _clean_entry(_keep_check(request.get_json(silent=True) or {}, "id", entry_id))
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
     with get_db() as conn:

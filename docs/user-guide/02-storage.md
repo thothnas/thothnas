@@ -232,6 +232,14 @@ the file is left alone.
 Entries get the `nofail` option, so a missing or broken data disk doesn't stop
 the NAS from starting.
 
+**Check at boot** has Linux look for errors on the filesystem, and repair them,
+before mounting it. New entries have it off. For a data disk with ext4 or FAT, pick
+*After the system disk*; *First* is for the system disk only. XFS and Btrfs
+don't use it. On ext4, the checks every so many mounts or days (see
+[Mounts](#mounts)) happen at boot only when this is on. In `/etc/fstab` it's the last number on the line
+(`fs_passno`), and **dump** is the one before it (`fs_freq`), for an old backup
+program; leave it at 0.
+
 #### Moving a mount point
 
 To mount a disk somewhere else, say `/srv/media` instead of `/srv/disk1`, use

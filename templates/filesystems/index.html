@@ -225,6 +225,22 @@
           <input class="form-control font-mono" id="fstab-opts" value="defaults,nofail">
         </div>
       </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">{{ _("Check at boot") }}</label>
+          <select class="form-control" id="fstab-passno">
+            <option value="0">{{ _("No") }} (0)</option>
+            <option value="2">{{ _("After the system disk") }} (2)</option>
+            <option value="1">{{ _("First, for the system disk only") }} (1)</option>
+          </select>
+          <div class="text-muted text-sm mt-1">{{ _("Looks for errors and repairs them before mounting, on ext4 and FAT for example. XFS and Btrfs don't use it.") }}</div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" translate="no">dump</label>
+          <input class="form-control" type="number" id="fstab-dump" min="0" max="2" value="0">
+          <div class="text-muted text-sm mt-1">{{ _("Only for the old backup program dump. Leave it at 0.") }}</div>
+        </div>
+      </div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('fstab-modal')">{{ _("Cancel") }}</button>
@@ -762,6 +778,18 @@ async function loadFstab() {
   <p class="text-muted text-sm" style="padding:8px 18px">${esc(_('Apply writes these into their own marked section of /etc/fstab; the rest of the file is left as it is.'))}</p>`;
 }
 
+// The list holds only the usual types; an entry with another one keeps it
+function setFstabFs(type) {
+  const fs = document.getElementById('fstab-fs');
+  fs.querySelector('[data-extra]')?.remove();
+  if (![...fs.options].some(o => o.value === type)) {
+    const o = new Option(type, type);
+    o.dataset.extra = '1';
+    fs.add(o);
+  }
+  fs.value = type;
+}
+
 function editFstab(id) {
   const e = fstabRows.find(r => r.id === id);
   if (!e) return;
@@ -769,8 +797,10 @@ function editFstab(id) {
   document.getElementById('fstab-id').value = e.id;
   document.getElementById('fstab-device').value = e.device;
   document.getElementById('fstab-mp').value = e.mountpoint;
-  document.getElementById('fstab-fs').value = e.fstype;
+  setFstabFs(e.fstype);
   document.getElementById('fstab-opts').value = e.options;
+  document.getElementById('fstab-passno').value = e.passno || 0;
+  document.getElementById('fstab-dump').value = e.dump || 0;
   openModal('fstab-modal');
 }
 
@@ -781,6 +811,8 @@ async function saveFstab() {
     mountpoint: document.getElementById('fstab-mp').value,
     fstype: document.getElementById('fstab-fs').value,
     options: document.getElementById('fstab-opts').value,
+    passno: document.getElementById('fstab-passno').value,
+    dump: document.getElementById('fstab-dump').value,
     enabled: true,
     stable: document.getElementById('fstab-stable').checked,
   };
@@ -885,7 +917,9 @@ document.querySelectorAll('.tab').forEach(tab => {
 // Reset fstab modal on open
 document.querySelector('[onclick*="fstab-modal"]')?.addEventListener('click', () => {
   ['fstab-id','fstab-device','fstab-mp'].forEach(id => document.getElementById(id).value = '');
+  setFstabFs('ext4');
   document.getElementById('fstab-opts').value = 'defaults,nofail';
+  ['fstab-passno','fstab-dump'].forEach(id => document.getElementById(id).value = '0');
   document.getElementById('fstab-modal-title').textContent = _('Add fstab Entry');
 });
 </script>
