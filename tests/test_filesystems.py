@@ -276,6 +276,33 @@ class Routes(Fstab):
         self.c.delete(f"/filesystems/api/fstab/entries/{rows[0]['id']}")
         self.assertEqual([r["mountpoint"] for r in self.c.get("/filesystems/api/fstab/entries").get_json()], ["/srv/c"])
 
+    def check(self, mp):
+        return next((r["dump"], r["passno"]) for r in self.c.get("/filesystems/api/fstab/entries").get_json()
+                    if r["mountpoint"] == mp)
+
+    def test_check_at_boot(self):
+        """dump and passno are set from the dialog, and kept when a request leaves them out."""
+        d = {"device": "UUID=1", "mountpoint": "/srv/a", "fstype": "ext4"}
+        self.c.post("/filesystems/api/fstab/entries", json={**d, "dump": "1", "passno": "2"})
+        self.assertEqual(self.check("/srv/a"), (1, 2))
+        i = self.c.get("/filesystems/api/fstab/entries").get_json()[0]["id"]
+        put = lambda **over: self.c.put(f"/filesystems/api/fstab/entries/{i}", json={**d, **over})
+        self.assertEqual(put(options="noatime").status_code, 200)
+        self.assertEqual(self.check("/srv/a"), (1, 2))
+        put(dump="0", passno="0")
+        self.assertEqual(self.check("/srv/a"), (0, 0), "turned off when asked")
+        self.assertIn("0, 1 or 2", put(passno="3").get_json()["error"])
+
+    def test_mounting_again_keeps_the_check(self):
+        mp = os.path.join(support.scratch("mnt-"), "data")
+        self.add(mountpoint=mp, passno=2)
+        with mock.patch.object(fs, "_run", return_value={"ok": True, "stdout": "", "stderr": ""}), \
+                mock.patch.object(fs, "_mounted_targets", return_value=set()), \
+                mock.patch.object(fs, "_on_network", return_value=False):
+            r = self.c.post("/filesystems/api/mount", json={"device": "UUID=1234-abcd", "mountpoint": mp})
+        self.assertTrue(r.get_json()["ok"], r.get_json())
+        self.assertEqual(self.check(mp), (0, 2))
+
     def test_conflict_shown(self):
         self.write("/dev/sdc1 /srv/a ext4 defaults 0 2\n")
         self.add(mountpoint="/srv/a")

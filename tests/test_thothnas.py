@@ -3398,6 +3398,11 @@ def t_fs_fstab(ctx):
     ctx.cleanup(c.delete, f"/filesystems/api/fstab/entries/{e['id']}")
     c.ok("PUT", f"/filesystems/api/fstab/entries/{e['id']}", dict(e, options="noatime", enabled=False))
     assert need(c.get("/filesystems/api/fstab/entries"), id=e["id"])["options"] == "noatime"
+    ctx.step("the check at boot, kept when a request leaves it out")
+    c.ok("PUT", f"/filesystems/api/fstab/entries/{e['id']}", dict(e, enabled=False, passno=2))
+    c.ok("PUT", f"/filesystems/api/fstab/entries/{e['id']}",
+         {k: v for k, v in dict(e, enabled=False).items() if k not in ("dump", "passno")})
+    assert need(c.get("/filesystems/api/fstab/entries"), id=e["id"])["passno"] == 2
     ctx.step("what a move would change (a plan changes nothing)")
     plan = c.get(f"/filesystems/api/fstab/entries/{e['id']}/move?mountpoint={mp}-moved")
     assert plan["old"] == mp and plan["new"] == f"{mp}-moved" and not plan["mounted"], plan
