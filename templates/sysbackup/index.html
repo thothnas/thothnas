@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _("System Backup") }}{% endblock %}
 {% block page_title %}{{ _("System Backup") }}{% endblock %}
+{% set disk = installed('sysbackup') %}
 
 {% block head %}
 <style>
@@ -12,7 +13,6 @@
 
 {% block content %}
 <div data-tabs>
-  {% set disk = installed('sysbackup') %}
   <div class="tabs">
     {% if disk %}
     <button class="tab active" data-tab="tab-backups">{{ _("Backups") }}</button>
