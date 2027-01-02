@@ -23,7 +23,16 @@ from unittest import mock
 
 import support
 
+from flask import render_template, session
+from jinja2 import ChainableUndefined
+
 from modules import rsnapshot, sysbackup, timeshift
+
+
+class Lenient(ChainableUndefined):
+    """What app.py's context processors would give base.html, all empty."""
+    def __call__(self, *args, **kwargs):
+        return ""
 
 
 def snap_job(**over):
@@ -118,6 +127,32 @@ class SystemBackup(unittest.TestCase):
         with mock.patch.object(sysbackup.subprocess, "run", return_value=mock.Mock(stdout="/\n")):
             r = c.put("/sysbackup/api/settings", json={"dest": dest, "method": "rsync"})
         self.assertIn("system disk itself", r.get_json()["error"])
+
+    def page(self, disk):
+        app = support.make_app((sysbackup.sysbackup_bp, "/sysbackup"))
+        app.jinja_env.undefined = Lenient
+        app.url_build_error_handlers.append(lambda error, endpoint, values: "/" + endpoint)
+        app.jinja_env.filters["tab_title"] = lambda s: s
+        with app.test_request_context("/sysbackup/"):
+            session["username"] = "admin"
+            return render_template(
+                "sysbackup/index.html", methods=sysbackup.METHODS, is_admin=True, hostname="nas",
+                sidebar_hidden=[], sidebar_shown=[], sidebar_order={}, appearance=[],
+                installed=lambda feature: disk or feature != "sysbackup", nav_feature=lambda *a: "",
+                login_look=lambda: {"title": "both"}, terminal_panel=lambda: {"running": 0})
+
+    def test_page_loads_the_settings(self):
+        """Issue 3: the page's script didn't see that the feature was there, so
+        it opened Timeshift and the settings looked forgotten."""
+        loads, snapshots = re.compile(r"^load\(\);", re.M), """'[data-tab="tab-snapshots"]').click()"""
+        page = self.page(disk=True)
+        self.assertIn('id="tab-settings"', page)
+        self.assertRegex(page, loads)
+        self.assertNotIn(snapshots, page)
+        page = self.page(disk=False)
+        self.assertNotIn('id="tab-settings"', page)
+        self.assertNotRegex(page, loads)
+        self.assertIn(snapshots, page)
 
 
 class Timeshift(unittest.TestCase):
