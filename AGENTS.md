@@ -315,7 +315,8 @@ in `02-adding-a-section.md`, and explains the parts that span the whole system.
   `test_firewall.py` (the rules, checked by nftables in a namespace of its own when it
   can), `test_restore_steps.py` (every section has a configuration restore step),
   `test_systems.py` (one system run from another, with a second server in the same
-  process), `test_svc.py` (the shared helpers in `svc.py` and `db.py`, and the
+  process), `test_listen.py` (HTTPS tried on the HTTP port kept out of the log),
+  `test_svc.py` (the shared helpers in `svc.py` and `db.py`, and the
   fingerprinted static files), `test_snapshots.py` (snapshot names, pruning, Previous Versions, the Btrfs
   and ZFS job routes), `test_guide.py` (the user guide's links and pictures, a help
   section for every sidebar page), `test_firstaid.py` (`tn-firstaid network`: fixed
