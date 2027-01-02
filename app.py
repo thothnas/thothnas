@@ -124,7 +124,7 @@ from modules.errors import errors_bp, record_request_error, record_exception
 from modules.services import services_bp
 from modules.processes import processes_bp
 from modules.metrics import metrics_bp, start_sampler
-from modules.listen import serve_web, start_watcher as start_listen_watcher, write_issue
+from modules.listen import RequestHandler, serve_web, start_watcher as start_listen_watcher, write_issue
 from modules.configbackup import configbackup_bp
 from modules.notifications import notifications_bp, boot_check
 from modules.systems import systems_bp, SignedRequests, signed_user
@@ -563,6 +563,7 @@ if __name__ == "__main__":
             host=config.host,
             port=config.port,
             ssl_context=ssl_ctx,
+            request_handler=RequestHandler,
             use_reloader=False,
             allow_unsafe_werkzeug=True,
         )

@@ -23,7 +23,7 @@ import subprocess
 import threading
 import time
 
-from werkzeug.serving import make_server
+from werkzeug.serving import WSGIRequestHandler, make_server
 
 from features import is_installed
 from modules import svc
@@ -72,6 +72,18 @@ def start_watcher():
         threading.Thread(target=_watch, name="listen-watch", daemon=True).start()
 
 
+class RequestHandler(WSGIRequestHandler):
+    """Leaves out of the log the errors from browsers trying HTTPS on the plain
+    HTTP port (Safari does before HTTP): a line of binary each time, and nothing
+    is wrong. Other bad requests are still logged."""
+
+    def log_error(self, format, *args):
+        # A TLS handshake record. Looked for in the request, as the message may
+        # only have its last word
+        if not getattr(self, "raw_requestline", b"").startswith(b"\x16\x03"):
+            super().log_error(format, *args)
+
+
 def serve_web(app, names, port, ssl_context=None):
     """Serve the web interface on the addresses of the named interfaces, plus
     loopback, until the process ends. An interface without an address yet
@@ -82,7 +94,8 @@ def serve_web(app, names, port, ssl_context=None):
         want = set(svc.addresses(names)) | loopback
         for addr in sorted(want - servers.keys()):
             try:
-                srv = make_server(addr, port, app, threaded=True, ssl_context=ssl_context)
+                srv = make_server(addr, port, app, threaded=True, request_handler=RequestHandler,
+                                  ssl_context=ssl_context)
             except (OSError, SystemExit):
                 # werkzeug exits on a failed bind; try again next round
                 logger.warning(f"Can't listen on {addr} port {port} yet")
